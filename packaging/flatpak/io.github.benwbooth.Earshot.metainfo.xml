@@ -53,6 +53,19 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.6" date="2026-11-30">
+      <description>
+        <ul>
+          <li>Menus in the desktop's global menu bar and in the window's ⋮ button (About, Settings, File, playback), drawn in a frosted-glass look with an icon on every item.</li>
+          <li>Earshot opens where you left off: its pages, tabs, sorting and scroll positions come back, and the window its size and maximised state.</li>
+          <li>Mixcloud shows play again in the app and resume where they were; shows whose audio can't be fetched give up in a second or two.</li>
+          <li>A player page that stops working is started afresh, and a song that never starts gives up after 45 seconds, so nothing sits loading forever.</li>
+          <li>For You mixes take in more songs from sites other than YouTube, and new mixes come when the day turns over.</li>
+          <li>Songs shared on Reddit show their lengths.</li>
+          <li>macOS: YouTube videos offered only as H.264/AAC, Reddit videos and Mixcloud shows play (the app now has those codecs); needs macOS 15 or later.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.5" date="2026-11-12">
       <description>
         <ul>
