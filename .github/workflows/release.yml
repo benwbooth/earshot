@@ -114,19 +114,19 @@ jobs:
     runs-on: macos-15
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      # Homebrew's bottles on this runner are built for macOS 15.
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.version.outputs.tag }}
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: mac
-          target: desktop
-          arch: clang_64
-          modules: ${{ env.QT_MODULES }}
-          cache: true
+      # Homebrew's Qt, not Qt's own download: its QtWebEngine is built with
+      # proprietary codecs (AAC, H.264). Without them YouTube videos offered
+      # only in those, Reddit's videos and Mixcloud's shows don't play.
+      - name: Qt from Homebrew
+        run: |
+          brew install qtbase qtdeclarative qtwebengine qtwebchannel qtpositioning qtsvg
+          echo "QT_ROOT_DIR=$(brew --prefix)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -149,8 +149,9 @@ jobs:
           done
           iconutil -c icns "$iconset" -o "$app/Contents/Resources/earshot.icns"
           "$QT_ROOT_DIR/bin/macdeployqt" "$app" -qmldir=qml
-          # Not notarized; an ad-hoc signature is what lets Apple-silicon Macs run it.
-          codesign --force --deep --sign - "$app"
+          # Its links into Homebrew pointed inside the app instead, then signed
+          # ad hoc (not notarized), which is what lets Apple-silicon Macs run it.
+          packaging/macos/fix-bundle.sh "$app"
       - name: Disk image
         run: |
           ln -s /Applications dist/Applications

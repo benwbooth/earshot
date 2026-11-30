@@ -74,7 +74,7 @@ Get the latest version from the [releases page](https://github.com/benwbooth/ear
 Download **`Earshot-…-windows-x64-setup.exe`** and run it. Prefer not to install? The **`…-portable.zip`** runs
 from any folder.
 
-### macOS (Apple silicon, macOS 13 or later)
+### macOS (Apple silicon, macOS 15 or later)
 
 Open **`Earshot-…-macos-arm64.dmg`** and drag Earshot to Applications. Or use Homebrew:
 

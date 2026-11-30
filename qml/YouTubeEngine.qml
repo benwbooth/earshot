@@ -411,7 +411,10 @@ Item {
                 return
             const status = JSON.parse(result)
             ready = status.ready
-            canDecrypt = status.drm === true
+            // (On macOS the Widevine module loads, but licence servers want
+            // a browser signed for Google's Verified Media Path, which this
+            // app isn't: SoundCloud's encrypted songs would sit paused.)
+            canDecrypt = status.drm === true && Qt.platform.os !== "osx"
             if (!status.ready)
                 return
             if (videoId !== "") {
