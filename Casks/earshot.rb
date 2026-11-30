@@ -4,8 +4,8 @@
 #   brew tap benwbooth/earshot https://github.com/benwbooth/earshot
 #   brew install --cask earshot
 cask "earshot" do
-  version "0.1.5"
-  sha256 "fccae7ac796beec0281ea911fe03d7623581fcdcbd1fb91353fbf962dfbabebd"
+  version "0.1.6"
+  sha256 "dd9b5cde90d29649275792e02cd7dd3ecc1d6c392c1f00bf9d960fe5df84fe15"
 
   url "https://github.com/benwbooth/earshot/releases/download/v#{version}/Earshot-#{version}-macos-arm64.dmg"
   name "Earshot"
@@ -13,7 +13,7 @@ cask "earshot" do
   homepage "https://benwbooth.github.io/earshot/"
 
   depends_on arch: :arm64
-  depends_on macos: ">= :ventura"
+  depends_on macos: ">= :sequoia"
 
   app "Earshot.app"
 
