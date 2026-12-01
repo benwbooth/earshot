@@ -55,48 +55,191 @@
           fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./src ./crates ./qml ./native ./packaging ./scripts ];
         };
 
+        # Cargo.lock's crates, vendored. The store path only changes with the
+        # lock, so the persistent builds below keep their dependencies.
+        cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
+        # Build in a persistent target directory (/var/tmp/cargo-nix, exposed
+        # to the sandbox by the system flake) so rebuilds only recompile what
+        # changed. Falls back to a throwaway directory when it isn't there.
+        # `run` is the build itself, run in the synced source with cargo's
+        # environment set (the dev profile, optimized as for everyday use).
+        persistentCargo = { name, cargoDeps ? null, cxxqt ? false, mold ? true, run }: ''
+          runHook preBuild
+          workDir=$TMPDIR/cargo-nix
+          if [ -w /var/tmp/cargo-nix ]; then
+            workDir=/var/tmp/cargo-nix/${name}
+          fi
+          ${lib.optionalString (cargoDeps != null) ''
+            # The store vendor copy only changes with Cargo.lock; the per-build
+            # copy gets new mtimes, which would rebuild every dependency.
+            sed -i "s|^directory = .*|directory = \"${cargoDeps}\"|" "$NIX_BUILD_TOP/.cargo/config.toml"
+          ''}
+          (
+            # Writable by everyone: each build may run as a different nixbld
+            # user. Kept to this subshell so the outputs get normal modes.
+            umask 000
+            mkdir -p "$workDir/src" "$workDir/target"
+            touch "$workDir"
+            # One build at a time in this directory: devloop's builds of the
+            # working tree (home-services devloop/nix-dev-build) run these
+            # same steps, and two syncs into src/ would mix their files.
+            exec {lock}>>"$workDir/.lock"
+            flock "$lock"
+            # Nix seeds GCC with the output's hash (-frandom-seed), which
+            # differs per commit and in devloop's builds; bindgen reruns on
+            # any change to its clang flags, and everything above it with
+            # it. A fixed seed keeps builds deterministic and reusable.
+            for v in $(env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*-frandom-seed=.*/\1/p'); do
+              case ''${!v} in *-frandom-seed=*)
+                export "$v=$(sed 's/-frandom-seed=[^ ]*/-frandom-seed=${name}/g' <<<"''${!v}")" ;;
+              esac
+            done
+            # Only rewrite files whose content changed (cargo checks mtimes).
+            rsync -rc --no-times --no-perms --chmod=a+rwX --delete ./ "$workDir/src/"
+            ${lib.optionalString mold ''
+              # mold links several times faster than the default linker.
+              export RUSTFLAGS="''${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold"
+            ''}
+            # The linker wrapper rejects output paths outside the build dir.
+            export NIX_ENFORCE_PURITY=0
+            cd "$workDir/src"
+            ${lib.optionalString cxxqt ''
+              # cxx-qt copies its QML exports with fs::copy, which also
+              # chmods the destination: that fails on a file left by another
+              # nixbld user. The exports are regenerated every build anyway.
+              rm -rf "$workDir/target/cxxqt"
+            ''}
+            # Build scripts that copy files out of the read-only store
+            # (fs::copy keeps the mode) leave copies another nixbld user
+            # can't write. Any build-script run whose out/ holds such a file
+            # goes, fingerprint included: with only out/ removed cargo still
+            # thinks the script ran and the crate then fails to find its
+            # outputs. (Every profile and target: */build/*/out.)
+            find "$workDir/target" -type d -path '*/build/*/out' -prune -print 2>/dev/null |
+              while IFS= read -r o; do
+                d=$(dirname "$o")
+                if [ -n "$(find "$o" -type f ! -writable -print -quit 2>/dev/null)" ]; then
+                  rm -rf "$d" "$(dirname "$(dirname "$d")")/.fingerprint/$(basename "$d")"
+                fi
+              done
+            # fs::copy also chmods its destination, which only the owner
+            # may: a writable file another nixbld user left in a build
+            # script's out/ still fails. Copy such files over themselves
+            # (mode and times kept) so this user owns them.
+            find "$workDir/target" -path '*/build/*/out/*' -type f ! -user "$(id -u)" -print0 2>/dev/null |
+              while IFS= read -r -d "" f; do
+                cp -p "$f" "$f.own" 2>/dev/null && mv -f "$f.own" "$f" || rm -f "$f.own"
+              done
+            # The dev profile for incremental builds, but optimized as for
+            # everyday use (it's the installed app), whatever Cargo.toml's
+            # dev profile says.
+            export CARGO_PROFILE_DEV_OPT_LEVEL=3 CARGO_PROFILE_DEV_DEBUG=false
+            export CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false
+            export CARGO_HOME="''${CARGO_HOME:-$NIX_BUILD_TOP/.cargo}" CARGO_TARGET_DIR="$workDir/target"
+            ${run}
+            find "$workDir/target" -mindepth 1 -user "$(id -u)" ! -perm -o+w -exec chmod a+rwX {} + 2>/dev/null || true
+          )
+          ln -sfn "$workDir/target" target
+          runHook postBuild
+        '';
+
         # The web version's interface: Rust compiled to WebAssembly, with its
         # page, styles, the Qt app's icons and the Inter font.
+        # wasm-bindgen-cli at the version Cargo.lock's wasm-bindgen is (they must
+        # match; the system's nixpkgs has an older one).
+        wasmBindgenCli = pkgs.buildWasmBindgenCli rec {
+          src = pkgs.fetchCrate { pname = "wasm-bindgen-cli"; version = "0.2.130"; hash = "sha256-9Og1O/6/VC3sc5hBjoIWBErmLW2UHGMsTQO+6+m/dng="; };
+          cargoDeps = pkgs.rustPlatform.fetchCargoVendor { inherit src; inherit (src) pname version; hash = "sha256-j81sUf1m5yXU4FJfGj7GV+hdqVCV8mRmNb0QIsMCjqw="; };
+        };
         web = pkgs.rustPlatform.buildRustPackage {
           pname = "earshot-web";
           version = "0.1.6";
-          inherit src;
-          cargoLock.lockFile = ./Cargo.lock;
-          nativeBuildInputs = [ pkgs.wasm-bindgen-cli pkgs.lld pkgs.woff2 ];
-          buildPhase = ''
-            runHook preBuild
-            CARGO_OFFLINE=1 INTER_TTF=${pkgs.inter}/share/fonts/truetype/InterVariable.ttf \
-              bash scripts/build-web.sh $out --release
-            runHook postBuild
+          inherit src cargoDeps;
+          nativeBuildInputs = [ wasmBindgenCli pkgs.lld pkgs.woff2 pkgs.rsync pkgs.flock ];
+          # Size-optimized (the wasm-release profile): phones download it.
+          # Dependencies stay compiled in the persistent target directory.
+          # (No mold: the wasm target links with rust-lld.)
+          buildPhase = persistentCargo {
+            name = "earshot-web";
+            inherit cargoDeps;
+            mold = false;
+            run = ''
+              CARGO_OFFLINE=1 INTER_TTF=${pkgs.inter}/share/fonts/truetype/InterVariable.ttf \
+                bash scripts/build-web.sh "$NIX_BUILD_TOP/web-out" --release
+            '';
+          };
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out
+            cp -r "$NIX_BUILD_TOP/web-out/." $out/
+            runHook postInstall
           '';
-          installPhase = "runHook preInstall; runHook postInstall";
           doCheck = false;
         };
 
-        # The web version's server, which also serves the interface.
-        server = pkgs.rustPlatform.buildRustPackage {
-          pname = "earshot-server";
+        # The desktop app and the web version's server from one incremental
+        # cargo build (devloop builds the same pair: -p earshot -p
+        # earshot-server). Two outputs, so the server's closure leaves Qt out:
+        # out is the desktop app, server the web version's server.
+        compiled = pkgs.rustPlatform.buildRustPackage {
+          pname = "earshot";
           version = "0.1.6";
-          inherit src;
-          cargoLock.lockFile = ./Cargo.lock;
-          cargoBuildFlags = [ "-p" "earshot-server" ];
+          inherit src cargoDeps;
+
           # PipeWire, to measure this computer's speakers for the waveform;
           # LAME, to stream videos kept on youtube.com as MP3 (see relay.rs).
-          nativeBuildInputs = [ pkgs.pkg-config pkgs.rustPlatform.bindgenHook pkgs.makeWrapper ];
-          buildInputs = [ pkgs.pipewire pkgs.alsa-lib pkgs.lame ];
-          doCheck = false;
-          # Its own headless Chromium plays those videos on youtube.com's page.
-          postInstall = ''
+          nativeBuildInputs = [ qmake pkgs.pkg-config pkgs.qt6.wrapQtAppsHook pkgs.rustPlatform.bindgenHook pkgs.makeWrapper pkgs.rsync pkgs.mold pkgs.flock ];
+          buildInputs = qtModules ++ [ pkgs.libglvnd pkgs.pipewire pkgs.alsa-lib pkgs.lame ];
+
+          QMAKE = "${qmake}/bin/earshot-qmake6";
+          QT_VERSION_MAJOR = "6";
+          dontWrapQtApps = true;
+          # Qt's setup hooks point QMAKE at qtbase alone; use the merged tree.
+          preBuild = ''
+            export QMAKE=${qmake}/bin/earshot-qmake6
+          '';
+          buildPhase = persistentCargo {
+            name = "earshot";
+            inherit cargoDeps;
+            cxxqt = true;
+            run = ''
+              cargo build --profile dev -p earshot -p earshot-server --offline --locked -j "$NIX_BUILD_CORES"
+            '';
+          };
+          installPhase = ''
+            runHook preInstall
+            install -Dm755 target/debug/earshot $out/bin/earshot
+            install -Dm755 target/debug/earshot-server $out/bin/earshot-server
+            install -Dm644 packaging/earshot.desktop $out/share/applications/earshot.desktop
+            install -Dm644 packaging/earshot.svg $out/share/icons/hicolor/scalable/apps/earshot.svg
+            # The web version: for "Open the web version" in the settings
+            # menu, and served by the server.
             mkdir -p $out/share/earshot
             ln -s ${web} $out/share/earshot/web
+            runHook postInstall
+          '';
+          doCheck = false;
+
+          postFixup = ''
+            wrapQtApp $out/bin/earshot ${lib.optionalString (widevine != "") "--set-default EARSHOT_WIDEVINE ${widevine}"}
+            # Its own headless Chromium plays videos kept on youtube.com.
             wrapProgram $out/bin/earshot-server --set-default EARSHOT_CHROMIUM ${pkgs.chromium}/bin/chromium --set-default EARSHOT_YTDLP ${pkgs.yt-dlp}/bin/yt-dlp
           '';
+
           meta = {
-            description = "Earshot's web version: the music player in a browser, on desktops and phones";
+            description = "A music player for all of YouTube's music, plus Bandcamp, SoundCloud, Mixcloud and the Internet Archive";
             license = lib.licenses.mit;
-            mainProgram = "earshot-server";
+            mainProgram = "earshot";
           };
         };
+        # The web version's server (it also serves the interface).
+        # (In the app's package: devloop builds one package; Docker images
+        # copy just the server binary from it.)
+        server = pkgs.runCommand "earshot-server-${compiled.version}" { } ''
+          mkdir -p $out/bin $out/share/earshot
+          ln -s ${compiled}/bin/earshot-server $out/bin/earshot-server
+          ln -s ${web} $out/share/earshot/web
+        '';
               in
       {
         packages.web = web;
@@ -134,44 +277,7 @@
           };
         };
 
-        packages.default = pkgs.rustPlatform.buildRustPackage {
-          pname = "earshot";
-          version = "0.1.6";
-          inherit src;
-          cargoLock.lockFile = ./Cargo.lock;
-
-          nativeBuildInputs = [ qmake pkgs.pkg-config pkgs.qt6.wrapQtAppsHook pkgs.rustPlatform.bindgenHook ];
-          buildInputs = qtModules ++ [ pkgs.libglvnd pkgs.pipewire pkgs.alsa-lib pkgs.lame ];
-
-          QMAKE = "${qmake}/bin/earshot-qmake6";
-          QT_VERSION_MAJOR = "6";
-          dontWrapQtApps = true;
-          # Qt's setup hooks point QMAKE at qtbase alone; use the merged tree.
-          preBuild = ''
-            export QMAKE=${qmake}/bin/earshot-qmake6
-          '';
-          preCheck = ''
-            export QMAKE=${qmake}/bin/earshot-qmake6
-          '';
-
-          postInstall = ''
-            install -Dm644 packaging/earshot.desktop $out/share/applications/earshot.desktop
-            install -Dm644 packaging/earshot.svg $out/share/icons/hicolor/scalable/apps/earshot.svg
-            # The web version, for "Open the web version" in the settings menu.
-            mkdir -p $out/share/earshot
-            ln -s ${web} $out/share/earshot/web
-          '';
-
-          postFixup = ''
-            wrapQtApp $out/bin/earshot ${lib.optionalString (widevine != "") "--set-default EARSHOT_WIDEVINE ${widevine}"}
-          '';
-
-          meta = {
-            description = "A music player for all of YouTube's music, plus Bandcamp, SoundCloud, Mixcloud and the Internet Archive";
-            license = lib.licenses.mit;
-            mainProgram = "earshot";
-          };
-        };
+        packages.default = compiled;
 
         apps.default = {
           type = "app";

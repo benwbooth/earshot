@@ -13,7 +13,7 @@ if [ "${2:-}" = "--release" ]; then profile=wasm-release; dir=wasm-release; fi
 cd "$root"
 cargo build ${CARGO_OFFLINE:+--offline} --profile "$profile" --target wasm32-unknown-unknown -p earshot-web
 mkdir -p "$out/icons" "$out/fonts"
-wasm-bindgen --target web --no-typescript --out-dir "$out" "target/wasm32-unknown-unknown/$dir/earshot_web.wasm"
+wasm-bindgen --target web --no-typescript --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$dir/earshot_web.wasm"
 cp crates/web/static/index.html crates/web/static/styles.css crates/web/static/manifest.webmanifest "$out/"
 cat crates/web/static/pages/*.css > "$out/pages.css" 2>/dev/null || : > "$out/pages.css"
 cp qml/icons/*.svg "$out/icons/"
