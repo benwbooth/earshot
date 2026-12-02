@@ -4,6 +4,7 @@ Name=Earshot
 GenericName=Music Player
 Comment=Music from YouTube, Bandcamp, SoundCloud, Mixcloud and the Internet Archive
 Exec=earshot
+X-Arbor-Background-Args=--background
 Icon=earshot
 Categories=AudioVideo;Audio;Player;
 Keywords=music;youtube;reddit;radio;playlist;album;

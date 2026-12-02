@@ -12,7 +12,10 @@ ApplicationWindow {
     height: 860
     minimumWidth: 900
     minimumHeight: 600
-    visible: true
+    // --background (at login, or when the session puts back an Earshot that
+    // was in the tray): start in the tray, the window shown from there.
+    readonly property bool startHidden: Qt.application.arguments.includes("--background")
+    visible: !startHidden
     flags: Qt.Window | Qt.FramelessWindowHint
     title: Player.current ? Player.current.title + " · " + Player.current.artist + " — Earshot" : "Earshot"
     color: Theme.background
@@ -77,7 +80,7 @@ ApplicationWindow {
             window.x = x
             window.y = y
         }
-        if (windowSettings.maximized)
+        if (windowSettings.maximized && window.visible)
             window.showMaximized()
     }
     function savePlace() {
