@@ -5,6 +5,7 @@
 //! decodes what it shows. The work runs on this crate's own Tokio runtime;
 //! the app gets answers as futures (async in Swift) and listeners.
 
+pub mod offline;
 pub mod player;
 
 use futures_util::StreamExt;
@@ -137,6 +138,10 @@ impl EarshotClient {
         runtime().spawn(async move {
             let _ = me.http.get(format!("{}{path}", me.base)).send().await;
         });
+    }
+
+    pub(crate) fn http(&self) -> &reqwest::Client {
+        &self.http
     }
 
     pub(crate) fn url(&self, path: &str) -> String {

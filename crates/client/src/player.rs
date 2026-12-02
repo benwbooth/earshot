@@ -73,6 +73,8 @@ pub struct EarshotPlayer {
     engine: Arc<dyn PlayerEngine>,
     state: Mutex<State>,
     save_path: Option<std::path::PathBuf>,
+    /// Songs kept on the device: played from there first.
+    offline: Mutex<Option<Arc<crate::offline::OfflineStore>>>,
 }
 
 fn s(v: &Value, k: &str) -> String {
@@ -126,9 +128,14 @@ impl EarshotPlayer {
             st.repeat = saved["repeat"].as_u64().unwrap_or(0) as u8;
             st.leveling = saved["leveling"].as_bool().unwrap_or(false);
         }
-        let me = Arc::new(EarshotPlayer { api, engine, state: Mutex::new(st), save_path });
+        let me = Arc::new(EarshotPlayer { api, engine, state: Mutex::new(st), save_path, offline: Mutex::new(None) });
         me.publish();
         me
+    }
+
+    /// Play kept songs from this store (offline) before streaming.
+    pub fn set_offline(&self, store: Arc<crate::offline::OfflineStore>) {
+        *self.offline.lock().unwrap() = Some(store);
     }
 
     /// Play `tracks_json` (an array of songs) from `start`; `context` names
@@ -591,6 +598,12 @@ impl EarshotPlayer {
         self.publish();
         let start = num(&track, "start") + at;
         let key = s(&track, "key");
+        // Kept on the device: no network needed.
+        let kept = self.offline.lock().unwrap().as_ref().map(|o| o.local_path(key.clone())).unwrap_or_default();
+        if !kept.is_empty() {
+            self.load_at(format!("file://{}", kept.replace(' ', "%20")), format!("audio:{kept}"), start);
+            return;
+        }
         match track["service"].as_str().unwrap_or("") {
             "soundcloud" => {
                 let id = s(&track, "soundcloudId");
