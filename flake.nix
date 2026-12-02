@@ -197,6 +197,10 @@
 
           QMAKE = "${qmake}/bin/earshot-qmake6";
           QT_VERSION_MAJOR = "6";
+          # LAME found without pkg-config (crates/server/build.rs): devloop's
+          # on-save build of this package didn't find it that way and shipped a
+          # server that couldn't make MP3s (2026-12-01).
+          EARSHOT_LAME_DIR = "${pkgs.lame.lib}/lib";
           dontWrapQtApps = true;
           # Qt's setup hooks point QMAKE at qtbase alone; use the merged tree.
           preBuild = ''
