@@ -16,6 +16,12 @@ ApplicationWindow {
     // was in the tray): start in the tray, the window shown from there.
     readonly property bool startHidden: Qt.application.arguments.includes("--background")
     visible: !startHidden
+    Timer {
+        // (No tray to open it from: show it after all.)
+        interval: 3000
+        running: window.startHidden
+        onTriggered: if (!window.visible && !tray.available) window.show()
+    }
     flags: Qt.Window | Qt.FramelessWindowHint
     title: Player.current ? Player.current.title + " · " + Player.current.artist + " — Earshot" : "Earshot"
     color: Theme.background
