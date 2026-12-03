@@ -423,6 +423,16 @@ impl EarshotPlayer {
 
     /// The loaded audio couldn't play: try the next way, else give up on it.
     pub fn engine_failed(self: Arc<Self>, reason: String) {
+        // A SoundCloud song that won't play (encrypted, or refused): the same
+        // song on YouTube instead, as for a catalogue song (as the web does).
+        let soundcloud = {
+            let st = self.state.lock().unwrap();
+            current(&st).filter(|t| s(t, "service") == "soundcloud").map(|_| st.position)
+        };
+        if let Some(at) = soundcloud {
+            self.play_as_catalogue(at);
+            return;
+        }
         let next = {
             let mut st = self.state.lock().unwrap();
             let Some(track) = current(&st) else { return };
@@ -619,6 +629,8 @@ impl EarshotPlayer {
             return;
         }
         match track["service"].as_str().unwrap_or("") {
+            // SoundCloud only streams it encrypted (DRM): the same song elsewhere.
+            "soundcloud" if track["encrypted"].as_bool() == Some(true) => self.play_as_catalogue(at),
             "soundcloud" => {
                 let id = s(&track, "soundcloudId");
                 self.load_at(self.api.url(&format!("/api/soundcloud-audio?id={}", encode(&id))), format!("soundcloud:{id}"), start);
@@ -685,6 +697,22 @@ impl EarshotPlayer {
                 });
             }
         }
+    }
+
+    /// The current song looked up by artist and title (YouTube, then other
+    /// sites) instead of played from its own service; it keeps its key, so
+    /// likes, playlists and history still find it.
+    fn play_as_catalogue(self: &Arc<Self>, at: f64) {
+        {
+            let mut st = self.state.lock().unwrap();
+            let i = st.index as usize;
+            if let Some(fields) = st.queue.get_mut(i).and_then(Value::as_object_mut) {
+                for field in ["service", "soundcloudId", "youtubeId", "encrypted"] {
+                    fields.remove(field);
+                }
+            }
+        }
+        self.clone().start_current(at);
     }
 
     fn start_videos(self: &Arc<Self>, videos: Vec<String>) {
