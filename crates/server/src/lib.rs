@@ -566,6 +566,10 @@ fn youtube_growing(video: &str) -> Result<std::sync::Arc<Growing>, String> {
     drop(list);
     let (send, receive) = std::sync::mpsc::sync_channel::<Vec<u8>>(64);
     let video_owned = video.to_owned();
+    // Why the download stopped short (the MP3 then fails rather than ending
+    // early in silence, so the player can play the rest another way).
+    let short: std::sync::Arc<std::sync::Mutex<Option<String>>> = Default::default();
+    let short_download = short.clone();
     // The download: the start at once, the rest once yt-dlp has the address.
     std::thread::spawn(move || {
         let video = video_owned;
@@ -574,29 +578,36 @@ fn youtube_growing(video: &str) -> Result<std::sync::Arc<Growing>, String> {
             return;
         }
         let mut url = start_url;
-        let mut switched = false;
+        // After YouTube's own address stops: the address kept for the whole
+        // song, then yt-dlp's (YouTube's whole-song check can pass for a
+        // short song whose rest it still refuses).
+        let mut next_address = [false, true].into_iter();
         while at < length {
             let to = (at + AUDIO_PIECE - 1).min(length - 1);
-            let piece = match fetch(&url, at, to) {
-                Ok(piece) if !piece.is_empty() => piece,
-                _ if !switched => {
-                    switched = true;
-                    match youtube_address(&video, false) {
-                        Ok((other, _)) => {
-                            url = other;
-                            continue;
-                        }
+            match fetch(&url, at, to) {
+                Ok(piece) if !piece.is_empty() => {
+                    at += piece.len() as u64;
+                    if send.send(piece).is_err() {
+                        return;
+                    }
+                }
+                result => {
+                    let why = result.err().unwrap_or_else(|| "nothing came".into());
+                    let Some(fresh) = next_address.next() else {
+                        eprintln!("earshot: {video}: the rest of its audio stopped at {at} of {length}: {why}");
+                        *short_download.lock().unwrap() = Some(format!("the audio stopped downloading ({why})"));
+                        return;
+                    };
+                    match if fresh { ytdlp_address(&video) } else { youtube_address(&video, false) } {
+                        Ok((other, _)) if other != url => url = other,
+                        Ok(_) => {} // the same address again: yt-dlp's next
                         Err(why) => {
                             eprintln!("earshot: {video}: no address for the rest of its audio: {why}");
+                            *short_download.lock().unwrap() = Some(why);
                             return;
                         }
                     }
                 }
-                _ => return,
-            };
-            at += piece.len() as u64;
-            if send.send(piece).is_err() {
-                return;
             }
         }
     });
@@ -629,7 +640,8 @@ fn youtube_growing(video: &str) -> Result<std::sync::Arc<Growing>, String> {
             maker.push(&out);
         }
         eprintln!("earshot: {video_owned}: MP3 made in {:.1}s", started.elapsed().as_secs_f64());
-        maker.finish(result);
+        let short = short.lock().unwrap().take();
+        maker.finish(result.and_then(|()| short.map_or(Ok(()), Err)));
     });
     Ok(growing)
 }

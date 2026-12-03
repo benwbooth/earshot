@@ -41,6 +41,10 @@ struct State {
     started: bool,
     error: String,
     position: f64,
+    /// A seek the audio hasn't reached yet (seconds into the song, when):
+    /// the position stays there meanwhile, so a scrubber doesn't snap back
+    /// while the server fetches that part.
+    seeking: Option<(f64, Instant)>,
     duration: f64,
     shuffle: bool,
     /// 0 off, 1 all, 2 one.
@@ -99,6 +103,7 @@ impl EarshotPlayer {
             started: false,
             error: String::new(),
             position: 0.0,
+            seeking: None,
             duration: 0.0,
             shuffle: false,
             repeat: 0,
@@ -310,6 +315,7 @@ impl EarshotPlayer {
                 return;
             }
             st.position = seconds.max(0.0);
+            st.seeking = Some((st.position, Instant::now()));
             current(&st).map(|t| num(&t, "start")).unwrap_or(0.0)
         };
         self.engine.seek(start + seconds.max(0.0));
@@ -384,7 +390,14 @@ impl EarshotPlayer {
             let mut st = self.state.lock().unwrap();
             let Some(track) = current(&st) else { return };
             let start = num(&track, "start");
-            st.position = (seconds - start).max(0.0);
+            let at = (seconds - start).max(0.0);
+            match st.seeking {
+                Some((target, when)) if (at - target).abs() > 2.0 && when.elapsed() < Duration::from_secs(30) => {}
+                _ => {
+                    st.seeking = None;
+                    st.position = at;
+                }
+            }
             let end = num(&track, "end");
             st.duration = if end > 0.0 { end - start } else if duration > 0.0 { duration - start } else { num(&track, "duration") };
             let record = st.unrecorded.as_ref().filter(|u| s(u, "key") == s(&track, "key")).is_some()
@@ -589,6 +602,7 @@ impl EarshotPlayer {
             st.playing = true;
             st.error.clear();
             st.position = at;
+            st.seeking = None;
             st.duration = num(&track, "duration");
             st.candidates.clear();
             st.candidate = 0;
