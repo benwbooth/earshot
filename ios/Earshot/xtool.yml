@@ -1,0 +1,5 @@
+version: 1
+product: Earshot
+bundleID: com.benwbooth.earshot
+iconPath: Resources/AppIcon.png
+infoPath: Info.plist
