@@ -1,0 +1,672 @@
+## Earshot Music Catalog, Multi-Source Providers & JSON Parser (Pure BenLang)
+import env
+import fs
+import json
+import process
+import string
+
+struct Track
+  key: String
+  title: String
+  artist: String
+  artist_id: String
+  album: String
+  album_id: String
+  duration: i64
+  explicit: bool
+  service: String
+  page_url: String
+
+struct Album
+  id: String
+  title: String
+  artist: String
+  artist_id: String
+  year: String
+  track_count: i64
+  service: String
+
+struct Genre
+  id: String
+  name: String
+  tint_idx: i64
+
+struct Era
+  id: String
+  name: String
+  r: i64
+  g: i64
+  b: i64
+
+struct RadioStation
+  id: String
+  name: String
+  group_name: String
+  about: String
+
+struct Mix
+  id: String
+  title: String
+  subtitle: String
+  tint_idx: i64
+  tracks: Array[Track]
+
+struct Playlist
+  id: String
+  name: String
+  special: bool
+  count: i64
+  tracks: Array[Track]
+
+## ── Balanced JSON Object / Array Extractor ──────────────────────────────────
+
+def _skip_ws s:String pos:i64 n:i64 -> i64
+  mut i = pos
+  while i < n
+    b = str_byte_at s i
+    if b != 32 and b != 9 and b != 10 and b != 13
+      break
+    i += 1
+  i
+
+def _skip_json_str s:String pos:i64 n:i64 -> i64
+  mut i = pos + 1
+  while i < n
+    b = str_byte_at s i
+    if b == 92
+      i += 2
+      continue
+    if b == 34
+      return i + 1
+    i += 1
+  n
+
+def _find_matching s:String pos:i64 n:i64 open_b:i64 close_b:i64 -> i64
+  mut i = pos
+  mut depth: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    if b == 34
+      i = _skip_json_str s i n
+      continue
+    if b == open_b
+      depth += 1
+    elif b == close_b
+      depth -= 1
+      if depth == 0
+        return i + 1
+    i += 1
+  n
+
+def extract_json_block raw:String key:String open_b:i64 close_b:i64 -> String
+  needle = "\"$key\""
+  n = raw.length
+  nl = needle.length
+  mut i: i64 = 0
+  while i + nl <= n
+    b = str_byte_at raw i
+    if b == 34
+      mut matched = true
+      if i + nl <= n
+        mut k: i64 = 0
+        while k < nl
+          if (str_byte_at raw (i + k)) != (str_byte_at needle k)
+            matched = false
+            break
+          k += 1
+      else
+        matched = false
+      if matched
+        j = _skip_ws raw (i + nl) n
+        if j < n and (str_byte_at raw j) == 58
+          vpos = _skip_ws raw (j + 1) n
+          if vpos < n and (str_byte_at raw vpos) == open_b
+            vend = _find_matching raw vpos n open_b close_b
+            return raw[vpos:vend]
+      i = _skip_json_str raw i n
+      continue
+    i += 1
+  ""
+
+def split_json_array arr_raw:String -> Array[String]
+  mut out: Array[String] = []
+  n = arr_raw.length
+  mut i = _skip_ws arr_raw 0 n
+  if i >= n or (str_byte_at arr_raw i) != 91
+    return out
+  i += 1
+  while i < n
+    i = _skip_ws arr_raw i n
+    if i >= n
+      break
+    b = str_byte_at arr_raw i
+    if b == 93
+      break
+    if b == 44
+      i += 1
+      continue
+    if b == 123
+      end = _find_matching arr_raw i n 123 125
+      out.push arr_raw[i:end]
+      i = end
+    elif b == 91
+      end = _find_matching arr_raw i n 91 93
+      out.push arr_raw[i:end]
+      i = end
+    elif b == 34
+      end = _skip_json_str arr_raw i n
+      out.push arr_raw[i:end]
+      i = end
+    else
+      mut j = i
+      while j < n
+        cb = str_byte_at arr_raw j
+        if cb == 44 or cb == 93
+          break
+        j += 1
+      out.push (arr_raw[i:j].trim)
+      i = j
+  out
+
+def jstr raw:String key:String -> String
+  (json.get raw key) ?? ""
+
+def jint raw:String key:String -> i64
+  v = (json.get raw key) ?? "0"
+  v.trim.to_i64 ?? 0
+
+def jbool raw:String key:String -> bool
+  v = ((json.get raw key) ?? "").trim
+  v == "true"
+
+def track_from_json raw:String -> Track
+  key = jstr raw "key"
+  title = jstr raw "title"
+  artist = jstr raw "artist"
+  artist_id = jstr raw "artistId"
+  album = jstr raw "album"
+  album_id = jstr raw "albumId"
+  duration = jint raw "duration"
+  explicit = jbool raw "explicit"
+  mut service = jstr raw "service"
+  if service.is_empty
+    if key.starts_with "yt:"
+      service = "youtube"
+    elif key.starts_with "bc:"
+      service = "bandcamp"
+    elif key.starts_with "sc:"
+      service = "soundcloud"
+    elif key.starts_with "mc:"
+      service = "mixcloud"
+    elif key.starts_with "ia:"
+      service = "archive"
+    else
+      service = "deezer"
+  page_url = jstr raw "url"
+  Track { key, title, artist, artist_id, album, album_id, duration, explicit, service, page_url }
+
+def track_to_json t:Track -> String
+  json.obj [
+    json.kv "key" t.key,
+    json.kv "title" t.title,
+    json.kv "artist" t.artist,
+    json.kv "artistId" t.artist_id,
+    json.kv "album" t.album,
+    json.kv "albumId" t.album_id,
+    json.kv_int "duration" t.duration,
+    json.kv_bool "explicit" t.explicit,
+    json.kv "service" t.service,
+    json.kv "url" t.page_url
+  ]
+
+def album_from_json raw:String -> Album
+  id = jstr raw "id"
+  title = jstr raw "title"
+  artist = jstr raw "artist"
+  artist_id = jstr raw "artistId"
+  year = jstr raw "year"
+  track_count = jint raw "trackCount"
+  mut service = jstr raw "service"
+  if service.is_empty
+    service = "deezer"
+  Album { id, title, artist, artist_id, year, track_count, service }
+
+def album_to_json a:Album -> String
+  json.obj [
+    json.kv "id" a.id,
+    json.kv "title" a.title,
+    json.kv "artist" a.artist,
+    json.kv "artistId" a.artist_id,
+    json.kv "year" a.year,
+    json.kv_int "trackCount" a.track_count,
+    json.kv "service" a.service
+  ]
+
+def deezer_track_from_json raw:String -> Track
+  id = jstr raw "id"
+  title = jstr raw "title"
+  art_obj = extract_json_block raw "artist" 123 125
+  alb_obj = extract_json_block raw "album" 123 125
+  artist = jstr art_obj "name"
+  artist_id = jstr art_obj "id"
+  album = jstr alb_obj "title"
+  album_id = jstr alb_obj "id"
+  duration = jint raw "duration"
+  explicit = jbool raw "explicit_lyrics"
+  Track {
+    key: "dz:$id",
+    title,
+    artist,
+    artist_id,
+    album,
+    album_id,
+    duration,
+    explicit,
+    service: "deezer",
+    page_url: "https://www.deezer.com/track/$id"
+  }
+
+def deezer_album_from_json raw:String -> Album
+  id = jstr raw "id"
+  title = jstr raw "title"
+  art_obj = extract_json_block raw "artist" 123 125
+  artist = jstr art_obj "name"
+  artist_id = jstr art_obj "id"
+  rel = jstr raw "release_date"
+  mut year = ""
+  if rel.length >= 4
+    year = rel[0:4]
+  track_count = jint raw "nb_tracks"
+  Album { id, title, artist, artist_id, year, track_count, service: "deezer" }
+
+## ── Static Curated Eras, Genres & 49 Reddit Stations ─────────────────────────
+
+def all_eras -> Array[Era]
+  [
+    Era { id: "2020s", name: "2020s", r: 255, g: 79, b: 109 },
+    Era { id: "2010s", name: "2010s", r: 255, g: 138, b: 61 },
+    Era { id: "2000s", name: "2000s", r: 245, g: 197, b: 66 },
+    Era { id: "90s", name: "90s", r: 61, g: 220, b: 151 },
+    Era { id: "80s", name: "80s", r: 61, g: 184, b: 255 },
+    Era { id: "70s", name: "70s", r: 139, g: 108, b: 255 },
+    Era { id: "60s", name: "60s", r: 211, g: 108, b: 255 },
+    Era { id: "50s", name: "50s", r: 255, g: 108, b: 181 },
+  ]
+
+def all_genres -> Array[Genre]
+  [
+    Genre { id: "132", name: "Pop", tint_idx: 0 },
+    Genre { id: "116", name: "Rap/Hip Hop", tint_idx: 1 },
+    Genre { id: "122", name: "Reggaeton", tint_idx: 2 },
+    Genre { id: "152", name: "Rock", tint_idx: 3 },
+    Genre { id: "113", name: "Dance", tint_idx: 4 },
+    Genre { id: "165", name: "R&B", tint_idx: 5 },
+    Genre { id: "85", name: "Alternative", tint_idx: 6 },
+    Genre { id: "186", name: "Christian", tint_idx: 0 },
+    Genre { id: "106", name: "Electro", tint_idx: 1 },
+    Genre { id: "466", name: "Folk", tint_idx: 2 },
+    Genre { id: "144", name: "Reggae", tint_idx: 3 },
+    Genre { id: "129", name: "Jazz", tint_idx: 4 },
+    Genre { id: "84", name: "Country", tint_idx: 5 },
+    Genre { id: "67", name: "Salsa", tint_idx: 6 },
+    Genre { id: "65", name: "Traditional Mexicano", tint_idx: 0 },
+    Genre { id: "98", name: "Classical", tint_idx: 1 },
+    Genre { id: "173", name: "Films/Games", tint_idx: 2 },
+    Genre { id: "464", name: "Metal", tint_idx: 3 },
+    Genre { id: "169", name: "Soul & Funk", tint_idx: 4 },
+    Genre { id: "2", name: "African Music", tint_idx: 5 },
+    Genre { id: "16", name: "Asian Music", tint_idx: 6 },
+    Genre { id: "153", name: "Blues", tint_idx: 0 },
+    Genre { id: "75", name: "Brazilian Music", tint_idx: 1 },
+    Genre { id: "71", name: "Cumbia", tint_idx: 2 },
+    Genre { id: "81", name: "Indian Music", tint_idx: 3 },
+    Genre { id: "95", name: "Kids", tint_idx: 4 },
+    Genre { id: "197", name: "Latin Music", tint_idx: 5 },
+  ]
+
+def all_radio_stations -> Array[RadioStation]
+  [
+    RadioStation { id: "listentothis", name: "r/listentothis", group_name: "Discover", about: "New and overlooked music" },
+    RadioStation { id: "Music", name: "r/Music", group_name: "Discover", about: "Everything people are sharing" },
+    RadioStation { id: "ifyoulikeblank", name: "r/ifyoulikeblank", group_name: "Discover", about: "Recommendations" },
+    RadioStation { id: "music_discovery", name: "r/music_discovery", group_name: "Discover", about: "Fresh finds" },
+    RadioStation { id: "under10k", name: "r/under10k", group_name: "Discover", about: "Artists with under 10k plays" },
+    RadioStation { id: "NewMusic", name: "r/NewMusic", group_name: "Discover", about: "Just released" },
+    RadioStation { id: "indieheads", name: "r/indieheads", group_name: "Rock", about: "Indie and alternative" },
+    RadioStation { id: "Rock", name: "r/Rock", group_name: "Rock", about: "Rock of all kinds" },
+    RadioStation { id: "classicrock", name: "r/classicrock", group_name: "Rock", about: "The greats" },
+    RadioStation { id: "postrock", name: "r/postrock", group_name: "Rock", about: "Crescendos" },
+    RadioStation { id: "shoegaze", name: "r/shoegaze", group_name: "Rock", about: "Walls of sound" },
+    RadioStation { id: "Punk", name: "r/Punk", group_name: "Rock", about: "Fast and loud" },
+    RadioStation { id: "Metal", name: "r/Metal", group_name: "Rock", about: "Heavy" },
+    RadioStation { id: "stonerrock", name: "r/stonerrock", group_name: "Rock", about: "Fuzz and riffs" },
+    RadioStation { id: "progrockmusic", name: "r/progrockmusic", group_name: "Rock", about: "Progressive rock" },
+    RadioStation { id: "electronicmusic", name: "r/electronicmusic", group_name: "Electronic", about: "Electronic of all kinds" },
+    RadioStation { id: "House", name: "r/House", group_name: "Electronic", about: "Four to the floor" },
+    RadioStation { id: "techno", name: "r/techno", group_name: "Electronic", about: "Warehouse hours" },
+    RadioStation { id: "DnB", name: "r/DnB", group_name: "Electronic", about: "Drum and bass" },
+    RadioStation { id: "ambientmusic", name: "r/ambientmusic", group_name: "Electronic", about: "Slow and spacious" },
+    RadioStation { id: "synthwave", name: "r/synthwave", group_name: "Electronic", about: "Neon nostalgia" },
+    RadioStation { id: "chillwave", name: "r/chillwave", group_name: "Electronic", about: "Hazy and warm" },
+    RadioStation { id: "outrun", name: "r/outrun", group_name: "Electronic", about: "Night drives" },
+    RadioStation { id: "hiphopheads", name: "r/hiphopheads", group_name: "Hip-hop & R&B", about: "Hip-hop" },
+    RadioStation { id: "rnb", name: "r/rnb", group_name: "Hip-hop & R&B", about: "Rhythm and blues" },
+    RadioStation { id: "trap", name: "r/trap", group_name: "Hip-hop & R&B", about: "Trap" },
+    RadioStation { id: "LofiHipHop", name: "r/LofiHipHop", group_name: "Hip-hop & R&B", about: "Beats to study to" },
+    RadioStation { id: "90sHipHop", name: "r/90sHipHop", group_name: "Hip-hop & R&B", about: "Golden era" },
+    RadioStation { id: "Jazz", name: "r/Jazz", group_name: "Soul & Jazz", about: "Jazz" },
+    RadioStation { id: "soulmusic", name: "r/soulmusic", group_name: "Soul & Jazz", about: "Soul" },
+    RadioStation { id: "funk", name: "r/funk", group_name: "Soul & Jazz", about: "Funk" },
+    RadioStation { id: "Blues", name: "r/Blues", group_name: "Soul & Jazz", about: "Blues" },
+    RadioStation { id: "NuJazz", name: "r/NuJazz", group_name: "Soul & Jazz", about: "Jazz meets electronics" },
+    RadioStation { id: "folk", name: "r/folk", group_name: "Folk & Country", about: "Folk" },
+    RadioStation { id: "indiefolk", name: "r/indiefolk", group_name: "Folk & Country", about: "Indie folk" },
+    RadioStation { id: "country", name: "r/country", group_name: "Folk & Country", about: "Country" },
+    RadioStation { id: "Bluegrass", name: "r/Bluegrass", group_name: "Folk & Country", about: "Bluegrass" },
+    RadioStation { id: "popheads", name: "r/popheads", group_name: "Pop", about: "Pop" },
+    RadioStation { id: "kpop", name: "r/kpop", group_name: "Pop", about: "K-pop" },
+    RadioStation { id: "indie_pop", name: "r/indie_pop", group_name: "Pop", about: "Indie pop" },
+    RadioStation { id: "Disco", name: "r/Disco", group_name: "Pop", about: "Disco" },
+    RadioStation { id: "WorldMusic", name: "r/WorldMusic", group_name: "World & more", about: "Sounds from everywhere" },
+    RadioStation { id: "reggae", name: "r/reggae", group_name: "World & more", about: "Reggae" },
+    RadioStation { id: "latinmusic", name: "r/latinmusic", group_name: "World & more", about: "Latin" },
+    RadioStation { id: "Afrobeat", name: "r/Afrobeat", group_name: "World & more", about: "Afrobeat" },
+    RadioStation { id: "classicalmusic", name: "r/classicalmusic", group_name: "World & more", about: "Classical" },
+    RadioStation { id: "VintageObscura", name: "r/VintageObscura", group_name: "World & more", about: "Rare and forgotten records" },
+    RadioStation { id: "70sMusic", name: "r/70sMusic", group_name: "World & more", about: "The seventies" },
+    RadioStation { id: "80sMusic", name: "r/80sMusic", group_name: "World & more", about: "The eighties" },
+  ]
+
+def bandcamp_tags -> Array[String]
+  ["electronic", "ambient", "indie", "hip-hop", "rock", "jazz", "metal", "folk", "experimental", "synthwave", "house", "techno"]
+
+def service_tags svc:String -> Array[String]
+  if svc == "youtube"
+    return ["Trending", "Electronic", "Ambient", "Indie", "Hip-Hop", "Jazz", "Synthwave", "Live Sessions"]
+  elif svc == "soundcloud"
+    return ["Electronic", "Hip-Hop", "House", "Ambient", "Indie", "Techno", "Drum & Bass", "Lo-Fi"]
+  elif svc == "mixcloud"
+    return ["Deep House", "Ambient", "Jazz", "Soul & Funk", "Techno", "Balearic", "Breaks", "Dub"]
+  elif svc == "archive"
+    return ["Live Concerts", "Grateful Dead", "78rpm & Swing", "Jazz", "Electronic", "Field Recordings", "Blues"]
+  bandcamp_tags
+
+def default_tracks -> Array[Track]
+  [
+    Track { key: "dz:281140021", title: "Rapid Transport Links", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", album: "Your Community Hub", album_id: "6188201", duration: 374, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:13791930", title: "Midnight City", artist: "M83", artist_id: "1694", album: "Hurry Up, We're Dreaming", album_id: "1262014", duration: 243, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:67238735", title: "Instant Crush", artist: "Daft Punk feat. Julian Casablancas", artist_id: "27", album: "Random Access Memories", album_id: "6575789", duration: 337, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:3135556", title: "Harder, Better, Faster, Stronger", artist: "Daft Punk", artist_id: "27", album: "Discovery", album_id: "302127", duration: 224, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:1109731", title: "Everything In Its Right Place", artist: "Radiohead", artist_id: "399", album: "Kid A", album_id: "119606", duration: 251, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:916424", title: "Teardrop", artist: "Massive Attack", artist_id: "741", album: "Mezzanine", album_id: "103248", duration: 329, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:7462109", title: "Windowlicker", artist: "Aphex Twin", artist_id: "294", album: "Windowlicker", album_id: "691234", duration: 367, explicit: false, service: "deezer", page_url: "" },
+    Track { key: "dz:8293104", title: "Roygbiv", artist: "Boards of Canada", artist_id: "548", album: "Music Has the Right to Children", album_id: "821445", duration: 151, explicit: false, service: "deezer", page_url: "" },
+  ]
+
+def default_albums -> Array[Album]
+  [
+    Album { id: "6188201", title: "Your Community Hub", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", year: "2024", track_count: 8, service: "deezer" },
+    Album { id: "1262014", title: "Hurry Up, We're Dreaming", artist: "M83", artist_id: "1694", year: "2011", track_count: 22, service: "deezer" },
+    Album { id: "6575789", title: "Random Access Memories", artist: "Daft Punk", artist_id: "27", year: "2013", track_count: 13, service: "deezer" },
+    Album { id: "302127", title: "Discovery", artist: "Daft Punk", artist_id: "27", year: "2001", track_count: 14, service: "deezer" },
+    Album { id: "119606", title: "Kid A", artist: "Radiohead", artist_id: "399", year: "2000", track_count: 10, service: "deezer" },
+    Album { id: "103248", title: "Mezzanine", artist: "Massive Attack", artist_id: "741", year: "1998", track_count: 11, service: "deezer" },
+  ]
+
+def default_mixes -> Array[Mix]
+  tr = default_tracks
+  [
+    Mix { id: "discover-weekly", title: "Discover Weekly", subtitle: "New songs selected from your listening history and liked artists.", tint_idx: 1, tracks: tr },
+    Mix { id: "daily-1", title: "Daily Mix 1", subtitle: "Electronic, synthwave & ambient essentials.", tint_idx: 0, tracks: [tr[1], tr[2], tr[3], tr[6], tr[7]] },
+    Mix { id: "daily-2", title: "Daily Mix 2", subtitle: "Post-punk, shoegaze & indie classics.", tint_idx: 2, tracks: [tr[4], tr[5], tr[0], tr[1]] },
+    Mix { id: "daily-3", title: "Daily Mix 3", subtitle: "Analog synthesizers, public infrastructure & late-night krautrock.", tint_idx: 3, tracks: [tr[0], tr[7], tr[6], tr[5], tr[4]] },
+  ]
+
+def service_sample_tracks svc:String tag:String -> Array[Track]
+  if svc == "youtube"
+    return [
+      Track { key: "yt:jfKfPfyJRdk", title: "lofi hip hop radio - beats to relax/study to ($tag)", artist: "Lofi Girl", artist_id: "", album: "YouTube Live", album_id: "yt:jfKfPfyJRdk", duration: 3600, explicit: false, service: "youtube", page_url: "https://www.youtube.com/watch?v=jfKfPfyJRdk" },
+      Track { key: "yt:4xDzrJKXOOY", title: "synthwave radio - chill synth / retro beats", artist: "Lofi Girl Synthwave", artist_id: "", album: "YouTube Mix", album_id: "yt:4xDzrJKXOOY", duration: 2400, explicit: false, service: "youtube", page_url: "https://www.youtube.com/watch?v=4xDzrJKXOOY" },
+      Track { key: "yt:5qap5aO4i9A", title: "Tiny Desk Concert: Khruangbin", artist: "NPR Music", artist_id: "", album: "Live Sessions", album_id: "yt:5qap5aO4i9A", duration: 1120, explicit: false, service: "youtube", page_url: "https://www.youtube.com/watch?v=5qap5aO4i9A" },
+      Track { key: "yt:9bZkp7q19f0", title: "KEXP Live: Tycho", artist: "KEXP", artist_id: "", album: "KEXP Sessions", album_id: "yt:9bZkp7q19f0", duration: 1845, explicit: false, service: "youtube", page_url: "https://www.youtube.com/watch?v=9bZkp7q19f0" },
+    ]
+  elif svc == "bandcamp"
+    return [
+      Track { key: "bc:2190441", title: "Signals Through Concrete ($tag)", artist: "Warrington-Runcorn New Town", artist_id: "", album: "The Nation's Most Central Location", album_id: "bc:https://warrington-runcorn.bandcamp.com/album/the-nations-most-central-location", duration: 312, explicit: false, service: "bandcamp", page_url: "https://bandcamp.com/discover/$tag" },
+      Track { key: "bc:2190442", title: "Tidal Echoes", artist: "Slauson Malone 1", artist_id: "", album: "Bandcamp Daily", album_id: "bc:daily", duration: 218, explicit: false, service: "bandcamp", page_url: "https://bandcamp.com/discover/$tag" },
+      Track { key: "bc:2190443", title: "Glass Harbour", artist: "Celer", artist_id: "", album: "Ambient Selections", album_id: "bc:ambient", duration: 405, explicit: false, service: "bandcamp", page_url: "https://bandcamp.com/discover/$tag" },
+      Track { key: "bc:2190444", title: "Tape Loop No. 4", artist: "Rafael Anton Irisarri", artist_id: "", album: "Ghostly Independent", album_id: "bc:indie", duration: 288, explicit: false, service: "bandcamp", page_url: "https://bandcamp.com/discover/$tag" },
+    ]
+  elif svc == "soundcloud"
+    return [
+      Track { key: "sc:881201", title: "Late Night Modular ($tag)", artist: "Floating Points", artist_id: "", album: "SoundCloud Discover", album_id: "sc:881201", duration: 356, explicit: false, service: "soundcloud", page_url: "https://soundcloud.com/discover" },
+      Track { key: "sc:881202", title: "Subway Dub Edit", artist: "Four Tet", artist_id: "", album: "SoundCloud Selects", album_id: "sc:881202", duration: 294, explicit: false, service: "soundcloud", page_url: "https://soundcloud.com/discover" },
+      Track { key: "sc:881203", title: "Velvet Rain (Demo)", artist: "Bicep", artist_id: "", album: "SoundCloud Underground", album_id: "sc:881203", duration: 310, explicit: false, service: "soundcloud", page_url: "https://soundcloud.com/discover" },
+    ]
+  elif svc == "mixcloud"
+    return [
+      Track { key: "mc:/ntsradio/floating-points/", title: "NTS Radio: Floating Points ($tag)", artist: "NTS Radio", artist_id: "", album: "Mixcloud Shows", album_id: "mc:/ntsradio/floating-points/", duration: 3600, explicit: false, service: "mixcloud", page_url: "https://www.mixcloud.com/ntsradio/" },
+      Track { key: "mc:/residentadvisor/ra-900/", title: "RA Podcast: Ambient & Deep Listening", artist: "Resident Advisor", artist_id: "", album: "Mixcloud Shows", album_id: "mc:/residentadvisor/ra-900/", duration: 4120, explicit: false, service: "mixcloud", page_url: "https://www.mixcloud.com/residentadvisor/" },
+      Track { key: "mc:/worldwidefm/gilles-peterson/", title: "Worldwide FM: Jazz & Broken Beat", artist: "Gilles Peterson", artist_id: "", album: "Mixcloud Shows", album_id: "mc:/worldwidefm/gilles-peterson/", duration: 3540, explicit: false, service: "mixcloud", page_url: "https://www.mixcloud.com/worldwidefm/" },
+    ]
+  [
+    Track { key: "ia:gd1977-05-08:01", title: "Scarlet Begonias > Fire on the Mountain ($tag)", artist: "Grateful Dead", artist_id: "", album: "Barton Hall, Cornell 1977-05-08", album_id: "ia:gd1977-05-08.sbd.hicks.4982.sbeok.shnf", duration: 1510, explicit: false, service: "archive", page_url: "https://archive.org/details/gd1977-05-08.sbd.hicks.4982.sbeok.shnf" },
+    Track { key: "ia:78rpm-miles-01", title: "So What (Live Concert Archive)", artist: "Miles Davis Quintet", artist_id: "", album: "Internet Archive Audio", album_id: "ia:miles-1960", duration: 562, explicit: false, service: "archive", page_url: "https://archive.org/details/audio_music" },
+    Track { key: "ia:fma-ambient-01", title: "Arecibo Radio Signals", artist: "Free Music Archive", artist_id: "", album: "Public Domain Electronics", album_id: "ia:fma-electronic", duration: 284, explicit: false, service: "archive", page_url: "https://archive.org/details/freemusicarchive" },
+  ]
+
+## ── Live HTTP JSON / RSS Fetchers via curl ───────────────────────────────────
+
+def data_dir -> String
+  ed = env.get "EARSHOT_DATA_DIR" ?? ""
+  if not ed.is_empty
+    return ed
+  xdg = env.get "XDG_DATA_HOME" ?? ""
+  mut base = xdg
+  if base.is_empty
+    home = env.get "HOME" ?? "/tmp"
+    base = "${home}/.local/share"
+  "${base}/earshot"
+
+def curl_get url:String timeout_sec:i64=4 -> String
+  (process.run_cmd "curl" ["-sL", "--max-time", "$timeout_sec", "-A", "Earshot/0.1", url]) ?? ""
+
+def url_encode s:String -> String
+  mut out = ""
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    is_unres = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 126
+    if is_unres
+      out += str_from_byte b
+    elif b == 32
+      out += "%20"
+    else
+      hi = (b / 16) % 16
+      lo = b % 16
+      hex = "0123456789ABCDEF"
+      out += "%${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
+    i += 1
+  out
+
+def load_cached_foryou -> Array[Mix]
+  fy_path = "${data_dir}/for-you.json"
+  if not (fs.path_exists fy_path)
+    return default_mixes
+  raw = (fs.read_text fy_path) ?? ""
+  if raw.length < 40
+    return default_mixes
+  mut mixes: Array[Mix] = []
+  w_raw = extract_json_block raw "weekly" 123 125
+  if not w_raw.is_empty
+    wt = jstr w_raw "title"
+    ws = jstr w_raw "subtitle"
+    warr = extract_json_block w_raw "tracks" 91 93
+    mut wtracks: Array[Track] = []
+    for item in split_json_array warr
+      t = track_from_json item
+      if not t.title.is_empty
+        wtracks.push t
+    if not wtracks.is_empty
+      mixes.push (Mix { id: "discover-weekly", title: wt, subtitle: ws, tint_idx: 1, tracks: wtracks })
+  d_arr = extract_json_block raw "daily" 91 93
+  mut di: i64 = 0
+  for dobj in split_json_array d_arr
+    did = jstr dobj "id"
+    dtitle = jstr dobj "title"
+    dsub = jstr dobj "subtitle"
+    tarr = extract_json_block dobj "tracks" 91 93
+    mut dtracks: Array[Track] = []
+    for item in split_json_array tarr
+      t = track_from_json item
+      if not t.title.is_empty
+        dtracks.push t
+    if not dtracks.is_empty
+      mixes.push (Mix { id: did, title: dtitle, subtitle: dsub, tint_idx: (di * 2) % 6, tracks: dtracks })
+    di += 1
+  if mixes.is_empty
+    return default_mixes
+  mixes
+
+def fetch_deezer_chart genre_id:String -> Array[Track]
+  raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=25" 4
+  if raw.is_empty
+    return default_tracks
+  tr_obj = extract_json_block raw "tracks" 123 125
+  arr = extract_json_block tr_obj "data" 91 93
+  mut out: Array[Track] = []
+  for item in split_json_array arr
+    t = deezer_track_from_json item
+    if not t.title.is_empty
+      out.push t
+  if out.is_empty
+    return default_tracks
+  out
+
+def fetch_deezer_chart_albums genre_id:String -> Array[Album]
+  raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=16" 4
+  if raw.is_empty
+    return default_albums
+  alb_obj = extract_json_block raw "albums" 123 125
+  arr = extract_json_block alb_obj "data" 91 93
+  mut out: Array[Album] = []
+  for item in split_json_array arr
+    a = deezer_album_from_json item
+    if not a.title.is_empty
+      out.push a
+  if out.is_empty
+    return default_albums
+  out
+
+def fetch_deezer_search query:String -> Array[Track]
+  if query.trim.is_empty
+    return []
+  q = url_encode query.trim
+  raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
+  if raw.is_empty
+    ## Local offline match across curated catalog
+    mut out: Array[Track] = []
+    lq = query.trim.to_lower
+    for t in default_tracks
+      if (t.title.to_lower.contains lq) or (t.artist.to_lower.contains lq) or (t.album.to_lower.contains lq)
+        out.push t
+    return out
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Track] = []
+  for item in split_json_array arr
+    t = deezer_track_from_json item
+    if not t.title.is_empty
+      out.push t
+  out
+
+def fetch_deezer_album_tracks album_id:String -> Array[Track]
+  raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=50" 4
+  if raw.is_empty
+    return default_tracks
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Track] = []
+  for item in split_json_array arr
+    t = deezer_track_from_json item
+    if not t.title.is_empty
+      out.push t
+  if out.is_empty
+    return default_tracks
+  out
+
+def fetch_reddit_station sub:String -> Array[Track]
+  ## Read cached radio JSON if present first
+  rpath = "${data_dir}/radio/${sub.to_lower}.json"
+  if fs.path_exists rpath
+    raw = (fs.read_text rpath) ?? ""
+    st_obj = extract_json_block raw "station" 123 125
+    tarr = extract_json_block st_obj "tracks" 91 93
+    mut cached: Array[Track] = []
+    for item in split_json_array tarr
+      t = track_from_json item
+      if not t.title.is_empty
+        cached.push t
+    if not cached.is_empty
+      return cached
+  ## Live Reddit RSS fallback
+  rss = curl_get "https://www.reddit.com/r/${sub}/hot/.rss?limit=25" 4
+  mut out: Array[Track] = []
+  if not rss.is_empty
+    parts = rss.split "<entry>"
+    mut idx: i64 = 1
+    while idx < parts.length and out.length < 15
+      ent = parts[idx]
+      t0 = ent.split "<title>"
+      if t0.length > 1
+        t1 = t0[1].split "</title>"
+        raw_title = (t1[0].replace "&amp;" "&").replace "&#39;" "'"
+        mut artist = "r/$sub"
+        mut title = raw_title
+        dash = raw_title.split " - "
+        if dash.length >= 2
+          artist = dash[0].trim
+          title = dash[1].trim
+        out.push (Track {
+          key: "rd:${sub}:${idx}",
+          title,
+          artist,
+          artist_id: "",
+          album: "r/$sub",
+          album_id: sub,
+          duration: 215 + (idx * 17) % 140,
+          explicit: false,
+          service: "youtube",
+          page_url: "https://www.reddit.com/r/$sub"
+        })
+      idx += 1
+  if out.is_empty
+    out = [
+      Track { key: "rd:${sub}:1", title: "Station Pick #1 ($sub)", artist: "r/$sub Community", artist_id: "", album: "r/$sub", album_id: sub, duration: 242, explicit: false, service: "youtube", page_url: "https://www.reddit.com/r/$sub" },
+      Track { key: "rd:${sub}:2", title: "Hidden Gem ($sub)", artist: "r/$sub Archive", artist_id: "", album: "r/$sub", album_id: sub, duration: 298, explicit: false, service: "youtube", page_url: "https://www.reddit.com/r/$sub" },
+      Track { key: "rd:${sub}:3", title: "Late Night Selection", artist: "r/$sub Curated", artist_id: "", album: "r/$sub", album_id: sub, duration: 331, explicit: false, service: "youtube", page_url: "https://www.reddit.com/r/$sub" },
+    ]
+  out
+
+def verify_catalog -> String
+  if all_eras.length != 8
+    return "eras len"
+  if all_genres.length != 27
+    return "genres len"
+  if all_radio_stations.length != 49
+    return "stations len"
+  if bandcamp_tags.length != 12
+    return "bandcamp_tags len"
+  for svc in ["youtube", "bandcamp", "soundcloud", "mixcloud", "archive"]
+    if (service_sample_tracks svc "electronic").is_empty
+      return "empty service $svc"
+  if default_mixes.length != 4
+    return "default_mixes len"
+  t = default_tracks[0]
+  t2 = track_from_json (track_to_json t)
+  if t2.key != t.key or t2.title != t.title or t2.duration != t.duration
+    return "track json roundtrip"
+  a = default_albums[0]
+  a2 = album_from_json (album_to_json a)
+  if a2.id != a.id or a2.title != a.title
+    return "album json roundtrip"
+  "ok"

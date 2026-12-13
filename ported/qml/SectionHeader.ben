@@ -1,0 +1,37 @@
+## Auto-ported from SectionHeader.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:SectionHeader.qml:5 (RowLayout)
+ui.Row
+  id = header
+  mut title: String = None
+  mut action: String = ""
+  # signal actionClicked()
+  Layout.fillWidth = true
+  Layout.topMargin = 12
+  spacing = 12
+  # qml:SectionHeader.qml:15 (Text)
+  ui.Label
+    Layout.fillWidth = true
+    text = header.title
+    color = Theme.text
+    font.pixelSize = Theme.fontTitle
+    font.weight = Font.Bold
+    elide = Text.ElideRight
+  # qml:SectionHeader.qml:23 (Text)
+  ui.Label
+    visible = header.action != = ""
+    text = header.action
+    color = mouse.containsMouse ? Theme.text : Theme.textMuted
+    font.pixelSize = Theme.fontSmall + 1
+    font.weight = Font.DemiBold
+    # qml:SectionHeader.qml:29 (MouseArea)
+    ui.MouseArea
+      id = mouse
+      anchors.fill = parent
+      hoverEnabled = true
+      cursorShape = Qt.PointingHandCursor
+      onClicked = header.actionClicked()

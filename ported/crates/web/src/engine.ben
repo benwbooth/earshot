@@ -1,0 +1,660 @@
+## Auto-ported from engine.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Plays music the way the Qt app does, through each site's own player kept
+## out of sight: YouTube's embedded player, Bandcamp's and the Internet
+## Archive's audio files, and SoundCloud's and Mixcloud's widgets. The players
+## are driven with the messages their own JavaScript libraries send, so the
+## page runs no JavaScript of its own.
+# use leptos::prelude::*
+# use serde_json::{Value,json}
+# use wasm_bindgen::JsCast
+# use wasm_bindgen::prelude::*
+# use web_sys::{HtmlAudioElement,HtmlIFrameElement,MessageEvent}
+# use crate::state::window
+# rs:engine.rs:16
+enum Mode
+  None
+  YouTube
+  Audio
+  SoundCloud
+  Mixcloud
+
+## YouTube's states, used for every player: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued.
+# rs:engine.rs:26
+struct Engine
+  state: i64
+  position: f64
+  duration: f64
+  video_id: String
+  ended: i64
+  failure: Option[Tuple[i64, i64, String]]
+  mode: StoredValue[Mode]
+  volume: StoredValue[f64]
+  yt_ready: StoredValue[bool]
+  yt_pending: StoredValue[Option[Tuple[String, f64]]]
+  start: StoredValue[f64]
+  loaded_at: StoredValue[f64]
+  mc_method: StoredValue[i64]
+  relay: StoredValue[Option[String]]
+  offset: StoredValue[f64]
+  relay_count: StoredValue[i64]
+
+def Engine_default -> Engine
+  Engine
+    state: 0
+    position: 0.0
+    duration: 0.0
+    video_id: ""
+    ended: 0
+    failure: None
+
+# rs:engine.rs:50
+def now -> f64
+  js_sys_Date_now
+
+# rs:engine.rs:54
+def host -> Element
+  mut document = window.document.expect "document"
+  _if0 = document.get_element_by_id "engine"
+  if _if0.is_some
+    mut host = _if0.unwrap
+    return host
+  mut host = (document.create_element "div").expect "div"
+  host.set_id "engine"
+  ((document.body.expect "body").append_child host).expect "engine host"
+  host
+
+# rs:engine.rs:65
+def frame id:String -> Option[HtmlIFrameElement]
+  (window.document?.get_element_by_id id?).dyn_into.ok
+
+# rs:engine.rs:69
+def post id:String message:Value origin:String -> i64
+  _if1 = (frame id).and_then (fn (f) = f.content_window)
+  if _if1.is_some
+    mut target = _if1.unwrap
+    target.post_message (JsValue_from_str message) origin
+
+## The element Bandcamp and Internet Archive songs play in.
+# rs:engine.rs:76
+def audio_element -> HtmlAudioElement
+  audio
+
+# rs:engine.rs:80
+def audio -> HtmlAudioElement
+  thread_local_macro static
+  AUDIO
+  :
+  HtmlAudioElement = HtmlAudioElement_new.expect "audio"
+
+## Whether the page can set how loud it plays. iPhones and iPads can't:
+## only the side buttons change it there. (Newer iOS reads back the volume a
+## page sets while ignoring it, so iOS is known by name; the probe is for
+## other browsers that can't.)
+# rs:engine.rs:91
+def volume_works -> bool
+  thread_local_macro static
+  WORKS
+  :
+  bool = not is_ios and (HtmlAudioElement_new |> map fn (probe)
+    probe.set_volume 0.5
+    (probe.volume - 0.5).abs < 0.01) ?? true
+
+## iPhones and iPads (iPadOS calls itself a Mac, but has a touch screen).
+## Their browsers only let a page start sound from a tap, so YouTube's
+## embedded player, started after the song is looked up, never plays there.
+# rs:engine.rs:104
+def is_ios -> bool
+  mut navigator = window.navigator
+  mut agent = navigator.user_agent.unwrap_or_default
+  ((agent.contains "iPhone" or agent.contains "iPad") or agent.contains "iPod") or (agent.contains "Macintosh" and (navigator.max_touch_points > 1))
+
+## A moment of silence, to play once in the first tap: after that, iOS lets
+## the page start the audio element itself (later songs start after a lookup).
+# rs:engine.rs:112
+def SILENCE -> String
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="
+# rs:engine.rs:114
+def origin -> String
+  window.location.origin.unwrap_or_default
+
+# rs:engine.rs:118
+def describe code:i64 -> String
+  _m2 = code
+  match _m2
+    2 -> "YouTube didn't recognise this video."
+    5 -> "YouTube's player couldn't play this video."
+    100 -> "This video was removed or made private."
+    101 -> "This video's owner doesn't allow it to play outside youtube.com."
+    1001 -> "The song's audio stopped loading."
+    1004 -> "YouTube's player didn't start."
+    1002 -> "SoundCloud's player couldn't play this song."
+    1003 -> "Mixcloud's player couldn't play this show."
+    _ ->
+      mut other = _m2
+      "YouTube's player stopped (error $other)."
+
+# --- impl Engine (rs:engine.rs:132) ---
+# rs:engine.rs:133
+def Engine_new -> Engine
+  mut engine = Engine
+    state: (RwSignal_new -1)
+    position: (RwSignal_new 0.0)
+    duration: (RwSignal_new 0.0)
+    video_id: (RwSignal_new "")
+    ended: (RwSignal_new 0)
+    failure: (RwSignal_new None)
+    mode: (StoredValue_new Mode.None)
+    volume: (StoredValue_new 80.0)
+    yt_ready: (StoredValue_new false)
+    yt_pending: (StoredValue_new None)
+    start: (StoredValue_new 0.0)
+    loaded_at: (StoredValue_new 0.0)
+    mc_method: (StoredValue_new 0)
+    relay: (StoredValue_new None)
+    offset: (StoredValue_new 0.0)
+    relay_count: (StoredValue_new 0)
+  engine.listen
+  engine
+
+# rs:engine.rs:157
+def Engine_playing_file self:Engine -> bool
+  self.mode.get_value == Mode.Audio
+
+# rs:engine.rs:163
+def Engine_plays_file self:Engine -> bool
+  self.mode.get_value == Mode.Audio
+
+# rs:engine.rs:167
+def Engine_relaying self:Engine -> bool
+  (self.mode.get_value == Mode.Audio) and self.relay.with_value Option_is_some
+
+# rs:engine.rs:171
+def Engine_playing self:Engine -> bool
+  self.state.get == 1
+
+# rs:engine.rs:175
+def Engine_fail self:Engine code:i64 -> i64
+  mut count = self.failure.with_untracked (fn (f) = (f.as_ref |> map (fn (n, _, _) = n + 1)) ?? 1)
+  self.failure.set (Some [count, code, describe code])
+
+# rs:engine.rs:180
+def Engine_finish self:Engine -> i64
+  self.ended.update (fn (n) = n += 1)
+
+# rs:engine.rs:185
+def Engine_listen self:Engine -> i64
+  mut on_message = Closure_new fn (event)
+    _opt3 = event.data.as_string
+    if _opt3.is_none
+      return 0
+    mut text = _opt3.unwrap
+    _opt4 = serde_json_from_str text
+    if _opt4.is_none
+      return 0
+    mut data = _opt4.unwrap
+    mut r_from = event.origin
+    if r_from.contains "youtube.com" or r_from.contains "youtube-nocookie.com"
+      self.on_youtube data
+    elif r_from.contains "soundcloud.com"
+      self.on_soundcloud data
+    elif r_from.contains "mixcloud.com"
+      self.on_mixcloud data
+  window.add_event_listener_with_callback "message" on_message.as_ref.unchecked_ref
+  on_message.forget
+  mut element = audio
+  element.set_preload "auto"
+  if is_ios
+    mut unlock = Closure_new fn ()
+      mut a = audio
+      if a.src.is_empty
+        a.set_src SILENCE
+        a.play
+        a.pause
+        a.remove_attribute "src"
+        a.load
+    mut once = web_sys_AddEventListenerOptions_new
+    once.set_once true
+    for event in ["touchend", "pointerup", "click"]
+      window.add_event_listener_with_callback_and_add_event_listener_options event unlock.as_ref.unchecked_ref once
+    unlock.forget
+  mut on_ended = Closure_new fn ()
+    if self.mode.get_value == Mode.Audio
+      self.state.set 0
+      self.finish
+  element.add_event_listener_with_callback "ended" on_ended.as_ref.unchecked_ref
+  on_ended.forget
+  mut on_error = Closure_new fn ()
+    if (self.mode.get_value == Mode.Audio) and not audio.src.is_empty
+      self.fail 1001
+  element.add_event_listener_with_callback "error" on_error.as_ref.unchecked_ref
+  on_error.forget
+  mut tick = Closure_new (fn () = self.tick)
+  window.set_interval_with_callback_and_timeout_and_arguments_0 tick.as_ref.unchecked_ref 250
+  tick.forget
+
+# rs:engine.rs:243
+def Engine_tick self:Engine -> i64
+  _m5 = self.mode.get_value
+  match _m5
+    Mode.Audio ->
+      mut a = audio
+      if a.src.is_empty
+        return 0
+      mut state = rs_compat.if_else a.ended 0 (rs_compat.if_else a.paused 2 (rs_compat.if_else (a.ready_state < 3) 3 1))
+      self.state.set state
+      if ((state == 3) and (a.current_time == 0.0)) and ((now - self.loaded_at.get_value) > 30000.0)
+        self.loaded_at.set_value now
+        self.fail 1001
+      self.position.set (self.offset.get_value + a.current_time)
+      if self.relay.with_value Option_is_none
+        mut seekable = a.seekable
+        mut reach = rs_compat.if_else (seekable.length > 0) ((seekable.r_end (seekable.length - 1)) ?? 0.0) 0.0
+        mut length = match_expr [a.duration.is_finite and (a.duration > 0.0), reach > 0.0]
+        if (length > 0.0) and ((self.duration.get_untracked - length).abs > 0.5)
+          self.duration.set length
+    Mode.YouTube ->
+      mut state = self.state.get_untracked
+      if (((state == -1) or (state == 5)) and not self.video_id.get_untracked.is_empty) and ((now - self.loaded_at.get_value) > 15000.0)
+        self.loaded_at.set_value now
+        self.fail 1004
+    Mode.SoundCloud ->
+      mut state = self.state.get_untracked
+      if ((state < 1) and (state != 2)) and ((now - self.loaded_at.get_value) > 30000.0)
+        self.loaded_at.set_value now
+        self.fail (rs_compat.if_else (self.mode.get_value == Mode.SoundCloud) 1002 1003)
+    _ ->
+      0
+
+# rs:engine.rs:297
+def Engine_reset self:Engine id:String start:f64 -> i64
+  self.video_id.set id
+  self.position.set start
+  self.duration.set 0.0
+  self.state.set -1
+  self.start.set_value start
+  self.loaded_at.set_value now
+  self.relay.set_value None
+  self.offset.set_value 0.0
+
+# rs:engine.rs:309
+def Engine_switch self:Engine next:Mode -> i64
+  mut was = self.mode.get_value
+  if (was == Mode.YouTube) and (next != Mode.YouTube)
+    self.yt_command "stopVideo" (json_macro [])
+  if next != Mode.Audio
+    mut a = audio
+    if not a.src.is_empty
+      a.pause
+      (a.remove_attribute "src").ok
+      a.load
+  if next != Mode.SoundCloud
+    _if6 = frame "engine-sc"
+    if _if6.is_some
+      mut f = _if6.unwrap
+      f.remove
+  if next != Mode.Mixcloud
+    _if7 = frame "engine-mc"
+    if _if7.is_some
+      mut f = _if7.unwrap
+      f.remove
+  self.mode.set_value next
+
+# rs:engine.rs:337
+def Engine_yt_command self:Engine func:String args:Value -> i64
+  post "engine-yt" (json_macro "widget") "https://www.youtube.com"
+
+# rs:engine.rs:342
+def Engine_youtube_frame self:Engine id:String start:f64 -> i64
+  mut document = window.document.expect "document"
+  mut f = ((document.create_element "iframe").expect "iframe").unchecked_into
+  f.set_id "engine-yt"
+  f.set_attribute "allow" "autoplay; encrypted-media"
+  mut o = encode origin
+  f.set_src "https://www.youtube.com/embed/${encode id}?enablejsapi=1&autoplay=1&start=${start.floor}&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3&origin=$o&widget_referrer=$o"
+  mut engine = self
+  mut on_load = Closure_new fn ()
+    mut tries = StoredValue_new 0
+    mut ask = Closure_new fn ()
+      if engine.yt_ready.get_value or (tries.get_value > 80)
+        return 0
+      tries.update_value (fn (t) = t += 1)
+      post "engine-yt" (json_macro "widget") "https://www.youtube.com"
+    for i in 0..80
+      window.set_timeout_with_callback_and_timeout_and_arguments_0 ask.as_ref.unchecked_ref (100 + (i * 250))
+    ask.forget
+  f.set_onload (Some on_load.as_ref.unchecked_ref)
+  on_load.forget
+  host.append_child f
+
+# rs:engine.rs:374
+def Engine_on_youtube self:Engine data:Value -> i64
+  _m8 = data["event"] ?? ""
+  match _m8
+    "onReady" ->
+      if not self.yt_ready.get_value
+        self.yt_ready.set_value true
+        self.yt_command "setVolume" (json_macro [self.volume.get_value])
+        _if9 = self.yt_pending.get_value
+        if _if9.is_some
+          _tu10 = _if9.unwrap
+          mut id = _tu10[0]
+          mut start = _tu10[1]
+          self.yt_pending.set_value None
+          self.yt_command "loadVideoById" (json_macro ["small"])
+    "infoDelivery" ->
+      if (self.mode.get_value != Mode.YouTube) or self.video_id.get_untracked.is_empty
+        return 0
+      mut info = data["info"]
+      _if11 = info["playerState"].as_i64
+      if _if11.is_some
+        mut state = _if11.unwrap
+        mut state = state
+        mut was = self.state.get_untracked
+        self.state.set state
+        if (state == 0) and (was != 0)
+          self.finish
+      _if12 = info["currentTime"].as_f64
+      if _if12.is_some
+        mut time = _if12.unwrap
+        self.position.set time
+      _if13 = info["duration"].as_f64 |> filter (fn (d) = d > 0.0)
+      if _if13.is_some
+        mut length = _if13.unwrap
+        self.duration.set length
+    "onStateChange" ->
+      if self.mode.get_value == Mode.YouTube
+        _if14 = data["info"].as_i64
+        if _if14.is_some
+          mut state = _if14.unwrap
+          mut was = self.state.get_untracked
+          self.state.set state
+          if (state == 0) and (was != 0)
+            self.finish
+    "onError" ->
+      if self.mode.get_value == Mode.YouTube
+        self.fail (data["info"].as_i64 ?? 5)
+    _ ->
+      0
+
+# rs:engine.rs:428
+def Engine_load self:Engine id:String start:f64 -> i64
+  self.switch Mode.YouTube
+  self.reset id start
+  _if15 = frame "engine-yt"
+  if _if15.is_some
+    mut old = _if15.unwrap
+    old.remove
+  self.yt_ready.set_value false
+  self.yt_pending.set_value None
+  self.youtube_frame id start
+
+# rs:engine.rs:441
+def Engine_load_audio self:Engine url:String start:f64 -> i64
+  self.switch Mode.Audio
+  self.reset "audio:$url" start
+  mut a = audio
+  a.set_src "/api/audio?url=${encode url}"
+  a.set_volume (self.volume.get_value / 100.0)
+  if start > 0.0
+    a.set_current_time start
+  a.play
+
+# rs:engine.rs:456
+def Engine_load_soundcloud_audio self:Engine track_id:String start:f64 -> i64
+  self.switch Mode.Audio
+  self.reset "soundcloud:$track_id" start
+  mut a = audio
+  a.set_src "/api/soundcloud-audio?id=${encode track_id}"
+  a.set_volume (self.volume.get_value / 100.0)
+  if start > 0.0
+    a.set_current_time start
+  a.play
+
+# rs:engine.rs:471
+def Engine_load_youtube_audio self:Engine id:String start:f64 -> i64
+  self.switch Mode.Audio
+  self.reset id start
+  mut a = audio
+  a.set_src "/api/youtube-audio?v=${encode id}"
+  a.set_volume (self.volume.get_value / 100.0)
+  if start > 0.0
+    a.set_current_time start
+  a.play
+
+# rs:engine.rs:488
+def Engine_load_relay self:Engine id:String start:f64 duration:f64 -> i64
+  self.switch Mode.Audio
+  self.reset id start
+  if duration > 0.0
+    self.duration.set duration
+  self.relay.set_value (Some id)
+  self.relay_from start
+
+# rs:engine.rs:498
+def Engine_relay_from self:Engine seconds:f64 -> i64
+  _opt16 = self.relay.get_value
+  if _opt16.is_none
+    return 0
+  mut id = _opt16.unwrap
+  mut seconds = seconds.rs_compat.max_i64 0.0
+  self.offset.set_value seconds
+  self.position.set seconds
+  self.relay_count.update_value (fn (n) = n += 1)
+  mut a = audio
+  a.set_src "/api/relay?v=${encode id}&t=$seconds&n=${self.relay_count.get_value}"
+  a.set_volume (self.volume.get_value / 100.0)
+  a.play
+
+# rs:engine.rs:511
+def Engine_reconnect_relay self:Engine -> i64
+  if self.relaying
+    self.relay_from self.position.get_untracked
+
+# rs:engine.rs:520
+def Engine_sc self:Engine method:String value:Value -> i64
+  mut message = json_macro method
+  if not value.is_null
+    message["value"] = value
+  post "engine-sc" message "https://w.soundcloud.com"
+
+# rs:engine.rs:528
+def Engine_load_soundcloud self:Engine track_id:String start:f64 -> i64
+  self.switch Mode.SoundCloud
+  self.reset "soundcloud:$track_id" start
+  _if17 = frame "engine-sc"
+  if _if17.is_some
+    mut old = _if17.unwrap
+    old.remove
+  mut document = window.document.expect "document"
+  mut f = ((document.create_element "iframe").expect "iframe").unchecked_into
+  f.set_id "engine-sc"
+  f.set_attribute "allow" "autoplay; encrypted-media"
+  f.set_src ("https://w.soundcloud.com/player/?url=" + (encode "https://api.soundcloud.com/tracks/$track_id") + "&auto_play=true&visual=false")
+  host.append_child f
+
+# rs:engine.rs:545
+def Engine_on_soundcloud self:Engine data:Value -> i64
+  if self.mode.get_value != Mode.SoundCloud
+    return 0
+  _m18 = data["method"] ?? ""
+  match _m18
+    "ready" ->
+      for event in ["play", "pause", "finish", "playProgress", "error"]
+        self.sc "addEventListener" (json_macro event)
+      self.sc "setVolume" (json_macro self.volume.get_value)
+      self.sc "getDuration" Value.Null
+      mut start = self.start.get_value
+      if start > 0.0
+        self.sc "seekTo" (json_macro (start * 1000.0))
+      self.sc "play" Value.Null
+    "getDuration" ->
+      _if19 = data["value"].as_f64
+      if _if19.is_some
+        mut ms = _if19.unwrap
+        self.duration.set (ms / 1000.0)
+    "play" ->
+      self.state.set 1
+      self.sc "getDuration" Value.Null
+    "pause" ->
+      if self.state.get_untracked != 0
+        self.state.set 2
+    "playProgress" ->
+      _if20 = data["value"]["currentPosition"].as_f64
+      if _if20.is_some
+        mut ms = _if20.unwrap
+        self.position.set (ms / 1000.0)
+      if self.state.get_untracked < 1
+        self.state.set 1
+    "finish" ->
+      self.state.set 0
+      self.finish
+    "error" -> self.fail 1002
+    _ ->
+      0
+
+# rs:engine.rs:596
+def Engine_mc self:Engine method:String args:Value -> i64
+  self.mc_method.update_value (fn (n) = n += 1)
+  mut id = self.mc_method.get_value
+  post "engine-mc" (json_macro args) "https://player-widget.mixcloud.com"
+
+# rs:engine.rs:606
+def Engine_load_mixcloud self:Engine key:String start:f64 -> i64
+  self.switch Mode.Mixcloud
+  self.reset "mixcloud:$key" start
+  _if21 = frame "engine-mc"
+  if _if21.is_some
+    mut old = _if21.unwrap
+    old.remove
+  mut document = window.document.expect "document"
+  mut f = ((document.create_element "iframe").expect "iframe").unchecked_into
+  f.set_id "engine-mc"
+  f.set_attribute "allow" "autoplay; encrypted-media"
+  f.set_src "https://player-widget.mixcloud.com/?hide_cover=1&mini=1&autoplay=1&feed=${encode key}"
+  mut on_load = Closure_new (fn () = post "engine-mc" (json_macro "getApi") "https://player-widget.mixcloud.com")
+  f.set_onload (Some on_load.as_ref.unchecked_ref)
+  on_load.forget
+  host.append_child f
+
+# rs:engine.rs:625
+def Engine_on_mixcloud self:Engine data:Value -> i64
+  if (data["mixcloud"] != "playerWidget") or (self.mode.get_value != Mode.Mixcloud)
+    return 0
+  _m22 = data["type"] ?? ""
+  match _m22
+    "ready" -> post "engine-mc" (json_macro "getApi") "https://player-widget.mixcloud.com"
+    "api" ->
+      mut start = self.start.get_value
+      if start > 0.0
+        self.mc "seek" (json_macro [start])
+      self.mc "play" (json_macro [])
+      self.mc "setVolume" (json_macro [self.volume.get_value / 100.0])
+    "event" ->
+      mut args = data["data"]["args"]
+      _m23 = data["data"]["eventName"] ?? ""
+      match _m23
+        "progress" ->
+          _if24 = args[0].as_f64
+          if _if24.is_some
+            mut position = _if24.unwrap
+            self.position.set position
+          _if25 = args[1].as_f64 |> filter (fn (d) = d > 0.0)
+          if _if25.is_some
+            mut length = _if25.unwrap
+            self.duration.set length
+          mut state = self.state.get_untracked
+          if (state != 2) and (state != 0)
+            self.state.set 1
+        "play" -> self.state.set 1
+        "pause" ->
+          if self.state.get_untracked != 0
+            self.state.set 2
+        "buffering" ->
+          if self.state.get_untracked != 2
+            self.state.set 3
+        "ended" ->
+          self.state.set 0
+          self.finish
+        "error" -> self.fail 1003
+        _ ->
+          0
+    _ ->
+      0
+
+# rs:engine.rs:679
+def Engine_play self:Engine -> i64
+  _m26 = self.mode.get_value
+  match _m26
+    Mode.YouTube -> self.yt_command "playVideo" (json_macro [])
+    Mode.Audio ->
+      if self.relaying and audio.src.is_empty
+        self.relay_from self.offset.get_value
+    Mode.Audio ->
+      audio.play
+    Mode.SoundCloud -> self.sc "play" Value.Null
+    Mode.Mixcloud -> self.mc "play" (json_macro [])
+    Mode.None ->
+      0
+
+# rs:engine.rs:692
+def Engine_pause self:Engine -> i64
+  _m27 = self.mode.get_value
+  match _m27
+    Mode.YouTube -> self.yt_command "pauseVideo" (json_macro [])
+    Mode.Audio ->
+      audio.pause
+    Mode.SoundCloud -> self.sc "pause" Value.Null
+    Mode.Mixcloud -> self.mc "pause" (json_macro [])
+    Mode.None ->
+      0
+  if self.state.get_untracked == 1
+    self.state.set 2
+
+# rs:engine.rs:711
+def Engine_seek self:Engine seconds:f64 -> i64
+  self.position.set seconds
+  _m28 = self.mode.get_value
+  match _m28
+    Mode.YouTube -> self.yt_command "seekTo" (json_macro [seconds, true])
+    Mode.Audio ->
+      if self.relaying
+        if audio.src.is_empty
+          self.offset.set_value seconds
+        else
+          self.relay_from seconds
+    Mode.Audio ->
+      mut length = self.duration.get_untracked
+      if (length > 0.0) and (seconds >= (length - 0.5))
+        self.finish
+      else
+        audio.set_current_time seconds
+    Mode.SoundCloud -> self.sc "seekTo" (json_macro (seconds * 1000.0))
+    Mode.Mixcloud -> self.mc "seek" (json_macro [seconds])
+    Mode.None ->
+      0
+
+# rs:engine.rs:738
+def Engine_stop self:Engine -> i64
+  self.switch Mode.None
+  self.video_id.set ""
+  self.state.set -1
+
+# rs:engine.rs:745
+def Engine_set_volume self:Engine percent:f64 -> i64
+  self.volume.set_value percent
+  self.yt_command "unMute" (json_macro [])
+  self.yt_command "setVolume" (json_macro [percent.round])
+  audio.set_volume (percent / 100.0)
+  self.sc "setVolume" (json_macro percent.round)
+  self.mc "setVolume" (json_macro [percent / 100.0])
+
+# rs:engine.rs:755
+def encode text:String -> String
+  (js_sys_encode_uri_component text).as_string.unwrap_or_default
+

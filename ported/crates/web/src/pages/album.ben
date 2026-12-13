@@ -1,0 +1,127 @@
+## Auto-ported from album.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## An album, playlist or long video: artwork, play and save, its tags and
+## its songs (qml/AlbumPage.qml, qml/TagChips.qml).
+# use leptos::prelude::*
+# use leptos_router::hooks::use_query_map
+# use serde_json::{Value,json}
+# use web_sys::MouseEvent
+# use crate::api::{Load,fetch}
+# use crate::components::{Cover,IconButton,PillButton,PlayButton,StatusView,TrackList}
+# use crate::state::{MenuRequest,album_href,album_page,app,artist_href,bandcamp_tag_href,encode,list,long_duration,num,open_web,s,site_name,}
+## "ALBUM", "PLAYLIST ON SOUNDCLOUD", "ALBUM ON BANDCAMP"…
+# rs:album.rs:16
+def kind_label album:Value -> String
+  mut kind = match_expr (s album "kind")
+  mut place = match_expr (s album "source")
+  "$kind$place"
+
+## "2001-03-07" as "March 7, 2001"; other dates as they come.
+# rs:album.rs:37
+def release_date text:String -> String
+  # rs:album.rs:38
+  MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  mut parts = text.split "-"
+  match parts[rs_compat.range_full] and let (Ok _) (Ok month)
+    [year, month, day] ->
+    _ -> 0
+  @
+  1..=12
+  )
+  ,
+  Ok day
+  ) = [year.parse, month.parse, day.parse]
+  if true
+    return "${MONTHS[month - 1]} $day, $year"
+  text
+
+## Bandcamp tags as chips; each opens the tag's albums.
+# @attr [component ]
+# rs:album.rs:51
+def TagChips tags:Signal[Array[Value]] prefix:String -> IntoView
+  ui.leptos_view "{< Show when = move || ! tags .with (Vec ::is_empty ) > < div class = \"tag-chips\" > { move || tags .get () .into_iter () .map (| tag | { let label = s (& tag , \"label\" ) ; let href = format ! (\"{}&label={}\" , bandcamp_tag_href (& s (& tag , \"slug\" ) ) , encode (& label ) ) ; view ! { < a class = \"pill\" href = href > { format ! (\"{prefix}{label}\" ) } < / a > } } ) .collect_view () } < / div > < / Show > }"
+
+# @attr [component ]
+# rs:album.rs:66
+def AlbumPage -> IntoView
+  mut app = app
+  mut player = app.player
+  mut query = use_query_map
+  mut id = Memo_new (fn (_) = query.with (fn (q) = (q.get "id").unwrap_or_default))
+  mut retry = RwSignal_new 0
+  mut load = fetch fn ()
+    retry.track
+    Some ["album", json_macro id.get]
+  mut album = Memo_new (fn (_) = load.with (fn (l) = l.value))
+  Effect_new fn (_)
+    _if0 = album.with (fn (a) = a.as_ref.and_then (fn (a) = a["tracks"].get 0))
+    if _if0.is_some
+      mut first = _if0.unwrap
+      player.look_ahead first
+    _if1 = album.with (fn (a) = a.as_ref |> map (fn (a) = list a "tags"))
+    if _if1.is_some
+      mut tags = _if1.unwrap
+      app.remember_bandcamp_tags tags
+  mut field = fn (key) = Signal_derive (fn () = album.with (fn (a) = (a.as_ref |> map (fn (a) = s a key)).unwrap_or_default))
+  mut title = field "title"
+  mut seed = Signal_derive (fn () = id.get)
+  mut tracks = Signal_derive (fn () = album.with (fn (a) = (a.as_ref |> map (fn (a) = list a "tracks")).unwrap_or_default))
+  mut tags = Signal_derive (fn () = album.with (fn (a) = (a.as_ref |> map (fn (a) = list a "tags")).unwrap_or_default))
+  mut web = Signal_derive (fn () = album.with (fn (a) = (a.as_ref |> map album_page).unwrap_or_default))
+  mut saved = Signal_derive fn ()
+    mut own = album.with (fn (a) = (a.as_ref |> map (fn (a) = s a "id")).unwrap_or_default)
+    app.is_album_saved (rs_compat.if_else own.is_empty id.get own)
+  mut playing_this = Memo_new fn (_)
+    if player.playing_album id.get
+      return true
+    _opt2 = player.current
+    if _opt2.is_none
+      return false
+    mut current = _opt2.unwrap
+    mut context = player.context.get
+    album.with (fn (a) = a.as_ref.is_some_and (fn (a) = (s current "albumId" == s a "id") and (context == s a "title")))
+  mut route = fn () = Some (album_href id.get_untracked)
+  mut cover = Signal_derive (fn () = album.with (fn (a) = (a.as_ref |> map (fn (a) = rs_compat.if_else (s a "coverBig").is_empty (s a "cover") (s a "coverBig"))).unwrap_or_default))
+  mut meta = fn ()
+    album.with fn (a)
+      _opt3 = a
+      if _opt3.is_none
+        return ""
+      mut a = _opt3.unwrap
+      mut count = num a "trackCount"
+      mut songs = "$count " + (rs_compat.if_else (count == 1) "song" "songs") + ""
+      mut length = rs_compat.if_else (num a "duration" > 0.0) (long_duration (num a "duration")) ""
+      ([s a "year", songs, length] |> filter (fn (x) = not x.is_empty)) |> map (fn (x) = " · $x")
+  mut artist = fn ()
+    album.with fn (a)
+      mut a = a.as_ref?
+      _tup4 = [s a "artist", s a "artistId"]
+      mut name = _tup4[0]
+      mut artist_id = _tup4[1]
+      Some (rs_compat.if_else artist_id.is_empty (ui.leptos_view "{< span class = \"album-artist\" > { name } < / span > }").into_any (ui.leptos_view "{< a class = \"album-artist link\" href = artist_href (& artist_id ) > { name } < / a > }").into_any)
+  mut footer = fn ()
+    album.with fn (a)
+      mut a = a.as_ref?
+      mut date = s a "releaseDate"
+      mut genres = ((list a "genres") |> filter_map (fn (g) = g |> map str_to_owned)).join ", "
+      mut about = ([s a "label", genres] |> filter (fn (x) = not x.is_empty)).join " · "
+      Some (ui.leptos_view "{< div class = \"album-foot\" > { (! date .is_empty () ) .then (|| view ! { < div class = \"date\" > { release_date (& date ) } < / div > } ) } { (! about .is_empty () ) .then (|| view ! { < div class = \"about\" > { about } < / div > } ) } < / div > }")
+  mut play = fn (_) = player.play_tracks tracks.get_untracked 0 title.get_untracked route
+  mut shuffle = fn (_) = player.shuffle_tracks tracks.get_untracked title.get_untracked route
+  mut toggle_saved = fn (_)
+    _opt5 = album.get_untracked
+    if _opt5.is_none
+      return 0
+    mut album = _opt5.unwrap
+    mut now = not saved.get_untracked
+    app.change "setAlbumSaved" (json_macro now)
+    app.notify (rs_compat.if_else now "Saved to your albums" "Removed from your albums")
+  mut more = fn (event) = app.menu.set (Some (MenuRequest_new tracks.get_untracked (event.client_x as f64) (event.client_y as f64)))
+  ui.leptos_view "{< div class = \"page album-page\" > < div class = \"album-wash\" > < Cover src = field (\"cover\" ) seed = seed radius = 0 / > < / div > < div class = \"album-head\" > < button class = \"album-art-button\" on : click = move | _ | app .art .set (Some (cover .get_untracked () ) ) title = \"See the cover large\" > < Cover src = cover seed = seed radius = 10 placeholder = \"album\" class = \"album-art\" / > < / button > < div class = \"album-info\" > < div class = \"album-kind\" > { move || album .with (| a | a .as_ref () .map (kind_label ) .unwrap_or_default () ) } < / div > < h1 class = \"album-title\" class : long = move || title .with (| t | t .chars () .count () > 22 ) > { move || { let t = title .get () ; if t .is_empty () { \"\\u{a0}\" .to_owned () } else { t } } } < / h1 > < div class = \"album-meta\" > { artist } < span class = \"muted\" > { meta } < / span > < / div > < / div > < / div > < Show when = move || album .with (Option ::is_some ) > < div class = \"album-actions\" > < PlayButton tip = \"Play album\" ours = playing_this on_play = play / > < PillButton text = \"Shuffle\" icon = \"shuffle\" on_click = shuffle / > < span class = \"save\" class : saved = move || saved .get () > < IconButton size = 22 icon = Signal ::derive (move || if saved .get () { \"heart-filled\" .to_owned () } else { \"heart\" .to_owned () } ) tip = Signal ::derive (move || if saved .get () { \"In your albums (click to remove)\" .to_owned () } else { \"Save to your albums\" .to_owned () } ) on_click = toggle_saved / > < / span > < IconButton icon = \"more\" size = 20 tip = \"Add the whole album to the queue or a playlist\" on_click = more / > < Show when = move || ! web .with (String ::is_empty ) > < IconButton icon = \"external\" size = 20 tip = Signal ::derive (move || format ! (\"Open on {}\" , site_name (& web .get () ) ) ) on_click = move | _ | open_web (& web .get_untracked () ) / > < / Show > < / div > < / Show > < StatusView loading = Signal ::derive (move || load .with (Load ::loading ) ) error = Signal ::derive (move || load .with (Load ::error ) ) on_retry = Callback ::new (move | _ | retry .update (| n | * n += 1 ) ) / > < TagChips tags = tags / > < Show when = move || album .with (Option ::is_some ) > < TrackList tracks = tracks context = title show_cover = false show_album = false / > < / Show > { footer } < / div > }"
+

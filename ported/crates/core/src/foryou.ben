@@ -1,0 +1,1116 @@
+## Auto-ported from foryou.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+
+## Made for you: Discover Weekly, Daily Mixes, Release Radar and albums
+## picked for you, built from the listening history kept on this computer.
+## New songs come from every source, taking turns: YouTube's mixes for the
+## songs you play most, Deezer's related artists, SoundCloud, Bandcamp,
+## Mixcloud, the Internet Archive and Reddit (both songs about your artists
+## and songs by the artists the others relate to them); new releases and
+## related artists from Deezer's catalogue.
+# use std::collections::{HashMap,HashSet}
+# use std::sync::Mutex
+# use std::path::PathBuf
+# use std::time::{SystemTime,UNIX_EPOCH}
+# use serde_json::{Value,json}
+# use crate::net::{encode,get_json}
+# use crate::{archive,bandcamp,catalog,mixcloud,musicbrainz,radio,random,soundcloud,youtube}
+# rs:foryou.rs:19
+def DAY_MS -> i64
+  86400000
+## Fewer different songs than this and there's nothing to go on yet.
+# rs:foryou.rs:21
+def SONGS_NEEDED -> i64
+  1
+## How much a liked song counts, in plays (a song in a playlist counts one).
+# rs:foryou.rs:23
+def LIKED_WEIGHT -> i64
+  2
+## Which way of making the mixes saved ones came from (4: every source,
+## Deezer, the Internet Archive and Reddit too, taking turns; 5: no one
+## game, artist or album taking over; 6: branching out to new artists;
+## 7: more from sites other than YouTube; 8: multi-week song rotation).
+## Only a note: saved mixes are kept until they're due whichever Earshot
+## made them, since the app and the web server share them and may not be
+## the same version.
+# rs:foryou.rs:31
+def MADE_BY -> i64
+  8
+## Days before a song recommended in a mix can rotate back in (3 weeks).
+# rs:foryou.rs:33
+def ROTATION_DAYS -> i64
+  21
+## The sites with suggestions of their own for a song of theirs (SoundCloud's
+## related tracks, Mixcloud's similar shows, Bandcamp's recommendations, the
+## Internet Archive's other recordings).
+# rs:foryou.rs:38
+def OTHER_SITES -> Array[String]
+  ["soundcloud", "bandcamp", "mixcloud", "archive"]
+## Whether a song is from one of [`OTHER_SITES`] rather than YouTube or Deezer.
+# rs:foryou.rs:41
+def off_youtube song:Value -> bool
+  song["service"].is_some_and (fn (service) = OTHER_SITES.contains service)
+
+# rs:foryou.rs:45
+def now_ms -> i64
+  ((rs_compat.now.duration_since UNIX_EPOCH) |> map (fn (d) = d.as_millis)) ?? 0
+
+## How far this computer's clock is ahead of UTC, in ms, so days start at
+## local midnight rather than UTC's (4 or 5 pm in California).
+# rs:foryou.rs:52
+def local_offset_ms now:i64 -> i64
+  mut secs = now / 1000
+  mut tm: tm = rs_compat.zeroed
+  if (libc.localtime_r secs tm).is_null
+    return 0
+  tm.tm_gmtoff * 1000
+
+# rs:foryou.rs:62
+def local_offset_ms _now:i64 -> i64
+  0
+
+## What the history and the library say about the listener.
+# rs:foryou.rs:67
+struct Taste
+  songs: Array[Tuple[Value, String, i64]]
+  artists: Array[Tuple[String, Array[Value], i64, String]]
+  heard: Array[String]
+
+def Taste_default -> Taste
+  Taste
+    songs: []
+    artists: []
+    heard: []
+
+## From the plays of the last 60 days, plus `favourites`: songs liked or
+## kept in playlists, with how many plays each counts as.
+# rs:foryou.rs:78
+def taste history:Array[Value] favourites:Array[Tuple[Value, i64]] now:i64 -> Taste
+  mut recent_from = now.rs_compat.saturating_sub (60 * DAY_MS)
+  mut heard = Set {}
+  mut songs: Map[String, Tuple[Value, String, i64]] = Dict {}
+  mut artists: Map[String, Tuple[String, Array[Value], i64, String]] = Dict {}
+  mut recent = history |> map (fn (play) = [play, 1, play["playedAt"].as_u64 ?? 0 >= recent_from])
+  mut kept = favourites |> map (fn (track, weight) = [track, weight, true])
+  for _for0 in recent.chain kept
+    mut play = _for0[0]
+    mut weight = _for0[1]
+    mut counts = _for0[2]
+    mut key = play["key"] ?? ""
+    mut video = ((play["video"] |> filter (fn (v) = not v.is_empty)).r_or play["youtubeId"]) ?? ""
+    heard.insert key
+    if not video.is_empty
+      heard.insert "yt:$video"
+    if not counts or key.is_empty
+      continue
+    mut song = (songs.entry key).or_insert_with (fn () = [play, video, 0])
+    song[2] += weight
+    if song[1].is_empty
+      song[1] = video
+    mut name = (play["artist"] ?? "").trim
+    if not name.is_empty
+      mut artist = (artists.entry name.to_lower).or_insert_with (fn () = [name, [], 0, ""])
+      artist[2] += weight
+      if not (artist[1].any (fn (t) = t["key"] == play["key"]))
+        artist[1].push play
+      if artist[3].is_empty and play["key"].is_some_and (fn (k) = k.starts_with "dz:")
+        artist[3] = play["artistId"] ?? ""
+  mut songs: Array[_] = songs.into_values
+  songs.sort_by (fn (a, b) = b[2].cmp a[2])
+  mut artists: Array[_] = artists.into_values
+  artists.sort_by (fn (a, b) = b[2].cmp a[2])
+  mut merged: Array[Tuple[String, Array[Value], i64, String]] = []
+  for artist in artists
+    _m1 = merged.iter_mut.rs_compat.str_find (fn (other) = same_name other[0] artist[0])
+    match _m1
+      Some ->
+        mut other = _m1.unwrap
+        other[2] += artist[2]
+        for song in artist[1]
+          if not (other[1].any (fn (t) = t["key"] == song["key"]))
+            other[1].push song
+        if other[3].is_empty
+          other[3] = artist[3]
+      None -> merged.push artist
+  merged.sort_by (fn (a, b) = b[2].cmp a[2])
+  Taste { songs: songs, artists: merged, heard: heard }
+
+# --- impl Taste (rs:foryou.rs:139) ---
+# rs:foryou.rs:142
+def Taste_varied self:Taste count:i64 -> Array[Tuple[Value, String, i64]]
+  mut picked: Array[Tuple[Value, String, i64]] = []
+  for song in self.songs
+    if (picked.length < count) and not (picked.any (fn (other) = same_name (other[0]["artist"] ?? "") (song[0]["artist"] ?? "")))
+      picked.push song
+  for song in self.songs
+    if (picked.length < count) and not (picked.any (fn (other) = eq other song))
+      picked.push song
+  picked
+
+# rs:foryou.rs:160
+def Taste_varied_sites self:Taste count:i64 others:i64 -> Array[Tuple[Value, String, i64]]
+  mut picked = self.varied count
+  mut have = (picked |> filter (fn (song) = off_youtube song[0])).count
+  mut extra = (self.songs |> filter (fn (song) = off_youtube song[0] and not (picked.any (fn (other) = eq other song)))).take (others.rs_compat.saturating_sub have)
+  for song in extra
+    _m2 = picked.rposition (fn (other) = not (off_youtube other[0]))
+    match _m2
+      Some ->
+        mut at = _m2.unwrap
+        if (picked.length >= count) and (at > 0)
+          picked[at] = song
+      _ -> picked.push song
+  picked
+
+## A clean copy of a played song (without the history's own fields).
+# rs:foryou.rs:180
+def clean track:Value -> Value
+  mut track = track
+  _if3 = track.as_object_mut
+  if _if3.is_some
+    mut map = _if3.unwrap
+    map.remove "playedAt"
+    map.remove "video"
+  track
+
+## The YouTube video for a played song: the one that played, or a search.
+# rs:foryou.rs:190
+def video_for track:Value video:String -> Option[String]
+  if not video.is_empty
+    return Some video
+  _if4 = track["youtubeId"]
+  if _if4.is_some
+    mut id = _if4.unwrap
+    return Some id
+  mut query = "" + (track["artist"] ?? "") + " - " + (track["title"] ?? "") + ""
+  (youtube_search query 1).ok?.first?["youtubeId"] |> map str_to_owned
+
+# rs:foryou.rs:201
+def tracks_of found:Result[Value, String] -> Array[Value]
+  (found.ok.and_then (fn (value) = value["tracks"].as_array)).unwrap_or_default
+
+## The words of a name worth matching on: "Donkey Kong Country 2 OST" ->
+## donkey, kong, country, 2 (not "OST", "Music" or "- Topic").
+# rs:foryou.rs:207
+def name_words name:String -> Array[String]
+  # rs:foryou.rs:208
+  NOISE = ["ost", "music", "official", "topic", "vevo", "soundtrack", "records", "the", "and", "youtube", "soundcloud", "bandcamp"]
+  ((name.to_lower.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty and not (NOISE.contains word))) |> map str_to_owned
+
+## Whether two names are the same artist, game or series as far as mixes go:
+## every word of one is in the other ("Donkey Kong Country 2 OST" and
+## "Donkey Kong Country"; "Lofi Fruits Music" and "Lofi Fruits Music, Chill Fruits Music").
+# rs:foryou.rs:219
+def same_name a:String b:String -> bool
+  _tup5 = [name_words a, name_words b]
+  mut a = _tup5[0]
+  mut b = _tup5[1]
+  (not a.is_empty and not b.is_empty) and (a.all (fn (w) = b.contains w) or b.all (fn (w) = a.contains w))
+
+## A name without its numbers, for the series it's part of: "Donkey Kong
+## Country 2" -> "donkey kong country" (a name that's only numbers stays).
+# rs:foryou.rs:226
+def series name:String -> String
+  mut words = (name_words name) |> filter (fn (w) = not (w.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit)))
+  if words.is_empty
+    name
+  else
+    words.join " "
+
+## Whether a song a search for `artist` found is really to do with them: by
+## them, or with every word of their name in its title or album. (A YouTube
+## song's "artist" is often its channel, named after a game or a series,
+## so covers and remixes on Bandcamp count; songs that only share a word don't.)
+# rs:foryou.rs:235
+def about track:Value artist:String -> bool
+  mut wanted = artist.trim.to_lower
+  mut by = (track["artist"] ?? "").trim.to_lower
+  if (not by.is_empty and not wanted.is_empty) and (by.contains wanted or wanted.contains by)
+    return true
+  mut words = name_words artist
+  mut text = ("" + (track["title"] ?? "") + " " + (track["album"] ?? "") + "").to_lower
+  mut found = name_words text
+  not words.is_empty and words.all (fn (word) = found.contains word)
+
+## Songs a source found, with the source's name ("bandcamp", "reddit"...).
+# type Found = Array[Tuple[String, Array[Value]]]
+## Deezer's songs for an artist: their own top songs and those of the
+## artists Deezer finds related, or songs a search finds about them.
+# rs:foryou.rs:252
+def deezer_like seed:Value artist:String -> Array[Value]
+  mut known = rs_compat.if_else (seed["key"].is_some_and (fn (k) = k.starts_with "dz:")) (seed["artistId"] ?? "") ""
+  mut top = fn (id, count) = ((get_json "https://api.deezer.com/artist/$id/top?limit=$count").ok.and_then (fn (found) = found["data"].as_array |> map (fn (songs) = songs |> map (fn (song) = catalog_track song None)))).unwrap_or_default
+  _opt6 = deezer_artist artist known
+  if _opt6.is_none
+    return (tracks_of (catalog_search artist)) |> filter (fn (t) = about t artist)
+  mut id = _opt6.unwrap
+  mut songs = top id 5
+  _if7 = get_json "https://api.deezer.com/artist/$id/related?limit=4"
+  if _if7.is_some
+    mut related = _if7.unwrap
+    for other in related["data"].as_array.unwrap_or_default
+      songs.extend (top other["id"] 4)
+  songs
+
+## A few songs from each of a couple of the Internet Archive's recordings about an artist.
+# rs:foryou.rs:273
+def archive_like artist:String -> Array[Value]
+  _opt8 = archive_search artist
+  if _opt8.is_none
+    return []
+  mut found = _opt8.unwrap
+  mut items: Array[Value] = (found["albums"].as_array.unwrap_or_default |> filter (fn (item) = about item artist)).take 6
+  random_shuffle items
+  mut songs = []
+  for item in items.take 2
+    _opt9 = item["id"] |> map archive_album
+    if _opt9.is_none
+      continue
+    mut tracks = album["tracks"].as_array.unwrap_or_default
+    random_shuffle tracks
+    songs.extend (tracks.take 4)
+  songs
+
+## Songs shared on Reddit in the stations the listener has tuned in to:
+## ones about the artist first, then a few others (people's picks, not an
+## algorithm's; only a few, so they don't take over when other sources run dry).
+# rs:foryou.rs:290
+def reddit_like artist:String -> Array[Value]
+  _tup10 = radio_saved_songs.partition (fn (song) = about song artist)
+  mut matching = _tup10[0]
+  mut rest = _tup10[1]
+  random_shuffle matching
+  random_shuffle rest
+  matching.extend (rest.take 3)
+  matching
+
+## Songs like `seed` from every source that has some, one list per source:
+## the seed's own site's suggestions (SoundCloud's related tracks, Mixcloud's
+## similar shows, Bandcamp's recommendations, the Internet Archive's other
+## recordings), YouTube's mix for it, Deezer's related artists, songs about
+## the artist on Bandcamp, SoundCloud, Mixcloud and the Internet Archive (each
+## but the seed's own site, which already had its say), and Reddit's.
+# rs:foryou.rs:304
+def similar seed:Value video:String -> Found
+  similar_by seed video true
+
+## Like `similar`, but with `searches` false only what the sites themselves
+## relate to the seed (YouTube's mix, Deezer's related artists, the seed's own
+## site's suggestions), not searches for the artist's name: for artists only
+## just found, whose names may be a common word.
+# rs:foryou.rs:312
+def similar_by seed:Value video:String searches:bool -> Found
+  mut artist = (seed["artist"] ?? "").trim
+  mut artist = rs_compat.if_else (name_words artist).is_empty "" artist
+  mut service = seed["service"] ?? ""
+  mut own = match_expr service
+  mut search = fn (site) = (searches and not artist.is_empty) and (service != site)
+  mut about_artist = fn (found) = found |> filter (fn (t) = about t artist)
+  mut lists: Found = scope fn (scope)
+    mut youtube = scope.spawn (fn () = ((video_for seed video).and_then (fn (video) = (youtube_mix video).ok)).unwrap_or_default)
+    mut deezer = (not artist.is_empty).then (fn () = scope.spawn (fn () = deezer_like seed artist))
+    mut bandcamp = (search "bandcamp").then (fn () = scope.spawn (fn () = tracks_of (bandcamp_search artist)))
+    mut soundcloud = (search "soundcloud").then (fn () = scope.spawn (fn () = tracks_of (soundcloud_search artist)))
+    mut mixcloud = (search "mixcloud").then (fn () = scope.spawn (fn () = tracks_of (mixcloud_search artist)))
+    mut archive = (search "archive").then (fn () = scope.spawn (fn () = archive_like artist))
+    mut lists: Found = [["youtube", youtube.join.unwrap_or_default]]
+    lists.extend (own |> map (fn (source, found) = [source, found.unwrap_or_default]))
+    lists.extend (deezer |> map (fn (job) = ["deezer", job.join.unwrap_or_default]))
+    mut names = rs_compat.if_else searches (related_artists artist lists 3) []
+    mut by_names = fn (site, search)
+      mut names = names
+      (not names.is_empty and (service != site)).then (fn () = scope.spawn (fn () = names.flat_map (fn (name) = ((tracks_of (search name)) |> filter (fn (t) = about t name)).take 4)))
+    mut soundcloud_like = by_names "soundcloud" soundcloud_search
+    mut bandcamp_like = by_names "bandcamp" bandcamp_search
+    lists.extend (archive |> map (fn (job) = ["archive", job.join.unwrap_or_default]))
+    for _for11 in [["bandcamp", bandcamp], ["soundcloud", soundcloud], ["mixcloud", mixcloud]]
+      mut source = _for11[0]
+      mut job = _for11[1]
+      lists.extend (job |> map (fn (job) = [source, about_artist job.join.unwrap_or_default]))
+    for _for12 in [["soundcloud", soundcloud_like], ["bandcamp", bandcamp_like]]
+      mut source = _for12[0]
+      mut job = _for12[1]
+      lists.extend (job |> map (fn (job) = [source, job.join.unwrap_or_default]))
+    lists
+  for _for13 in lists
+    mut source = _for13[0]
+    mut songs = _for13[1]
+    if source != "reddit"
+      random_shuffle songs
+  if searches and not artist.is_empty
+    lists.push ["reddit", reddit_like artist]
+  lists
+
+## Up to `count` other artists that YouTube's mix and Deezer's related
+## artists put with `artist` (taking turns, each source's most often named
+## first), to look up on the sites that have no "related" of their own.
+# rs:foryou.rs:375
+def related_artists artist:String lists:Found count:i64 -> Array[String]
+  mut ranked = fn (wanted)
+    mut names: Array[Tuple[String, i64]] = []
+    for song in (lists |> filter (fn (source, _) = source == wanted)).flat_map (fn (_, songs) = songs)
+      mut name = (song["artist"] ?? "").trim
+      if (name_words name).is_empty or (not artist.is_empty and same_name name artist)
+        continue
+      _m14 = names.iter_mut.rs_compat.str_find (fn (other, _) = same_name other name)
+      match _m14
+        Some ->
+          mut entry = _m14.unwrap
+          entry[1] += 1
+        None -> names.push [name, 1]
+    names.sort_by (fn (a, b) = b[1].cmp a[1])
+    names |> map (fn (name, _) = name)
+  _tup15 = [ranked "deezer", ranked "youtube"]
+  mut deezer = _tup15[0]
+  mut youtube = _tup15[1]
+  mut picked: Array[String] = []
+  for name in (((deezer.zip youtube).flat_map (fn (a, b) = [a, b])).chain (deezer.skip youtube.length)).chain (youtube.skip deezer.length)
+    if (picked.length < count) and not (picked.any (fn (other) = same_name other name))
+      picked.push name
+  picked
+
+## Every identifier for a song: its track key, YouTube video key (if any),
+## and normalized artist+title (to catch the same song across services).
+# rs:foryou.rs:403
+def song_ids song:Value -> Array[String]
+  mut ids = []
+  _if16 = song["key"] |> filter (fn (k) = not k.is_empty)
+  if _if16.is_some
+    mut key = _if16.unwrap
+    ids.push key
+  _if17 = song["youtubeId"] |> filter (fn (v) = not v.is_empty)
+  if _if17.is_some
+    mut video = _if17.unwrap
+    mut yt = "yt:$video"
+    if not (ids.contains yt)
+      ids.push yt
+  mut artist = (name_words (song["artist"] ?? "")).join " "
+  mut title = (name_words (song["title"] ?? "")).join " "
+  if not artist.is_empty and not title.is_empty
+    ids.push "at:$artist|$title"
+  ids
+
+## Tracks which songs have been recommended recently (by local day number) so
+## Daily Mixes and Discover Weekly don't rotate the same songs back in until
+## [`ROTATION_DAYS`] later.
+# rs:foryou.rs:426
+struct Rotation
+  seen: Map[String, i64]
+
+# --- impl Rotation (rs:foryou.rs:430) ---
+# rs:foryou.rs:431
+def Rotation_from_saved saved:Value today:i64 -> Rotation
+  mut rotation = Rotation_default
+  _if18 = saved["rotated"].as_object
+  if _if18.is_some
+    mut map = _if18.unwrap
+    for _for19 in map
+      mut id = _for19[0]
+      mut day = _for19[1]
+      _if20 = day.as_i64 and ((today - day) < ROTATION_DAYS)
+      if _if20.is_some
+        mut day = _if20.unwrap
+        rotation.seen.insert id day
+  _if21 = (saved["day"].as_i64 and ((today - day) < ROTATION_DAYS)) and let
+  if _if21.is_some
+    mut day = _if21.unwrap
+  Some daily = saved["daily"].as_array
+  if true
+    for mix in daily
+      _if22 = mix["tracks"].as_array
+      if _if22.is_some
+        mut tracks = _if22.unwrap
+        rotation.record_tracks tracks day
+  _if23 = saved["weekly"]["tracks"].as_array
+  if _if23.is_some
+    mut tracks = _if23.unwrap
+    mut day = (saved["day"].as_i64.or_else (fn () = saved["week"].as_i64 |> map (fn (w) = w * 7))) ?? today
+    if (today - day) < ROTATION_DAYS
+      rotation.record_tracks tracks day
+  rotation
+
+# rs:foryou.rs:463
+def Rotation_is_recent self:Rotation song:Value today:i64 -> bool
+  (self.last_seen song).is_some_and (fn (day) = (today - day) < ROTATION_DAYS)
+
+# rs:foryou.rs:467
+def Rotation_last_seen self:Rotation song:Value -> Option[i64]
+  ((song_ids song) |> filter_map (fn (id) = self.seen.get id)).max
+
+# rs:foryou.rs:471
+def Rotation_recent_ids self:Rotation today:i64 -> Array[String]
+  (self.seen |> filter (fn (_, day) = (today - day) < ROTATION_DAYS)) |> map (fn (id, _) = id)
+
+# rs:foryou.rs:475
+def Rotation_record_tracks inout self:Rotation tracks:Array[Value] day:i64 -> i64
+  for track in tracks
+    for id in song_ids track
+      ((self.seen.entry id).and_modify (fn (prev) = prev = (prev).rs_compat.max_i64 day)).or_insert day
+
+# rs:foryou.rs:483
+def Rotation_to_json self:Rotation today:i64 -> Value
+  mut map = serde_json_Map_new
+  for _for24 in self.seen
+    mut id = _for24[0]
+    mut day = _for24[1]
+    if (today - day) < ROTATION_DAYS
+      map.insert id (json_macro day)
+  Value.Object map
+
+## Takes up to `count` songs that haven't been heard (and aren't in
+## `taken`) from what was found for each favourite, a source at a time in
+## turn so every source gets an equal say (a source that runs out leaves
+## its turns to the rest), and each favourite in turn within a source.
+## No more than `per_theme` songs to do with any one of `themes` (the
+## favourites' artists: every source searching for a game's name finds
+## covers, remixes and podcasts of that game), and only a few by any one
+## artist or from any one album.
+# rs:foryou.rs:502
+def blend found:Array[Found] heard:Array[String] inout taken:Array[String] count:i64 themes:Array[String] per_theme:i64 -> Array[Value]
+  mut per_artist = (count / 10).rs_compat.max_i64 2
+  # rs:foryou.rs:504
+  PER_ALBUM = 2
+  mut themes = themes |> map (fn (theme) = series theme)
+  mut by_theme = array_repeat 0 themes.length
+  mut by_artist: Array[Tuple[String, i64]] = []
+  mut by_album: Map[String, i64] = Dict {}
+  mut by_source: Array[Tuple[String, Array[Array[Value]]]] = []
+  for lists in found
+    for _for25 in lists
+      mut source = _for25[0]
+      mut songs = _for25[1]
+      _m26 = by_source.iter_mut.rs_compat.str_find (fn (name, _) = name == source)
+      match _m26
+        Some ->
+          _mb27 = _m26.unwrap
+          mut all = _mb27[1]
+          all.push songs
+        None -> by_source.push [source, [songs]]
+  mut queues: Array[IntoIter[Value]] = by_source |> map fn (_, lists)
+    mut longest = (lists |> map Vec_len).max ?? 0
+    mut lists: Array[_] = lists |> map Vec_into_iter
+    (0..longest).flat_map (fn (_) = lists.iter_mut |> filter_map Iterator_next)
+  random_shuffle queues
+  mut picked = []
+  mut going = true
+  while (picked.length < count) and going
+    going = false
+    for queue in queues
+      for song in queue.by_ref
+        mut key = song["key"] ?? ""
+        mut ids = song_ids song
+        if key.is_empty or ids.any (fn (id) = heard.contains id or taken.contains id)
+          continue
+        mut theme_hits = (themes.enumerate |> filter (fn (_, theme) = about song theme)) |> map (fn (i, _) = i)
+        if theme_hits.any (fn (i) = by_theme[i] >= per_theme)
+          continue
+        mut artist = (song["artist"] ?? "").trim
+        mut artist_at = by_artist.position (fn (name, _) = same_name name artist)
+        if artist_at.is_some_and (fn (at) = by_artist[at][1] >= per_artist)
+          continue
+        mut album = (song["album"] ?? "").trim.to_lower
+        if not album.is_empty and ((by_album.get album) ?? 0 >= PER_ALBUM)
+          continue
+        for i in theme_hits
+          by_theme[i] += 1
+        _m28 = artist_at
+        match _m28
+          Some ->
+            mut at = _m28.unwrap
+            by_artist[at][1] += 1
+          None ->
+            if not (name_words artist).is_empty
+              by_artist.push [artist, 1]
+          None ->
+            0
+        if not album.is_empty
+          (by_album.entry album).or_default += 1
+        taken.extend ids
+        picked.push song
+        going = true
+        break
+      if picked.length >= count
+        break
+  picked
+
+## Whether a song is by (or about: covers, remixes, podcasts of) an artist the listener already plays.
+# rs:foryou.rs:577
+def familiar taste:Taste song:Value -> bool
+  taste.artists.any (fn (name, _, _, _) = about song (series name))
+
+## A few songs by artists the listener doesn't play yet, picked from what
+## was found for their favourites: each a different artist, the next step out.
+# rs:foryou.rs:583
+def branches taste:Taste found:Array[Found] exclude:Array[String] count:i64 -> Array[Value]
+  mut songs: Array[Value] = (found.flatten.flat_map (fn (_, songs) = songs)) |> filter fn (song)
+    mut key = song["key"] ?? ""
+    ((not key.is_empty and not ((song_ids song).any (fn (id) = exclude.contains id))) and not (name_words (song["artist"] ?? "")).is_empty) and not (familiar taste song)
+  random_shuffle songs
+  mut picked: Array[Value] = []
+  mut others = songs |> filter (fn (song) = off_youtube song)
+  for _for29 in (others |> map (fn (song) = [song, count.div_ceil 2])).chain (songs |> map (fn (song) = [song, count]))
+    mut song = _for29[0]
+    mut limit = _for29[1]
+    mut artist = song["artist"] ?? ""
+    if (picked.length < limit) and not (picked.any (fn (other) = (other["key"] == song["key"]) or same_name (other["artist"] ?? "") artist))
+      picked.push song
+  picked
+
+# rs:foryou.rs:607
+def discover_weekly taste:Taste rotation:Rotation today:i64 -> Value
+  mut taken = Set {}
+  mut exclude = taste.heard
+  exclude.extend (rotation.recent_ids today)
+  mut seeds = taste.varied_sites 6 2
+  mut found: Array[Found] = scope (fn (scope) = (seeds |> map (fn (seed, video, _) = scope.spawn (fn () = similar seed video))) |> map (fn (job) = job.join.unwrap_or_default))
+  mut further = branches taste found exclude 4
+  mut more = scope fn (scope)
+    mut video = fn (song) = song["youtubeId"] ?? ""
+    (further |> map (fn (song) = scope.spawn (fn () = similar_by song (video song) false))) |> map (fn (job) = job.join.unwrap_or_default)
+  found.extend more
+  mut themes = (taste.artists.take 20) |> map (fn (name, _, _, _) = name)
+  mut tracks = blend found exclude taken 30 themes 2
+  if tracks.length < 15
+    mut need = 30.rs_compat.saturating_sub tracks.length
+    tracks.extend (blend found taste.heard taken need themes 2)
+  random_shuffle tracks
+  json_macro ,
+
+## Songs in a Daily Mix, at least.
+# rs:foryou.rs:642
+def DAILY_MIX_SONGS -> i64
+  20
+## Adds `song` (cleaned) to `tracks` if it isn't already in `taken`.
+# rs:foryou.rs:645
+def take_song song:Value inout taken:Array[String] inout tracks:Array[Value] -> bool
+  mut key = song["key"] ?? ""
+  mut ids = song_ids song
+  if key.is_empty or ids.any (fn (id) = taken.contains id)
+    return false
+  taken.extend ids
+  tracks.push (clean song)
+  true
+
+## Selects tracks for one Daily Mix, enforcing the multi-week rotation cooldown
+## and falling back to least-recently-rotated tracks only if the pool runs dry.
+# rs:foryou.rs:658
+def fill_daily_mix played:Array[Value] all_songs:Array[Tuple[Value, String, i64]] found:Array[Found] more_found:Any heard:Array[String] rotation:Rotation today:i64 themes:Array[String] inout taken:Array[String] -> Array[Value]
+  mut exclude = heard
+  exclude.extend (rotation.recent_ids today)
+  _tup30 = played.partition (fn (song) = not (rotation.is_recent song today))
+  mut fresh_played = _tup30[0]
+  mut cooled_played = _tup30[1]
+  random_shuffle fresh_played
+  mut tracks: Array[Value] = []
+  for song in fresh_played.take 8
+    take_song song taken tracks
+  mut short = fn (tracks) = DAILY_MIX_SONGS.rs_compat.saturating_sub tracks.length
+  mut all_found = found
+  tracks.extend (blend all_found exclude taken (17.rs_compat.min_i64 (short tracks)) themes 4)
+  if short tracks > 0
+    mut more = more_found
+    tracks.extend (blend more exclude taken (short tracks) themes 4)
+    all_found.extend more
+  if short tracks > 0
+    tracks.extend (blend all_found exclude taken (short tracks) themes 9223372036854775807)
+  mut other_fresh: Array[Value] = (all_songs |> map (fn (song, _, _) = song)) |> filter (fn (song) = not (rotation.is_recent song today))
+  random_shuffle other_fresh
+  for song in (fresh_played.skip 8).chain other_fresh
+    if short tracks == 0
+      break
+    take_song song taken tracks
+  if short tracks > 0
+    mut fallback_new: Array[Value] = (all_found.flatten.flat_map (fn (_, songs) = songs)) |> filter fn (song)
+      mut ids = song_ids song
+      not (song["key"] ?? "").is_empty and not (ids.any (fn (id) = heard.contains id or taken.contains id))
+    random_shuffle fallback_new
+    fallback_new.sort_by_key (fn (song) = (rotation.last_seen song) ?? i64.MIN)
+    for song in fallback_new
+      if short tracks == 0
+        break
+      take_song song taken tracks
+  if short tracks > 0
+    random_shuffle cooled_played
+    cooled_played.sort_by_key (fn (song) = (rotation.last_seen song) ?? i64.MIN)
+    mut cooled_other: Array[Value] = (all_songs |> map (fn (song, _, _) = song)) |> filter (fn (song) = rotation.is_recent song today)
+    random_shuffle cooled_other
+    cooled_other.sort_by_key (fn (song) = (rotation.last_seen song) ?? i64.MIN)
+    for song in cooled_played.chain cooled_other
+      if short tracks == 0
+        break
+      take_song song taken tracks
+  random_shuffle tracks
+  tracks
+
+# rs:foryou.rs:750
+def daily_mixes taste:Taste rotation:Rotation today:i64 -> Array[Value]
+  mut taken = Set {}
+  (taste.artists.take 3).enumerate |> filter_map fn (index, name, played, _, _)
+    mut theirs = taste.songs |> filter (fn (song, _, _) = same_name (song["artist"] ?? "") name)
+    if theirs.is_empty
+      return None
+    mut seed_at = today.rem_euclid theirs.length
+    mut favourite = theirs[seed_at]
+    mut themes = [favourite[0]["artist"] ?? ""]
+    mut found = [similar favourite[0] favourite[1]]
+    mut tracks = fill_daily_mix played taste.songs found fn ()
+      mut extras: Array[Tuple[Value, String, i64]] = (theirs.enumerate |> filter (fn (i, _) = i != seed_at)) |> map (fn (_, song) = song)
+      random_shuffle extras
+      extras.sort_by_key (fn (song) = not (off_youtube song[0]))
+      scope (fn (scope) = ((extras.take 2) |> map (fn (song, video, _) = scope.spawn (fn () = similar song video))) |> map (fn (job) = job.join.unwrap_or_default)) taste.heard rotation today themes taken
+    Some (json_macro ,)
+
+## An artist's Deezer id: known from catalogue songs, or found by name.
+# rs:foryou.rs:798
+def deezer_artist name:String known:String -> Option[String]
+  if not known.is_empty
+    return Some known
+  mut found = (get_json "https://api.deezer.com/search/artist?q=${encode name}&limit=1").ok?
+  mut artist = found["data"].as_array?.first?
+  (artist["name"]?.to_lower == name.to_lower).then (fn () = artist["id"])
+
+## Days since 1970 for "2026-11-05".
+# rs:foryou.rs:808
+def days date:String -> Option[i64]
+  mut parts = ((date.get (0..10)?).split "-") |> map (fn (p) = p.parse.ok)
+  _tup31 = [parts.next??, parts.next??, parts.next??]
+  mut y = _tup31[0]
+  mut m = _tup31[1]
+  mut d = _tup31[2]
+  mut y = rs_compat.if_else (m <= 2) (y - 1) y
+  mut era = y.div_euclid 400
+  mut yoe = y - (era * 400)
+  mut doy = ((((153 * ((m + 9) % 12)) + 2) / 5) + d) - 1
+  mut doe = (((yoe * 365) + (yoe / 4)) - (yoe / 100)) + doy
+  Some (((era * 146097) + doe) - 719468)
+
+## Where the listener's artists can be found: Deezer's catalogue, MusicBrainz,
+## and the YouTube channels their songs come from (many aren't anywhere else).
+# rs:foryou.rs:821
+struct Artists
+  deezer: Array[Array[String]]
+  musicbrainz: Array[Array[String]]
+  channels: Array[String]
+
+def Artists_default -> Artists
+  Artists
+    deezer: []
+    musicbrainz: []
+    channels: []
+
+# rs:foryou.rs:827
+def find_artists taste:Taste -> Artists
+  mut names = (taste.artists.take 10) |> map (fn (name, _, _, known) = [name, known])
+  mut channels: Array[String] = []
+  for _for32 in taste.songs
+    mut song = _for32[0]
+    mut video = _for32[1]
+    mut on_youtube = not video.is_empty or song["key"].is_some_and (fn (k) = k.starts_with "yt:")
+    mut channel = ((song["channel"].r_or song["artist"]) ?? "").trim
+    if ((on_youtube and song["service"].is_null) and not channel.is_empty) and not (channels.any (fn (c) = c.eq_ignore_ascii_case channel))
+      channels.push channel
+  channels.truncate 6
+  scope fn (scope)
+    mut deezer = scope.spawn (fn () = names |> filter_map (fn (name, known) = (deezer_artist name known) |> map (fn (id) = [name, id])))
+    mut musicbrainz = scope.spawn (fn () = names |> filter_map (fn (name, _) = (musicbrainz_artist_id name) |> map (fn (id) = [name, id])))
+    Artists { deezer: deezer.join.unwrap_or_default, musicbrainz: musicbrainz.join.unwrap_or_default, channels: channels }
+
+## Albums (with release days where known) by the listener's artists from
+## every source; with `within` days, only releases that recent.
+# rs:foryou.rs:847
+def releases_from artists:Artists today:i64 within:Option[i64] -> Array[Tuple[i64, Value]]
+  mut recent = fn (day) = within.is_none_or (fn (limit) = (day <= today) and ((today - day) <= limit))
+  scope fn (scope)
+    mut deezer = scope.spawn fn ()
+      mut found = []
+      for _for33 in artists.deezer
+        mut name = _for33[0]
+        mut id = _for33[1]
+        _opt34 = get_json "https://api.deezer.com/artist/$id/albums?limit=50"
+        if _opt34.is_none
+          continue
+        mut list = _opt34.unwrap
+        mut artist = json_macro name
+        for item in list["data"].as_array.unwrap_or_default
+          _if35 = (item["release_date"].and_then days) |> filter (fn (day) = recent day)
+          if _if35.is_some
+            mut day = _if35.unwrap
+            found.push [day, catalog_album item (Some artist)]
+      found
+    mut musicbrainz = scope.spawn fn ()
+      mut found = []
+      for _for36 in artists.musicbrainz
+        mut name = _for36[0]
+        mut id = _for36[1]
+        for release in musicbrainz_releases id name
+          _if37 = (release["releaseDate"].and_then days) |> filter (fn (day) = recent day)
+          if _if37.is_some
+            mut day = _if37.unwrap
+            found.push [day, release]
+      found
+    mut youtube = artists.channels |> map (fn (channel) = scope.spawn (fn () = youtube_uploads channel within.is_some))
+    mut all: Array[Tuple[i64, Value]] = deezer.join.unwrap_or_default
+    all.extend musicbrainz.join.unwrap_or_default
+    for job in youtube
+      all.extend ((job.join.unwrap_or_default.take 4) |> map (fn (album) = [today, album]))
+    all
+
+## The same release seen in two places counts once (the first, dated, one).
+# rs:foryou.rs:890
+def distinct albums:Array[Tuple[i64, Value]] -> Array[Tuple[i64, Value]]
+  mut seen = Set {}
+  albums |> filter fn (_, album)
+    mut name = fn (key) = (album[key] ?? "").trim.to_lower
+    seen.insert [name "artist", name "title"]
+
+# rs:foryou.rs:901
+def release_radar artists:Artists today:i64 -> Value
+  mut albums = distinct (releases_from artists today (Some 90))
+  mut subtitle = "New from artists you listen to, from the last three months: albums, singles and uploads."
+  if albums.is_empty
+    mut latest = distinct (releases_from artists today None)
+    latest.sort_by (fn (a, b) = b[0].cmp a[0])
+    mut per_artist: Map[String, i64] = Dict {}
+    albums = latest |> filter fn (_, album)
+      mut count = (per_artist.entry (album["artist"] ?? "").to_lower).or_insert 0
+      count += 1
+      count <= 3
+    subtitle = "Nothing new in the last three months, so here's the latest from artists you listen to."
+  albums.sort_by (fn (a, b) = b[0].cmp a[0])
+  json_macro ,
+
+## An artist's best-known album: Deezer's most popular, or MusicBrainz's newest.
+# rs:foryou.rs:928
+def best_album name:String musicbrainz_id:Option[String] -> Option[Value]
+  _if38 = deezer_artist name ""
+  if _if38.is_some
+    mut id = _if38.unwrap
+    mut list = (get_json "https://api.deezer.com/artist/$id/albums?limit=25").ok?
+    mut best = (list["data"].as_array? |> filter (fn (album) = album["record_type"] == "album")).max_by_key (fn (album) = album["fans"].as_u64 ?? 0)?
+    return Some (catalog_album best (Some (json_macro name)))
+  (musicbrainz_releases musicbrainz_id? name).rs_compat.str_find (fn (release) = release["kind"] == "album")
+
+## Albums a site's search finds about each of `names` (by someone new to the listener), two for each name.
+# rs:foryou.rs:943
+def albums_about names:Array[String] search:Any fresh:Any -> Array[Value]
+  mut found = []
+  for name in names
+    mut albums = ((search name).ok.and_then (fn (value) = value["albums"].as_array)).unwrap_or_default
+    found.extend ((albums |> filter (fn (album) = about album name and fresh (album["artist"] ?? ""))).take 2)
+  found
+
+# rs:foryou.rs:952
+def albums_for_you taste:Taste artists:Artists -> Value
+  mut known = taste.artists |> map (fn (a) = a[0].to_lower)
+  mut seen = rs_compat.mutex_new known
+  mut fresh = fn (name) = not name.trim.is_empty and seen.lock.unwrap.insert name.trim.to_lower
+  mut names = (taste.artists.take 4) |> map (fn (a) = a[0])
+  mut picks = scope fn (scope)
+    mut deezer = scope.spawn fn ()
+      mut found = []
+      for _for39 in artists.deezer.take 4
+        mut id = _for39[1]
+        _opt40 = get_json "https://api.deezer.com/artist/$id/related?limit=4"
+        if _opt40.is_none
+          continue
+        mut related = _opt40.unwrap
+        for other in related["data"].as_array.unwrap_or_default
+          mut name = other["name"] ?? ""
+          if fresh name
+            found.extend (best_album name None)
+      found
+    mut listenbrainz = scope.spawn fn ()
+      mut found = []
+      for _for41 in artists.musicbrainz.take 3
+        mut id = _for41[1]
+        for _for42 in (musicbrainz_similar_artists id).take 8
+          mut name = _for42[0]
+          mut mbid = _for42[1]
+          if found.length >= 8
+            break
+          if fresh name
+            found.extend (best_album name (Some mbid))
+      found
+    mut youtube = scope.spawn fn ()
+      mut found = []
+      for _for43 in taste.varied 3
+        mut seed = _for43[0]
+        mut video = _for43[1]
+        _opt44 = video_for seed video
+        if _opt44.is_none
+          continue
+        mut video = _opt44.unwrap
+        for track in (youtube_mix video).unwrap_or_default.take 15
+          mut channel = (track["channel"].r_or track["artist"]) ?? ""
+          if (found.length < 10) and fresh channel
+            found.extend (youtube_uploads channel false).next
+      found
+    mut bandcamp = scope.spawn fn ()
+      mut found: Array[Value] = ((taste.songs |> filter (fn (song, _, _) = song["service"] == "bandcamp")).take 2).flat_map (fn (song, _, _) = bandcamp_recommended_albums song 4)
+      found.extend (albums_about names (fn (name) = bandcamp_search name) fresh)
+      found
+    mut soundcloud = scope.spawn (fn () = albums_about names (fn (name) = soundcloud_search name) fresh)
+    mut archive = scope.spawn (fn () = albums_about names (fn (name) = archive_search name) fresh)
+    [deezer, listenbrainz, youtube, bandcamp, soundcloud, archive] |> map (fn (job) = job.join.unwrap_or_default)
+  mut lists = picks
+  for list in lists
+    random_shuffle list
+  random_shuffle lists
+  mut lists: Array[_] = lists |> map Vec_into_iter
+  mut picks = []
+  while picks.length < 24
+    mut round = lists.iter_mut |> filter_map Iterator_next
+    if round.is_empty
+      break
+    picks.extend round
+  picks.truncate 24
+  json_macro ,
+
+# rs:foryou.rs:1044
+def saved_path -> Option[Path]
+  crate_library_data_dir |> map (fn (dir) = dir.join "for-you.json")
+
+## Made for you, from the listening history and `favourites` (liked songs and
+## playlist songs, with what each counts as in plays). Weekly picks are kept
+## for the week (starting Monday) and Daily Mixes for the day (local time),
+## unless `refresh`, or unless there's more to go on than when they were made.
+## Songs in `unplayable` (they wouldn't play anywhere) aren't picked.
+# rs:foryou.rs:1053
+def build history:Array[Value] favourites:Array[Tuple[Value, i64]] unplayable:Array[String] refresh:bool -> Result[Value, String]
+  mut now = now_ms
+  mut today = (now + local_offset_ms now).div_euclid DAY_MS
+  mut week = (today + 3) / 7
+  mut taste = taste history favourites now
+  taste.heard.extend unplayable
+  if taste.songs.length < SONGS_NEEDED
+    return Ok (json_macro SONGS_NEEDED)
+  mut saved = ((saved_path.and_then (fn (path) = (read_to_string path).ok)).and_then (fn (text) = (serde_json_from_str text).ok)) ?? Value.Null
+  mut seeds = taste.songs.length.rs_compat.min_i64 6
+  mut grown = saved["seeds"].as_u64 ?? 0 < seeds
+  mut weekly_fresh = ((not refresh and not grown) and (saved["week"].as_i64 == Some week)) and saved["weekly"]["tracks"].as_array.is_some_and (fn (tracks) = not tracks.is_empty)
+  mut daily_fresh = ((not refresh and not grown) and (saved["day"].as_i64 == Some today)) and saved["daily"].is_array
+  mut rotation = Rotation_from_saved saved today
+  _tup46 = scope fn (scope)
+    mut weekly = (not weekly_fresh).then (fn () = scope.spawn (fn () = discover_weekly taste rotation today))
+    mut daily = (not daily_fresh).then (fn () = scope.spawn (fn () = daily_mixes taste rotation today))
+    mut catalogue = (not weekly_fresh).then fn ()
+      scope.spawn fn ()
+        mut artists = find_artists taste
+        scope fn (inner)
+          mut radar = inner.spawn (fn () = release_radar artists today)
+          mut albums = albums_for_you taste artists
+          [radar.join ?? Value.Null, albums]
+    mut weekly = (weekly |> map (fn (job) = job.join ?? Value.Null)).unwrap_or_else (fn () = saved["weekly"])
+    mut daily = (daily |> map (fn (job) = json_macro job.join.unwrap_or_default)).unwrap_or_else (fn () = saved["daily"])
+    _tup45 = (catalogue |> map (fn (job) = job.join ?? [Value.Null, Value.Null])).unwrap_or_else (fn () = [saved["radar"], saved["albums"]])
+    mut radar = _tup45[0]
+    mut albums = _tup45[1]
+    [weekly, daily, radar, albums]
+  mut weekly = _tup46[0]
+  mut daily = _tup46[1]
+  mut radar = _tup46[2]
+  mut albums = _tup46[3]
+  _tup47 = [weekly, daily]
+  mut weekly = _tup47[0]
+  mut daily = _tup47[1]
+  _if48 = weekly["tracks"].as_array_mut
+  if _if48.is_some
+    mut tracks = _if48.unwrap
+    bandcamp_fill_durations tracks
+    youtube_fill_durations tracks
+    if not weekly_fresh
+      rotation.record_tracks tracks today
+  for mix in daily.as_array_mut.flatten
+    _if49 = mix["tracks"].as_array_mut
+    if _if49.is_some
+      mut tracks = _if49.unwrap
+      bandcamp_fill_durations tracks
+      youtube_fill_durations tracks
+      if not daily_fresh
+        rotation.record_tracks tracks today
+  mut result = json_macro albums
+  _if50 = saved_path
+  if _if50.is_some
+    mut path = _if50.unwrap
+    mut to_save = result
+    to_save["rotated"] = rotation.to_json today
+    write path to_save
+  Ok result
+
+# --- mod tests (rs:foryou.rs:1129) ---
+# use super::*
+# rs:foryou.rs:1132
+def play key:String artist:String video:String at:i64 -> Value
+  json_macro at
+
+# rs:foryou.rs:1138
+def days_start_at_local_midnight -> i64
+  set_var "TZ" "America/Los_Angeles"
+  assert_eq_macro (local_offset_ms 1794312000000) (-8 * 3600000)
+
+# rs:foryou.rs:1145
+def counts_songs_and_artists -> i64
+  mut now = 100 * DAY_MS
+  mut history = [play "a" "Koichi Sugiyama" "v1" (now - 1000), play "a" "Koichi Sugiyama" "v1" (now - 900), play "b" "Hans Zimmer" "v2" (now - 800), play "old" "Someone" "v3" (now - (90 * DAY_MS))]
+  mut t = taste history [] now
+  assert_eq_macro t.songs[0][0]["key"] "a"
+  assert_eq_macro t.songs[0][2] 2
+  assert_eq_macro t.artists[0][0] "Koichi Sugiyama"
+  mut liked = taste history [[play "liked" "Hans Zimmer" "v4" 0, LIKED_WEIGHT]] now
+  assert_eq_macro liked.artists[0][0] "Hans Zimmer"
+  assert_macro (liked.heard.contains "yt:v4") "liked songs don't come back as new"
+  assert_macro (t.heard.contains "yt:v3") "old plays still count as heard"
+  assert_macro (not (t.songs.any (fn (s) = s[0]["key"] == "old"))) "but not as recent taste"
+
+## Builds everything from a small history: `cargo test -- --ignored`.
+# rs:foryou.rs:1168
+def live_build -> i64
+  set_var "EARSHOT_DATA_DIR" (temp_dir.join "earshot-foryou-test")
+  mut now = now_ms
+  mut history = []
+  for _for51 in [["dz:3135556", "Daft Punk", "27", "5NV6Rdv1a3I"], ["dz:3135553", "Daft Punk", "27", "FGBhQbmPwH8"], ["yt:jx-kcjc_v00", "Hans Zimmer", "", "jx-kcjc_v00"], ["dz:916424", "Justice", "6404", "sy1dYFGkPUE"], ["yt:WqdpKnx6TfY", "Koichi Sugiyama", "", "WqdpKnx6TfY"], ["dz:3135554", "Daft Punk", "27", "LKYPYj2XX80"]].enumerate
+    mut i = _for51[0]
+    mut key = _for51[1][0]
+    mut artist = _for51[1][1]
+    mut artist_id = _for51[1][2]
+    mut video = _for51[1][3]
+    history.push (json_macro (now - ((i) * 60000)))
+  mut built = (build history [] (Set {}) true).unwrap
+  mut weekly = built["weekly"]["tracks"].as_array.unwrap
+  assert_macro (weekly.length >= 10) "Discover Weekly has {} songs" weekly.length
+  assert_macro (weekly.all (fn (t) = not (["yt:jx-kcjc_v00", "yt:WqdpKnx6TfY"].contains t["key"].unwrap)))
+  assert_eq_macro built["daily"].as_array.unwrap.length 3
+  assert_macro (not built["albums"]["albums"].as_array.unwrap.is_empty) "Albums for you"
+  assert_macro built["radar"]["albums"].is_array
+
+# rs:foryou.rs:1196
+def keeps_songs_about_the_artist -> i64
+  mut song = fn (artist, title) = json_macro ""
+  assert_macro (about (song "Banjo Guy Ollie" "Stickerbrush Symphony (Donkey Kong Country 2)") "Donkey Kong Country 2")
+  assert_macro (about (song "David Wise" "Lost World Anthem") "David Wise")
+  assert_macro (about (song "Someone" "Donkey Kong Country 2 - Bramble Blast") "Donkey Kong Country 2 OST")
+  assert_macro (not (about (song "JK Soul" "Music for the Soul") "Collosia Music"))
+  assert_macro (not (about (song "Someone" "Donkey Kong 64 - Fungi Forest") "Donkey Kong Country 2"))
+
+# rs:foryou.rs:1209
+def one_game_is_one_artist -> i64
+  assert_macro (same_name "Donkey Kong Country 2 OST" "Donkey Kong Country 2")
+  assert_macro (same_name "Donkey Kong Country" "Donkey Kong Country 2")
+  assert_macro (same_name "Lofi Fruits Music" "Lofi Fruits Music, Chill Fruits Music")
+  assert_macro (not (same_name "Donkey Kong Country 2" "Halo2playa"))
+  assert_macro (not (same_name "Music" "Official Music"))
+  mut now = 100 * DAY_MS
+  mut history = [play "a" "Donkey Kong Country 2" "v1" now, play "a" "Donkey Kong Country 2" "v1" now, play "a" "Donkey Kong Country 2" "v1" now, play "b" "Donkey Kong Country 2 OST" "v2" now, play "b" "Donkey Kong Country 2 OST" "v2" now, play "c" "Toby Fox" "v3" now]
+  mut taste = taste history [] now
+  assert_eq_macro taste.artists.length 2
+  assert_eq_macro [taste.artists[0][0], taste.artists[0][2], taste.artists[0][1].length] ["Donkey Kong Country 2", 5, 2]
+  mut seeds = (taste.varied 2) |> map (fn (s) = s[0]["key"].unwrap)
+  assert_eq_macro seeds ["a", "c"]
+
+# rs:foryou.rs:1232
+def no_game_takes_over_a_mix -> i64
+  mut song = fn (key, artist, title, album) = json_macro album
+  mut dkc: Array[Value] = (0..20) |> map (fn (i) = song "d$i" "Fan $i" "Donkey Kong Country 2 - Remix $i" "")
+  dkc.extend ((0..10) |> map (fn (i) = song "s$i" "Donkey Kong Country 2 OST" "Track $i" ""))
+  mut others = (0..20) |> map (fn (i) = song "o$i" "Artist ${i / 5}" "Song $i" "Album ${i / 3}")
+  mut found = [[["youtube", dkc], ["bandcamp", dkc]], [["soundcloud", others]]]
+  mut themes = ["Donkey Kong Country 2", "Someone Else"]
+  mut picked = blend found (Set {}) (Set {}) 30 themes 5
+  mut about_dkc = (picked |> filter (fn (t) = about t "Donkey Kong Country 2")).count
+  assert_eq_macro about_dkc 5
+  for artist in 0..4
+    assert_macro ((picked |> filter (fn (t) = t["artist"] == "Artist $artist")).count <= 3)
+  for album in 0..7
+    assert_macro ((picked |> filter (fn (t) = t["album"] == "Album $album")).count <= 2)
+
+# rs:foryou.rs:1251
+def looks_up_related_artists -> i64
+  mut song = fn (artist) = json_macro "x"
+  mut lists = [["youtube", [song "Daft Punk", song "Justice", song "Justice", song "Air"]], ["deezer", [song "Daft Punk", song "Cassius", song "Cassius", song "Modjo"]], ["soundcloud", [song "Somebody"]]]
+  assert_eq_macro (related_artists "Daft Punk" lists 3) ["Cassius", "Justice", "Modjo"]
+
+# rs:foryou.rs:1263
+def branches_out_from_other_sites_too -> i64
+  mut now = 100 * DAY_MS
+  mut taste = taste [play "a" "Daft Punk" "v1" now] [] now
+  mut song = fn (key, artist, service) = json_macro service
+  mut songs: Array[Value] = (0..20) |> map (fn (i) = song "y$i" "Channel $i" None)
+  songs.push (song "s1" "Cloud One" (Some "soundcloud"))
+  songs.push (song "b1" "Camp Two" (Some "bandcamp"))
+  songs.push (song "b2" "Camp Three" (Some "bandcamp"))
+  mut found = [[["youtube", songs]]]
+  mut picked = branches taste found taste.heard 4
+  assert_eq_macro picked.length 4
+  assert_eq_macro (picked |> filter (fn (s) = off_youtube s)).count 2
+
+# rs:foryou.rs:1278
+def seeds_include_other_sites -> i64
+  mut now = 100 * DAY_MS
+  mut history: Array[Value] = (0..8).flat_map (fn (i) = (0..3) |> map (fn (_) = play "y$i" "Artist $i" "v" now))
+  history.push (json_macro now)
+  mut taste = taste history [] now
+  mut seeds = taste.varied_sites 6 2
+  assert_eq_macro seeds.length 6
+  assert_eq_macro seeds[0][0]["key"] taste.songs[0][0]["key"] "the favourite stays"
+  assert_macro (seeds.any (fn (s) = s[0]["key"] == "sc:1"))
+
+# rs:foryou.rs:1290
+def reads_dates -> i64
+  assert_eq_macro (days "1970-01-01") (Some 0)
+  assert_eq_macro (days "2026-11-05") (Some 20762)
+  assert_eq_macro (days "nope") None
+
+# rs:foryou.rs:1297
+def rotation_blocks_recent_songs_until_cooldown_expires -> i64
+  mut day = 20000
+  mut song_dz = json_macro "Daft Punk"
+  mut song_yt_same = json_macro "Daft Punk - Topic"
+  mut song_other = json_macro "Daft Punk"
+  mut rot = Rotation_default
+  rot.record_tracks [song_dz] day
+  assert_macro (rot.is_recent song_dz (day + 1))
+  assert_macro (rot.is_recent song_yt_same (day + 1))
+  assert_macro (rot.is_recent song_dz ((day + ROTATION_DAYS) - 1))
+  assert_macro (not (rot.is_recent song_other (day + 1)))
+  assert_macro (not (rot.is_recent song_dz (day + ROTATION_DAYS)))
+  assert_macro (rot.to_json (day + ROTATION_DAYS)).as_object.unwrap.is_empty
+
+# rs:foryou.rs:1318
+def rotation_seeds_from_existing_saved_mixes -> i64
+  mut day = 20000
+  mut track = json_macro "Artist A"
+  mut saved = json_macro ,
+  mut rot = Rotation_from_saved saved day
+  assert_macro (rot.is_recent track day)
+  assert_macro (not (rot.is_recent track ((day - 2) + ROTATION_DAYS)))
+
+# rs:foryou.rs:1331
+def daily_mix_avoids_recent_repeats_and_falls_back_lru -> i64
+  mut today = 20000
+  mut song = fn (i) = json_macro "Album $i"
+  mut played = (0..12) |> map song
+  mut candidates = (100..140) |> map song
+  mut found = [[["youtube", candidates]]]
+  mut rot = Rotation_default
+  rot.record_tracks played[0:8] (today - 1)
+  rot.record_tracks candidates[0:20] (today - 1)
+  mut taken = Set {}
+  mut mix = fill_daily_mix played [] found Vec_new (Set {}) rot today [] taken
+  assert_eq_macro mix.length DAILY_MIX_SONGS
+  assert_macro (mix.all (fn (t) = not (rot.is_recent t today)))
+  mut small = (0..25) |> map song
+  mut lru = Rotation_default
+  lru.record_tracks small[0:10] (today - 15)
+  lru.record_tracks small[rs_compat.range_from 10] (today - 1)
+  mut taken = Set {}
+  mut mix = fill_daily_mix small [] [] Vec_new (Set {}) lru today [] taken
+  assert_eq_macro mix.length DAILY_MIX_SONGS
+  mut keys = mix |> filter_map (fn (t) = t["key"])
+  for i in 0..10
+    assert_macro (keys.contains "s:$i") "older song s:{i} should rotate back in first"
+

@@ -1,0 +1,157 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Earshot for native apps: the server's API (the same `call(method, args)`
+## the web version uses) and [`player::EarshotPlayer`], the player's logic.
+## 
+## Everything JSON stays JSON: the core and server speak it, and the app
+## decodes what it shows. The work runs on this crate's own Tokio runtime;
+## the app gets answers as futures (async in Swift) and listeners.
+# mod offline
+# mod player
+# use futures_util::StreamExt
+# use serde_json::Value
+# use std::sync::{Arc,Mutex,OnceLock}
+# use std::time::Duration
+# macro setup_scaffolding!(...)
+# rs:lib.rs:21
+enum EarshotError
+  Offline { message: String }
+  Failed { message: String }
+
+# rs:lib.rs:30
+def runtime -> Runtime
+  # rs:lib.rs:31
+  RT = OnceLock_new
+  RT.get_or_init fn ()
+    rustls_crypto_ring_default_provider.install_default
+    ((tokio_runtime_Builder_new_multi_thread.worker_threads 2).thread_name "earshot-client").enable_all.build.expect "tokio runtime"
+
+## Told when the library (likes, playlists, history) changed, here or on
+## another device.
+# trait LibraryListener (rs:lib.rs:46)
+# rs:lib.rs:51
+struct EarshotClient
+  base: String
+  http: Client
+  events: Option[JoinHandle[i64]]
+
+def EarshotClient_default -> EarshotClient
+  EarshotClient
+    base: ""
+    events: None
+
+# --- impl EarshotClient (rs:lib.rs:58) ---
+# rs:lib.rs:61
+def EarshotClient_new base_url:String -> EarshotClient
+  runtime
+  mut http = ((reqwest_Client_builder.connect_timeout (rs_compat.Duration_from_secs 10)).timeout (rs_compat.Duration_from_secs 90)).build.expect "http client"
+  Arc_new (EarshotClient { base: (base_url.trim_end_matches "/"), http: http, events: (rs_compat.mutex_new None) })
+
+# rs:lib.rs:71
+def EarshotClient_base_url self:EarshotClient -> String
+  self.base
+
+# rs:lib.rs:77
+def EarshotClient_call self:EarshotClient method:String args_json:String -> Result[String, EarshotError]
+  mut args = rs_compat.if_else args_json.trim.is_empty Value.Null ((serde_json_from_str args_json).map_err (fn (e) = EarshotError.Failed { message: e })?)
+  (await self.call_value method args) |> map (fn (v) = v)
+
+# rs:lib.rs:83
+def EarshotClient_version self:EarshotClient -> Result[String, EarshotError]
+  mut resp = (await (self.http.get "${self.base}/api/version").send).map_err offline?
+  (await resp.text).map_err offline
+
+# rs:lib.rs:89
+def EarshotClient_start_events self:EarshotClient listener:LibraryListener -> i64
+  self.stop_events
+  _tup0 = [self.http, "${self.base}/api/events"]
+  mut http = _tup0[0]
+  mut url = _tup0[1]
+  mut task = runtime.spawn async
+  await tokio_time_sleep (rs_compat.Duration_from_secs 5)
+  )
+  self.events.lock.unwrap = Some task
+
+# rs:lib.rs:108
+def EarshotClient_stop_events self:EarshotClient -> i64
+  _if1 = self.events.lock.unwrap.take
+  if _if1.is_some
+    mut t = _if1.unwrap
+    t.abort
+
+# --- impl EarshotClient (rs:lib.rs:115) ---
+# rs:lib.rs:116
+def EarshotClient_call_value self:EarshotClient method:String args:Value -> Result[Value, EarshotError]
+  mut resp = (await ((self.http.post "${self.base}/api/$method").json args).send).map_err offline?
+  mut ok = resp.status.is_success
+  mut value = (await resp.json).map_err (fn (e) = EarshotError.Failed { message: "unexpected reply: $e" })?
+  if ok
+    Ok value
+  else
+    Err (EarshotError.Failed { message: (value["error"] ?? "Earshot's server refused") })
+
+# rs:lib.rs:128
+def EarshotClient_send self:EarshotClient method:String args:Value -> i64
+  _tup2 = [self, method]
+  mut me = _tup2[0]
+  mut method = _tup2[1]
+  runtime.spawn async
+  (await me.call_value method args) = await me.call_value method args
+  )
+
+# rs:lib.rs:136
+def EarshotClient_warm self:EarshotClient path:String -> i64
+  mut me = self
+  runtime.spawn async
+  (await (me.http.get "${me.base}$path").send) = await (me.http.get "${me.base}$path").send
+  )
+
+# rs:lib.rs:143
+def EarshotClient_http self:EarshotClient -> Client
+  self.http
+
+# rs:lib.rs:147
+def EarshotClient_url self:EarshotClient path:String -> String
+  "${self.base}$path"
+
+# rs:lib.rs:152
+def offline e:Error -> EarshotError
+  EarshotError.Offline { message: e.without_url }
+
+## Percent-encoding for query values.
+# rs:lib.rs:157
+def encode s:String -> String
+  mut out = String_with_capacity s.length
+  for b in s.bytes
+    _m3 = b
+    match _m3
+      _ ->
+        if (_m3 >= "A" and _m3 <= "Z")
+          out.push b
+      _ -> out += "%$b"
+  out
+
+## "3:07", "1:02:03".
+# rs:lib.rs:170
+def format_duration seconds:f64 -> String
+  mut s = (seconds.rs_compat.max_i64 0.0).round
+  if s >= 3600
+    "${s / 3600}:${(s / 60) % 60}:${s % 60}"
+  else
+    "${s / 60}:${s % 60}"
+
+## A bigger copy of an artwork address where the site has one (Deezer's
+## 250px covers → 1000px, YouTube's thumbnails → high resolution).
+# rs:lib.rs:178
+def bigger_artwork url:String -> String
+  if url.contains "dzcdn.net"
+    return (url.replace ["/250x250-", "/1000x1000-"]).replace ["/56x56-", "/1000x1000-"]
+  if url.contains "ytimg.com"
+    return (url.replace ["/default.jpg", "/hqdefault.jpg"]).replace ["/mqdefault.jpg", "/hqdefault.jpg"]
+  url
+

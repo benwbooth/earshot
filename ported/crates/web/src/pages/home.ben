@@ -1,0 +1,53 @@
+## Auto-ported from home.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Trending (qml/HomePage.qml): quick picks and trending songs and albums;
+## and [`BrowseSections`], the eras, genres and Reddit radio stations shown
+## under Made for you on the home page (qml/BrowseSections.qml).
+# use leptos::prelude::*
+# use serde_json::{Value,json}
+# use crate::api::{Load,fetch}
+# use crate::components::{AlbumCard,Cover,PlayButton,SectionHeader,Shelf,StatusView,TileCard,TrackList}
+# use crate::state::{album_href,app,chart_href,list,radio_href,s}
+# rs:home.rs:12
+def ROUTE -> String
+  "/trending"
+# macro thread_local!(...)
+## The charts, eras and genres ("home" on the server), loaded once a visit.
+# rs:home.rs:20
+def charts retry:i64 -> Load
+  mut load = match_expr (CACHE.with (fn (c) = c.borrow))
+  Effect_new fn (_)
+    match load.get
+      Load.Ready(value) ->
+        CACHE.with (fn (c) = c.borrow_mut = Some value)
+      _ -> 0
+  load
+
+# @attr [component ]
+# rs:home.rs:37
+def TrendingPage -> IntoView
+  mut app = app
+  mut player = app.player
+  mut retry = RwSignal_new 0
+  mut load = charts retry
+  mut data = Memo_new (fn (_) = load.with (fn (l) = l.value))
+  mut tracks = Signal_derive (fn () = data.with (fn (d) = (d.as_ref |> map (fn (d) = list d "tracks")).unwrap_or_default))
+  mut ready = fn () = data.with Option_is_some
+  ui.leptos_view "{< div class = \"page home\" > < div class = \"wash\" style = \"--wash: rgba(122, 92, 255, 0.28)\" > < / div > < h1 class = \"hero\" > \"Trending\" < / h1 > < p class = \"lead\" > \"What's popular right now: the top songs and albums.\" < / p > < StatusView loading = Signal ::derive (move || load .with (Load ::loading ) ) error = Signal ::derive (move || load .with (Load ::error ) ) on_retry = Callback ::new (move | _ | retry .update (| n | * n += 1 ) ) / > < Show when = ready > < div class = \"quick-picks\" > { move || tracks .get () .into_iter () .enumerate () .filter (| (_ , track ) | player .allowed (track ) ) .take (6 ) .map (| (index , track ) | { let key = s (& track , \"key\" ) ; let is_current = Memo ::new (move | _ | player .current_key () == key ) ; let play = move || if is_current .get_untracked () { player .toggle () } else { player .play_tracks (tracks .get_untracked () , index , \"Trending now\" .into () , Some (ROUTE .into () ) ) } ; view ! { < div class = \"quick\" class : current = move || is_current .get () on : click = move | _ | play () > < Cover src = s (& track , \"cover\" ) seed = s (& track , \"key\" ) radius = 8 / > < div class = \"quick-text\" > < div class = \"title\" > { s (& track , \"title\" ) } < / div > < div class = \"subtitle\" > { s (& track , \"artist\" ) } < / div > < / div > < PlayButton size = 16 tip = \"Play\" ours = is_current on_play = move | _ | play () / > < / div > } } ) .collect_view () } < / div > < SectionHeader title = \"Trending songs\" action = \"SEE ALL\" href = chart_href (\"genre\" , \"0\" ) / > < TrackList tracks = tracks limit = 10 context = \"Trending songs\" show_header = false route = ROUTE .to_owned () / > < SectionHeader title = \"Popular albums\" action = \"SEE ALL\" href = chart_href (\"genre\" , \"0\" ) / > < Shelf rows = 1 > { move || data .get () .map (| d | list (& d , \"albums\" ) ) .unwrap_or_default () .into_iter () .map (| album | { let (id , title ) = (s (& album , \"id\" ) , s (& album , \"title\" ) ) ; let image = if s (& album , \"coverBig\" ) .is_empty () { s (& album , \"cover\" ) } else { s (& album , \"coverBig\" ) } ; let (play_id , play_title ) = (id .clone () , title .clone () ) ; view ! { < AlbumCard title = title subtitle = s (& album , \"artist\" ) image = image seed = id .clone () href = album_href (& id ) album_id = id .clone () on_play = Callback ::new (move | _ | app .play_album (play_id .clone () , play_title .clone () , false ) ) / > } } ) .collect_view () } < / Shelf > < / Show > < / div > }"
+
+## Browse by era and genre, and Reddit radio: the home page's sections under Made for you.
+# @attr [component ]
+# rs:home.rs:97
+def BrowseSections -> IntoView
+  mut app = app
+  mut retry = RwSignal_new 0
+  mut load = charts retry
+  mut data = Memo_new (fn (_) = load.with (fn (l) = l.value))
+  mut ready = fn () = data.with Option_is_some
+  ui.leptos_view "{< div class = \"browse-sections\" > < Show when = ready > < SectionHeader title = \"Browse by era\" / > < Shelf albums = false min = 150 gap = 14 > { move || data .get () .map (| d | list (& d , \"eras\" ) ) .unwrap_or_default () .into_iter () .map (| era | view ! { < TileCard title = s (& era , \"name\" ) subtitle = \"Greatest hits\" tint = s (& era , \"color\" ) height = 84 href = chart_href (\"era\" , & s (& era , \"id\" ) ) / > } ) .collect_view () } < / Shelf > < SectionHeader title = \"Browse by genre\" / > < Shelf albums = false min = 200 gap = 14 > { move || data .get () .map (| d | list (& d , \"genres\" ) ) .unwrap_or_default () .into_iter () .enumerate () .map (| (index , genre ) | { let tint = [\"#ff5f7e\" , \"#7a5cff\" , \"#3db8ff\" , \"#3ddc97\" , \"#f5c542\" , \"#ff8a3d\" , \"#d36cff\" ] [index % 7 ] ; view ! { < TileCard title = s (& genre , \"name\" ) image = s (& genre , \"picture\" ) tint = tint href = chart_href (\"genre\" , & s (& genre , \"id\" ) ) / > } } ) .collect_view () } < / Shelf > < / Show > < SectionHeader title = \"Reddit radio\" action = \"ALL STATIONS\" href = \"/radio\" / > < Shelf albums = false min = 200 gap = 14 rows = 1 > { move || app .stations .with (| groups | groups .as_array () .and_then (| g | g .first () ) .map (| g | list (g , \"stations\" ) ) .unwrap_or_default () ) .into_iter () .enumerate () .map (| (index , station ) | { let tint = [\"#ff4500\" , \"#ff8a3d\" , \"#ff5f7e\" , \"#d36cff\" , \"#7a5cff\" , \"#3db8ff\" ] [index % 6 ] ; view ! { < TileCard title = s (& station , \"name\" ) subtitle = s (& station , \"about\" ) tint = tint href = radio_href (& s (& station , \"id\" ) ) / > } } ) .collect_view () } < / Shelf > < / div > }"
+

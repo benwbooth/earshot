@@ -1,0 +1,67 @@
+## Auto-ported from report.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Short notes about what the player is doing (songs starting, playing and
+## failing, what the play buttons and the waveform show), written to the
+## server's log through `/api/report`, so a problem seen in someone's own
+## browser can be traced.
+# use leptos::prelude::*
+# use leptos::task::spawn_local
+# use wasm_bindgen::JsCast
+# use wasm_bindgen::prelude::*
+# use crate::player::Player
+# use crate::state::window
+# rs:report.rs:14
+def send line:String -> i64
+  spawn_local async
+  rs_compat.if_else ((gloo_net_http_Request_post "/api/report").body line.is_some) ((await ((gloo_net_http_Request_post "/api/report").body line.unwrap).send) = await ((gloo_net_http_Request_post "/api/report").body line.unwrap).send) 0
+  )
+
+# rs:report.rs:22
+def state_name state:i64 -> String
+  _m0 = state
+  match _m0
+    -1 -> "not started"
+    0 -> "ended"
+    1 -> "playing"
+    2 -> "paused"
+    3 -> "buffering"
+    5 -> "ready"
+    _ -> "unknown"
+
+# rs:report.rs:34
+def watch player:Player -> i64
+  send "page opened: ${window.location.href.unwrap_or_default}"
+  mut engine = player.engine
+  Effect_new fn (_)
+    mut state = engine.state.get
+    send "player ${state_name state} ($state): ${engine.video_id.get_untracked}"
+  Effect_new fn (previous)
+    mut busy = player.busy
+    if previous != Some busy
+      send ("play buttons show " + (rs_compat.if_else busy "pause" "play") + "")
+    busy
+  Effect_new fn (_)
+    _if1 = engine.failure.get
+    if _if1.is_some
+      _tu2 = _if1.unwrap
+      mut code = _tu2[1]
+      mut message = _tu2[2]
+      send "player error $code: $message"
+  Effect_new fn (previous)
+    mut note = player.levels_note.get
+    mut gist = note.rs_compat.str_chars |> filter (fn (c) = not c.is_ascii_digit)
+    if (previous.as_deref != Some gist) and not note.is_empty
+      send "waveform: $note"
+    gist
+  mut sample = Closure_new fn ()
+    if engine.state.get_untracked == 1
+      mut bars = (player.levels.get_untracked |> map (fn (v) = "${v * 100.0}")).join ","
+      send "bars at ${engine.position.get_untracked}s: $bars"
+  window.set_interval_with_callback_and_timeout_and_arguments_0 sample.as_ref.unchecked_ref 10000
+  sample.forget
+

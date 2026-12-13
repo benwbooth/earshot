@@ -1,0 +1,94 @@
+## Auto-ported from PillButton.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:PillButton.qml:6 (AbstractButton)
+ui.AbstractButton
+  id = root
+  mut iconName: String = ""
+  mut primary: bool = false
+  mut checkedStyle: bool = false
+  mut rolling: bool = false
+  implicitHeight = primary ? 44 : 36
+  implicitWidth = row.implicitWidth +(primary ? 44 : 32)
+  hoverEnabled = true
+  focusPolicy = Qt.NoFocus
+  background:
+    # qml:PillButton.qml:19 (Rectangle)
+    ui.Rect
+      radius = height / 2
+      color = root.primary ?(root.hovered ? Theme.accentHover : Theme.accent) : root.checkedStyle ?
+      Theme.text = (root.hovered ? Theme.surfaceHover : Theme.surfaceRaised)
+      border.color = root.primary or root.checkedStyle ? "transparent" : Theme.border
+      scale = root.pressed ? 0.97 : 1 Behavior on
+      scale:
+        duration = 80
+# qml:PillButton.qml:29 (contentItem)
+ui.contentItem
+# qml:PillButton.qml:29 (:)
+ui.:
+# qml:PillButton.qml:29 (Item)
+ui.Box
+  # qml:PillButton.qml:30 (RowLayout)
+  ui.Row
+    id = row
+    anchors.centerIn = parent
+    spacing = 8
+    # qml:PillButton.qml:34 (Icon)
+    ui.Icon
+      id = icon
+      visible = root.iconName != = ""
+      name = root.iconName
+      size = root.primary ? 18 : 16
+      color = root.checkedStyle ? Theme.background : "#ffffff"
+      transform = [Rotation { id : turn; origin.x : icon.width / 2; origin.y : icon.height / 2 }
+      # qml:PillButton.qml:44 (Translate)
+      ui.Translate
+        id = hop
+      # qml:PillButton.qml:46 (SequentialAnimation)
+      ui.SequentialAnimation
+        running = root.rolling
+        loops = Animation.Infinite
+        onRunningChanged = if(!running) { turn.angle = 0; hop.y = 0 }
+        # qml:PillButton.qml:50 (ParallelAnimation)
+        ui.ParallelAnimation
+          # qml:PillButton.qml:51 (NumberAnimation)
+          ui.NumberAnimation
+            target = turn
+            mut angle: : = None
+            from = 0
+            to = 90
+            duration = 260
+            easing.type = Easing.InOutQuad
+          # qml:PillButton.qml:52 (SequentialAnimation)
+          ui.SequentialAnimation
+            # qml:PillButton.qml:53 (NumberAnimation)
+            ui.NumberAnimation
+              target = hop
+              mut y: : = None
+              from = 0
+              to = - 4
+              duration = 130
+              easing.type = Easing.OutQuad
+            # qml:PillButton.qml:54 (NumberAnimation)
+            ui.NumberAnimation
+              target = hop
+              mut y: : = None
+              from = - 4
+              to = 0
+              duration = 130
+              easing.type = Easing.InQuad
+        # qml:PillButton.qml:57 (PauseAnimation)
+        ui.PauseAnimation
+          duration = 40
+    # qml:PillButton.qml:60 (Text)
+    ui.Label
+      text = root.text
+      color = root.checkedStyle ? Theme.background :(root.primary ? "#ffffff" : Theme.text)
+      font.pixelSize = root.primary ? Theme.fontBody + 1 : Theme.fontBody
+      font.weight = Font.DemiBold
+# qml:PillButton.qml:68 (})
+ui.}

@@ -1,0 +1,238 @@
+## Auto-ported from AlbumCard.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:AlbumCard.qml:7 (Item)
+ui.Box
+  id = card
+  mut title: String = None
+  mut subtitle: String = None
+  mut image: String = None
+  mut seed: String = title
+  mut round: bool = false
+  mut playable: bool = true
+  mut placeholderIcon: String = "album"
+  mut albumId: String = ""
+  playingThis: bool = albumId != = "" and Player.playingAlbum(albumId)
+  listMode: bool = Api.albumList
+  thumb: i64 = 56
+  # signal clicked()
+  # signal playClicked()
+  implicitHeight = listMode ? Math.max(thumb + 16, titleText.implicitHeight + 4 + subtitleText.implicitHeight + 16) : art.height + 12 + titleText.implicitHeight + 4 + subtitleText.implicitHeight + 8
+  # qml:AlbumCard.qml:29 (HoverHandler)
+  ui.HoverHandler
+    id = hover
+    cursorShape = Qt.PointingHandCursor
+  # qml:AlbumCard.qml:30 (TapHandler)
+  ui.MouseArea
+    onTapped = card.clicked()
+  # qml:AlbumCard.qml:32 (Rectangle)
+  ui.Rect
+    anchors.fill = parent
+    anchors.margins = card.listMode ? - 4 : - 10
+    radius = Theme.radius + 2
+    color = hover.hovered ? Theme.surfaceHover : "transparent" Behavior on
+    color:
+      duration = 120
+# qml:AlbumCard.qml:40 (Cover)
+ui.Cover
+  id = art
+  x = card.listMode ? 8 : 0
+  y = card.listMode ?(card.height - height) / 2 : 0
+  width = card.listMode ? card.thumb : parent.width
+  height = width
+  source = card.image
+  seed = card.seed
+  radius = card.listMode ? 6 : Theme.radius
+  round = card.round
+  placeholderIcon = card.placeholderIcon
+# qml:AlbumCard.qml:53 (IconButton)
+ui.IconButton
+  id = playButton
+  visible = card.playable
+  filled = true
+  iconName = card.playingThis and Player.busy ? "pause" : "play"
+  iconSize = card.listMode ? 16 : 20
+  tip = card.playingThis and Player.busy ? "Pause" : "Play"
+  x = card.listMode ? card.width - width - 8 : art.width - width - 10
+  y = card.listMode ?(card.height - height) / 2 : art.height - height -(hover.hovered or card.playingThis ? 10 : 2)
+  opacity = hover.hovered or card.playingThis ? 1 : 0 Behavior on
+  opacity:
+    duration = 140
+# qml:AlbumCard.qml:64 (Behavior)
+ui.Behavior
+# qml:AlbumCard.qml:64 (on)
+ui.on
+# qml:AlbumCard.qml:64 (y)
+ui.y
+  enabled = !card.listMode
+  # qml:AlbumCard.qml:64 (NumberAnimation)
+  ui.NumberAnimation
+    duration = 140
+# qml:AlbumCard.qml:65 (onClicked)
+ui.onClicked
+# qml:AlbumCard.qml:65 (:)
+ui.:
+# qml:AlbumCard.qml:65 (card.playingThis)
+ui.card.playingThis
+# qml:AlbumCard.qml:65 (?)
+ui.?
+# qml:AlbumCard.qml:65 (Player.toggle)
+ui.Player.toggle
+# qml:AlbumCard.qml:65 (()
+ui.(
+# qml:AlbumCard.qml:65 ())
+ui.)
+# qml:AlbumCard.qml:65 (:)
+ui.:
+# qml:AlbumCard.qml:65 (card.playClicked)
+ui.card.playClicked
+# qml:AlbumCard.qml:65 (()
+ui.(
+# qml:AlbumCard.qml:65 ())
+ui.)
+# qml:AlbumCard.qml:66 (})
+ui.}
+# qml:AlbumCard.qml:68 (readonly)
+ui.readonly
+# qml:AlbumCard.qml:68 (property)
+ui.property
+# qml:AlbumCard.qml:68 (real)
+ui.real
+# qml:AlbumCard.qml:68 (textX)
+ui.textX
+# qml:AlbumCard.qml:68 (:)
+ui.:
+# qml:AlbumCard.qml:68 (listMode)
+ui.listMode
+# qml:AlbumCard.qml:68 (?)
+ui.?
+# qml:AlbumCard.qml:68 (art.x)
+ui.art.x
+# qml:AlbumCard.qml:68 (+)
+ui.+
+# qml:AlbumCard.qml:68 (thumb)
+ui.thumb
+# qml:AlbumCard.qml:68 (+)
+ui.+
+# qml:AlbumCard.qml:68 (14)
+ui.14
+# qml:AlbumCard.qml:68 (:)
+ui.:
+# qml:AlbumCard.qml:68 (0)
+ui.0
+# qml:AlbumCard.qml:69 (readonly)
+ui.readonly
+# qml:AlbumCard.qml:69 (property)
+ui.property
+# qml:AlbumCard.qml:69 (real)
+ui.real
+# qml:AlbumCard.qml:69 (textWidth)
+ui.textWidth
+# qml:AlbumCard.qml:69 (:)
+ui.:
+# qml:AlbumCard.qml:69 (listMode)
+ui.listMode
+# qml:AlbumCard.qml:69 (?)
+ui.?
+# qml:AlbumCard.qml:69 (width)
+ui.width
+# qml:AlbumCard.qml:69 (-)
+ui.-
+# qml:AlbumCard.qml:69 (textX)
+ui.textX
+# qml:AlbumCard.qml:69 (-)
+ui.-
+# qml:AlbumCard.qml:69 (()
+ui.(
+# qml:AlbumCard.qml:69 (playable)
+ui.playable
+# qml:AlbumCard.qml:69 (?)
+ui.?
+# qml:AlbumCard.qml:69 (playButton.width)
+ui.playButton.width
+# qml:AlbumCard.qml:69 (+)
+ui.+
+# qml:AlbumCard.qml:69 (16)
+ui.16
+# qml:AlbumCard.qml:69 (:)
+ui.:
+# qml:AlbumCard.qml:69 (8)
+ui.8
+# qml:AlbumCard.qml:69 ())
+ui.)
+# qml:AlbumCard.qml:69 (:)
+ui.:
+# qml:AlbumCard.qml:69 (width)
+ui.width
+# qml:AlbumCard.qml:70 (readonly)
+ui.readonly
+# qml:AlbumCard.qml:70 (property)
+ui.property
+# qml:AlbumCard.qml:70 (real)
+ui.real
+# qml:AlbumCard.qml:70 (textY)
+ui.textY
+# qml:AlbumCard.qml:70 (:)
+ui.:
+# qml:AlbumCard.qml:70 (listMode)
+ui.listMode
+# qml:AlbumCard.qml:70 (?)
+ui.?
+# qml:AlbumCard.qml:70 (()
+ui.(
+# qml:AlbumCard.qml:70 (height)
+ui.height
+# qml:AlbumCard.qml:70 (-)
+ui.-
+# qml:AlbumCard.qml:70 (titleText.implicitHeight)
+ui.titleText.implicitHeight
+# qml:AlbumCard.qml:70 (-)
+ui.-
+# qml:AlbumCard.qml:70 (4)
+ui.4
+# qml:AlbumCard.qml:70 (-)
+ui.-
+# qml:AlbumCard.qml:70 (subtitleText.implicitHeight)
+ui.subtitleText.implicitHeight
+# qml:AlbumCard.qml:70 ())
+ui.)
+# qml:AlbumCard.qml:70 (/)
+ui./
+# qml:AlbumCard.qml:70 (2)
+ui.2
+# qml:AlbumCard.qml:70 (:)
+ui.:
+# qml:AlbumCard.qml:70 (art.height)
+ui.art.height
+# qml:AlbumCard.qml:70 (+)
+ui.+
+# qml:AlbumCard.qml:70 (12)
+ui.12
+# qml:AlbumCard.qml:72 (Text)
+ui.Label
+  id = titleText
+  x = card.textX
+  y = card.textY
+  width = card.textWidth
+  text = card.title
+  color = Theme.text
+  font.pixelSize = Theme.fontBody + 1
+  font.weight = Font.DemiBold
+  wrapMode = Text.Wrap
+  horizontalAlignment = card.round and !card.listMode ? Text.AlignHCenter : Text.AlignLeft
+# qml:AlbumCard.qml:84 (Text)
+ui.Label
+  id = subtitleText
+  x = card.textX
+  y = titleText.y + titleText.height + 4
+  width = card.textWidth
+  text = card.subtitle
+  color = Theme.textMuted
+  font.pixelSize = Theme.fontSmall + 1
+  wrapMode = Text.Wrap
+  horizontalAlignment = card.round and !card.listMode ? Text.AlignHCenter : Text.AlignLeft
+# qml:AlbumCard.qml:95 (})
+ui.}

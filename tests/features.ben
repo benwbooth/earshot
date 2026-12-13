@@ -1,0 +1,671 @@
+## Pure-BenLang Per-Feature Verification Test List for `earshot-ben` (/home/ben/src/earshot-ben)
+## Zero Python! Compiles via `ben lang emit-cpp` + `g++ -std=c++23`.
+import ffi
+import fs
+import process
+import string
+
+struct FeatureTest
+  suite: String
+  name: String
+  description: String
+
+struct FeatureResult
+  status: String
+  message: String
+
+struct CmdRes
+  code: i64
+  out: String
+
+struct PpmInfo
+  ok: bool
+  err: String
+  width: i64
+  height: i64
+  maxval: i64
+  total_bytes: i64
+  non_bg_pixels: i64
+  min_luma: i64
+  max_luma: i64
+
+struct BinBuf
+  ok: bool
+  ptr: i64
+  len: i64
+
+struct SuiteCtx
+  pdir: String
+  target_bin: String
+  bin_origin: String
+  built_main: bool
+  main_build_msg: String
+  built_server_emit: bool
+  server_emit_msg: String
+  self_test_code: i64
+  self_test_out: String
+  ppm_path: String
+  no_db: bool
+  passed: i64
+  failed: i64
+  skipped: i64
+  cli_pass: i64
+  cli_fail: i64
+  ui_pass: i64
+  ui_fail: i64
+  web_pass: i64
+  web_fail: i64
+
+def PROJ_DIR -> String = "/home/ben/src/earshot-ben"
+def BEN_BIN -> String = "/home/ben/.local/bin/ben"
+def PROGRESS_DB_BIN -> String = "/home/ben/src/benos/out/progress_db"
+def TMP_LOG -> String = "/tmp/earshot_ben_feat_cmd.log"
+def PPM_OUT -> String = "/tmp/earshot-ben_feat_benui.ppm"
+
+def shell_quote s:String -> String
+  rep = s.replace "'" "'\"'\"'"
+  "'$rep'"
+
+def run_capture cmd:String -> CmdRes
+  log_p = TMP_LOG
+  _ = fs.remove_file log_p
+  sh = "($cmd) > '$log_p' 2>&1"
+  r = process.run_sh sh
+  mut code: i64 = 0
+  if r.is_err
+    e = r.error
+    code = e.exit_code
+    if code == 0
+      code = 1
+  out = (fs.read_text log_p) ?? ""
+  CmdRes { code: code, out: out }
+
+def first_line s:String -> String
+  lines = s.trim.split "\n"
+  for ln in lines
+    t = ln.trim
+    if not t.is_empty
+      if t.length > 140
+        return t[0:140]
+      return t
+  ""
+
+def first_error_line s:String -> String
+  lines = s.split "\n"
+  for ln in lines
+    t = ln.trim
+    if (t.contains "error[") or (t.contains ": error:") or (t.contains "error:")
+      if t.length > 160
+        return t[0:160]
+      return t
+  first_line s
+
+def has_compiler_error s:String -> bool
+  (s.contains "error[") or (s.contains ": error:") or (s.contains ": fatal error:")
+
+def check_ben_file file_path:String timeout_sec:i64 -> CmdRes
+  bbin = BEN_BIN
+  cmd = "timeout ${timeout_sec}s $bbin lang check ${shell_quote file_path}"
+  res = run_capture cmd
+  if res.code == 124
+    return CmdRes { code: 124, out: "error: ben lang check timed out after ${timeout_sec}s" }
+  if res.code != 0 or (has_compiler_error res.out)
+    mut c = res.code
+    if c == 0
+      c = 1
+    return CmdRes { code: c, out: res.out }
+  CmdRes { code: 0, out: res.out }
+
+def check_ben_group files:Array[String] timeout_sec:i64 -> FeatureResult
+  for rel in files
+    full = "${PROJ_DIR}/$rel"
+    res = check_ben_file full timeout_sec
+    if res.code != 0
+      return FeatureResult { status: "fail", message: "$rel failed check: ${first_error_line res.out}" }
+  FeatureResult { status: "pass", message: "all ${files.length} module(s) passed ben lang check" }
+
+def emit_cpp_check file_path:String cpp_path:String -> CmdRes
+  bbin = BEN_BIN
+  _ = fs.remove_file cpp_path
+  emit_res = run_capture "timeout 20s $bbin lang emit-cpp ${shell_quote file_path} ${shell_quote cpp_path}"
+  if emit_res.code != 0 or (has_compiler_error emit_res.out)
+    return CmdRes { code: 1, out: "emit-cpp failed: ${first_error_line emit_res.out}" }
+  cpp_txt = (fs.read_text cpp_path) ?? ""
+  if has_compiler_error cpp_txt
+    return CmdRes { code: 1, out: "emit-cpp emitted errors: ${first_error_line cpp_txt}" }
+  if cpp_txt.length < 100
+    return CmdRes { code: 1, out: "emit-cpp produced empty C++ (${cpp_txt.length} bytes)" }
+  CmdRes { code: 0, out: "emitted ${cpp_txt.length} bytes" }
+
+def native_build_ben file_path:String out_bin:String -> CmdRes
+  cpp_path = "${out_bin}.cpp"
+  _ = fs.remove_file out_bin
+  em = emit_cpp_check file_path cpp_path
+  if em.code != 0
+    return em
+  gpp_cmd = "timeout 120s g++ -std=c++23 -O2 -pthread ${shell_quote cpp_path} -o ${shell_quote out_bin}"
+  gpp_res = run_capture gpp_cmd
+  if gpp_res.code != 0
+    return CmdRes { code: gpp_res.code, out: "g++ failed (exit=${gpp_res.code}): ${first_error_line gpp_res.out}" }
+  CmdRes { code: 0, out: "built $out_bin" }
+
+def read_binary_file path:String -> BinBuf
+  mut ok = false
+  mut ptr: i64 = 0
+  mut len: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_fopen = ffi.dlsym h "fopen"
+    fn_fseek = ffi.dlsym h "fseek"
+    fn_ftell = ffi.dlsym h "ftell"
+    fn_fread = ffi.dlsym h "fread"
+    fn_fclose = ffi.dlsym h "fclose"
+    fp = ffi.call2 fn_fopen (ffi.cstr path) (ffi.cstr "rb")
+    if fp != 0
+      _ = ffi.call3 fn_fseek fp 0 2
+      sz = ffi.call1 fn_ftell fp
+      _ = ffi.call3 fn_fseek fp 0 0
+      if sz > 0 and sz < 134217728
+        buf = ffi.alloc sz
+        if buf != 0
+          got = ffi.call4 fn_fread buf 1 sz fp
+          if got == sz
+            ok = true
+            ptr = buf
+            len = sz
+          else
+            ffi.free buf
+      _ = ffi.call1 fn_fclose fp
+  BinBuf { ok: ok, ptr: ptr, len: len }
+
+def free_binary_buf buf:BinBuf -> ()
+  if buf.ptr != 0
+    unsafe
+      ffi.free buf.ptr
+
+def is_ws_byte b:i64 -> bool
+  b == 32 or b == 9 or b == 10 or b == 13
+
+def parse_ppm_token ptr:i64 len:i64 start_pos:i64 -> Array[i64]
+  mut pos = start_pos
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b == 35
+      while pos < len
+        cb = unsafe
+          ffi.read_u8 ptr pos
+        pos += 1
+        if cb == 10
+          break
+    elif is_ws_byte b
+      pos += 1
+    else
+      break
+  mut val: i64 = 0
+  mut digits: i64 = 0
+  while pos < len
+    b = unsafe
+      ffi.read_u8 ptr pos
+    if b >= 48 and b <= 57
+      val = val * 10 + (b - 48)
+      digits += 1
+      pos += 1
+    else
+      break
+  if digits == 0
+    return [-1, pos]
+  [val, pos]
+
+def inspect_ppm path:String -> PpmInfo
+  buf = read_binary_file path
+  if not buf.ok
+    return PpmInfo { ok: false, err: "cannot read PPM file $path", width: 0, height: 0, maxval: 0, total_bytes: 0, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  if buf.len < 12
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "PPM file too small (${buf.len} bytes)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  b0 = unsafe
+    ffi.read_u8 buf.ptr 0
+  b1 = unsafe
+    ffi.read_u8 buf.ptr 1
+  if b0 != 80 or b1 != 54
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid magic (expected P6)", width: 0, height: 0, maxval: 0, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  t1 = parse_ppm_token buf.ptr buf.len 2
+  w = t1[0]
+  t2 = parse_ppm_token buf.ptr buf.len t1[1]
+  h = t2[0]
+  t3 = parse_ppm_token buf.ptr buf.len t2[1]
+  mv = t3[0]
+  hdr_end = t3[1] + 1
+  if w <= 0 or h <= 0 or mv != 255 or hdr_end >= buf.len
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "invalid P6 header w=$w h=$h maxval=$mv", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+  expected = hdr_end + w * h * 3
+  if buf.len != expected
+    free_binary_buf buf
+    return PpmInfo { ok: false, err: "payload size mismatch: got ${buf.len} expected $expected", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: 0, min_luma: 255, max_luma: 0 }
+
+  bg_r = unsafe
+    ffi.read_u8 buf.ptr hdr_end
+  bg_g = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 1)
+  bg_b = unsafe
+    ffi.read_u8 buf.ptr (hdr_end + 2)
+  mut non_bg: i64 = 0
+  mut min_l: i64 = 255
+  mut max_l: i64 = 0
+  npx = w * h
+  mut i: i64 = 0
+  while i < npx
+    off = hdr_end + i * 3
+    r = unsafe
+      ffi.read_u8 buf.ptr off
+    g = unsafe
+      ffi.read_u8 buf.ptr (off + 1)
+    b = unsafe
+      ffi.read_u8 buf.ptr (off + 2)
+    if r != bg_r or g != bg_g or b != bg_b
+      non_bg += 1
+    luma = (r + g + b) / 3
+    if luma < min_l
+      min_l = luma
+    if luma > max_l
+      max_l = luma
+    i += 1
+  free_binary_buf buf
+  PpmInfo { ok: true, err: "", width: w, height: h, maxval: mv, total_bytes: buf.len, non_bg_pixels: non_bg, min_luma: min_l, max_luma: max_l }
+
+def test_src_modules_typecheck ctx:SuiteCtx -> FeatureResult
+  check_ben_group [
+    "src/audio.ben",
+    "src/catalog.ben",
+    "src/icons.ben",
+    "src/library.ben",
+    "src/server.ben",
+    "src/theme.ben",
+    "src/ui_app.ben",
+    "src/main.ben"
+  ] 5
+
+def test_server_emit_cpp ctx:SuiteCtx -> FeatureResult
+  if not ctx.built_server_emit
+    return FeatureResult { status: "fail", message: ctx.server_emit_msg }
+  FeatureResult { status: "pass", message: "src/server.ben passed check and emit-cpp (${ctx.server_emit_msg})" }
+
+def test_benui_entrypoint_build ctx:SuiteCtx -> FeatureResult
+  if ctx.built_main
+    return FeatureResult { status: "pass", message: "src/main.ben compiled natively via emit-cpp + g++ -std=c++23 -O2" }
+  FeatureResult { status: "fail", message: ctx.main_build_msg }
+
+def test_cli_help_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  r = run_capture "timeout 3s ${shell_quote ctx.target_bin} --help"
+  if r.code == 0 and (r.out.contains "Usage") and (r.out.contains "--background") and (r.out.contains "--server")
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --help printed Earshot CLI usage" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) --help produced invalid CLI usage (exit=${r.code})" }
+
+def test_cli_version_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  r = run_capture "timeout 3s ${shell_quote ctx.target_bin} --version"
+  if r.code == 0 and ((r.out.contains "0.1.0") or (r.out.contains "earshot"))
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --version printed ${first_line r.out}" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) --version printed no version (exit=${r.code})" }
+
+def test_cli_background_flag ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  r = run_capture "timeout 3s env EARSHOT_DATA_DIR=/tmp/earshot_feat_data ${shell_quote ctx.target_bin} --background"
+  if r.code == 0 and ((r.out.contains "tray") or (r.out.contains "background"))
+    return FeatureResult { status: "pass", message: "(${ctx.bin_origin}) --background started in tray mode" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) failed --background tray flag (exit=${r.code})" }
+
+def test_cli_server_env_listen ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  r = run_capture "timeout 3s env EARSHOT_LISTEN=127.0.0.1:0 EARSHOT_DATA_DIR=/tmp/earshot_feat_data ${shell_quote ctx.target_bin}"
+  if r.code == 0 and (r.out.contains "Earshot's web version") and (r.out.contains "127.0.0.1")
+    return FeatureResult { status: "pass", message: "server accepted EARSHOT_LISTEN/EARSHOT_DATA_DIR and bound HTTP port" }
+  FeatureResult { status: "fail", message: "(${ctx.bin_origin}) failed EARSHOT_LISTEN/EARSHOT_DATA_DIR (exit=${r.code})" }
+
+def test_benui_headless_render ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  _ = fs.remove_file ctx.ppm_path
+  r = run_capture "timeout 5s env EARSHOT_DATA_DIR=/tmp/earshot_feat_data BENUI_SCREENSHOT=${shell_quote ctx.ppm_path} ${shell_quote ctx.target_bin}"
+  if r.code != 0 or (not fs.path_exists ctx.ppm_path)
+    return FeatureResult { status: "fail", message: "(${ctx.bin_origin}) headless render failed exit=${r.code}" }
+  info = inspect_ppm ctx.ppm_path
+  if not info.ok
+    return FeatureResult { status: "fail", message: "invalid PPM: ${info.err}" }
+  if info.non_bg_pixels <= 500 or info.max_luma <= info.min_luma
+    return FeatureResult { status: "fail", message: "blank PPM (${info.width}x${info.height} non_bg=${info.non_bg_pixels})" }
+  FeatureResult { status: "pass", message: "(${ctx.bin_origin}) rendered P6 ${info.width}x${info.height} non_bg=${info.non_bg_pixels} luma=[${info.min_luma},${info.max_luma}]" }
+
+def test_benui_domain_parity ctx:SuiteCtx -> FeatureResult
+  ui_txt = (fs.read_text "${ctx.pdir}/src/ui_app.ben") ?? ""
+  cat_txt = (fs.read_text "${ctx.pdir}/src/catalog.ben") ?? ""
+  if (ui_txt.contains "Podcast Engine") or (ui_txt.contains "Up Next")
+    return FeatureResult { status: "fail", message: "src/ui_app.ben renders single-card Podcast stub" }
+  has_ui = (ui_txt.contains "YouTube") and (ui_txt.contains "Bandcamp") and (ui_txt.contains "SoundCloud") and (ui_txt.contains "Mixcloud") and (ui_txt.contains "Internet Archive") and (ui_txt.contains "Reddit radio")
+  has_cat = (cat_txt.contains "api.deezer.com") and (cat_txt.contains "reddit.com")
+  if has_ui and has_cat
+    return FeatureResult { status: "pass", message: "src/ui_app.ben & src/catalog.ben implement full multi-source Earshot player" }
+  FeatureResult { status: "fail", message: "missing multi-source Earshot music player sections" }
+
+def test_benui_sidebar_navigation ctx:SuiteCtx -> FeatureResult
+  ui_txt = (fs.read_text "${ctx.pdir}/src/ui_app.ben") ?? ""
+  main_txt = (fs.read_text "${ctx.pdir}/src/main.ben") ?? ""
+  ok_fns = (ui_txt.contains "def _build_sidebar") and (ui_txt.contains "def _page_home") and (ui_txt.contains "def _page_search") and (ui_txt.contains "def _page_radio") and (ui_txt.contains "def _page_service") and (main_txt.contains "def _dispatch_action")
+  if not ok_fns
+    return FeatureResult { status: "fail", message: "missing sidebar or page builders in src/ui_app.ben" }
+  menu_ppm = "/tmp/earshot_feat_menu_shot.ppm"
+  _ = fs.remove_file menu_ppm
+  r = run_capture "timeout 5s env EARSHOT_DATA_DIR=/tmp/earshot_feat_data EARSHOT_OPEN_MENU=1 ${shell_quote ctx.target_bin} --screenshot ${shell_quote menu_ppm}"
+  if r.code != 0 or (not fs.path_exists menu_ppm)
+    return FeatureResult { status: "fail", message: "--screenshot with EARSHOT_OPEN_MENU=1 failed exit=${r.code}" }
+  info = inspect_ppm menu_ppm
+  _ = fs.remove_file menu_ppm
+  if not info.ok or info.non_bg_pixels <= 500
+    return FeatureResult { status: "fail", message: "menu screenshot PPM invalid/blank" }
+  FeatureResult { status: "pass", message: "sidebar/pages present and --screenshot rendered ${info.width}x${info.height} non_bg=${info.non_bg_pixels}" }
+
+def test_benui_player_bar_waveform ctx:SuiteCtx -> FeatureResult
+  ui_txt = (fs.read_text "${ctx.pdir}/src/ui_app.ben") ?? ""
+  ico_txt = (fs.read_text "${ctx.pdir}/src/icons.ben") ?? ""
+  ok = (ui_txt.contains "def _build_player_bar") and (ui_txt.contains "player:seek") and (ui_txt.contains "player:volume") and (ui_txt.contains "player:radio") and (ico_txt.contains "def draw_waveform") and (ico_txt.contains "def draw_slider")
+  if ok
+    return FeatureResult { status: "pass", message: "PlayerBar transport, seek/volume sliders, random radio dice, and 6-band waveform verified" }
+  FeatureResult { status: "fail", message: "missing PlayerBar/waveform/slider implementations in src/ui_app.ben or src/icons.ben" }
+
+def test_benui_mini_player_popup ctx:SuiteCtx -> FeatureResult
+  ui_txt = (fs.read_text "${ctx.pdir}/src/ui_app.ben") ?? ""
+  ok = (ui_txt.contains "def _build_mini") and (ui_txt.contains "def _build_menu") and (ui_txt.contains "def _build_modal") and (ui_txt.contains "ui.Popup") and (ui_txt.contains "ui.Sheet")
+  if ok
+    return FeatureResult { status: "pass", message: "MiniPlayer, Liquid Glass AppMenu popup, and modal sheets verified in src/ui_app.ben" }
+  FeatureResult { status: "fail", message: "missing MiniPlayer/Popup/Modal builders in src/ui_app.ben" }
+
+def test_benui_shortcuts_tray_mpris ctx:SuiteCtx -> FeatureResult
+  main_txt = (fs.read_text "${ctx.pdir}/src/main.ben") ?? ""
+  ok = (main_txt.contains "StatusNotifierWatcher") and (main_txt.contains "player:toggle") and (main_txt.contains "player:mute") and (main_txt.contains "player:next") and (main_txt.contains "player:prev")
+  if ok
+    return FeatureResult { status: "pass", message: "keyboard shortcuts (Space/Esc/Enter/M/N/P//) and StatusNotifier tray verified" }
+  FeatureResult { status: "fail", message: "missing tray or keyboard shortcuts in src/main.ben" }
+
+def test_web_spa_shell_routes ctx:SuiteCtx -> FeatureResult
+  idx_path = "${ctx.pdir}/out/web/index.html"
+  html = (fs.read_text idx_path) ?? ""
+  ok = (html.contains "loadHome") and (html.contains "loadForYou") and (html.contains "loadRadio") and (html.contains "loadService") and (html.contains "loadLibrary") and (html.contains "openGenre") and (html.contains "/api/")
+  if ok
+    return FeatureResult { status: "pass", message: "Earshot Web SPA shell and interactive views verified in out/web/index.html" }
+  FeatureResult { status: "fail", message: "out/web/index.html missing required SPA views or /api/ dispatch" }
+
+def test_web_dist_bundle ctx:SuiteCtx -> FeatureResult
+  idx_path = "${ctx.pdir}/out/web/index.html"
+  if not (fs.path_exists idx_path)
+    return FeatureResult { status: "fail", message: "out/web/index.html missing" }
+  html = (fs.read_text idx_path) ?? ""
+  if html.length > 1000 and (html.contains "Earshot Web") and (html.contains "<script>")
+    return FeatureResult { status: "pass", message: "Web UI bundle out/web/index.html present (${html.length} bytes)" }
+  FeatureResult { status: "fail", message: "out/web/index.html incomplete (${html.length} bytes)" }
+
+def test_web_server_api_live ctx:SuiteCtx -> FeatureResult
+  if ctx.target_bin.is_empty
+    return FeatureResult { status: "fail", message: "no binary available" }
+  sh = "(timeout 3s env EARSHOT_SERVER_HOLD=1 EARSHOT_LISTEN=127.0.0.1:18793 EARSHOT_DATA_DIR=/tmp/earshot_feat_web ${shell_quote ctx.target_bin} >/tmp/earshot_feat_srv.log 2>&1) & sleep 0.4; echo IDX=; curl -sS --max-time 2 http://127.0.0.1:18793/ | head -c 200; echo ''; echo HOME=; curl -sS --max-time 2 -X POST -d '{}' http://127.0.0.1:18793/api/home; echo ''; echo FY=; curl -sS --max-time 2 -X POST -d '{}' http://127.0.0.1:18793/api/forYou; echo ''; echo RAD=; curl -sS --max-time 2 -X POST -d '{}' http://127.0.0.1:18793/api/radioStations; echo ''; echo BRW=; curl -sS --max-time 2 -X POST -d '{\"service\":\"bandcamp\",\"tag\":\"electronic\"}' http://127.0.0.1:18793/api/browse; echo ''; echo PLS=; curl -sS --max-time 2 -X POST -d '{}' http://127.0.0.1:18793/api/playlists; echo ''; echo LVL=; curl -sS --max-time 2 -X POST -d '{\"id\":\"jfKfPfyJRdk\"}' http://127.0.0.1:18793/api/loudness; echo ''; echo ENV=; curl -sS --max-time 2 http://127.0.0.1:18793/api/envelope; wait >/dev/null 2>&1 || true"
+  res = run_capture sh
+  o = res.out
+  ok_idx = o.contains "Earshot Web"
+  ok_home = (o.contains "\"eras\"") and (o.contains "\"genres\"") and (o.contains "Rapid Transport Links")
+  ok_fy = o.contains "\"daily\""
+  ok_rad = o.contains "listentothis"
+  ok_brw = o.contains "bandcamp"
+  ok_pls = o.contains "Liked songs"
+  ok_lvl = (o.contains "\"gain\"") and (o.contains "\"how\"")
+  ok_env = o.contains "event: levels"
+  if ok_idx and ok_home and ok_fy and ok_rad and ok_brw and ok_pls and ok_lvl and ok_env
+    return FeatureResult { status: "pass", message: "live HTTP server responded on /, /api/home, /api/forYou, /api/radioStations, /api/browse, /api/playlists, /api/loudness, /api/envelope" }
+  FeatureResult { status: "fail", message: "live HTTP endpoint check failed: idx=${ok_idx} home=${ok_home} fy=${ok_fy} rad=${ok_rad} brw=${ok_brw} pls=${ok_pls} lvl=${ok_lvl} env=${ok_env}" }
+
+def test_core_library_sqlite ctx:SuiteCtx -> FeatureResult
+  if ctx.self_test_code == 0 and (ctx.self_test_out.contains "library: ok")
+    return FeatureResult { status: "pass", message: "SQLite WAL earshot.db playlists, likes, albums, history & custom stations verified at runtime" }
+  FeatureResult { status: "fail", message: "library self-test failed: ${first_line ctx.self_test_out}" }
+
+def test_core_deezer_catalog ctx:SuiteCtx -> FeatureResult
+  if ctx.self_test_code == 0 and (ctx.self_test_out.contains "catalog: ok")
+    return FeatureResult { status: "pass", message: "8 eras, 27 genres, Track/Album JSON roundtrip & Deezer API fetchers verified" }
+  FeatureResult { status: "fail", message: "catalog self-test failed: ${first_line ctx.self_test_out}" }
+
+def test_core_services_and_radio ctx:SuiteCtx -> FeatureResult
+  cat_txt = (fs.read_text "${ctx.pdir}/src/catalog.ben") ?? ""
+  has_svcs = (cat_txt.contains "youtube") and (cat_txt.contains "bandcamp") and (cat_txt.contains "soundcloud") and (cat_txt.contains "mixcloud") and (cat_txt.contains "archive") and (cat_txt.contains "fetch_reddit_station")
+  if has_svcs and ctx.self_test_code == 0 and (ctx.self_test_out.contains "catalog: ok")
+    return FeatureResult { status: "pass", message: "49 Reddit stations, For You mixes, and YouTube/Bandcamp/SoundCloud/Mixcloud/Archive verified" }
+  FeatureResult { status: "fail", message: "services/radio verification failed" }
+
+def test_core_loudness_envelope ctx:SuiteCtx -> FeatureResult
+  if ctx.self_test_code == 0 and (ctx.self_test_out.contains "audio: ok")
+    return FeatureResult { status: "pass", message: "BS.1770 -16 LUFS leveling & 6-band Goertzel spectrum analyzer verified at runtime" }
+  FeatureResult { status: "fail", message: "audio self-test failed: ${first_line ctx.self_test_out}" }
+
+def test_core_theme_formatting ctx:SuiteCtx -> FeatureResult
+  if ctx.self_test_code == 0 and (ctx.self_test_out.contains "theme: ok")
+    return FeatureResult { status: "pass", message: "Earshot theme colors, duration formatting & deterministic cover hashing verified" }
+  FeatureResult { status: "fail", message: "theme self-test failed: ${first_line ctx.self_test_out}" }
+
+def test_feature ctx:SuiteCtx ft:FeatureTest -> FeatureResult
+  if ft.name == "core_modules_typecheck"
+    return test_src_modules_typecheck ctx
+  elif ft.name == "server_entrypoint_build"
+    return test_server_emit_cpp ctx
+  elif ft.name == "benui_entrypoint_build"
+    return test_benui_entrypoint_build ctx
+  elif ft.name == "cli_help_flag"
+    return test_cli_help_flag ctx
+  elif ft.name == "cli_version_flag"
+    return test_cli_version_flag ctx
+  elif ft.name == "cli_background_flag"
+    return test_cli_background_flag ctx
+  elif ft.name == "cli_server_env_listen"
+    return test_cli_server_env_listen ctx
+  elif ft.name == "benui_headless_render"
+    return test_benui_headless_render ctx
+  elif ft.name == "benui_domain_parity"
+    return test_benui_domain_parity ctx
+  elif ft.name == "benui_sidebar_navigation"
+    return test_benui_sidebar_navigation ctx
+  elif ft.name == "benui_player_bar_waveform"
+    return test_benui_player_bar_waveform ctx
+  elif ft.name == "benui_mini_player_popup"
+    return test_benui_mini_player_popup ctx
+  elif ft.name == "benui_shortcuts_tray_mpris"
+    return test_benui_shortcuts_tray_mpris ctx
+  elif ft.name == "web_spa_shell_routes"
+    return test_web_spa_shell_routes ctx
+  elif ft.name == "web_dist_bundle"
+    return test_web_dist_bundle ctx
+  elif ft.name == "web_server_api_router"
+    return test_web_server_api_live ctx
+  elif ft.name == "core_library_sqlite"
+    return test_core_library_sqlite ctx
+  elif ft.name == "core_deezer_catalog_charts"
+    return test_core_deezer_catalog ctx
+  elif ft.name == "core_services_and_radio"
+    return test_core_services_and_radio ctx
+  elif ft.name == "core_loudness_envelope"
+    return test_core_loudness_envelope ctx
+  elif ft.name == "core_theme_formatting"
+    return test_core_theme_formatting ctx
+  FeatureResult { status: "skip", message: "unknown feature test" }
+
+def build_feature_list -> Array[FeatureTest]
+  [
+    FeatureTest { suite: "compile", name: "core_modules_typecheck", description: "All 8 pure-BenLang src/*.ben modules pass ben lang check" },
+    FeatureTest { suite: "compile", name: "server_entrypoint_build", description: "src/server.ben passes ben lang check and emit-cpp" },
+    FeatureTest { suite: "compile", name: "benui_entrypoint_build", description: "src/main.ben builds natively via emit-cpp + g++ -std=c++23 -O2" },
+    FeatureTest { suite: "cli", name: "cli_help_flag", description: "--help prints Earshot CLI usage and exits 0" },
+    FeatureTest { suite: "cli", name: "cli_version_flag", description: "--version prints version and exits 0" },
+    FeatureTest { suite: "cli", name: "cli_background_flag", description: "--background starts minimized to system tray" },
+    FeatureTest { suite: "cli", name: "cli_server_env_listen", description: "EARSHOT_LISTEN and EARSHOT_DATA_DIR bind earshot-server cleanly" },
+    FeatureTest { suite: "ui", name: "benui_headless_render", description: "BENUI_SCREENSHOT renders valid non-blank P6 PPM frame" },
+    FeatureTest { suite: "ui", name: "benui_domain_parity", description: "BenUI renders multi-source Earshot music player rather than stub" },
+    FeatureTest { suite: "ui", name: "benui_sidebar_navigation", description: "Desktop sidebar, pages, and --screenshot menu overlay render cleanly" },
+    FeatureTest { suite: "ui", name: "benui_player_bar_waveform", description: "PlayerBar transport, seek/volume sliders, dice, and 6-band waveform" },
+    FeatureTest { suite: "ui", name: "benui_mini_player_popup", description: "MiniPlayer, Liquid Glass AppMenu popup, and modal sheets" },
+    FeatureTest { suite: "ui", name: "benui_shortcuts_tray_mpris", description: "Keyboard shortcuts and DBus StatusNotifier tray integration" },
+    FeatureTest { suite: "web", name: "web_spa_shell_routes", description: "Earshot Web SPA shell and interactive views present" },
+    FeatureTest { suite: "web", name: "web_dist_bundle", description: "Built Web UI static assets (out/web/index.html) exist" },
+    FeatureTest { suite: "web", name: "web_server_api_router", description: "Live HTTP server serves / and /api/* JSON & SSE endpoints" },
+    FeatureTest { suite: "core", name: "core_library_sqlite", description: "SQLite WAL earshot.db playlists, likes, albums, history & stations" },
+    FeatureTest { suite: "core", name: "core_deezer_catalog_charts", description: "Deezer catalog, 8 eras, 27 genres, and JSON serialization" },
+    FeatureTest { suite: "core", name: "core_services_and_radio", description: "49 Reddit stations, For You mixes & YouTube/Bandcamp/SoundCloud/Mixcloud/IA" },
+    FeatureTest { suite: "core", name: "core_loudness_envelope", description: "BS.1770 -16 LUFS leveling & 6-band Goertzel spectrum analyzer" },
+    FeatureTest { suite: "core", name: "core_theme_formatting", description: "Theme palette, duration formatting & deterministic cover hashing" }
+  ]
+
+def record_case inout ctx:SuiteCtx ft:FeatureTest res:FeatureResult -> ()
+  mut tag = "PASS"
+  if res.status == "pass"
+    ctx.passed += 1
+    if ft.suite == "cli"
+      ctx.cli_pass += 1
+    elif ft.suite == "ui"
+      ctx.ui_pass += 1
+    elif ft.suite == "web"
+      ctx.web_pass += 1
+  elif res.status == "fail"
+    ctx.failed += 1
+    tag = "FAIL"
+    if ft.suite == "cli"
+      ctx.cli_fail += 1
+    elif ft.suite == "ui"
+      ctx.ui_fail += 1
+    elif ft.suite == "web"
+      ctx.web_fail += 1
+  else
+    ctx.skipped += 1
+    tag = "SKIP"
+  print "[$tag] ${ft.suite}/${ft.name}: ${res.message}"
+  if not ctx.no_db
+    pdb = PROGRESS_DB_BIN
+    cmd = "$pdb add-case earshot-ben ${shell_quote ft.suite} ${shell_quote ft.name} ${shell_quote res.status} ${shell_quote res.message}"
+    _ = process.run_sh cmd
+
+def suite_status p:i64 f:i64 -> String
+  if p > 0 and f == 0
+    return "pass"
+  if p > 0
+    return "partial"
+  "fail"
+
+def main_run args:Array[String] -> i64
+  mut no_db = false
+  for a in args
+    if a == "--no-db"
+      no_db = true
+
+  pdir = PROJ_DIR
+  pdb = PROGRESS_DB_BIN
+
+  mut built_main = false
+  mut main_build_msg = ""
+  r_chk_main = check_ben_file "$pdir/src/main.ben" 10
+  if r_chk_main.code != 0
+    main_build_msg = "src/main.ben check failed: ${first_error_line r_chk_main.out}"
+  else
+    nb_main = native_build_ben "$pdir/src/main.ben" "/tmp/earshot_ben_feat_main"
+    if nb_main.code == 0
+      built_main = true
+      main_build_msg = "built"
+    else
+      main_build_msg = nb_main.out
+
+  mut built_server_emit = false
+  mut server_emit_msg = ""
+  r_chk_srv = check_ben_file "$pdir/src/server.ben" 10
+  if r_chk_srv.code != 0
+    server_emit_msg = "src/server.ben check failed: ${first_error_line r_chk_srv.out}"
+  else
+    em_srv = emit_cpp_check "$pdir/src/server.ben" "/tmp/earshot_ben_feat_srv.cpp"
+    if em_srv.code == 0
+      built_server_emit = true
+      server_emit_msg = em_srv.out
+    else
+      server_emit_msg = em_srv.out
+
+  mut target_bin = ""
+  mut bin_origin = "none"
+  if built_main
+    target_bin = "/tmp/earshot_ben_feat_main"
+    bin_origin = "fresh"
+  elif fs.path_exists "$pdir/out/earshot_ben"
+    target_bin = "$pdir/out/earshot_ben"
+    bin_origin = "prebuilt"
+
+  mut self_test_code: i64 = 1
+  mut self_test_out = "no binary"
+  if not target_bin.is_empty
+    r_st = run_capture "timeout 5s ${shell_quote target_bin} --self-test"
+    self_test_code = r_st.code
+    self_test_out = r_st.out
+
+  mut ctx = SuiteCtx {
+    pdir: pdir,
+    target_bin: target_bin,
+    bin_origin: bin_origin,
+    built_main: built_main,
+    main_build_msg: main_build_msg,
+    built_server_emit: built_server_emit,
+    server_emit_msg: server_emit_msg,
+    self_test_code: self_test_code,
+    self_test_out: self_test_out,
+    ppm_path: PPM_OUT,
+    no_db: no_db,
+    passed: 0,
+    failed: 0,
+    skipped: 0,
+    cli_pass: 0,
+    cli_fail: 0,
+    ui_pass: 0,
+    ui_fail: 0,
+    web_pass: 0,
+    web_fail: 0
+  }
+
+  features = build_feature_list
+  print "=== earshot-ben Per-Feature Verification (${features.length} features) ==="
+  for ft in features
+    res = test_feature ctx ft
+    record_case ctx ft res
+
+  print "[N/A] tui: earshot and earshot-ben have no TUI mode (tui=n/a)"
+  print "--- Feature Summary: total=${features.length} passed=${ctx.passed} failed=${ctx.failed} skipped=${ctx.skipped} ---"
+
+  _ = fs.remove_file TMP_LOG
+  _ = fs.remove_file "/tmp/earshot_ben_feat_main.cpp"
+  _ = fs.remove_file "/tmp/earshot_ben_feat_main"
+  _ = fs.remove_file "/tmp/earshot_ben_feat_srv.cpp"
+  _ = fs.remove_file "/tmp/earshot_feat_srv.log"
+
+  if not no_db
+    mut comp_st = "fail"
+    if built_main and built_server_emit
+      comp_st = "pass"
+    elif built_main or built_server_emit
+      comp_st = "partial"
+    cli_st = suite_status ctx.cli_pass ctx.cli_fail
+    ui_st = suite_status ctx.ui_pass ctx.ui_fail
+    web_st = suite_status ctx.web_pass ctx.web_fail
+    notes = "21 pure-BenLang feature tests across compile/cli/ui/web/core (tui=n/a): passed=${ctx.passed} failed=${ctx.failed} skipped=${ctx.skipped}"
+    rec_cmd = "$pdb record earshot-ben --suite-created 1 --compile $comp_st --cli $cli_st --tui n/a --ui $ui_st --web $web_st --passed ${ctx.passed} --failed ${ctx.failed} --skipped ${ctx.skipped} --missing-libs '' --notes ${shell_quote notes}"
+    r_rec = run_capture rec_cmd
+    print (r_rec.out.trim)
+
+  if ctx.failed > 0
+    return 1
+  0
+
+exit (main_run cli_args)

@@ -1,0 +1,72 @@
+## Auto-ported from TileCard.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import Earshot
+# qml:TileCard.qml:5 (Rectangle)
+ui.Rect
+  id = tile
+  mut title: String = None
+  mut subtitle: String = None
+  mut image: String = None
+  mut tint: String = Theme.accent2
+  # signal clicked()
+  implicitHeight = 96
+  radius = Theme.radius
+  clip = true
+  gradient:
+    # qml:TileCard.qml:16 (Gradient)
+    ui.Gradient
+      orientation = Gradient.Horizontal
+      # qml:TileCard.qml:18 (GradientStop)
+      ui.GradientStop
+        position = 0
+        color = Qt.darker(tile.tint, hover.hovered ? 1.5 : 1.9)
+      # qml:TileCard.qml:19 (GradientStop)
+      ui.GradientStop
+        position = 1
+        color = Qt.darker(tile.tint, hover.hovered ? 2.4 : 3.0)
+  # qml:TileCard.qml:22 (HoverHandler)
+  ui.HoverHandler
+    id = hover
+    cursorShape = Qt.PointingHandCursor
+  # qml:TileCard.qml:23 (TapHandler)
+  ui.MouseArea
+    onTapped = tile.clicked()
+  # qml:TileCard.qml:25 (Cover)
+  ui.Cover
+    visible = tile.image != = ""
+    width = tile.height * 0.82
+    height = width
+    anchors.right = parent.right
+    anchors.rightMargin = - width * 0.18
+    anchors.bottom = parent.bottom
+    anchors.bottomMargin = - width * 0.12
+    rotation = 18
+    radius = 8
+    source = tile.image
+    seed = tile.title
+  # qml:TileCard.qml:39 (Column)
+  ui.Column
+    anchors.left = parent.left
+    anchors.top = parent.top
+    anchors.margins = 16
+    anchors.right = parent.right
+    anchors.rightMargin = tile.image != = "" ? tile.height * 0.7 : 16
+    spacing = 4
+    # qml:TileCard.qml:46 (Text)
+    ui.Label
+      width = parent.width
+      text = tile.title
+      color = "#ffffff"
+      font.pixelSize = Theme.fontLarge + 2
+      font.weight = Font.Bold
+      wrapMode = Text.Wrap
+    # qml:TileCard.qml:54 (Text)
+    ui.Label
+      width = parent.width
+      visible = text != = ""
+      text = tile.subtitle
+      color = Qt.rgba(1, 1, 1, 0.75)
+      font.pixelSize = Theme.fontSmall + 1
+      wrapMode = Text.WordWrap

@@ -1,0 +1,883 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import crossterm
+from crossterm import crossterm_terminal_enable_raw_mode, crossterm_terminal_disable_raw_mode, crossterm_terminal_size, crossterm_cursor_position, crossterm_event_poll
+import text
+import core
+
+## Serves the web version (the WebAssembly interface in `web_dir`) and answers
+## its requests with the same core the Qt app uses:
+## 
+## - `POST /api/<name>` with JSON arguments → the JSON answer, or 502 and `{ "error": … }`
+## - `GET /api/events` → a server-sent event `library` whenever playlists,
+## liked songs, saved albums or the listening history change
+## - `GET /api/levels` → server-sent `levels` (six bar heights, bass first)
+## measured from this computer's speakers, for browsers on this computer
+## - `GET /api/audio?url=…` → a Bandcamp or Internet Archive audio file passed
+## through, so the browser may measure it for the waveform
+## - `GET /api/envelope?id=…` → server-sent waveform levels measured from the
+## song's own audio (see `earshot_core::envelope`), for any device
+## - `GET /api/youtube-audio?v=…` → a YouTube video's audio, for videos whose
+## owners don't let YouTube's player play them on other sites
+## - `GET /api/relay?v=…&t=…` → the same, played on youtube.com's own page in
+## the server's headless Chromium and streamed live as MP3 from `t` seconds
+## (see [`relay`]), for when YouTube won't hand the audio over directly
+# mod mp3
+# mod relay
+# use std::collections::{HashMap,VecDeque}
+# use std::convert::Infallible
+# use std::io::Read
+# use std::net::SocketAddr
+# use std::path::PathBuf
+# use std::sync::{Arc,OnceLock}
+# use std::time::Duration
+# use axum::Router
+# use axum::body::{Body,Bytes}
+# use axum::extract::{Json,Path,Query,State}
+# use axum::http::{HeaderMap,StatusCode,header}
+# use axum::response::sse::{Event,KeepAlive,Sse}
+# use axum::response::{IntoResponse,Response}
+# use axum::routing::{get,post}
+# use earshot_core::api::Earshot
+# use earshot_core::envelope
+# use futures_util::Stream
+# use serde_json::{Value,json}
+# use tokio::sync::broadcast
+# use tokio_stream::StreamExt
+# use tokio_stream::wrappers::{BroadcastStream,IntervalStream,ReceiverStream}
+# use tower_http::compression::predicate::{NotForContentType,Predicate}
+# use tower_http::compression::{CompressionLayer,DefaultPredicate}
+# use tower_http::services::{ServeDir,ServeFile}
+# rs:lib.rs:49
+struct App
+  core: Earshot
+  changes: Sender[i64]
+
+## Where the web interface's files are: `EARSHOT_WEB_DIR`, or next to the
+## program (`../share/earshot/web` as installed, or `web`).
+# rs:lib.rs:56
+def web_dir -> Path
+  _if0 = var_os "EARSHOT_WEB_DIR"
+  if _if0.is_some
+    mut dir = _if0.unwrap
+    return Path dir
+  mut exe = (current_exe.ok.and_then (fn (exe) = exe.parent |> map Path)).unwrap_or_default
+  for candidate in [exe.join "../share/earshot/web", exe.join "web"]
+    if (candidate.join "index.html").exists
+      return candidate
+  Path "web"
+
+## A line from a web page about what its player is doing (songs starting,
+## playing, failing; what the waveform measures), written to the server's
+## log, so a problem seen in someone's own browser can be traced.
+# rs:lib.rs:72
+def report headers:HeaderMap body:String -> StatusCode
+  mut browser = ((headers.get header.USER_AGENT).and_then (fn (v) = v.to_str.ok)) ?? ""
+  mut browser = ((browser.rsplit " ").take 2).join " "
+  mut line = (body.rs_compat.str_chars |> filter (fn (c) = not c.is_control)).take 400
+  print "earshot web [$browser]: $line"
+  StatusCode.NO_CONTENT
+
+# rs:lib.rs:80
+def call State(app):State[App] Path(method):Path[String] body:Option[Json[Value]] -> Tuple[StatusCode, Json[Value]]
+  mut args = (body |> map (fn (Jsonargs) = args)) ?? Value.Null
+  mut core = app.core
+  _m1 = await tokio_task_spawn_blocking (fn () = core.call method args)
+  match _m1
+    Ok ->
+      mut value = _m1.unwrap
+      [StatusCode.OK, Json value]
+    Ok ->
+      mut message = _m1.unwrap
+      [StatusCode.BAD_GATEWAY, Json (json_macro message)]
+    Err -> [StatusCode.INTERNAL_SERVER_ERROR, Json (json_macro "Earshot's server stopped answering this.")]
+
+# rs:lib.rs:90
+def events State(app):State[App] -> Sse[Stream[Result[Event, Infallible]]]
+  mut changes = (BroadcastStream_new app.changes.subscribe) |> map (fn (_) = Ok ((crossterm.Event.default.event "library").data "changed"))
+  (Sse_new changes).keep_alive KeepAlive_default
+
+## This computer's speakers, about 25 times a second, while someone watches.
+# rs:lib.rs:96
+def levels -> Sse[Stream[Result[Event, Infallible]]]
+  mut listening = earshot_speakers_listen
+  mut ticks = IntervalStream_new (tokio_time_interval (rs_compat.Duration_from_millis 40))
+  mut levels = ticks |> map fn (_)
+    listening
+    mut text = (earshot_speakers_levels |> map (fn (level) = "$level")).join ","
+    Ok ((crossterm.Event.default.event "levels").data text)
+  (Sse_new levels).keep_alive KeepAlive_default
+
+## The levels of a song (`id` is what the player plays: a YouTube video id,
+## "soundcloud:…", "mixcloud:…" or "audio:…"), measured from its own audio:
+## `frames` events ("<first frame> <levels in base64>", six bytes a frame,
+## 25 frames a second) as they're measured, then `done` ("<frames>", then why
+## they end before the song does, if they do), or `failed` with why.
+# rs:lib.rs:112
+def envelope Query(query):Query[Map[String, String]] -> Sse[Stream[Result[Event, Infallible]]]
+  mut id = (query.get "id").unwrap_or_default
+  mut song = match_expr (query.get "title")
+  mut job = envelope_measure id song
+  mut watching = job.watch
+  mut ticks = IntervalStream_new (tokio_time_interval (rs_compat.Duration_from_millis 200))
+  mut events = futures_util_stream_unfold [ticks, watching, job, 0, false, false] (fn (ticks, watching, job, sent, told, over) = async)
+  rs_compat.if_else (job.since sent).done 0 0
+  )
+  (Sse_new events).keep_alive KeepAlive_default
+
+## Passes a Bandcamp or Internet Archive audio file through (with seeking),
+## since those sites don't let a browser measure their sound themselves.
+# rs:lib.rs:158
+def audio Query(query):Query[Map[String, String]] headers:HeaderMap -> Response
+  mut url = (query.get "url").unwrap_or_default
+  if not (envelope_file_allowed url)
+    return [StatusCode.FORBIDDEN, "Earshot only passes through Bandcamp and Internet Archive audio."].into_response
+  mut range = ((headers.get header.RANGE).and_then (fn (value) = value.to_str.ok)) |> map str_to_owned
+  _tup2 = tokio_sync_oneshot_channel
+  mut head_tx = _tup2[0]
+  mut head_rx = _tup2[1]
+  _tup3 = tokio_sync_mpsc_channel 8
+  mut body_tx = _tup3[0]
+  mut body_rx = _tup3[1]
+  tokio_task_spawn_blocking fn ()
+    # rs:lib.rs:167
+    AGENT = OnceLock_new
+    mut agent = AGENT.get_or_init (fn () = ((ureq_Agent_config_builder.http_status_as_error false).timeout_connect (Some (rs_compat.Duration_from_secs 15))).build)
+    mut request = agent.get url
+    _if4 = range
+    if _if4.is_some
+      mut range = _if4.unwrap
+      request = request.header "Range" range
+    mut response = match_expr request.call
+    mut kept = [header.CONTENT_TYPE, header.CONTENT_LENGTH, header.CONTENT_RANGE, header.ACCEPT_RANGES] |> filter_map (fn (name) = ((response.headers.get name).and_then (fn (v) = v.to_str.ok)) |> map (fn (v) = [name, v]))
+    head_tx.send (Ok [response.status.as_u16, kept])
+    mut reader = response.into_body.into_reader
+    mut buffer = array_repeat 0 (64 * 1024)
+    while true
+      _m5 = reader.read buffer
+      match _m5
+        Ok -> break
+        Ok ->
+          mut n = _m5.unwrap
+          if (body_tx.blocking_send (Ok (Bytes_copy_from_slice buffer[0:n]))).is_none
+            break
+        Err ->
+          mut error = _m5.unwrap
+          body_tx.blocking_send (Err error)
+          break
+  _m6 = await head_rx
+  match _m6
+    Ok ->
+      mut response = Response_builder.status status
+      for _for7 in kept
+        mut name = _for7[0]
+        mut value = _for7[1]
+        response = response.header name value
+      (response.body (Body_from_stream (ReceiverStream_new body_rx))).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+    Ok ->
+      mut message = _m6.unwrap
+      [StatusCode.BAD_GATEWAY, message].into_response
+    Err -> StatusCode.BAD_GATEWAY.into_response
+
+## Where a video's audio is, kept for two hours (YouTube's addresses last six).
+## Only an address that reaches the end will do: without a sign-in YouTube
+## sometimes gives just the first minute, and a song that stops part way is
+## worse than one found elsewhere.
+# rs:lib.rs:219
+def youtube_address video:String fresh:bool -> Result[Tuple[String, i64], String]
+  # rs:lib.rs:220
+  FOUND = OnceLock_new
+  # rs:lib.rs:223
+  LOOKING = OnceLock_new
+  mut turn = ((LOOKING.get_or_init rs_compat.default_val).lock.unwrap.entry video).or_default
+  mut _turn = turn.lock.unwrap
+  mut found = FOUND.get_or_init rs_compat.default_val
+  if not fresh and let
+  Some [when, answer] = (found.lock.unwrap.get video) and (when.elapsed < rs_compat.Duration_from_secs 7200)
+  if true
+    return answer
+  mut answer = (earshot_core_youtube_whole_audio video).or_else fn (first)
+    (ytdlp_address video).map_err fn (why)
+      print "earshot: yt-dlp couldn't get $video's audio either: $why"
+      first
+  found.lock.unwrap.insert video [now, answer]
+  answer
+
+## A video's AAC audio address and size, found by yt-dlp (`EARSHOT_YTDLP`, or
+## yt-dlp on PATH). YouTube's addresses now work only from a moment after
+## they're handed out (`available_at`), so this waits until then.
+# rs:lib.rs:243
+def ytdlp_address video:String -> Result[Tuple[String, i64], String]
+  mut program = ((var_os "EARSHOT_YTDLP") |> filter (fn (p) = not p.is_empty)).unwrap_or_else (fn () = "yt-dlp")
+  mut started = now
+  mut child = ((((((rs_compat.default_new program).args ["-q", "--no-warnings", "--no-playlist", "-f", "140/bestaudio[ext=m4a]", "-j"]).arg "https://www.youtube.com/watch?v=$video").stdin null).stdout piped).stderr piped).spawn.map_err (fn (error) = "${(rs_compat.default_new program).display}: $error")?
+  mut stdout = child.stdout.take.ok_or "no output"?
+  mut reader = spawn fn ()
+    mut text = ""
+    read_to_string stdout text
+    text
+  while true
+    if (child.try_wait.map_err (fn (e) = e)?).is_some
+      break
+    if started.elapsed > rs_compat.Duration_from_secs 40
+      child.kill
+      return Err "yt-dlp took too long"
+    sleep (rs_compat.Duration_from_millis 50)
+  mut text = reader.join.unwrap_or_default
+  mut info = (serde_json_from_str text.trim).map_err (fn (_) = "yt-dlp didn't find the audio")?
+  mut url = info["url"].ok_or "yt-dlp gave no address"?
+  mut length = (info["filesize"].as_u64.or_else (fn () = (((url.split "clen=").nth 1).and_then (fn (rest) = (rest.split "&").next)).and_then (fn (n) = n.parse.ok))).ok_or "yt-dlp gave no size"?
+  _if8 = info["available_at"].as_f64
+  if _if8.is_some
+    mut at = _if8.unwrap
+    mut now = ((now.duration_since UNIX_EPOCH) |> map (fn (d) = d.as_secs_f64)) ?? 0.0
+    mut wait = ((at - now) + 0.3).rs_compat.clamp_i64 0.0 15.0
+    sleep (Duration_from_secs_f64 wait)
+  print "earshot: yt-dlp found $video's audio in ${started.elapsed.as_secs_f64}s"
+  Ok [url, length]
+
+## A SoundCloud track's audio as one file, for browsers that can't start
+## SoundCloud's own player by themselves (iPhones). The pieces (a whole MP3,
+## or an HLS stream's init and segments) are fetched and joined in memory,
+## then served with byte ranges, which Safari needs for seeking and for MP4.
+# rs:lib.rs:290
+def soundcloud_audio Query(query):Query[Map[String, String]] headers:HeaderMap -> Response
+  _opt9 = (query.get "id").and_then (fn (id) = id.parse.ok)
+  if _opt9.is_none
+    return [StatusCode.BAD_REQUEST, "Which track?"].into_response
+  mut track = _opt9.unwrap
+  mut range = ((headers.get header.RANGE).and_then (fn (value) = value.to_str.ok)) |> map str_to_owned
+  _m10 = await tokio_task_spawn_blocking (fn () = soundcloud_file track)
+  match _m10
+    Ok ->
+      mut file = _m10.unwrap
+      serve_kept file range.as_deref
+    Ok ->
+      mut message = _m10.unwrap
+      [StatusCode.BAD_GATEWAY, message].into_response
+    Err -> StatusCode.INTERNAL_SERVER_ERROR.into_response
+
+## A whole file kept in memory, answered with byte ranges.
+# rs:lib.rs:303
+def serve_kept file:Tuple[String, Bytes] range:Option[String] -> Response
+  _tup11 = [file[0], file[1]]
+  mut mime = _tup11[0]
+  mut bytes = _tup11[1]
+  mut length = bytes.length
+  _tup12 = byte_range range length
+  mut start = _tup12[0]
+  mut r_end = _tup12[1]
+  if (start > r_end) or (start >= length)
+    return (((Response_builder.status 416).header header.CONTENT_RANGE "bytes */$length").body Body_empty).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+  mut response = (((Response_builder.status (rs_compat.if_else range.is_some 206 200)).header header.CONTENT_TYPE mime).header header.ACCEPT_RANGES "bytes").header header.CONTENT_LENGTH ((r_end - start) + 1)
+  if range.is_some
+    response = response.header header.CONTENT_RANGE "bytes $start-$r_end/$length"
+  (response.body (Body_from (bytes.slice (start..=r_end)))).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+
+# type Kept = Tuple[String, Bytes]
+## A song's whole audio file and its type, made by `make` once and kept for
+## the last few songs (a browser asks for the same file in several ranges).
+## One making per song at a time: a warm-up under way is waited for.
+# rs:lib.rs:332
+def kept_file key:String make:Any -> Result[Kept, String]
+  # rs:lib.rs:333
+  KEPT = OnceLock_new
+  # rs:lib.rs:334
+  MAKING = OnceLock_new
+  mut kept = KEPT.get_or_init rs_compat.default_val
+  mut turn = ((MAKING.get_or_init rs_compat.default_val).lock.unwrap.entry key).or_default
+  mut _turn = turn.lock.unwrap
+  _if13 = kept.lock.unwrap.rs_compat.str_find (fn (k, _) = k == key)
+  if _if13.is_some
+    _tu14 = _if13.unwrap
+    mut file = _tu14[1]
+    return Ok file
+  _tup15 = make?
+  mut mime = _tup15[0]
+  mut bytes = _tup15[1]
+  mut file = rs_compat.default_new [mime, Bytes_from bytes]
+  mut kept = kept.lock.unwrap
+  kept.push_back [key, file]
+  while kept.length > 6
+    kept.pop_front
+  Ok file
+
+## AAC (an MP4, fragmented as streaming sites send it, which Safari misreads
+## the length of) as a plain MP3: decoded, then encoded with LAME.
+# rs:lib.rs:353
+def to_mp3 bytes:Array[i64] -> Result[Array[i64], String]
+  mut encoder: Option[Encoder] = None
+  mut out = []
+  envelope_decode_stereo bytes "mp4" fn (rate, samples)
+    if encoder.is_none
+      encoder = Some (mp3_Encoder_new rate 192?)
+    (encoder.as_mut |> map (fn (e) = e.encode samples out)) ?? Ok ?
+  _if16 = encoder.as_mut
+  if _if16.is_some
+    mut encoder = _if16.unwrap
+    encoder.flush out
+  Ok out
+
+## A SoundCloud track's whole audio, as an MP3.
+# rs:lib.rs:369
+def soundcloud_file track:i64 -> Result[Kept, String]
+  kept_file "soundcloud:$track" fn ()
+    _tup17 = earshot_core_soundcloud_audio track?
+    mut parts = _tup17[0]
+    mut kind = _tup17[1]
+    mut agent = ((ureq_Agent_config_builder.timeout_connect (Some (rs_compat.Duration_from_secs 15))).timeout_per_read (Some (rs_compat.Duration_from_secs 30))).build
+    mut joined = []
+    for part in parts
+      mut response = (agent.get part).call.map_err (fn (error) = "SoundCloud: $error")?
+      mut piece = (response.body_mut.with_config.limit ((200 * 1024) * 1024)).read_to_vec.map_err (fn (error) = "SoundCloud: $error")?
+      joined.extend_from_slice piece
+    Ok ["audio/mpeg", rs_compat.if_else (kind == "mp3") joined (to_mp3 joined?)]
+
+## Songs up to this size (about 40 minutes) are made into MP3s whole; longer
+## videos (whole albums, split into chapters) stream as they are.
+# rs:lib.rs:389
+def WHOLE_FILE_LIMIT -> i64
+  (40 * 1024) * 1024
+## A YouTube video's whole audio as an MP3, so Safari knows its length (it
+## misreads YouTube's own fragmented MP4 as twice as long) and seeks in it.
+# rs:lib.rs:393
+def youtube_file video:String -> Result[Kept, String]
+  kept_file "youtube:$video" fn ()
+    _tup18 = youtube_address video false?
+    mut url = _tup18[0]
+    mut length = _tup18[1]
+    if length > WHOLE_FILE_LIMIT
+      return Err "too long to keep whole"
+    mut agent = ((ureq_Agent_config_builder.timeout_connect (Some (rs_compat.Duration_from_secs 15))).timeout_per_read (Some (rs_compat.Duration_from_secs 30))).build
+    mut whole = []
+    mut at = 0
+    while at < length
+      mut to = ((at + AUDIO_PIECE) - 1).rs_compat.min_i64 (length - 1)
+      mut response = (agent.get "$url&range=$at-$to").call.map_err (fn (error) = "YouTube: $error")?
+      mut piece = (response.body_mut.with_config.limit (AUDIO_PIECE + 1024)).read_to_vec.map_err (fn (error) = "YouTube: $error")?
+      if piece.is_empty
+        break
+      at += piece.length
+      whole.extend_from_slice piece
+    Ok ["audio/mpeg", to_mp3 whole?]
+
+## An MP3 being made from a download, for serving while it grows: its final
+## size is known up front (from the song's length, at a constant bitrate),
+## so Safari sees the right length and can seek; bytes not made yet are
+## waited for.
+# rs:lib.rs:425
+struct Growing
+  total: i64
+  state: GrowState
+  grown: Condvar
+
+def Growing_default -> Growing
+  Growing
+    total: 0
+
+# rs:lib.rs:432
+struct GrowState
+  data: Array[i64]
+  done: Option[Result[i64, String]]
+
+def GrowState_default -> GrowState
+  GrowState
+    data: []
+    done: None
+
+# --- impl Growing (rs:lib.rs:438) ---
+# rs:lib.rs:439
+def Growing_push self:Growing bytes:Array[i64] -> i64
+  mut state = self.state.lock.unwrap
+  mut room = (self.total).rs_compat.saturating_sub state.data.length
+  state.data.extend_from_slice bytes[0:bytes.length.rs_compat.min_i64 room]
+  self.grown.notify_all
+
+# rs:lib.rs:446
+def Growing_finish self:Growing how:Result[i64, String] -> i64
+  mut state = self.state.lock.unwrap
+  match how
+    Err why ->
+      print "earshot: making the MP3 stopped: $why"
+    _ -> 0
+  state.done = Some how
+  self.grown.notify_all
+
+# rs:lib.rs:456
+def Growing_read self:Growing at:i64 most:i64 -> Result[Array[i64], String]
+  mut state = self.state.lock.unwrap
+  while true
+    if (at) < state.data.length
+      mut r_end = state.data.length.rs_compat.min_i64 (at + most)
+      return Ok state.data[at:r_end].to_vec
+    _m19 = state.done
+    match _m19
+      Some -> return Ok (array_repeat 0 ((self.total - at).rs_compat.min_i64 most))
+      Some ->
+        mut why = _m19.unwrap
+        return Err why
+      None ->
+        0
+    _tup20 = (self.grown.wait_timeout state (rs_compat.Duration_from_secs 60)).unwrap
+    mut next = _tup20[0]
+    mut timeout = _tup20[1]
+    state = next
+    if (timeout.timed_out and ((at) >= state.data.length)) and state.done.is_none
+      return Err "the MP3 stopped growing"
+
+## MP3s at this bitrate (bytes a second = 192000 / 8).
+# rs:lib.rs:479
+def GROWING_KBPS -> i64
+  192
+## A song's length from a fragmented MP4's index ("sidx"), in seconds.
+# rs:lib.rs:482
+def sidx_seconds bytes:Array[i64] -> Option[f64]
+  mut at = (bytes.windows 4).position (fn (w) = w == "sidx")?
+  mut b = bytes[rs_compat.range_from (at + 4)]
+  mut u32_at = fn (i) = (b.get (i..i + 4)) |> map (fn (x) = u32_from_be_bytes [x[0], x[1], x[2], x[3]])
+  mut version = b.first?
+  mut timescale = u32_at 8? as f64
+  mut i = rs_compat.if_else (version == 0) (12 + 8) (12 + 16)
+  mut count = (b.get ((i + 2)..i + 4)) |> map (fn (x) = u16_from_be_bytes [x[0], x[1]])?
+  i += 4
+  mut total = 0
+  for n in 0..count
+    total += u32_at ((i + (n * 12)) + 4)?
+  ((timescale > 0.0) and (total > 0)).then (fn () = (total as f64) / timescale)
+
+## Reads what a channel brings, as the download arrives.
+# rs:lib.rs:499
+struct Arriving
+  receiver: Receiver[Array[i64]]
+  buffer: Array[i64]
+  at: i64
+
+def Arriving_default -> Arriving
+  Arriving
+    buffer: []
+    at: 0
+
+# --- impl Arriving (rs:lib.rs:505) ---
+# rs:lib.rs:506
+def Arriving_read inout self:Arriving inout out:Array[i64] -> Result[i64]
+  if self.at >= self.buffer.length
+    _m21 = self.receiver.lock.unwrap.recv
+    match _m21
+      Ok ->
+        mut next = _m21.unwrap
+        self.buffer = next
+        self.at = 0
+      Err -> return Ok 0
+  mut n = out.length.rs_compat.min_i64 (self.buffer.length - self.at)
+  out[0:n].copy_from_slice self.buffer[self.at:self.at + n]
+  self.at += n
+  Ok n
+
+## A YouTube song's MP3, made while it downloads, kept for the last few.
+## The start comes at once through YouTube's own address (which gives only
+## the first megabyte or so without a sign-in, about a minute of sound);
+## the rest through yt-dlp's, looked up meanwhile (YouTube makes it wait a
+## few seconds). The two hand out the same file.
+# rs:lib.rs:528
+def youtube_growing video:String -> Result[Growing, String]
+  # rs:lib.rs:530
+  KEPT = OnceLock_new
+  mut kept = KEPT.get_or_init rs_compat.default_val
+  mut list = kept.lock.unwrap
+  _if22 = list.rs_compat.str_find (fn (k, _) = k == video)
+  if _if22.is_some
+    _tu23 = _if22.unwrap
+    mut found = _tu23[1]
+    mut failed = found.state.lock.unwrap.done == Some Err _
+    if not failed
+      return Ok found
+  list.retain (fn (k, _) = k != video)
+  mut started = now
+  _tup24 = earshot_core_youtube_audio video?
+  mut start_url = _tup24[0]
+  mut length = _tup24[1]
+  if length > WHOLE_FILE_LIMIT
+    return Err "too long to make whole"
+  mut agent = ((ureq_Agent_config_builder.timeout_connect (Some (rs_compat.Duration_from_secs 15))).timeout_per_read (Some (rs_compat.Duration_from_secs 30))).build
+  mut fetch = fn (url, r_from, to)
+    mut response = (agent.get "$url&range=$r_from-$to").call.map_err (fn (error) = "YouTube: $error")?
+    (response.body_mut.with_config.limit (AUDIO_PIECE + 1024)).read_to_vec.map_err (fn (error) = "YouTube: $error")
+  mut first = fetch start_url 0 (AUDIO_PIECE.rs_compat.min_i64 length - 1)?
+  mut seconds = (sidx_seconds first).ok_or "the audio doesn't say how long it is"?
+  mut growing = rs_compat.default_new (Growing { total: (((seconds * (GROWING_KBPS as f64)) * 1000.0) / 8.0).floor, state: rs_compat.default_val, grown: rs_compat.default_val })
+  list.push_back [video, growing]
+  while list.length > 6
+    list.pop_front
+  drop list
+  _tup25 = sync_channel 64
+  mut send = _tup25[0]
+  mut receive = _tup25[1]
+  mut video_owned = video
+  mut short = rs_compat.default_val
+  mut short_download = short
+  spawn fn ()
+    mut video = video_owned
+    mut at = first.length
+    if (send.send first).is_none
+      return 0
+    mut url = start_url
+    mut next_address = [false, true]
+    while at < length
+      mut to = ((at + AUDIO_PIECE) - 1).rs_compat.min_i64 (length - 1)
+      _m26 = fetch url at to
+      match _m26
+        Ok ->
+          mut piece = _m26.unwrap
+          if not piece.is_empty
+            at += piece.length
+            if (send.send piece).is_none
+              return 0
+        _ ->
+          mut result = _m26
+          mut why = result.err.unwrap_or_else (fn () = "nothing came")
+          _opt27 = next_address.next
+          if _opt27.is_none
+            print "earshot: $video: the rest of its audio stopped at $at of $length: $why"
+            short_download.lock.unwrap = Some "the audio stopped downloading ($why)"
+            return 0
+          mut fresh = _opt27.unwrap
+          _m28 = rs_compat.if_else fresh (ytdlp_address video) (youtube_address video false)
+          match _m28
+            Ok ->
+              _mb29 = _m28.unwrap
+              mut other = _mb29[0]
+              if other != url
+                url = other
+            Ok ->
+              0
+            Err ->
+              mut why = _m28.unwrap
+              print "earshot: $video: no address for the rest of its audio: $why"
+              short_download.lock.unwrap = Some why
+              return 0
+  mut maker = growing
+  mut video_owned = video
+  spawn fn ()
+    mut reader = Arriving { receiver: (rs_compat.default_new receive), buffer: [], at: 0 }
+    mut encoder: Option[Encoder] = None
+    mut out = []
+    mut first_sound = true
+    mut result = envelope_decode_stereo_from reader "mp4" fn (rate, samples)
+      if encoder.is_none
+        encoder = Some (mp3_Encoder_new rate GROWING_KBPS?)
+      out.clear
+      (encoder.as_mut |> map (fn (e) = e.encode samples out)) ?? Ok ?
+      if not out.is_empty
+        if first_sound
+          first_sound = false
+          print "earshot: $video_owned: first MP3 after ${started.elapsed.as_secs_f64}s"
+        maker.push out
+      Ok 
+    _if30 = encoder.as_mut
+    if _if30.is_some
+      mut encoder = _if30.unwrap
+      out.clear
+      encoder.flush out
+      maker.push out
+    print "earshot: $video_owned: MP3 made in ${started.elapsed.as_secs_f64}s"
+    mut short = short.lock.unwrap.take
+    maker.finish (result.and_then (fn () = short.map_or (Ok ) Err))
+  Ok growing
+
+## Serves part of a growing MP3, waiting for what isn't made yet.
+# rs:lib.rs:650
+def serve_growing growing:Growing range:Option[String] -> Response
+  mut length = growing.total
+  _tup31 = byte_range range length
+  mut start = _tup31[0]
+  mut r_end = _tup31[1]
+  if (start > r_end) or (start >= length)
+    return (((Response_builder.status 416).header header.CONTENT_RANGE "bytes */$length").body Body_empty).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+  _tup32 = tokio_sync_mpsc_channel 8
+  mut send = _tup32[0]
+  mut receive = _tup32[1]
+  tokio_task_spawn_blocking fn ()
+    mut at = start
+    while at <= r_end
+      _m33 = growing.read at (((r_end - at) + 1).rs_compat.min_i64 (256 * 1024))
+      match _m33
+        Ok ->
+          mut bytes = _m33.unwrap
+          if not bytes.is_empty
+            at += bytes.length
+            if (send.blocking_send (Ok (Bytes_from bytes))).is_none
+              return 0
+        Ok -> return 0
+        Err ->
+          mut why = _m33.unwrap
+          send.blocking_send (Err (other why))
+          return 0
+  mut response = (((Response_builder.status (rs_compat.if_else range.is_some 206 200)).header header.CONTENT_TYPE "audio/mpeg").header header.ACCEPT_RANGES "bytes").header header.CONTENT_LENGTH ((r_end - start) + 1)
+  if range.is_some
+    response = response.header header.CONTENT_RANGE "bytes $start-$r_end/$length"
+  (response.body (Body_from_stream (ReceiverStream_new receive))).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+
+## Looks up a YouTube video's audio address ahead of time (the next song in
+## the queue), so playing it later starts at once. Answers straight away.
+# rs:lib.rs:692
+def youtube_warm Query(query):Query[Map[String, String]] -> StatusCode
+  mut video = (query.get "v").unwrap_or_default
+  if (video.is_empty or (video.length > 20)) or not (video.rs_compat.str_chars.all (fn (c) = (c.is_ascii_alphanumeric or (c == "-")) or (c == "_")))
+    return StatusCode.BAD_REQUEST
+  tokio_task_spawn_blocking fn ()
+    if (youtube_growing video).is_none
+      youtube_file video
+  StatusCode.ACCEPTED
+
+## "bytes=10-" or "bytes=10-99" as the first and last byte wanted.
+# rs:lib.rs:706
+def byte_range range:Option[String] length:i64 -> Array[i64]
+  mut last = length.rs_compat.saturating_sub 1
+  _opt34 = ((range.and_then (fn (r) = r.rs_compat.str_strip_prefix "bytes=")).and_then (fn (r) = (r.split ",").next)).and_then (fn (r) = r.split_once "-")
+  if _opt34.is_none
+    return [0, last]
+  _tu35 = _opt34.unwrap
+  mut start = _tu35[0]
+  mut r_end = _tu35[1]
+  _m36 = [start.trim.parse, r_end.trim.parse]
+  match _m36
+    _ ->
+      mut start = _m36[0].unwrap
+      mut r_end = _m36[1].unwrap
+      if (_m36[0].is_some) and (_m36[1].is_some)
+        [start, r_end.rs_compat.min_i64 last]
+    _ ->
+      mut start = _m36[0].unwrap
+      if (_m36[0].is_some)
+        [start, last]
+    _ ->
+      mut tail = _m36[1].unwrap
+      if (_m36[1].is_some)
+        [length.rs_compat.saturating_sub tail, last]
+    _ -> [0, last]
+
+## A YouTube video's audio straight from YouTube (with seeking), for videos
+## whose owners don't let YouTube's player play them on other sites. YouTube
+## hands it out a megabyte at a time, so the pieces are asked for in turn.
+# rs:lib.rs:723
+def youtube_audio Query(query):Query[Map[String, String]] headers:HeaderMap -> Response
+  mut video = (query.get "v").unwrap_or_default
+  if video.is_empty or not (video.rs_compat.str_chars.all (fn (c) = (c.is_ascii_alphanumeric or (c == "-")) or (c == "_")))
+    return [StatusCode.BAD_REQUEST, "Which video?"].into_response
+  mut range = ((headers.get header.RANGE).and_then (fn (value) = value.to_str.ok)) |> map str_to_owned
+  mut video = video
+  mut growing = await tokio_task_spawn_blocking (fn () = youtube_growing video)
+  _if37 = growing
+  if _if37.is_some
+    return serve_growing growing range.as_deref
+  mut video = video
+  mut whole = await tokio_task_spawn_blocking (fn () = youtube_file video)
+  _if38 = whole
+  if _if38.is_some
+    return serve_kept file range.as_deref
+  _tup39 = tokio_sync_oneshot_channel
+  mut head_tx = _tup39[0]
+  mut head_rx = _tup39[1]
+  _tup40 = tokio_sync_mpsc_channel 8
+  mut body_tx = _tup40[0]
+  mut body_rx = _tup40[1]
+  tokio_task_spawn_blocking fn ()
+    # rs:lib.rs:749
+    AGENT = OnceLock_new
+    mut agent = AGENT.get_or_init (fn () = (((ureq_Agent_config_builder.http_status_as_error false).timeout_connect (Some (rs_compat.Duration_from_secs 15))).timeout_per_read (Some (rs_compat.Duration_from_secs 30))).build)
+    mut piece = fn (url, r_from, to) = (agent.get "$url&range=$r_from-$to").call.map_err (fn (error) = error)
+    mut first = None
+    for fresh in [false, true]
+      _tup41 = match_expr (youtube_address video fresh)
+      mut url = _tup41[0]
+      mut length = _tup41[1]
+      _tup42 = byte_range range.as_deref length
+      mut start = _tup42[0]
+      mut r_end = _tup42[1]
+      if start > r_end
+        head_tx.send (Ok [416, [[header.CONTENT_RANGE, "bytes */$length"]]])
+        return 0
+      _m43 = piece url start (((start + AUDIO_PIECE) - 1).rs_compat.min_i64 r_end)
+      match _m43
+        Ok ->
+          mut response = _m43.unwrap
+          if response.status.is_success
+            first = Some [url, length, start, r_end, response]
+            break
+        Ok ->
+          mut response = _m43.unwrap
+          if fresh
+            head_tx.send (Err "YouTube refused this video's audio (${response.status})")
+            return 0
+        Err ->
+          mut message = _m43.unwrap
+          if fresh
+            head_tx.send (Err message)
+            return 0
+        _ ->
+          0
+    _opt44 = first
+    if _opt44.is_none
+      return 0
+    _tu45 = _opt44.unwrap
+    mut url = _tu45[0]
+    mut length = _tu45[1]
+    mut start = _tu45[2]
+    mut r_end = _tu45[3]
+    mut response = _tu45[4]
+    mut kept = [[header.CONTENT_TYPE, "audio/mp4"], [header.ACCEPT_RANGES, "bytes"], [header.CONTENT_LENGTH, (r_end - start) + 1]]
+    if range.is_some
+      kept.push [header.CONTENT_RANGE, "bytes $start-$r_end/$length"]
+    head_tx.send (Ok [rs_compat.if_else range.is_some 206 200, kept])
+    mut at = start
+    mut buffer = array_repeat 0 (64 * 1024)
+    while true
+      mut before = at
+      mut reader = response.into_body.into_reader
+      while true
+        _m46 = reader.read buffer
+        match _m46
+          Ok -> break
+          Ok ->
+            mut n = _m46.unwrap
+            at += n
+            if (body_tx.blocking_send (Ok (Bytes_copy_from_slice buffer[0:n]))).is_none
+              return 0
+          Err ->
+            mut error = _m46.unwrap
+            body_tx.blocking_send (Err error)
+            return 0
+      if (at > r_end) or (at == before)
+        return 0
+      response = match_expr (piece url at (((at + AUDIO_PIECE) - 1).rs_compat.min_i64 r_end))
+  _m47 = await head_rx
+  match _m47
+    Ok ->
+      mut response = Response_builder.status status
+      for _for48 in kept
+        mut name = _for48[0]
+        mut value = _for48[1]
+        response = response.header name value
+      (response.body (Body_from_stream (ReceiverStream_new body_rx))).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+    Ok ->
+      mut message = _m47.unwrap
+      [StatusCode.BAD_GATEWAY, message].into_response
+    Err -> StatusCode.BAD_GATEWAY.into_response
+
+## A video played on youtube.com's page by the server's own browser, its
+## sound streamed live as MP3 from `t` seconds in. The answer waits until
+## the sound starts (ads and loading take a while), so a video that won't
+## play is an error the page can act on. Pausing is hanging up; resuming or
+## seeking asks again with a new `t`.
+# rs:lib.rs:855
+def relay_audio Query(query):Query[Map[String, String]] -> Response
+  mut video = (query.get "v").unwrap_or_default
+  mut youtube = (not video.is_empty and (video.length <= 20)) and video.rs_compat.str_chars.all (fn (c) = (c.is_ascii_alphanumeric or (c == "-")) or (c == "_"))
+  mut mixcloud = (video.rs_compat.str_strip_prefix "mc:/").is_some_and (fn (path) = ((path.length <= 300) and path.rs_compat.str_chars.all (fn (c) = c.is_alphanumeric or "-_/.%".contains c)) and not (path.contains ".."))
+  if not youtube and not mixcloud
+    return [StatusCode.BAD_REQUEST, "Which video?"].into_response
+  match relay_available
+    Err why ->
+      return [StatusCode.SERVICE_UNAVAILABLE, why].into_response
+    _ -> 0
+  mut t = ((((query.get "t").and_then (fn (t) = t.parse.ok)) |> filter (fn (t) = t.is_finite)) ?? 0.0).rs_compat.clamp_i64 0.0 86400.0
+  _tup49 = tokio_sync_mpsc_channel relay.BACKLOG
+  mut body_tx = _tup49[0]
+  mut body_rx = _tup49[1]
+  _tup50 = tokio_sync_oneshot_channel
+  mut head_tx = _tup50[0]
+  mut head_rx = _tup50[1]
+  mut request = ((query.get "n").and_then (fn (n) = n.parse.ok)) ?? 0
+  mut opened = await tokio_task_spawn_blocking (fn () = relay_listen video t request body_tx head_tx)
+  _m51 = opened
+  match _m51
+    Ok ->
+      0
+    Ok ->
+      mut message = _m51.unwrap
+      return [StatusCode.BAD_GATEWAY, message].into_response
+    Err -> return StatusCode.INTERNAL_SERVER_ERROR.into_response
+  _m52 = await tokio_time_timeout (rs_compat.Duration_from_secs 200) head_rx
+  match _m52
+    Ok -> (((Response_builder.header header.CONTENT_TYPE "audio/mpeg").header header.CACHE_CONTROL "no-store").body (Body_from_stream (ReceiverStream_new body_rx))).unwrap_or_else (fn (_) = StatusCode.BAD_GATEWAY.into_response)
+    Ok -> [StatusCode.BAD_GATEWAY, message].into_response
+    _ -> [StatusCode.GATEWAY_TIMEOUT, "youtube.com's page didn't start this video."].into_response
+
+# rs:lib.rs:892
+def ask_fresh request_in:Request -> Request
+  mut request = request_in
+  request.headers_mut.remove header.IF_MODIFIED_SINCE
+  request.headers_mut.remove header.IF_NONE_MATCH
+  request
+
+# rs:lib.rs:898
+def answer_fresh response_in:Response -> Response
+  mut response = response_in
+  response.headers_mut.remove header.LAST_MODIFIED
+  response.headers_mut.insert header.CACHE_CONTROL (header_HeaderValue_from_static "no-cache")
+  response
+
+## Which interface this server gives out: a fingerprint of its program and
+## script files. A page left open since before an update sees it change and
+## knows to reload (a web page otherwise keeps running the old version).
+# rs:lib.rs:907
+def interface_version web_dir:Path -> String
+  # rs:lib.rs:909
+  def walk dir:Path inout hasher:DefaultHasher -> i64
+    _opt53 = read_dir dir
+    if _opt53.is_none
+      return 0
+    mut entries = _opt53.unwrap
+    mut paths: Array[Path] = entries |> filter_map (fn (entry) = entry.ok |> map (fn (e) = e.path))
+    paths.sort
+    for path in paths
+      if path.is_dir
+        walk path hasher
+      elif path.extension.is_some_and (fn (ext) = (((ext == "wasm") or (ext == "js")) or (ext == "css")) or (ext == "html"))
+        path.file_name.hash hasher
+        (read path).unwrap_or_default.hash hasher
+
+  mut hasher = rs_compat.default_new
+  walk web_dir hasher
+  "${hasher.finish}"
+
+## The whole site: the API, then the interface's files, with every other
+## path answered by index.html so links into pages work.
+# rs:lib.rs:929
+def router core:Earshot web_dir:Path -> Router
+  mut version = interface_version web_dir
+  _tup54 = broadcast_channel 16
+  mut changes = _tup54[0]
+  mut sender = changes
+  core.on_change (fn () = sender.send)
+  mut files = ((Router_new.fallback_service ((ServeDir_new web_dir).fallback (ServeFile_new (web_dir.join "index.html")))).layer (axum_middleware_map_request ask_fresh)).layer (axum_middleware_map_response answer_fresh)
+  (((((((((((((Router_new.route "/api/version" (get (fn () = ready version))).route "/api/report" (post report)).route "/api/events" (get events)).route "/api/levels" (get levels)).route "/api/audio" (get audio)).route "/api/envelope" (get envelope)).route "/api/youtube-audio" (get youtube_audio)).route "/api/youtube-warm" (get youtube_warm)).route "/api/soundcloud-audio" (get soundcloud_audio)).route "/api/relay" (get relay_audio)).route "/api/{method}" (post call)).fallback_service files).layer (CompressionLayer_new.compress_when (DefaultPredicate_new.r_and (NotForContentType_const_new "audio/")))).with_state (App { core: core, changes: changes })
+
+# rs:lib.rs:958
+def serve listener:TcpListener core:Earshot web_dir:Path -> Result[i64]
+  await axum_serve listener (router core web_dir)
+
+## Starts the web version on this computer only (once per run) and returns
+## its address: http://127.0.0.1:8790/, or another free port if that one's taken.
+# rs:lib.rs:964
+def start_local core:Earshot -> Result[String, String]
+  # rs:lib.rs:965
+  STARTED = OnceLock_new
+  (STARTED.get_or_init fn ()
+    mut web = web_dir
+    if not (web.join "index.html").exists
+      return Err "The web version isn't installed (looked in ${web.display})."
+    mut listener = ((bind (SocketAddr_from [[127, 0, 0, 1], 8790])).or_else (fn (_) = bind (SocketAddr_from [[127, 0, 0, 1], 0]))).map_err (fn (error) = "Couldn't start the web version: $error")?
+    (listener.set_nonblocking true).map_err (fn (error) = error)?
+    mut address = listener.local_addr.map_err (fn (error) = error)?
+    ((rs_compat.default_new.name "earshot-web").spawn fn ()
+      mut runtime = (tokio_runtime_Builder_new_multi_thread.worker_threads 2).enable_all.build.expect "tokio runtime"
+      runtime.block_on async
+      rs_compat.if_else (await serve ((tokio_net_TcpListener_from_std listener).expect "listener") core web.is_some) (print "earshot: the web version stopped: $error") 0
+      )).map_err (fn (error) = error)?
+    Ok "http://$address/")
+

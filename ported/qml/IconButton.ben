@@ -1,0 +1,60 @@
+## Auto-ported from IconButton.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import Earshot
+# qml:IconButton.qml:5 (AbstractButton)
+ui.AbstractButton
+  id = root
+  mut iconName: String = None
+  mut iconSize: i64 = 20
+  mut color: String = Theme.textMuted
+  mut hoverColor: String = Theme.text
+  mut active: bool = false
+  mut filled: bool = false
+  mut tip: String = ""
+  implicitWidth = filled ? iconSize * 2 + 8 : iconSize + 16
+  implicitHeight = implicitWidth
+  hoverEnabled = true
+  focusPolicy = Qt.NoFocus
+  ToolTip.visible = tip != = "" and hovered
+  ToolTip.text = tip
+  ToolTip.delay = 600
+  background:
+    # qml:IconButton.qml:24 (Rectangle)
+    ui.Rect
+      radius = width / 2
+      color = root.filled ?(root.hovered ? Theme.accentHover : Theme.accent) :(root.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+      scale = root.pressed ? 0.94 : 1 Behavior on
+      scale:
+        duration = 80
+  color:
+    duration = 120
+# qml:IconButton.qml:31 (})
+ui.}
+# qml:IconButton.qml:33 (contentItem)
+ui.contentItem
+# qml:IconButton.qml:33 (:)
+ui.:
+# qml:IconButton.qml:33 (Item)
+ui.Box
+  # qml:IconButton.qml:34 (Icon)
+  ui.Icon
+    anchors.centerIn = parent
+    name = root.iconName
+    size = root.iconSize
+    color = root.filled ? "#ffffff" : root.active ? Theme.accent :(root.hovered ? root.hoverColor : root.color)
+    opacity = root.enabled ? 1 : 0.35
+  # qml:IconButton.qml:41 (Rectangle)
+  ui.Rect
+    visible = root.active and !root.filled
+    width = 4
+    height = 4
+    radius = 2
+    color = Theme.accent
+    anchors.horizontalCenter = parent.horizontalCenter
+    anchors.bottom = parent.bottom
+    anchors.bottomMargin = 1
+# qml:IconButton.qml:50 (})
+ui.}

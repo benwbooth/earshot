@@ -1,0 +1,90 @@
+## Auto-ported from QueuePage.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:QueuePage.qml:6 (Flickable)
+ui.Scroll
+  id = page
+  pageName: String = "queue"
+  mut args: Any = ({ }
+  # qml:QueuePage.qml:11
+  def firstTracks -> Any
+    { return Player.queue }
+  contentWidth = width
+  contentHeight = content.implicitHeight + 64
+  clip = true
+  boundsBehavior = Flickable.StopAtBounds
+  ScrollBar.vertical:
+    # qml:QueuePage.qml:17 (ScrollBar)
+    ui.ScrollBar
+  # qml:QueuePage.qml:18 (KineticScroll)
+  ui.KineticScroll
+    view = page
+  # qml:QueuePage.qml:20 (ColumnLayout)
+  ui.Column
+    id = content
+    x = Theme.pagePadding
+    y = 40
+    width = page.width - Theme.pagePadding * 2
+    spacing = 20
+    # qml:QueuePage.qml:27 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:QueuePage.qml:29 (Text)
+      ui.Label
+        Layout.fillWidth = true
+        text = "Queue"
+        color = Theme.text
+        font.pixelSize = Theme.fontHero
+        font.weight = Font.Black
+        font.letterSpacing = - 0.8
+      # qml:QueuePage.qml:37 (PillButton)
+      ui.PillButton
+        visible = Player.queue.length > 0
+        text = "Save as playlist"
+        iconName = "plus"
+        onClicked = Nav.askNewPlaylist(Player.queue)
+      # qml:QueuePage.qml:43 (PillButton)
+      ui.PillButton
+        visible = Player.index + 1 < Player.queue.length
+        text = "Clear upcoming"
+        onClicked = Player.clearUpcoming()
+    # qml:QueuePage.qml:50 (StatusView)
+    ui.StatusView
+      empty = Player.queue.length == = 0 ? "Nothing queued. Play an album, a chart or a radio station and its songs line up here." : ""
+      emptyIcon = "queue"
+    # qml:QueuePage.qml:55 (SectionHeader)
+    ui.SectionHeader
+      visible = Player.current != = null
+      title = "Now playing" +(Player.context ? " · from " + Player.context : "")
+    # qml:QueuePage.qml:59 (TrackRow)
+    ui.TrackRow
+      visible = Player.current != = null
+      Layout.fillWidth = true
+      track = Player.current or({ key : "", title : "", artist : "" }
+      showNumber = false
+      onActivated = Player.toggle()
+      onMenuRequested = anchor => { menu.queueIndex = - 1 menu.openFor([Player.current], anchor) }
+    # qml:QueuePage.qml:71 (SectionHeader)
+    ui.SectionHeader
+      visible = Player.index + 1 < Player.queue.length
+      title = "Up next"
+    # qml:QueuePage.qml:75 (Repeater)
+    ui.List
+      model = Player.queue.slice(Player.index + 1)
+      delegate:
+        # qml:QueuePage.qml:77 (TrackRow)
+        ui.TrackRow
+          mut modelData: Any = None
+          mut index: i64 = None
+          Layout.fillWidth = true
+          track = modelData
+          number = index + 1
+          onActivated = Player.jump(Player.index + 1 + index)
+          onMenuRequested = anchor => { menu.queueIndex = Player.index + 1 + index menu.openFor([modelData], anchor) }
+  # qml:QueuePage.qml:92 (TrackMenu)
+  ui.TrackMenu
+    id = menu

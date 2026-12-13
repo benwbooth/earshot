@@ -1,0 +1,227 @@
+## Auto-ported from mixcloud.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Mixcloud: DJ mixes and radio shows, through Mixcloud's public API. They
+## play in Mixcloud's own embedded player inside the app, like YouTube's.
+# use serde_json::{Value,json}
+# use crate::net::{encode,get_json,post_json}
+# rs:mixcloud.rs:8
+def API -> String
+  "https://api.mixcloud.com"
+## A mix ("cloudcast") as a playable song.
+# rs:mixcloud.rs:11
+def mix item:Value -> Option[Value]
+  mut key = item["key"]?
+  mut pictures = item["pictures"]
+  mut picture = fn (size) = pictures[size] ?? ""
+  Some (json_macro ,)
+
+# rs:mixcloud.rs:31
+def mixes answer:Value -> Array[Value]
+  (answer["data"].as_array |> map (fn (items) = items |> filter_map mix)).unwrap_or_default
+
+## Mixes and shows on Mixcloud, in Mixcloud's order.
+# rs:mixcloud.rs:36
+def search query:String -> Result[Value, String]
+  mut answer = get_json "$API/search/?q=${encode query}&type=cloudcast&limit=40"?
+  Ok (json_macro (mixes answer))
+
+## Shows Mixcloud finds similar to one (for Random radio).
+# rs:mixcloud.rs:42
+def similar key:String -> Result[Array[Value], String]
+  mut key = rs_compat.if_else (key.ends_with "/") key "$key/"
+  Ok (mixes (get_json "$API${key}similar/?limit=20"?))
+
+## Popular shows with a genre or tag, for browsing.
+# rs:mixcloud.rs:48
+def browse tag:String -> Result[Value, String]
+  mut slug = (((tag.trim.to_lower.rs_compat.str_chars |> map (fn (c) = rs_compat.if_else c.is_alphanumeric c "-")).split "-") |> filter (fn (part) = not part.is_empty)).join "-"
+  mut answer = get_json "$API/discover/${encode slug}/popular/?limit=40"?
+  Ok (json_macro (mixes answer))
+
+## A Mixcloud link, imported as a playlist: a mix, a playlist, or someone's uploads.
+# rs:mixcloud.rs:64
+def r_import url:String -> Result[Value, String]
+  mut path = ((((url.split "mixcloud.com").nth 1) |> map (fn (rest) = (rest.split ["?", "#"]).next ?? rest)) |> filter (fn (path) = path.length > 1)).ok_or "Paste a link to a Mixcloud show, playlist or profile."?
+  mut path = rs_compat.if_else (path.ends_with "/") path "$path/"
+  mut item = get_json "$API$path"?
+  if item["audio_length"].is_number
+    mut song = (mix item).ok_or "Couldn't read this Mixcloud show."?
+    return Ok (json_macro :[song])
+  mut title = item["name"] ?? "Mixcloud"
+  mut tracks = []
+  mut next = Some "$API${path}cloudcasts/?limit=100"
+  while true
+    _wl0 = next.take
+    if _wl0.is_none
+      break
+    mut page = _wl0.unwrap
+    mut answer = get_json page?
+    tracks.extend (mixes answer)
+    next = (((answer.pointer "/paging/next").and_then Value_as_str) |> map str_to_owned) |> filter (fn (_) = tracks.length < 500)
+  if tracks.is_empty
+    return Err "This Mixcloud link has no shows."
+  Ok (json_macro tracks)
+
+## A show as an album card ("mc:/user/show/", the same as its song's key):
+## it opens as an album of one, like a long YouTube video.
+# rs:mixcloud.rs:93
+def mix_card item:Value -> Option[Value]
+  mut song = mix item?
+  Some (json_macro ,)
+
+## A show ("mc:/user/show/") as an album of one, or someone's latest shows ("mc:user:<name>").
+# rs:mixcloud.rs:104
+def album id:String -> Result[Value, String]
+  _if1 = id.rs_compat.str_strip_prefix "mc:user:"
+  if _if1.is_some
+    mut name = _if1.unwrap
+    mut path = "/${encode name}/"
+    _tup2 = scope fn (scope)
+      mut user = scope.spawn (fn () = get_json "$API$path")
+      mut shows = scope.spawn (fn () = get_json "$API${path}cloudcasts/?limit=50")
+      [user.join.unwrap_or_else (fn (_) = Err "Mixcloud didn't answer"), shows.join.unwrap_or_else (fn (_) = Err "Mixcloud didn't answer")]
+    mut user = _tup2[0]
+    mut shows = _tup2[1]
+    _tup3 = [user?, mixes shows?]
+    mut user = _tup3[0]
+    mut tracks = _tup3[1]
+    if tracks.is_empty
+      return Err "This Mixcloud profile has no shows."
+    mut title = user["name"] ?? name
+    for _for4 in tracks.iter_mut.enumerate
+      mut index = _for4[0]
+      mut song = _for4[1]
+      song["album"] = json_macro title
+      song["albumId"] = json_macro id
+      song["trackNumber"] = json_macro (index + 1)
+    mut picture = fn (size) = ((user.pointer "/pictures/$size").and_then Value_as_str) ?? ""
+    mut total = (tracks |> filter_map (fn (t) = t["duration"].as_u64)).sum
+    return Ok (json_macro ,)
+  mut key = ((id.rs_compat.str_strip_prefix "mc:") |> filter (fn (key) = key.starts_with "/")).ok_or "Unknown Mixcloud show"?
+  mut item = get_json "$API$key"?
+  mut song = (mix item).ok_or "Couldn't read this Mixcloud show."?
+  song["album"] = song["title"]
+  song["albumId"] = json_macro id
+  song["trackNumber"] = json_macro 1
+  mut date = (item["created_time"] ?? "").rs_compat.str_chars.take 10
+  mut genres = (item["tags"].as_array |> map (fn (tags) = tags |> filter_map (fn (tag) = tag.get "name"))).unwrap_or_default
+  Ok (json_macro ,)
+
+## Asks the API mixcloud.com's own pages use (the public one has no trending list).
+# rs:mixcloud.rs:148
+def graphql query:String -> Result[Value, String]
+  mut answer = post_json "https://app.mixcloud.com/graphql" (json_macro query)?
+  _if5 = (answer.pointer "/errors/0/message").and_then Value_as_str
+  if _if5.is_some
+    mut message = _if5.unwrap
+    return Err "Mixcloud: $message"
+  Ok answer
+
+# rs:mixcloud.rs:156
+def thumbnail root:Value size:i64 -> String
+  ((root |> filter (fn (root) = not root.is_empty)) |> map (fn (root) = "https://thumbnailer.mixcloud.com/unsafe/${size}x$size/$root")).unwrap_or_default
+
+## What's asked about each show.
+# rs:mixcloud.rs:161
+def SHOW -> String
+  "slug name audioLength publishDate owner { username displayName picture { urlRoot } } picture { urlRoot }"
+## The shows on Mixcloud's Trending page, as the public API would describe them.
+# rs:mixcloud.rs:164
+def trending -> Result[Array[Value], String]
+  mut answer = graphql "{ viewer { trending(first: 40) { edges { node { $SHOW } } } } }"?
+  Ok (shows (answer.pointer "/data/viewer/trending/edges"))
+
+## The hot shows in one of Mixcloud's categories, as its genre pages list
+## them (the public API only has the all-time most played, years old).
+# rs:mixcloud.rs:171
+def hot slug:String -> Result[Array[Value], String]
+  mut answer = graphql "{ viewer { discover(discoverTags: [{ slug: \"$slug\", type: TAG }]) { shows(first: 24, orderBy: HOT) { edges { node { $SHOW } } } } } }"?
+  Ok (shows (answer.pointer "/data/viewer/discover/shows/edges"))
+
+# rs:mixcloud.rs:178
+def shows edges:Option[Value] -> Array[Value]
+  (edges.and_then Value_as_array).unwrap_or_default |> filter_map fn (edge)
+    mut show = edge.get "node"?
+    _tup6 = [(show.pointer "/owner/username"?)?, (show.get "slug"?)?]
+    mut user = _tup6[0]
+    mut slug = _tup6[1]
+    mut picture = (show.pointer "/picture/urlRoot") ?? Value.Null
+    Some (json_macro ,)
+
+## A few of Mixcloud's main categories.
+# rs:mixcloud.rs:203
+def CATEGORIES -> Array[Array[String]]
+  [["house", "House"], ["techno", "Techno"], ["drum-bass", "Drum & Bass"], ["hip-hop", "Hip Hop"], ["soul", "Soul"], ["jazz", "Jazz"], ["ambient", "Ambient"], ["funk", "Funk"]]
+## Mixcloud's front page: the Trending shows, the DJs and stations behind
+## them, and the hot shows in its main categories.
+# rs:mixcloud.rs:210
+def featured -> Result[Array[Value], String]
+  _tup7 = scope fn (scope)
+    mut trending = scope.spawn trending
+    mut categories = CATEGORIES |> map (fn (slug, name) = [slug, name, scope.spawn (fn () = hot slug)])
+    mut categories = categories |> map (fn (slug, name, job) = [slug, name, job.join.ok.and_then Result_ok])
+    [(trending.join.ok.and_then Result_ok).unwrap_or_default, categories]
+  mut trending = _tup7[0]
+  mut categories = _tup7[1]
+  mut sections = []
+  mut songs = trending |> filter_map mix
+  sections.extend (crate_featured_section "trending" "Trending" "The shows everyone's playing on Mixcloud right now." [] songs)
+  mut seen = Set {}
+  mut creators = (trending |> filter (fn (show) = seen.insert (((show.pointer "/user/username").and_then Value_as_str) ?? ""))) |> map fn (show)
+    mut user = show["user"]
+    json_macro ,
+  _if8 = crate_featured_section "creators" "Trending DJs and stations" "Who's behind this week's Trending shows. Each opens their latest shows." creators []
+  if _if8.is_some
+    mut section = _if8.unwrap
+    section["round"] = json_macro true
+    sections.push section
+  for _for9 in categories
+    mut slug = _for9[0]
+    mut name = _for9[1]
+    mut found = _for9[2]
+    mut shows = found.unwrap_or_default |> filter_map mix_card
+    mut about = "Hot ${name.to_lower} shows on Mixcloud right now."
+    sections.extend (crate_featured_section slug name about shows [])
+  Ok sections
+
+# --- mod tests (rs:mixcloud.rs:250) ---
+# use super::*
+# rs:mixcloud.rs:254
+def reads_a_mix -> i64
+  mut item = json_macro "b"
+  mut song = (mix item).unwrap
+  assert_eq_macro song["key"] "mc:/dj/show/"
+  assert_eq_macro song["duration"] 3600
+
+## Talks to mixcloud.com: `cargo test -- --ignored`.
+# rs:mixcloud.rs:265
+def live_search_and_import -> i64
+  mut found = (search "dragon quest").unwrap
+  mut first = found["tracks"][0]
+  assert_macro (first["mixcloudKey"].unwrap.starts_with "/")
+  mut single = (r_import first["pageUrl"].unwrap).unwrap
+  assert_eq_macro single["tracks"].as_array.unwrap.length 1
+  mut user = ((first["mixcloudKey"].unwrap.split "/").nth 1).unwrap
+  mut uploads = (r_import "https://www.mixcloud.com/$user/").unwrap
+  assert_macro (not uploads["tracks"].as_array.unwrap.is_empty)
+
+## Talks to mixcloud.com: `cargo test -- --ignored`.
+# rs:mixcloud.rs:279
+def live_featured -> i64
+  mut sections = featured.unwrap
+  assert_eq_macro sections[0]["id"] "trending"
+  mut trending = sections[0]["tracks"].as_array.unwrap
+  assert_macro ((trending.length >= 10) and trending.all (fn (t) = t["mixcloudKey"].unwrap.starts_with "/" and (t["cover"] != "")))
+  assert_macro (sections.any (fn (s) = s["id"] == "house")) "the categories"
+  mut creators = (sections.rs_compat.str_find (fn (s) = s["id"] == "creators")).expect "creators"
+  mut latest = (album creators["albums"][0]["id"].unwrap).unwrap
+  assert_macro (not latest["tracks"].as_array.unwrap.is_empty)
+  mut show = (sections.rs_compat.str_find (fn (s) = s["id"] == "house")).unwrap["albums"][0]["id"].unwrap
+  mut one = (album show).unwrap
+  assert_eq_macro one["tracks"][0]["key"] show
+

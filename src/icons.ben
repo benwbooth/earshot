@@ -1,0 +1,395 @@
+## Pure-BenLang Earshot SVG Icon & Custom Canvas Painter
+import ffi
+import fs
+import string
+import ui
+import ui_canvas
+import vulkan
+import theme
+
+def _r64 p:i64 idx:i64 -> i64
+  unsafe
+    ffi.read_i64 p (idx * 8)
+
+def _w64 p:i64 idx:i64 v:i64 -> ()
+  unsafe
+    ffi.write_i64 p (idx * 8) v
+
+## 128-slot Earshot SVG cache (ffi.global_get 20 -> 128 * 32 B: hash, px, color_mode, buf)
+def _icon_cache -> i64
+  mut p: i64 = 0
+  unsafe
+    p = ffi.global_get 20
+    if p == 0
+      p = ffi.alloc (128 * 32)
+      ffi.memset p 0 (128 * 32)
+      ffi.global_set 20 p
+  p
+
+def _resolve_earshot_svg name:String -> String
+  cands = [
+    "/home/ben/src/earshot-ben/assets/icons/${name}.svg",
+    "assets/icons/${name}.svg",
+    "/home/ben/src/earshot/qml/icons/${name}.svg",
+  ]
+  for p in cands
+    if fs.path_exists p
+      return p
+  ""
+
+## Draws an Earshot SVG icon at logical coordinates (lx, ly, lsize).
+## If `keep_color` is true (e.g., `earshot-app`), preserves original SVG colors.
+def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
+  slot_c = ui_canvas.canvas_slot c
+  if slot_c == 0 or name.is_empty or lsize <= 0
+    return false
+  sc = _r64 slot_c 2
+  px = lsize * sc
+  key = ui_canvas.str_hash64 name (px * 131)
+  mut idx = key % 128
+  if idx < 0
+    idx = 0 - idx
+  slot = _icon_cache + (idx * 32)
+  mut buf: i64 = 0
+  if (_r64 slot 0) == key and (_r64 slot 1) == px and (_r64 slot 3) != 0
+    buf = _r64 slot 3
+  else
+    path = _resolve_earshot_svg name
+    if path.is_empty
+      return false
+    svg = ui_canvas.load_svg
+    buf = svg.rasterize_file path px
+    if buf == 0
+      return false
+    old_b = _r64 slot 3
+    if old_b != 0
+      unsafe
+        ffi.free old_b
+    _w64 slot 0 key
+    _w64 slot 1 px
+    _w64 slot 2 1
+    _w64 slot 3 buf
+
+  vulkan.batch_flush c
+  dx0 = lx * sc
+  dy0 = ly * sc
+  mut ua = col.a
+  if ua <= 0 or ua > 255
+    ua = 255
+  unsafe
+    mut y: i64 = 0
+    while y < px
+      mut x: i64 = 0
+      while x < px
+        sp = ffi.read_u32 buf ((y * px + x) * 4)
+        sa = (sp / 16777216) % 256
+        if sa > 0
+          eff_a = (sa * ua) / 255
+          if eff_a > 0
+            mut sr = col.r
+            mut sg = col.g
+            mut sb = col.b
+            if keep_color
+              sr = (sp / 65536) % 256
+              sg = (sp / 256) % 256
+              sb = sp % 256
+              if sa < 255
+                sr = (sr * 255) / sa
+                sg = (sg * 255) / sa
+                sb = (sb * 255) / sa
+                if sr > 255
+                  sr = 255
+                if sg > 255
+                  sg = 255
+                if sb > 255
+                  sb = 255
+            ui_canvas.blend_pixel slot_c (dx0 + x) (dy0 + y) sr sg sb eff_a
+        x += 1
+      y += 1
+  true
+
+## Draws a smooth horizontal 2-stop gradient rounded rectangle.
+def draw_h_gradient_rect c:i64 lx:i64 ly:i64 lw:i64 lh:i64 lrad:i64 c0:Color c1:Color -> ()
+  if lw <= 0 or lh <= 0
+    return ()
+  vulkan.batch_flush c
+  sc = ui_canvas.canvas_scale c
+  rx = lx * sc
+  ry = ly * sc
+  rw = lw * sc
+  rh = lh * sc
+  mut rad = lrad * sc
+  if rad > rw / 2
+    rad = rw / 2
+  if rad > rh / 2
+    rad = rh / 2
+  if rad < 0
+    rad = 0
+  cx0 = ui_canvas.canvas_clip_x0 c
+  cy0 = ui_canvas.canvas_clip_y0 c
+  cx1 = ui_canvas.canvas_clip_x1 c
+  cy1 = ui_canvas.canvas_clip_y1 c
+  mut x0 = rx
+  mut y0 = ry
+  mut x1 = rx + rw
+  mut y1 = ry + rh
+  if x0 < cx0
+    x0 = cx0
+  if y0 < cy0
+    y0 = cy0
+  if x1 > cx1
+    x1 = cx1
+  if y1 > cy1
+    y1 = cy1
+  if x0 >= x1 or y0 >= y1
+    return ()
+  slot_c = ui_canvas.canvas_slot c
+  px = _r64 slot_c 9
+  pw = _r64 slot_c 3
+  mut y = y0
+  while y < y1
+    mut x = x0
+    while x < x1
+      mut cov: i64 = 255
+      if rad > 0
+        mut dx: i64 = 0
+        mut dy: i64 = 0
+        if x < rx + rad
+          dx = (rx + rad) - x
+        elif x >= rx + rw - rad
+          dx = x - (rx + rw - rad) + 1
+        if y < ry + rad
+          dy = (ry + rad) - y
+        elif y >= ry + rh - rad
+          dy = y - (ry + rh - rad) + 1
+        if dx > 0 and dy > 0
+          d2 = dx * dx + dy * dy
+          r2 = rad * rad
+          ro = (rad + 1) * (rad + 1)
+          if d2 >= ro
+            cov = 0
+          elif d2 > r2
+            cov = ((ro - d2) * 255) / (ro - r2)
+      if cov > 0
+        t = x - rx
+        rr = c0.r + ((c1.r - c0.r) * t) / rw
+        gg = c0.g + ((c1.g - c0.g) * t) / rw
+        bb = c0.b + ((c1.b - c0.b) * t) / rw
+        if cov >= 255
+          unsafe
+            ffi.write_i32 px ((y * pw + x) * 4) (ui_canvas.pack_argb rr gg bb 255)
+        else
+          ui_canvas.blend_pixel slot_c x y rr gg bb cov
+      x += 1
+    y += 1
+
+## Draws a vertical soft wash gradient fading to transparent at bottom.
+def draw_v_wash c:i64 lx:i64 ly:i64 lw:i64 lh:i64 col:Color max_alpha:i64 -> ()
+  if lw <= 0 or lh <= 0 or max_alpha <= 0
+    return ()
+  vulkan.batch_flush c
+  sc = ui_canvas.canvas_scale c
+  rx = lx * sc
+  ry = ly * sc
+  rw = lw * sc
+  rh = lh * sc
+  cx0 = ui_canvas.canvas_clip_x0 c
+  cy0 = ui_canvas.canvas_clip_y0 c
+  cx1 = ui_canvas.canvas_clip_x1 c
+  cy1 = ui_canvas.canvas_clip_y1 c
+  mut x0 = rx
+  mut y0 = ry
+  mut x1 = rx + rw
+  mut y1 = ry + rh
+  if x0 < cx0
+    x0 = cx0
+  if y0 < cy0
+    y0 = cy0
+  if x1 > cx1
+    x1 = cx1
+  if y1 > cy1
+    y1 = cy1
+  if x0 >= x1 or y0 >= y1
+    return ()
+  slot_c = ui_canvas.canvas_slot c
+  if slot_c == 0
+    return ()
+  mut y = y0
+  while y < y1
+    dist = y - ry
+    a = (max_alpha * (rh - dist)) / rh
+    if a > 0
+      mut x = x0
+      while x < x1
+        ui_canvas.blend_pixel slot_c x y col.r col.g col.b a
+        x += 1
+    y += 1
+
+## Draws a vertical 2-stop gradient rounded cover artwork with music glyph or art motif.
+def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String icon_name:String="music" -> ()
+  if lw <= 0 or lh <= 0
+    return ()
+  h = theme.str_hash seed
+  c_top = theme.scale_color (theme.swatch_b h) 62 100
+  c_bot = theme.scale_color (theme.swatch_b (h + 2)) 42 100
+  vulkan.batch_flush c
+  sc = ui_canvas.canvas_scale c
+  rx = lx * sc
+  ry = ly * sc
+  rw = lw * sc
+  rh = lh * sc
+  mut pr = rad * sc
+  if pr > rw / 2
+    pr = rw / 2
+  if pr > rh / 2
+    pr = rh / 2
+  cx0 = ui_canvas.canvas_clip_x0 c
+  cy0 = ui_canvas.canvas_clip_y0 c
+  cx1 = ui_canvas.canvas_clip_x1 c
+  cy1 = ui_canvas.canvas_clip_y1 c
+  mut x0 = rx
+  mut y0 = ry
+  mut x1 = rx + rw
+  mut y1 = ry + rh
+  if x0 < cx0
+    x0 = cx0
+  if y0 < cy0
+    y0 = cy0
+  if x1 > cx1
+    x1 = cx1
+  if y1 > cy1
+    y1 = cy1
+  slot_c = ui_canvas.canvas_slot c
+  px = _r64 slot_c 9
+  pw = _r64 slot_c 3
+  mut y = y0
+  while y < y1
+    ty = y - ry
+    rr = c_top.r + ((c_bot.r - c_top.r) * ty) / rh
+    gg = c_top.g + ((c_bot.g - c_top.g) * ty) / rh
+    bb = c_top.b + ((c_bot.b - c_top.b) * ty) / rh
+    packed = ui_canvas.pack_argb rr gg bb 255
+    mut x = x0
+    while x < x1
+      mut cov: i64 = 255
+      if pr > 0
+        mut dx: i64 = 0
+        mut dy: i64 = 0
+        if x < rx + pr
+          dx = (rx + pr) - x
+        elif x >= rx + rw - pr
+          dx = x - (rx + rw - pr) + 1
+        if y < ry + pr
+          dy = (ry + pr) - y
+        elif y >= ry + rh - pr
+          dy = y - (ry + rh - pr) + 1
+        if dx > 0 and dy > 0
+          d2 = dx * dx + dy * dy
+          r2 = pr * pr
+          ro = (pr + 1) * (pr + 1)
+          if d2 >= ro
+            cov = 0
+          elif d2 > r2
+            cov = ((ro - d2) * 255) / (ro - r2)
+      if cov >= 255
+        unsafe
+          ffi.write_i32 px ((y * pw + x) * 4) packed
+      elif cov > 0
+        ui_canvas.blend_pixel slot_c x y rr gg bb cov
+      x += 1
+    y += 1
+  ## Subtle decorative accent glow & centered icon
+  if lw >= 28 and lh >= 28
+    mut isz = (lw * 34) / 100
+    if lh < lw
+      isz = (lh * 34) / 100
+    if isz < 14
+      isz = 14
+    if isz > 32
+      isz = 32
+    _ = draw_svg c icon_name (lx + (lw - isz) / 2) (ly + (lh - isz) / 2) isz (ui.rgba 255 255 255 160) false
+
+## Draws tilted cover badge on the bottom-right corner of a genre/mix TileCard (like TileCard.qml).
+## Respects existing scroll clip by intersecting with (cx0..cx1, cy0..cy1) and restoring it.
+def draw_tilted_badge c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
+  if lw < 120 or lh < 64
+    return ()
+  sz = (lh * 76) / 100
+  bx = lx + lw - sz + 10
+  by = ly + lh - sz + 12
+  h = theme.str_hash seed
+  c1 = theme.scale_color (theme.swatch_a h) 78 100
+  c2 = theme.scale_color (theme.swatch_b (h + 2)) 58 100
+  mut ix0 = lx
+  mut iy0 = ly
+  mut ix1 = lx + lw
+  mut iy1 = ly + lh
+  if cw > 0 and ch > 0
+    if cx0 > ix0
+      ix0 = cx0
+    if cy0 > iy0
+      iy0 = cy0
+    if cx0 + cw < ix1
+      ix1 = cx0 + cw
+    if cy0 + ch < iy1
+      iy1 = cy0 + ch
+  if ix1 <= ix0 or iy1 <= iy0
+    return ()
+  ui.ui_clip_set c ix0 iy0 (ix1 - ix0) (iy1 - iy0)
+  ui.ui_fill_shadow c (bx - 2) (by - 2) sz sz 8 5 60
+  draw_h_gradient_rect c bx by sz sz 8 c1 c2
+  ui.ui_stroke_rect c bx by sz sz 8 255 255 255 32
+  _ = draw_svg c "music" (bx + sz / 2 - 12) (by + sz / 2 - 12) 20 (ui.rgba 255 255 255 185) false
+  if cw > 0 and ch > 0
+    ui.ui_clip_set c cx0 cy0 cw ch
+  else
+    ui.ui_clip_clear c
+
+## Draws a 6-band audio spectrum waveform in the PlayerBar (like Waveform.qml).
+def draw_waveform c:i64 lx:i64 ly:i64 lw:i64 lh:i64 playing:bool tick:i64 th:EarshotTheme -> ()
+  bar_w = 5
+  gap = 3
+  mut i: i64 = 0
+  while i < 6
+    bx = lx + i * (bar_w + gap)
+    mut pct: i64 = 16
+    if playing
+      phase = (tick * 3 + i * 19) % 100
+      mut tri = phase
+      if tri > 50
+        tri = 100 - tri
+      pct = 24 + (tri * 72) / 50
+    else
+      pct = 18 + ((i * 11) % 24)
+    mut bh = (lh * pct) / 100
+    if bh < 6
+      bh = 6
+    by = ly + (lh - bh) / 2
+    mut col = th.accent
+    if i >= 3
+      col = th.accent2
+    ui.ui_fill_rect c bx by bar_w bh 2 col.r col.g col.b 220
+    i += 1
+
+## Draws a modern horizontal Seek/Volume slider track + progress fill + thumb.
+def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool th:EarshotTheme -> ()
+  if lw <= 10
+    return ()
+  mut p = pct
+  if p < 0
+    p = 0
+  if p > 100
+    p = 100
+  track_h = 4
+  ty = ly + (lh - track_h) / 2
+  ui.ui_fill_rect c lx ty lw track_h 2 th.surface_hover.r th.surface_hover.g th.surface_hover.b 255
+  fw = (lw * p) / 100
+  if fw > 0
+    mut fill_c = th.white
+    if hovered
+      fill_c = th.accent
+    ui.ui_fill_rect c lx ty fw track_h 2 fill_c.r fill_c.g fill_c.b 255
+  thumb_r = 6
+  tx = lx + fw - thumb_r
+  tcy = ly + lh / 2 - thumb_r
+  ui.ui_fill_rect c tx tcy (thumb_r * 2) (thumb_r * 2) thumb_r 255 255 255 255

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Earshot Web</title>
+  <style>
+    :root {
+      --bg: #0d0f14; --sidebar: #090b0f; --surface: #151821;
+      --raised: #1c2030; --hover: #232838; --border: #262b3a;
+      --text: #f2f3f7; --muted: #9aa1b5; --faint: #636a80;
+      --accent: #ff5f7e; --accent2: #7a5cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header { height: 56px; background: var(--sidebar); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; width: 220px; }
+    .logo { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; color: #fff; font-weight: 900; }
+    .search { flex: 1; max-width: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 8px 16px; color: var(--text); outline: none; }
+    .main { flex: 1; display: flex; overflow: hidden; }
+    aside { width: 238px; background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .nav { padding: 9px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 14px; border: none; background: transparent; text-align: left; }
+    .nav:hover { background: var(--surface); color: var(--text); }
+    .nav.active { background: var(--raised); color: var(--text); font-weight: 600; }
+    .sec { font-size: 11px; color: var(--faint); letter-spacing: 1px; margin: 16px 12px 6px; font-weight: 700; }
+    section { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    h1 { font-size: 32px; margin-bottom: 8px; }
+    .sub { color: var(--muted); margin-bottom: 22px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .tile { border-radius: 10px; padding: 16px; background: linear-gradient(135deg, #2b1d35, #181a24); cursor: pointer; min-height: 88px; border: 1px solid var(--border); }
+    .tile:hover { border-color: var(--accent); }
+    .tile h3 { font-size: 16px; margin-bottom: 4px; }
+    .tile p { font-size: 12px; color: var(--muted); }
+    .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+    .row:hover { background: var(--surface); }
+    footer { height: 82px; background: var(--sidebar); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+    .pill { background: var(--accent); color: #fff; border: none; border-radius: 18px; padding: 8px 18px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">E</div>Earshot</div>
+    <input id="q" class="search" placeholder="What do you want to hear?" />
+  </header>
+  <div class="main">
+    <aside>
+      <button class="nav active" onclick="loadHome()">Home</button>
+      <button class="nav" onclick="loadForYou()">For You Mixes</button>
+      <button class="nav" onclick="loadRadio()">Reddit radio</button>
+      <button class="nav" onclick="loadService('youtube')">YouTube</button>
+      <button class="nav" onclick="loadService('bandcamp')">Bandcamp</button>
+      <button class="nav" onclick="loadService('soundcloud')">SoundCloud</button>
+      <button class="nav" onclick="loadService('mixcloud')">Mixcloud</button>
+      <button class="nav" onclick="loadService('archive')">Internet Archive</button>
+      <div class="sec">YOUR LIBRARY</div>
+      <button class="nav" onclick="loadLibrary('playlists')">Playlists</button>
+      <button class="nav" onclick="loadLibrary('savedAlbums')">Albums</button>
+      <button class="nav" onclick="loadLibrary('history')">History</button>
+    </aside>
+    <section id="view"><h1>Earshot</h1><p class="sub">Loading music catalog…</p></section>
+  </div>
+  <footer>
+    <div><strong id="np-title">Nothing playing</strong><div id="np-artist" style="color:var(--muted);font-size:12px">Pick a song or station</div></div>
+    <div id="np-lufs" style="color:var(--faint);font-size:12px"></div>
+    <button class="pill" onclick="loadHome()">Refresh</button>
+  </footer>
+  <script>
+    async function api(m, b) {
+      const r = await fetch('/api/' + m, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) });
+      return r.json();
+    }
+    async function play(t) {
+      document.getElementById('np-title').textContent = t.title;
+      document.getElementById('np-artist').textContent = t.artist + ' · ' + (t.album || t.service || '');
+      try {
+        const lvl = await api('loudness', { id: t.key || '' });
+        document.getElementById('np-lufs').textContent = `Gain ${lvl.gain > 0 ? '+' : ''}${lvl.gain} dB (${lvl.how})`;
+      } catch (_) {}
+    }
+    function renderTracks(tracks) {
+      return tracks.map((t, i) => `<div class="row" onclick='play(${JSON.stringify(t).replace(/'/g, "&#39;")})'><span style="width:24px;color:var(--faint)">${i+1}</span><div style="flex:1"><strong>${t.title}</strong><div style="font-size:12px;color:var(--muted)">${t.artist}</div></div><span style="color:var(--muted);font-size:12px">${t.service||''}</span></div>`).join('');
+    }
+    async function loadHome() {
+      const d = await api('home');
+      document.getElementById('view').innerHTML = `<h1>Made for you</h1><p class="sub">Browse by era, genre, and trending tracks.</p>
+        <div class="grid">${(d.eras||[]).map(e => `<div class="tile" onclick="openEra('${e.id}')"><h3>${e.name}</h3><p>Greatest hits</p></div>`).join('')}</div>
+        <h2 style="margin-bottom:12px">Browse by genre</h2>
+        <div class="grid">${(d.genres||[]).slice(0,12).map(g => `<div class="tile" onclick="openGenre('${g.id}','${g.name}')"><h3>${g.name}</h3><p>Top chart</p></div>`).join('')}</div>
+        <h2 style="margin-bottom:12px">Trending</h2>${renderTracks(d.tracks||[])}`;
+    }
+    async function loadForYou() {
+      const d = await api('forYou');
+      const mixes = d.daily || [];
+      document.getElementById('view').innerHTML = `<h1>For you</h1><p class="sub">Personalized mixes built locally</p>
+        <div class="grid">${mixes.map(m => `<div class="tile"><h3>${m.title}</h3><p>${m.subtitle||''}</p></div>`).join('')}</div>
+        ${mixes.length ? renderTracks(mixes[0].tracks||[]) : ''}`;
+    }
+    async function openEra(id) {
+      const d = await api('era', { id });
+      document.getElementById('view').innerHTML = `<h1>Best of the ${id}</h1><p class="sub">Top hits of the ${id}</p>${renderTracks(d.tracks||[])}`;
+    }
+    async function openGenre(id, name) {
+      const d = await api('genre', { id });
+      document.getElementById('view').innerHTML = `<h1>${name}</h1><p class="sub">Genre chart</p>${renderTracks(d.tracks||[])}`;
+    }
+    async function loadRadio() {
+      const s = await api('radioStations');
+      document.getElementById('view').innerHTML = `<h1>Reddit radio</h1><p class="sub">${s.length} curated stations</p>
+        <div class="grid">${s.map(x => `<div class="tile" onclick="openStation('${x.id}')"><h3>${x.name}</h3><p>${x.about}</p></div>`).join('')}</div>`;
+    }
+    async function openStation(sub) {
+      const d = await api('radioStation', { subreddit: sub });
+      document.getElementById('view').innerHTML = `<h1>${d.title}</h1><p class="sub">Reddit radio station</p>${renderTracks(d.tracks||[])}`;
+    }
+    async function loadService(service) {
+      const d = await api('browse', { service, tag: 'electronic' });
+      document.getElementById('view').innerHTML = `<h1>${service}</h1><p class="sub">Featured releases</p>${renderTracks(d.tracks||[])}`;
+    }
+    async function loadLibrary(method) {
+      const d = await api(method);
+      if (method === 'history' && Array.isArray(d)) {
+        document.getElementById('view').innerHTML = `<h1>History</h1><p class="sub">${d.length} track(s)</p>${renderTracks(d)}`;
+        return;
+      }
+      document.getElementById('view').innerHTML = `<h1>${method}</h1><pre style="color:var(--muted);white-space:pre-wrap">${JSON.stringify(d, null, 2)}</pre>`;
+    }
+    document.getElementById('q').addEventListener('keydown', async e => {
+      if (e.key === 'Enter') {
+        const d = await api('search', { query: e.target.value });
+        document.getElementById('view').innerHTML = `<h1>Search: ${e.target.value}</h1>${renderTracks(d.tracks||[])}`;
+      }
+    });
+    loadHome();
+  </script>
+</body>
+</html>

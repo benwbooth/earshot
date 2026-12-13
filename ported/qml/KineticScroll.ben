@@ -1,0 +1,49 @@
+## Auto-ported from KineticScroll.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml:KineticScroll.qml:9 (WheelHandler)
+ui.WheelHandler
+  id = kinetic
+  mut view: Flickable = None
+  mut notchSpeed: i64 = 1000
+  mut maximumBoost: i64 = 3
+  mut maximumSpeed: i64 = 12000
+  mut friction: i64 = 3.2
+  mut velocity: i64 = 0
+  mut boost: i64 = 1
+  mut lastNotchTime: f64 = 0
+  mut swipe: Any = []
+  target = null
+  orientation = Qt.Vertical
+  acceptedDevices = PointerDevice.Mouse | PointerDevice.TouchPad
+  # qml:KineticScroll.qml:26
+  def bounds -> Any
+    { const top = view.originY - view.topMargin return[top, Math.max(top, view.originY + view.contentHeight - view.height + view.bottomMargin)] }
+  # qml:KineticScroll.qml:31
+  def moveBy delta:Any -> Any
+    { const[top, bottom] = bounds() const next = Math.max(top, Math.min(bottom, view.contentY + delta)) const hitEdge = next != = view.contentY + delta if(next != = view.contentY) showBar() view.contentY = next return !hitEdge }
+  bar: ScrollBar = view ? view.ScrollBar.vertical : null
+  # qml:KineticScroll.qml:43
+  def showBar -> Any
+    { if(!bar) return bar.active = true barTimer.restart() }
+  mut barTimer: Timer = Timer { interval : 600 onTriggered : { const bar = kinetic.bar if(!bar) return if(kinetic.glide.running or bar.pressed or bar.hovered or kinetic.view.moving) restart() else bar.active = false } }
+  # qml:KineticScroll.qml:62
+  def clamp speed:Any -> Any
+    { return Math.max(- maximumSpeed, Math.min(maximumSpeed, speed)) }
+  # qml:KineticScroll.qml:66
+  def stop -> Any
+    { velocity = 0 glide.stop() }
+  # qml:KineticScroll.qml:73
+  def wheelNotches steps:Any now:Any -> Any
+    { boost = now - lastNotchTime < 160 ? Math.min(maximumBoost, boost + 0.35) : 1 lastNotchTime = now const push = - steps * notchSpeed * boost if(velocity * push < 0) { velocity = 0 boost = 1 } velocity = clamp(velocity + push) glide.start() }
+  # qml:KineticScroll.qml:86
+  def touchpadMove pixels:Any now:Any -> Any
+    { glide.stop() velocity = 0 moveBy(pixels) swipe = swipe.filter(move => now - move[0] < 120).concat([[now, pixels]]) coastTimer.restart() }
+  # qml:KineticScroll.qml:96
+  def touchpadLifted -> Any
+    { const moves = swipe swipe =[] if(moves.length < 2) return const span = Math.max(16, moves[moves.length - 1][0] - moves[0][0]) const travelled = moves.slice(1).reduce((sum, move) => sum + move[1], 0) const speed = travelled / span * 1000 if(Math.abs(speed) > 150) { velocity = clamp(speed) glide.start() } }
+  onWheel = event => { if(event.modifiers & Qt.ControlModifier) return view.cancelFlick() if(event.pixelDelta.y != = 0) touchpadMove(- event.pixelDelta.y, Date.now()) else if(event.angleDelta.y != = 0) wheelNotches(event.angleDelta.y / 120, Date.now()) event.accepted = true }
+  mut coastTimer: Timer = Timer { interval : 50 onTriggered : kinetic.touchpadLifted() }
+  mut glide: FrameAnimation = FrameAnimation { onTriggered : { const dt = Math.min(frameTime, 0.05) if(!kinetic.moveBy(kinetic.velocity * dt)) { kinetic.stop() return } kinetic.velocity *= Math.exp(- kinetic.friction * dt) if(Math.abs(kinetic.velocity) < 12) kinetic.stop() } }

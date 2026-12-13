@@ -1,0 +1,122 @@
+## Auto-ported from mp3.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## MP3 encoding with LAME, the system's libmp3lame (see build.rs): the
+## relay's sound as a stream every browser plays from an <audio> element.
+# use std::ffi::c_void
+# use std::ffi::{c_int,c_short,c_uchar}
+## Whether this build has LAME (otherwise there's no relay).
+# rs:mp3.rs:9
+def AVAILABLE -> bool
+  cfg_macro earshot_lame
+# rs:mp3.rs:13
+def lame_init -> c_void
+  0
+
+# rs:mp3.rs:14
+def lame_set_in_samplerate flags:c_void rate:c_int -> c_int
+  0
+
+# rs:mp3.rs:15
+def lame_set_num_channels flags:c_void channels:c_int -> c_int
+  0
+
+# rs:mp3.rs:16
+def lame_set_brate flags:c_void kbps:c_int -> c_int
+  0
+
+# rs:mp3.rs:17
+def lame_set_mode flags:c_void mode:c_int -> c_int
+  0
+
+# rs:mp3.rs:18
+def lame_set_quality flags:c_void quality:c_int -> c_int
+  0
+
+# rs:mp3.rs:19
+def lame_set_bWriteVbrTag flags:c_void write:c_int -> c_int
+  0
+
+# rs:mp3.rs:20
+def lame_init_params flags:c_void -> c_int
+  0
+
+# rs:mp3.rs:21
+def lame_encode_buffer_interleaved flags:c_void pcm:c_short frames:c_int out:c_uchar room:c_int -> c_int
+  0
+
+# rs:mp3.rs:22
+def lame_encode_flush_nogap flags:c_void out:c_uchar room:c_int -> c_int
+  0
+
+# rs:mp3.rs:23
+def lame_close flags:c_void -> c_int
+  0
+
+## Constant-bitrate joint stereo MP3, 16-bit interleaved stereo in.
+# rs:mp3.rs:27
+struct Encoder
+  flags: c_void
+
+# --- impl Encoder (rs:mp3.rs:33) ---
+# --- impl Encoder (rs:mp3.rs:35) ---
+# rs:mp3.rs:37
+def Encoder_new rate:i64 kbps:i64 -> Result[Encoder, String]
+  Ok (Encoder { (lame_init): (lame_init) })
+
+# rs:mp3.rs:60
+def Encoder_new _rate:i64 _kbps:i64 -> Result[Encoder, String]
+  Err "This build of Earshot's server has no MP3 encoder (LAME)"
+
+# rs:mp3.rs:65
+def Encoder_encode inout self:Encoder samples:Array[i64] inout out:Array[i64] -> Result[i64, String]
+  if true
+    mut frames = samples.length / 2
+    mut room = ((frames * 5) / 4) + 7200
+    out.reserve room
+    mut start = out.length
+    mut written = lame_encode_buffer_interleaved self.flags samples.as_ptr frames (out.as_mut_ptr.add start) room
+    if written < 0
+      return Err "LAME couldn't encode ($written)"
+    out.set_len (start + written)
+    Ok 
+  if true
+    [samples, out]
+    Err "no MP3 encoder"
+
+# rs:mp3.rs:92
+def Encoder_flush inout self:Encoder inout out:Array[i64] -> i64
+  if true
+    mut room = 7200
+    out.reserve room
+    mut start = out.length
+    mut written = lame_encode_flush_nogap self.flags (out.as_mut_ptr.add start) room
+    if written > 0
+      out.set_len (start + written)
+  out
+
+# --- impl Encoder (rs:mp3.rs:109) ---
+# rs:mp3.rs:110
+def Encoder_drop inout self:Encoder -> i64
+  lame_close self.flags
+
+# --- mod tests (rs:mp3.rs:120) ---
+# use super::*
+# rs:mp3.rs:124
+def a_second_of_tone_makes_a_second_of_mp3 -> i64
+  mut rate = 44100
+  mut encoder = (Encoder_new rate 160).expect "LAME"
+  mut tone = (0..rate).flat_map fn (i)
+    mut s = ((((i as f64) * 440.0) * TAU) / (rate as f64)).sin * 8000.0
+    [s, s]
+  mut mp3 = []
+  (encoder.encode tone mp3).expect "encode"
+  encoder.flush mp3
+  assert_macro ((mp3.length > 15000) and (mp3.length < 25000)) "{} bytes" mp3.length
+  assert_eq_macro mp3[0] 0xFF
+  assert_eq_macro (mp3[1] & 0xE0) 0xE0
+

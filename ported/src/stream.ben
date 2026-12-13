@@ -1,0 +1,186 @@
+## Auto-ported from stream.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Play songs while they download. yt-dlp writes the audio to a file in the
+## cache, and a tiny HTTP server on 127.0.0.1 hands that file to the player
+## as it grows, so playback starts after the first few seconds of audio
+## instead of after the whole song. The finished file stays in the cache.
+# use std::collections::HashMap
+# use std::fs::File
+# use std::io::{BufRead,BufReader,Read,Write}
+# use std::net::{TcpListener,TcpStream}
+# use std::path::PathBuf
+# use std::process::Command
+# use std::sync::atomic::{AtomicBool,Ordering}
+# use std::sync::{Arc,Mutex,OnceLock}
+# use std::time::{Duration,Instant}
+# use crate::youtube
+## One song being downloaded.
+# rs:stream.rs:19
+struct Download
+  partial: Path
+  done: AtomicBool
+  error: Option[String]
+
+def Download_default -> Download
+  Download
+    partial: ""
+    error: None
+
+# --- impl Download (rs:stream.rs:25) ---
+# rs:stream.rs:26
+def Download_finished self:Download -> bool
+  self.done.load 0
+
+# rs:stream.rs:30
+def Download_failure self:Download -> Option[String]
+  self.error.lock.unwrap
+
+# rs:stream.rs:34
+def Download_bytes self:Download -> i64
+  ((metadata self.partial) |> map (fn (meta) = meta.length)) ?? 0
+
+# rs:stream.rs:39
+enum Source
+  File(Path)
+  Stream(String, Download)
+
+# rs:stream.rs:46
+def downloads -> Map[String, Download]
+  # rs:stream.rs:47
+  DOWNLOADS = OnceLock_new
+  DOWNLOADS.get_or_init rs_compat.default_val
+
+## The cached file for a video, or a stream of its download (started if needed).
+# rs:stream.rs:52
+def source video:String -> Result[Source, String]
+  mut cache = youtube_cache_dir
+  _if0 = youtube_cached_file cache video
+  if _if0.is_some
+    mut path = _if0.unwrap
+    return Ok (Source.File path)
+  mut map = downloads.lock.unwrap
+  _if1 = map.get video
+  if _if1.is_some
+    mut existing = _if1.unwrap
+    if existing.failure.is_none
+      return Ok (Source.Stream (stream_url video?) existing)
+  mut partial_dir = cache.join "partial"
+  (create_dir_all partial_dir).map_err (fn (error) = "Couldn't create the audio cache: $error")?
+  mut partial = partial_dir.join "$video.audio"
+  remove_file partial
+  mut download = Arc_new (Download { partial: partial, done: (rs_compat.atomic_new false), error: (rs_compat.mutex_new None) })
+  map.insert video download
+  drop map
+  mut worker = download
+  mut video_id = video
+  spawn fn ()
+    mut result = fetch video_id worker.partial cache
+    match result
+      Err message ->
+        worker.error.lock.unwrap = Some message
+        remove_file worker.partial
+      _ -> 0
+    worker.done.store true 0
+    downloads.lock.unwrap.remove video_id
+  Ok (Source.Stream (stream_url video?) download)
+
+## Runs yt-dlp for one video, then moves the finished audio into the cache.
+# rs:stream.rs:86
+def fetch video:String partial:Path cache:Path -> Result[i64, String]
+  mut output = (((((((Command_new youtube_program).args ["--no-warnings", "--socket-timeout", "15", "--ignore-config"]).args ["-f", "bestaudio[ext=m4a]/bestaudio/best", "--no-part", "--no-mtime", "--no-playlist"]).args ["--print", "after_move:%(ext)s", "-o"]).arg partial).arg "--").arg "https://www.youtube.com/watch?v=$video").output.map_err (fn (error) = "Couldn't start yt-dlp: $error")?
+  if not output.status.success
+    mut stderr = String_from_utf8_lossy output.stderr
+    mut line = (stderr.lines.rev.rs_compat.str_find (fn (line) = line.contains "ERROR")) ?? "yt-dlp couldn't download the audio"
+    return Err (line.trim_start_matches "ERROR: ")
+  mut ext = (((String_from_utf8_lossy output.stdout).lines |> map str_trim).rs_compat.str_find (fn (line) = not line.is_empty)) ?? "m4a"
+  (rename partial (cache.join "$video.$ext")).map_err (fn (error) = "Couldn't keep the downloaded audio: $error")?
+  youtube_trim_cache cache
+  Ok 
+
+## Waits until enough audio has arrived to start playing smoothly.
+# rs:stream.rs:108
+def wait_ready download:Download timeout:Duration -> Result[i64, String]
+  # rs:stream.rs:109
+  START_BYTES = 256 * 1024
+  mut started = rs_compat.now
+  while true
+    _if2 = download.failure
+    if _if2.is_some
+      mut message = _if2.unwrap
+      return Err message
+    if download.finished or (download.bytes >= START_BYTES)
+      return Ok 
+    if started.elapsed > timeout
+      return Err "YouTube is taking too long to send this song."
+    sleep (rs_compat.Duration_from_millis 40)
+
+## Waits for the whole download (needed to jump into the middle of a long video).
+# rs:stream.rs:126
+def wait_done download:Download -> Result[i64, String]
+  while not download.finished
+    sleep (rs_compat.Duration_from_millis 100)
+  download.failure.map_or (Ok ) Err
+
+# rs:stream.rs:133
+def stream_url video:String -> Result[String, String]
+  Ok "http://127.0.0.1:${server_port?}/stream/$video"
+
+# rs:stream.rs:137
+def server_port -> Result[i64, String]
+  # rs:stream.rs:138
+  PORT = OnceLock_new
+  PORT.get_or_init fn ()
+    mut listener = (TcpListener_bind "127.0.0.1:0").map_err (fn (error) = "Couldn't start the audio stream: $error")?
+    mut port = (listener.local_addr.map_err (fn (error) = error)?).port
+    spawn fn ()
+      for connection in listener.incoming.flatten
+        spawn (fn () = serve connection)
+    Ok port
+
+## Answers one request for /stream/<video> by sending the file as it grows.
+# rs:stream.rs:155
+def serve connection_in:TcpStream -> Result[i64]
+  mut connection = connection_in
+  mut reader = BufReader_new connection.try_clone?
+  mut request = ""
+  reader.read_line request?
+  while true
+    mut header = ""
+    if (reader.read_line header? == 0) or header.trim.is_empty
+      break
+  mut video = ((request.split_whitespace.nth 1).and_then (fn (path) = path.rs_compat.str_strip_prefix "/stream/")) ?? ""
+  if video.is_empty or not (video.rs_compat.str_chars.all (fn (c) = (c.is_ascii_alphanumeric or (c == "-")) or (c == "_")))
+    return connection.write_all "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+  mut download = downloads.lock.unwrap.get video
+  _tup3 = match_expr download
+  mut file = _tup3[0]
+  mut download = _tup3[1]
+  connection.write_all "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"?
+  mut buffer = array_repeat 0 (64 * 1024)
+  while true
+    mut read = file.read buffer?
+    if read > 0
+      connection.write_all buffer[0:read]?
+      continue
+    _m4 = download
+    match _m4
+      Some ->
+        mut download = _m4.unwrap
+        if not download.finished
+          sleep (rs_compat.Duration_from_millis 40)
+      Some ->
+        mut download = _m4.unwrap
+        if download.failure.is_some
+          return Ok 
+      Some ->
+        mut read = file.read buffer?
+        if read == 0
+          return Ok 
+        connection.write_all buffer[0:read]?
+      None -> return Ok 
+

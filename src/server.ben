@@ -1,0 +1,305 @@
+## Pure-BenLang Earshot HTTP Server (`EARSHOT_LISTEN`, `EARSHOT_DATA_DIR`, `EARSHOT_WEB_DIR`)
+import env
+import ffi
+import fs
+import http
+from http import HttpResponse
+import json
+import net
+import string
+import audio
+import catalog
+import library
+from catalog import Track, Album, Playlist
+from library import LibraryStore
+
+def _bound_port fd:i64 -> i64
+  unsafe
+    h = ffi.dlopen ""
+    fn_gsn = ffi.dlsym h "getsockname"
+    if fn_gsn == 0
+      return 0
+    addr = ffi.alloc 16
+    len_p = ffi.alloc 8
+    ffi.memset addr 0 16
+    ffi.write_i32 len_p 0 16
+    rc = ffi.call3 fn_gsn fd addr len_p
+    mut port: i64 = 0
+    if rc == 0
+      hi = ffi.read_u8 addr 2
+      lo = ffi.read_u8 addr 3
+      port = (hi * 256) + lo
+    ffi.free addr
+    ffi.free len_p
+    port
+
+def find_web_dir -> String
+  ew = env.get "EARSHOT_WEB_DIR" ?? ""
+  if not ew.is_empty
+    return ew
+  cands = [
+    "/home/ben/src/earshot-ben/out/web",
+    "/home/ben/src/earshot-ben/dist",
+    "out/web",
+    "dist",
+    "web",
+  ]
+  for c in cands
+    if fs.path_exists "${c}/index.html"
+      return c
+  "/home/ben/src/earshot-ben/out/web"
+
+def _parse_listen addr:String -> Array[String]
+  mut host = "127.0.0.1"
+  mut port_s = "8790"
+  parts = addr.trim.split ":"
+  if parts.length >= 2
+    if not parts[0].is_empty
+      host = parts[0]
+    if not parts[1].is_empty
+      port_s = parts[1]
+  [host, port_s]
+
+def _tracks_json tracks:Array[Track] -> String
+  mut items: Array[String] = []
+  for t in tracks
+    items.push (catalog.track_to_json t)
+  json.arr items
+
+def _albums_json albums:Array[Album] -> String
+  mut items: Array[String] = []
+  for a in albums
+    items.push (catalog.album_to_json a)
+  json.arr items
+
+def _handle_api store:LibraryStore method:String body:String -> String
+  if method == "home"
+    tracks = catalog.default_tracks
+    albums = catalog.default_albums
+    mut eras_j: Array[String] = []
+    for e in catalog.all_eras
+      eras_j.push (json.obj [json.kv "id" e.id, json.kv "name" e.name])
+    mut genres_j: Array[String] = []
+    for g in catalog.all_genres
+      genres_j.push (json.obj [json.kv "id" g.id, json.kv "name" g.name])
+    return json.obj [
+      "\"tracks\":${_tracks_json tracks}",
+      "\"albums\":${_albums_json albums}",
+      "\"eras\":${json.arr eras_j}",
+      "\"genres\":${json.arr genres_j}"
+    ]
+  elif method == "forYou"
+    mixes = catalog.load_cached_foryou
+    mut mj: Array[String] = []
+    for m in mixes
+      mj.push (json.obj [
+        json.kv "id" m.id,
+        json.kv "title" m.title,
+        json.kv "subtitle" m.subtitle,
+        "\"tracks\":${_tracks_json m.tracks}"
+      ])
+    return json.obj [
+      json.kv_bool "needMore" false,
+      "\"daily\":${json.arr mj}"
+    ]
+  elif method == "radioStations"
+    mut stj: Array[String] = []
+    for st in catalog.all_radio_stations
+      stj.push (json.obj [
+        json.kv "id" st.id,
+        json.kv "name" st.name,
+        json.kv "group" st.group_name,
+        json.kv "about" st.about
+      ])
+    return json.arr stj
+  elif method == "radioStation" or method == "radio"
+    sub = (json.get body "subreddit") ?? "listentothis"
+    trs = catalog.fetch_reddit_station sub
+    return json.obj [
+      json.kv "title" "r/$sub",
+      json.kv "subreddit" sub,
+      "\"tracks\":${_tracks_json trs}"
+    ]
+  elif method == "savedStations"
+    sts = library.custom_stations store
+    mut sj: Array[String] = []
+    for s in sts
+      sj.push (json.obj [json.kv "id" s, json.kv "name" "r/$s", json.kv "about" "Added by you"])
+    return json.arr sj
+  elif method == "saveStation"
+    sub = (json.get body "subreddit") ?? ""
+    if not sub.trim.is_empty
+      library.add_custom_station store sub
+      return json.obj [json.kv_bool "saved" true, json.kv "subreddit" sub.trim]
+    return json.obj [json.kv_bool "saved" false]
+  elif method == "genre"
+    gid = (json.get body "id") ?? "0"
+    trs = catalog.fetch_deezer_chart gid
+    albs = catalog.fetch_deezer_chart_albums gid
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
+  elif method == "era"
+    trs = catalog.fetch_deezer_chart "0"
+    albs = catalog.fetch_deezer_chart_albums "0"
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
+  elif method == "album"
+    aid = (json.get body "id") ?? "6188201"
+    trs = catalog.fetch_deezer_album_tracks aid
+    return json.obj [json.kv "id" aid, "\"tracks\":${_tracks_json trs}"]
+  elif method == "search"
+    q = (json.get body "query") ?? ""
+    trs = catalog.fetch_deezer_search q
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "searchBandcamp"
+    q = (json.get body "query") ?? "electronic"
+    trs = catalog.service_sample_tracks "bandcamp" q
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "searchSoundcloud"
+    q = (json.get body "query") ?? "electronic"
+    trs = catalog.service_sample_tracks "soundcloud" q
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "searchMixcloud"
+    q = (json.get body "query") ?? "ambient"
+    trs = catalog.service_sample_tracks "mixcloud" q
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "searchArchive"
+    q = (json.get body "query") ?? "live"
+    trs = catalog.service_sample_tracks "archive" q
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "playlists"
+    pls = library.playlists store
+    mut pj: Array[String] = []
+    for p in pls
+      pj.push (json.obj [
+        json.kv "id" p.id,
+        json.kv "name" p.name,
+        json.kv_bool "special" p.special,
+        json.kv_int "count" p.count
+      ])
+    return json.arr pj
+  elif method == "playlist"
+    pid = (json.get body "id") ?? "liked"
+    pls = library.playlists store
+    for p in pls
+      if p.id == pid
+        return json.obj [
+          json.kv "id" p.id,
+          json.kv "name" p.name,
+          json.kv_bool "special" p.special,
+          json.kv_int "count" p.count,
+          "\"tracks\":${_tracks_json p.tracks}"
+        ]
+    return json.obj [json.kv "id" pid, json.kv "name" pid, "\"tracks\":[]"]
+  elif method == "createPlaylist"
+    pname = (json.get body "name") ?? "New Playlist"
+    pid = library.create_playlist store pname []
+    return json.obj [json.kv "id" pid, json.kv "name" pname]
+  elif method == "isLiked"
+    k = (json.get body "key") ?? ""
+    return json.obj [json.kv_bool "liked" (library.is_liked store k)]
+  elif method == "setLiked"
+    liked_v = ((json.get body "liked") ?? "false") == "true"
+    t = catalog.track_from_json body
+    if not t.key.is_empty
+      library.set_liked store t liked_v
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "savedAlbums"
+    return _albums_json (library.saved_albums store)
+  elif method == "isAlbumSaved"
+    aid = (json.get body "id") ?? ""
+    return json.obj [json.kv_bool "saved" (library.is_album_saved store aid)]
+  elif method == "library"
+    pls = library.playlists store
+    mut pj: Array[String] = []
+    for p in pls
+      pj.push (json.obj [
+        json.kv "id" p.id,
+        json.kv "name" p.name,
+        json.kv_bool "special" p.special,
+        json.kv_int "count" p.count
+      ])
+    return json.obj [
+      "\"playlists\":${json.arr pj}",
+      "\"albums\":${_albums_json (library.saved_albums store)}"
+    ]
+  elif method == "history" or method == "recentlyPlayed"
+    return _tracks_json (library.history_tracks store 50)
+  elif method == "bandcampTags"
+    mut tags_j: Array[String] = []
+    for t in catalog.bandcamp_tags
+      tags_j.push (json.quote t)
+    return json.arr tags_j
+  elif method == "browse"
+    svc = (json.get body "service") ?? "bandcamp"
+    tag = (json.get body "tag") ?? "electronic"
+    trs = catalog.service_sample_tracks svc tag
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]"]
+  elif method == "loudness"
+    id = (json.get body "id") ?? ""
+    return audio.level_json id
+  json.obj [json.kv "status" "ok", json.kv "method" method]
+
+def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
+  raw = net.net_read cfd 16384
+  if raw.is_empty
+    net.net_close cfd
+    return ()
+  req = http.http_parse_request raw
+  mut path = req.path
+  qsplit = path.split "?"
+  path = qsplit[0]
+
+  mut resp = http.http_text 404 "Not Found"
+  if path == "/" or path == "/index.html"
+    idx_path = "${web_dir}/index.html"
+    if fs.path_exists idx_path
+      html = (fs.read_text idx_path) ?? "<h1>Earshot Web</h1>"
+      resp = http.http_html 200 html
+    else
+      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#0d0f14;color:#f2f3f7;font-family:sans-serif;padding:32px\"><h1>Earshot Web</h1><p>Native BenLang HTTP server running.</p></body></html>"
+  elif path == "/api/events"
+    resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: library\ndata: ready\n\n" }
+  elif path == "/api/levels" or path == "/api/envelope"
+    bands = audio.goertzel_6bands [0.25, 0.5, -0.25, -0.5, 0.3, 0.6, -0.3, -0.6] 44100
+    csv = audio.format_bands_csv bands
+    resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: levels\ndata: ${csv}\n\n" }
+  elif path.starts_with "/api/"
+    method = path[5:]
+    out_json = _handle_api store method req.body
+    resp = http.http_json 200 out_json
+
+  _ = net.net_write cfd (http.http_format_response resp)
+  net.net_close cfd
+
+def run_server listen_addr:String -> i64
+  store = library.open_library
+  web_dir = find_web_dir
+  hp = _parse_listen listen_addr
+  host = hp[0]
+  req_port = hp[1].to_i64 ?? 8790
+
+  lfd = (net.net_listen host req_port) ?? -1
+  if lfd < 0
+    print "earshot-server: failed to bind $listen_addr"
+    return 1
+
+  mut actual_port = req_port
+  if actual_port == 0
+    bp = _bound_port lfd
+    if bp > 0
+      actual_port = bp
+
+  print "Earshot's web version: http://${host}:${actual_port} (interface from ${web_dir}, data dir: ${catalog.data_dir})"
+
+  ## Ephemeral port (:0) self-check exits cleanly once bound unless EARSHOT_SERVER_HOLD=1
+  hold = env.get "EARSHOT_SERVER_HOLD" ?? ""
+  if req_port == 0 and hold.is_empty
+    net.net_close lfd
+    return 0
+
+  while true
+    cfd = (net.net_accept lfd) ?? -1
+    if cfd < 0
+      break
+    _handle_conn store web_dir cfd
+  net.net_close lfd
+  0

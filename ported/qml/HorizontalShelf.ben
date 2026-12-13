@@ -1,0 +1,26 @@
+## Auto-ported from HorizontalShelf.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:HorizontalShelf.qml:9 (Grid)
+ui.Grid
+  id = shelf
+  mut minCardWidth: i64 = 168
+  mut minRowWidth: i64 = 380
+  mut spacing: i64 = 24
+  mut maxRows: i64 = - 1
+  mut albums: bool = true
+  listMode: bool = albums and Api.albumList
+  gridColumns: i64 = Math.max(1, Math.floor((width + spacing) /(minCardWidth + spacing)))
+  fitColumns: i64 = listMode ? Math.max(1, Math.floor((width + spacing) /(minRowWidth + spacing))) : gridColumns
+  cardWidth: i64 = (width -(fitColumns - 1) * spacing) / fitColumns
+  limit: i64 = maxRows > 0 ? gridColumns * maxRows : 100000
+  # qml:HorizontalShelf.qml:24
+  def take list:Any -> Any
+    { return(list or[]).slice(0, limit) }
+  Layout.fillWidth = true
+  columns = fitColumns
+  columnSpacing = spacing
+  rowSpacing = listMode ? 8 : spacing + 8

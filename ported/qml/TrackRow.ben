@@ -1,0 +1,221 @@
+## Auto-ported from TrackRow.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:TrackRow.qml:7 (Rectangle)
+ui.Rect
+  id = row
+  mut track: Any = None
+  mut number: i64 = 0
+  mut showCover: bool = true
+  mut showAlbum: bool = true
+  mut showNumber: bool = true
+  mut showPlayed: bool = false
+  isCurrent: bool = Player.current != = null and track != = undefined and Player.current.key == = track.key
+  sameCopy: bool = isCurrent and(Player.current.service or "") == =(track.service or "")
+  liked: bool = (Backend.libraryRevision, Backend.isLiked(track.key))
+  # signal activated()
+  # signal menuRequested(Item anchor)
+  implicitHeight = Math.max(56, rowLayout.implicitHeight + 16)
+  radius = 8
+  color = hover.hovered ? Theme.surfaceHover : "transparent"
+  # qml:TrackRow.qml:29 (HoverHandler)
+  ui.HoverHandler
+    id = hover
+  # qml:TrackRow.qml:31 (Timer)
+  ui.Timer
+    interval = 450
+    running = hover.hovered
+    onTriggered = Player.lookAhead(row.track)
+  # qml:TrackRow.qml:36 (TapHandler)
+  ui.MouseArea
+    acceptedButtons = Qt.LeftButton
+    onTapped = row.sameCopy ? Player.toggle() : row.activated()
+  # qml:TrackRow.qml:42 (TapHandler)
+  ui.MouseArea
+    acceptedButtons = Qt.RightButton
+    onTapped = row.menuRequested(moreButton)
+  # qml:TrackRow.qml:47 (RowLayout)
+  ui.Row
+    id = rowLayout
+    anchors.fill = parent
+    anchors.leftMargin = 12
+    anchors.rightMargin = 8
+    spacing = 14
+    # qml:TrackRow.qml:54 (Item)
+    ui.Box
+      visible = row.showNumber
+      Layout.preferredWidth = 26
+      Layout.fillHeight = true
+      # qml:TrackRow.qml:58 (Text)
+      ui.Label
+        anchors.centerIn = parent
+        visible = !hover.hovered and !row.isCurrent
+        text = row.number
+        color = Theme.textMuted
+        font.pixelSize = Theme.fontBody
+        font.features = { "tnum" : 1 }
+      # qml:TrackRow.qml:66 (Icon)
+      ui.Icon
+        anchors.centerIn = parent
+        visible = hover.hovered or(row.isCurrent and !Player.playing)
+        name = row.isCurrent and Player.playing ? "pause" : "play"
+        size = 16
+        color = row.isCurrent ? Theme.accent : Theme.text
+      # qml:TrackRow.qml:73 (Waveform)
+      ui.Waveform
+        anchors.centerIn = parent
+        visible = row.isCurrent and Player.playing and !hover.hovered
+        height = 14
+        barWidth = 2.5
+        gap = 1.5
+      # qml:TrackRow.qml:80 (MouseArea)
+      ui.MouseArea
+        anchors.fill = parent
+        cursorShape = Qt.PointingHandCursor
+        onClicked = row.sameCopy ? Player.toggle() : row.activated()
+    # qml:TrackRow.qml:87 (Cover)
+    ui.Cover
+      visible = row.showCover
+      Layout.preferredWidth = 40
+      Layout.preferredHeight = 40
+      radius = 6
+      source = row.track.cover or ""
+      seed = row.track.key
+      # qml:TrackRow.qml:94 (MouseArea)
+      ui.MouseArea
+        anchors.fill = parent
+        enabled = !row.showNumber
+        cursorShape = Qt.PointingHandCursor
+        onClicked = row.sameCopy ? Player.toggle() : row.activated()
+      # qml:TrackRow.qml:100 (Rectangle)
+      ui.Rect
+        anchors.fill = parent
+        radius = 6
+        color = Qt.rgba(0, 0, 0, 0.45)
+        visible = !row.showNumber and(hover.hovered or row.isCurrent)
+        # qml:TrackRow.qml:105 (Icon)
+        ui.Icon
+          anchors.centerIn = parent
+          name = row.isCurrent and Player.playing ? "pause" : "play"
+          size = 16
+    # qml:TrackRow.qml:113 (ColumnLayout)
+    ui.Column
+      Layout.fillWidth = true
+      Layout.preferredWidth = 3
+      spacing = 2
+      # qml:TrackRow.qml:117 (Text)
+      ui.Label
+        Layout.fillWidth = true
+        text = row.track.title
+        color = row.isCurrent ? Theme.accent : Theme.text
+        font.pixelSize = Theme.fontBody + 1
+        font.weight = Font.Medium
+        wrapMode = Text.Wrap
+      # qml:TrackRow.qml:125 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 6
+        # qml:TrackRow.qml:128 (Rectangle)
+        ui.Rect
+          visible = !!row.track.explicit
+          implicitWidth = 14
+          implicitHeight = 14
+          radius = 3
+          color = Theme.textFaint
+          # qml:TrackRow.qml:132 (Text)
+          ui.Label
+            anchors.centerIn = parent
+            text = "E"
+            font.pixelSize = 9
+            font.bold = true
+            color = Theme.background
+        # qml:TrackRow.qml:137 (Icon)
+        ui.Icon
+          id = sourceLogo
+          source_: Any = Api.source(row.track)
+          name = source_.logo
+          size = 14
+          color = logoMouse.containsMouse ? Theme.textMuted : Theme.textFaint
+          ToolTip.visible = logoMouse.containsMouse
+          ToolTip.text = "Open on " + source_.name
+          ToolTip.delay = 300
+          # qml:TrackRow.qml:146 (MouseArea)
+          ui.MouseArea
+            id = logoMouse
+            anchors.fill = parent
+            anchors.margins = - 3
+            hoverEnabled = true
+            cursorShape = Qt.PointingHandCursor
+            onClicked = Api.openSongPage(row.track)
+            onDoubleClicked = { }
+        # qml:TrackRow.qml:156 (Text)
+        ui.Label
+          Layout.fillWidth = true
+          text = row.track.artist +(row.track.source ? "  ·  " + row.track.source : "") +(row.track.tags ? "  ·  " + row.track.tags : "")
+          color = artistMouse.containsMouse and row.track.artistId ? Theme.text : Theme.textMuted
+          font.pixelSize = Theme.fontSmall + 1
+          font.underline = artistMouse.containsMouse and !!row.track.artistId
+          wrapMode = Text.Wrap
+          # qml:TrackRow.qml:163 (MouseArea)
+          ui.MouseArea
+            id = artistMouse
+            anchors.fill = parent
+            hoverEnabled = true
+            enabled = !!row.track.artistId
+            cursorShape = Qt.PointingHandCursor
+            onClicked = Nav.artist(row.track.artistId)
+    # qml:TrackRow.qml:175 (Text)
+    ui.Label
+      visible = row.showAlbum and row.width > 640
+      Layout.fillWidth = true
+      Layout.preferredWidth = 2
+      text = row.track.album or ""
+      color = albumMouse.containsMouse ? Theme.text : Theme.textMuted
+      font.pixelSize = Theme.fontSmall + 1
+      font.underline = albumMouse.containsMouse
+      wrapMode = Text.Wrap
+      # qml:TrackRow.qml:184 (MouseArea)
+      ui.MouseArea
+        id = albumMouse
+        anchors.fill = parent
+        hoverEnabled = true
+        enabled = !!row.track.albumId
+        cursorShape = Qt.PointingHandCursor
+        onClicked = Nav.album(row.track.albumId)
+    # qml:TrackRow.qml:194 (Text)
+    ui.Label
+      visible = row.showPlayed
+      Layout.preferredWidth = 124
+      text = row.track.playedAt ? Qt.formatDateTime(new Date(row.track.playedAt), "yyyy-MM-dd hh:mm") : ""
+      color = Theme.textMuted
+      font.pixelSize = Theme.fontSmall + 1
+      font.features = { "tnum" : 1 }
+    # qml:TrackRow.qml:203 (IconButton)
+    ui.IconButton
+      iconName = row.liked ? "heart-filled" : "heart"
+      iconSize = 16
+      color = row.liked ? Theme.accent : Theme.textMuted
+      hoverColor = row.liked ? Theme.accentHover : Theme.text
+      opacity = row.liked or hover.hovered ? 1 : 0
+      tip = row.liked ? "Remove from Liked songs" : "Add to Liked songs"
+      onClicked = Backend.setLiked(JSON.stringify(row.track), !row.liked)
+    # qml:TrackRow.qml:213 (Text)
+    ui.Label
+      Layout.preferredWidth = 44
+      horizontalAlignment = Text.AlignRight
+      text = row.track.duration > 0 ? Theme.duration(row.track.duration) : ""
+      color = Theme.textMuted
+      font.pixelSize = Theme.fontSmall + 1
+      font.features = { "tnum" : 1 }
+    # qml:TrackRow.qml:222 (IconButton)
+    ui.IconButton
+      id = moreButton
+      iconName = "more"
+      iconSize = 16
+      opacity = hover.hovered ? 1 : 0
+      tip = "More"
+      onClicked = row.menuRequested(moreButton)

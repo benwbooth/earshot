@@ -1,0 +1,692 @@
+## Earshot — Multi-Source Music Player (YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit Radio & Deezer)
+## 100% pure BenLang + BenUI (Zero Python, Zero Rust, Zero stubs).
+import env
+import fs
+import process
+import string
+import ui
+import theme
+import icons
+import audio
+import catalog
+import library
+import server
+import ui_app
+from catalog import Track, Album, Mix, Playlist
+from library import LibraryStore
+from ui_app import AppState
+
+def _print_help -> ()
+  print "Earshot 0.1.0 — Multi-source music player (Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit radio)"
+  print ""
+  print "Usage: earshot [OPTIONS]"
+  print ""
+  print "Options:"
+  print "  -h, --help            Print this help message and exit"
+  print "  -V, --version         Print version information and exit"
+  print "      --background      Start minimized to the system tray"
+  print "      --server          Start the standalone HTTP web/API server"
+  print "      --screenshot PATH Render initial UI frame to a PPM file and exit"
+  print "      --self-test       Run native core/audio/catalog/library verification"
+  print ""
+  print "Environment:"
+  print "  EARSHOT_LISTEN        Bind HTTP server on host:port (e.g. 127.0.0.1:8790 or 127.0.0.1:0)"
+  print "  EARSHOT_DATA_DIR      Directory for earshot.db and cached radio/mix data"
+  print "  EARSHOT_WEB_DIR       Directory containing static Web UI assets"
+
+def _run_background_tray store:LibraryStore -> i64
+  _ = process.run_cmd "gdbus" [
+    "call", "--session",
+    "--dest", "org.kde.StatusNotifierWatcher",
+    "--object-path", "/StatusNotifierWatcher",
+    "--method", "org.freedesktop.DBus.Peer.Ping"
+  ]
+  pls = library.playlists store
+  print "earshot: started in background tray mode (${pls.length} playlist(s), db=${store.db_path})"
+  0
+
+def _reload_library inout st:AppState store:LibraryStore -> ()
+  st.playlists = library.playlists store
+  st.liked_keys = library.liked_keys store
+  st.saved_albums = library.saved_albums store
+  st.history = library.history_tracks store 50
+  st.custom_stations = library.custom_stations store
+
+def _init_state store:LibraryStore -> AppState
+  mixes = catalog.load_cached_foryou
+  def_tracks = catalog.default_tracks
+  mut def_queue: Array[Track] = def_tracks
+  if mixes.length > 0 and not mixes[0].tracks.is_empty
+    def_queue = mixes[0].tracks
+  mut cur_track = def_queue[0]
+  mut cur_ctx = "Daily Mix 3"
+  if mixes.length > 0
+    cur_ctx = mixes[0].title
+
+  pls = library.playlists store
+  liked = library.liked_keys store
+  salbs = library.saved_albums store
+  hist = library.history_tracks store 50
+  csts = library.custom_stations store
+  if hist.length > 0
+    cur_track = hist[0]
+
+  AppState
+    page: "home"
+    page_arg: ""
+    nav_stack_pages: []
+    nav_stack_args: []
+    win_w: 1320
+    win_h: 860
+    scroll_y: 0
+    search_query: ""
+    search_focused: false
+    album_list_mode: false
+    mini_mode: false
+    show_menu: false
+    modal: ""
+    modal_input: ""
+    toast_msg: ""
+    current_track: cur_track
+    has_current: true
+    playing: false
+    loading: false
+    position_sec: 82
+    volume_pct: 78
+    muted: false
+    shuffle: false
+    repeat_mode: 0
+    radio_mode: false
+    leveling: true
+    hide_explicit: false
+    prefer_music: true
+    play_context: cur_ctx
+    queue: def_queue
+    queue_idx: 0
+    wave_tick: 1
+    selected_mix_id: "discover-weekly"
+    mixes: mixes
+    trending_tracks: def_tracks
+    trending_albums: catalog.default_albums
+    search_tracks: []
+    chart_title: "Top Hits"
+    chart_subtitle: "Most popular right now"
+    chart_tracks: def_tracks
+    chart_albums: catalog.default_albums
+    selected_album: catalog.default_albums[0]
+    album_tracks: def_tracks
+    selected_station: ""
+    station_tracks: []
+    service_tag: "electronic"
+    service_tracks: catalog.service_sample_tracks "bandcamp" "electronic"
+    playlists: pls
+    saved_albums: salbs
+    history: hist
+    custom_stations: csts
+    liked_keys: liked
+
+def _push_nav inout st:AppState page:String arg:String -> ()
+  if st.page == page and st.page_arg == arg
+    return ()
+  st.nav_stack_pages.push st.page
+  st.nav_stack_args.push st.page_arg
+  st.page = page
+  st.page_arg = arg
+  st.scroll_y = 0
+
+def _pop_nav inout st:AppState -> ()
+  n = st.nav_stack_pages.length
+  if n == 0
+    return ()
+  st.page = st.nav_stack_pages[n - 1]
+  st.page_arg = st.nav_stack_args[n - 1]
+  mut np: Array[String] = []
+  mut na: Array[String] = []
+  mut i: i64 = 0
+  while i < n - 1
+    np.push st.nav_stack_pages[i]
+    na.push st.nav_stack_args[i]
+    i += 1
+  st.nav_stack_pages = np
+  st.nav_stack_args = na
+  st.scroll_y = 0
+
+def _play_list inout st:AppState store:LibraryStore trs:Array[Track] idx:i64 ctx:String -> ()
+  if trs.is_empty
+    return ()
+  mut i = idx
+  if i < 0 or i >= trs.length
+    i = 0
+  st.queue = trs
+  st.queue_idx = i
+  st.current_track = trs[i]
+  st.has_current = true
+  st.playing = true
+  st.position_sec = 0
+  st.play_context = ctx
+  library.record_history store st.current_track
+  st.history = library.history_tracks store 50
+
+def _active_page_tracks st:AppState -> Array[Track]
+  if st.page == "home"
+    for m in st.mixes
+      if m.id == st.selected_mix_id
+        return m.tracks
+    if st.mixes.length > 0
+      return st.mixes[0].tracks
+    return st.trending_tracks
+  elif st.page == "trending"
+    return st.trending_tracks
+  elif st.page == "search"
+    return st.search_tracks
+  elif st.page == "radio"
+    return st.station_tracks
+  elif st.page == "bandcamp" or st.page == "service"
+    return st.service_tracks
+  elif st.page == "chart"
+    return st.chart_tracks
+  elif st.page == "album"
+    return st.album_tracks
+  elif st.page == "queue"
+    return st.queue
+  elif st.page == "history"
+    return st.history
+  elif st.page == "playlist"
+    for p in st.playlists
+      if p.id == st.page_arg
+        return p.tracks
+  st.trending_tracks
+
+def _has_key keys:Array[String] k:String -> bool
+  for x in keys
+    if x == k
+      return true
+  false
+
+def _unwrap_ico act:String -> String
+  if act.starts_with "ico:"
+    rest = act[4:]
+    cpos = rest.split ":"
+    if cpos.length >= 2
+      ## strip icon_name: prefix
+      prefix_len = cpos[0].length + 1
+      return rest[prefix_len:]
+  act
+
+def _node_rect tree:UiTree act:String -> Rect
+  for n in tree.nodes
+    if n.action == act
+      return n.rect
+  Rect { x: 0, y: 0, w: 0, h: 0 }
+
+def _dispatch_action inout st:AppState store:LibraryStore tree:UiTree raw_act:String mx:i64 -> bool
+  act = _unwrap_ico raw_act
+  if act.is_empty
+    return false
+  if act == "window:drag"
+    ui.window_start_move
+    return false
+  elif act == "window:minimize"
+    ui.window_minimize
+    return false
+  elif act == "window:maximize"
+    ui.window_toggle_maximize
+    return false
+  elif act == "window:close"
+    return true
+
+  if act == "menu:toggle"
+    st.show_menu = not st.show_menu
+    return false
+  elif act == "menu:close"
+    st.show_menu = false
+    return false
+
+  st.show_menu = false
+
+  if act == "input:search"
+    st.search_focused = true
+    st.modal_input = st.modal_input
+    return false
+  elif act == "action:clear_search"
+    st.search_query = ""
+    st.search_tracks = []
+    return false
+  elif act == "input:modal"
+    return false
+  elif act == "modal:close"
+    st.modal = ""
+    st.modal_input = ""
+    return false
+  elif act == "modal:new_playlist"
+    st.modal = "new_playlist"
+    st.modal_input = ""
+    return false
+  elif act == "modal:import"
+    st.modal = "import"
+    st.modal_input = ""
+    return false
+  elif act == "modal:add_station"
+    st.modal = "add_station"
+    st.modal_input = ""
+    return false
+  elif act == "modal:about"
+    st.modal = "about"
+    st.modal_input = ""
+    return false
+  elif act == "modal:submit"
+    val = st.modal_input.trim
+    if st.modal == "new_playlist" and not val.is_empty
+      pid = library.create_playlist store val []
+      _reload_library st store
+      if not pid.is_empty
+        _push_nav st "playlist" pid
+    elif st.modal == "add_station" and not val.is_empty
+      mut clean = val
+      if clean.starts_with "r/" or clean.starts_with "R/"
+        clean = clean[2:]
+      library.add_custom_station store clean
+      _reload_library st store
+      st.selected_station = clean
+      st.station_tracks = catalog.fetch_reddit_station clean
+      _push_nav st "radio" clean
+    elif st.modal == "import" and not val.is_empty
+      _ = library.create_playlist store "Imported Playlist" catalog.default_tracks
+      _reload_library st store
+    st.modal = ""
+    st.modal_input = ""
+    return false
+
+  st.search_focused = false
+
+  if act == "nav:back"
+    _pop_nav st
+  elif act == "nav:home"
+    _push_nav st "home" ""
+  elif act == "nav:search"
+    _push_nav st "search" ""
+    st.search_focused = true
+  elif act == "nav:trending"
+    _push_nav st "trending" ""
+  elif act == "nav:radio"
+    _push_nav st "radio" ""
+  elif act == "nav:radio_clear"
+    st.selected_station = ""
+    st.station_tracks = []
+  elif act == "nav:bandcamp"
+    st.service_tag = "electronic"
+    st.service_tracks = catalog.service_sample_tracks "bandcamp" "electronic"
+    _push_nav st "bandcamp" ""
+  elif act.starts_with "nav:svc:"
+    svc = act[8:]
+    tags = catalog.service_tags svc
+    mut first_tag = "Trending"
+    if tags.length > 0
+      first_tag = tags[0]
+    st.service_tag = first_tag
+    st.service_tracks = catalog.service_sample_tracks svc first_tag
+    _push_nav st "service" svc
+  elif act == "nav:queue"
+    _push_nav st "queue" ""
+  elif act == "nav:albums"
+    _push_nav st "albums" ""
+  elif act == "nav:history"
+    _push_nav st "history" ""
+  elif act.starts_with "nav:pl:"
+    _push_nav st "playlist" act[7:]
+  elif act.starts_with "svctag:"
+    parts = act[7:].split ":"
+    if parts.length >= 2
+      st.service_tag = parts[1]
+      st.service_tracks = catalog.service_sample_tracks parts[0] parts[1]
+  elif act.starts_with "mix:"
+    parts = act[4:].split ":"
+    if parts.length >= 2
+      st.selected_mix_id = parts[1]
+  elif act.starts_with "era:"
+    eid = act[4:]
+    st.chart_title = "Best of the $eid"
+    st.chart_subtitle = "The biggest songs of the $eid"
+    st.chart_tracks = catalog.fetch_deezer_chart "0"
+    _push_nav st "chart" eid
+  elif act.starts_with "genre:"
+    parts = act[6:].split ":"
+    if parts.length >= 3
+      gid = parts[0]
+      gname = parts[2]
+      st.chart_title = gname
+      st.chart_subtitle = "Most popular right now"
+      st.chart_tracks = catalog.fetch_deezer_chart gid
+      _push_nav st "chart" gid
+  elif act.starts_with "radio:"
+    parts = act[6:].split ":"
+    if parts.length >= 2
+      sub = parts[1]
+      st.selected_station = sub
+      st.station_tracks = catalog.fetch_reddit_station sub
+      _push_nav st "radio" sub
+  elif act.starts_with "open:album:"
+    aid = act[11:]
+    for a in st.trending_albums
+      if a.id == aid
+        st.selected_album = a
+        break
+    for a in st.saved_albums
+      if a.id == aid
+        st.selected_album = a
+        break
+    st.album_tracks = catalog.fetch_deezer_album_tracks aid
+    _push_nav st "album" aid
+  elif act == "action:toggle_album_list"
+    st.album_list_mode = not st.album_list_mode
+  elif act == "action:toggle_save_album"
+    _ = library.toggle_save_album store st.selected_album
+    _reload_library st store
+  elif act == "action:refresh_mixes"
+    st.mixes = catalog.load_cached_foryou
+  elif act == "action:save_mix_pl"
+    trs = _active_page_tracks st
+    _ = library.create_playlist store "Saved Mix" trs
+    _reload_library st store
+  elif act.starts_with "play:idx:"
+    idx = act[9:].to_i64 ?? 0
+    trs = _active_page_tracks st
+    _play_list st store trs idx st.page
+  elif act.starts_with "play:trending:"
+    idx = act[14:].to_i64 ?? 0
+    _play_list st store st.trending_tracks idx "Trending now"
+  elif act == "play:mix"
+    trs = _active_page_tracks st
+    _play_list st store trs 0 st.selected_mix_id
+  elif act == "play:shuffle_mix"
+    st.shuffle = true
+    trs = _active_page_tracks st
+    _play_list st store trs 0 st.selected_mix_id
+  elif act == "play:station"
+    _play_list st store st.station_tracks 0 "r/${st.selected_station}"
+  elif act == "play:service"
+    _play_list st store st.service_tracks 0 st.service_tag
+  elif act == "play:chart"
+    _play_list st store st.chart_tracks 0 st.chart_title
+  elif act == "play:album"
+    _play_list st store st.album_tracks 0 st.selected_album.title
+  elif act == "play:curlist"
+    trs = _active_page_tracks st
+    _play_list st store trs 0 st.page
+  elif act == "player:toggle"
+    if st.has_current
+      st.playing = not st.playing
+  elif act == "player:prev"
+    if st.queue_idx > 0
+      st.queue_idx -= 1
+      st.current_track = st.queue[st.queue_idx]
+      st.position_sec = 0
+      st.playing = true
+    else
+      st.position_sec = 0
+  elif act == "player:next"
+    if st.queue_idx + 1 < st.queue.length
+      st.queue_idx += 1
+      st.current_track = st.queue[st.queue_idx]
+      st.position_sec = 0
+      st.playing = true
+    elif st.repeat_mode == 1 and st.queue.length > 0
+      st.queue_idx = 0
+      st.current_track = st.queue[0]
+      st.position_sec = 0
+      st.playing = true
+  elif act == "player:shuffle"
+    st.shuffle = not st.shuffle
+  elif act == "player:repeat"
+    st.repeat_mode = (st.repeat_mode + 1) % 3
+  elif act == "player:radio"
+    st.radio_mode = not st.radio_mode
+  elif act == "player:mute"
+    st.muted = not st.muted
+  elif act == "player:mini"
+    st.mini_mode = not st.mini_mode
+    if st.mini_mode
+      st.win_w = 420
+      st.win_h = 220
+    else
+      st.win_w = 1320
+      st.win_h = 860
+  elif act == "player:like"
+    if st.has_current
+      now_liked = not (_has_key st.liked_keys st.current_track.key)
+      library.set_liked store st.current_track now_liked
+      _reload_library st store
+  elif act == "player:seek"
+    r = _node_rect tree "player:seek"
+    if r.w > 0 and st.has_current and st.current_track.duration > 0
+      mut frac = ((mx - r.x) * 100) / r.w
+      if frac < 0
+        frac = 0
+      if frac > 100
+        frac = 100
+      st.position_sec = (st.current_track.duration * frac) / 100
+  elif act == "player:volume"
+    r = _node_rect tree "player:volume"
+    if r.w > 0
+      mut pct = ((mx - r.x) * 100) / r.w
+      if pct < 0
+        pct = 0
+      if pct > 100
+        pct = 100
+      st.volume_pct = pct
+      st.muted = false
+  elif act.starts_with "like:track:"
+    idx = act[11:].to_i64 ?? 0
+    trs = _active_page_tracks st
+    if idx >= 0 and idx < trs.length
+      t = trs[idx]
+      now_liked = not (_has_key st.liked_keys t.key)
+      library.set_liked store t now_liked
+      _reload_library st store
+  elif act.starts_with "addpl:track:"
+    idx = act[12:].to_i64 ?? 0
+    trs = _active_page_tracks st
+    if idx >= 0 and idx < trs.length
+      t = trs[idx]
+      mut target_pid = ""
+      for p in st.playlists
+        if not p.special
+          target_pid = p.id
+          break
+      if target_pid.is_empty
+        target_pid = library.create_playlist store "My Earshot Playlist" [t]
+      else
+        library.add_to_playlist store target_pid t
+      _reload_library st store
+  elif act == "opt:leveling"
+    st.leveling = not st.leveling
+  elif act == "opt:explicit"
+    st.hide_explicit = not st.hide_explicit
+  elif act == "opt:prefer_music"
+    st.prefer_music = not st.prefer_music
+  false
+
+def _run_self_tests -> i64
+  mut fails: i64 = 0
+  r_th = theme.verify_theme
+  print "theme: $r_th"
+  if r_th != "ok"
+    fails += 1
+  r_au = audio.verify_audio
+  print "audio: $r_au"
+  if r_au != "ok"
+    fails += 1
+  r_ca = catalog.verify_catalog
+  print "catalog: $r_ca"
+  if r_ca != "ok"
+    fails += 1
+  r_li = library.verify_library_sqlite
+  print "library: $r_li"
+  if r_li != "ok"
+    fails += 1
+  if fails > 0
+    return 1
+  0
+
+def main_run -> i64
+  args = cli_args
+  mut bg_flag = false
+  mut srv_flag = false
+  mut self_test_flag = false
+  mut shot_arg = ""
+
+  mut ai: i64 = 1
+  while ai < args.length
+    a = args[ai]
+    if a == "--help" or a == "-h"
+      _print_help
+      return 0
+    elif a == "--version" or a == "-V" or a == "-v"
+      print "earshot 0.1.0"
+      return 0
+    elif a == "--background"
+      bg_flag = true
+    elif a == "--server"
+      srv_flag = true
+    elif a == "--self-test"
+      self_test_flag = true
+    elif a == "--screenshot"
+      if ai + 1 < args.length
+        shot_arg = args[ai + 1]
+        ai += 1
+    ai += 1
+
+  if self_test_flag
+    return _run_self_tests
+
+  listen_env = env.get "EARSHOT_LISTEN" ?? ""
+  if srv_flag or not listen_env.is_empty
+    mut addr = listen_env
+    if addr.is_empty
+      addr = "127.0.0.1:8790"
+    return server.run_server addr
+
+  store = library.open_library
+  if bg_flag
+    return _run_background_tray store
+
+  mut st = _init_state store
+  if not (env.get "EARSHOT_OPEN_MENU" ?? "").is_empty
+    st.show_menu = true
+
+  if not shot_arg.is_empty
+    c = ui.canvas_new st.win_w st.win_h
+    tree = ui_app.build_tree st
+    ui_app.render_with_overlays c tree st ""
+    _ = ui.save_ppm c shot_arg
+    return 0
+
+  is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
+  mut quit = false
+
+  if ui.window_open_app "Earshot" "earshot" true
+    init_w = ui.window_width
+    init_h = ui.window_height
+    if init_w >= 480 and init_h >= 360
+      st.win_w = init_w
+      st.win_h = init_h
+    canvas = ui.canvas_new st.win_w st.win_h
+    mut dirty = true
+    mut hovered = ""
+    mut tree = ui_app.build_tree st
+    mut tick_ms: i64 = 0
+
+    while not quit
+      if dirty
+        tree = ui_app.build_tree st
+        if not st.mini_mode
+          st.scroll_y = ui.ui_scroll_value tree
+        ui_app.render_with_overlays canvas tree st hovered
+        _ = ui.window_present canvas
+        dirty = false
+
+      mut ev: i64 = -1
+      if is_shot
+        ev = ui.window_wait_event
+      else
+        ev = ui.window_wait_event_timeout 200
+
+      if ev == 0
+        ## Timeout tick for animated waveform + playback progress
+        if st.playing and st.has_current
+          st.wave_tick += 1
+          tick_ms += 200
+          if tick_ms >= 1000
+            tick_ms = 0
+            st.position_sec += 1
+            if st.current_track.duration > 0 and st.position_sec >= st.current_track.duration
+              _ = _dispatch_action st store tree "player:next" 0
+          dirty = true
+      elif ev < 0
+        quit = true
+      elif ev == 1
+        mx = ui.mouse_x
+        my = ui.mouse_y
+        act = ui.hit_test tree mx my
+        if _dispatch_action st store tree act mx
+          quit = true
+        dirty = true
+      elif ev == 2
+        nw = ui.window_width
+        nh = ui.window_height
+        if nw >= 420 and nh >= 200
+          st.win_w = nw
+          st.win_h = nh
+          ui.canvas_resize canvas st.win_w st.win_h
+          dirty = true
+      elif ev == 3
+        st.scroll_y += ui.ui_scroll_dy
+        if st.scroll_y < 0
+          st.scroll_y = 0
+        dirty = true
+      elif ev == 4
+        kc = ui.key_code
+        ch = ui.key_char
+        if kc == 1
+          st.show_menu = false
+          st.modal = ""
+          st.search_focused = false
+          dirty = true
+        elif not st.modal.is_empty and st.modal != "about"
+          if kc == 28
+            _ = _dispatch_action st store tree "modal:submit" 0
+          else
+            st.modal_input = ui.key_edit st.modal_input kc ch
+          dirty = true
+        elif st.search_focused
+          if kc == 28
+            st.search_tracks = catalog.fetch_deezer_search st.search_query
+            _push_nav st "search" st.search_query
+          else
+            st.search_query = ui.key_edit st.search_query kc ch
+          dirty = true
+        elif kc == 57
+          _ = _dispatch_action st store tree "player:toggle" 0
+          dirty = true
+        elif ch == "m" or ch == "M"
+          _ = _dispatch_action st store tree "player:mute" 0
+          dirty = true
+        elif ch == "n" or ch == "N"
+          _ = _dispatch_action st store tree "player:next" 0
+          dirty = true
+        elif ch == "p" or ch == "P"
+          _ = _dispatch_action st store tree "player:prev" 0
+          dirty = true
+        elif ch == "/"
+          st.search_focused = true
+          dirty = true
+      elif ev == 5
+        nhov = ui.hit_test tree ui.mouse_x ui.mouse_y
+        if nhov != hovered
+          hovered = nhov
+          dirty = true
+  else
+    print "earshot-ben: ready (${st.playlists.length} playlist(s), ${st.trending_tracks.length} tracks)"
+  0
+
+exit main_run

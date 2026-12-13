@@ -1,0 +1,222 @@
+## Earshot SQLite Library Persistence (compatible with ~/.local/share/earshot/earshot.db)
+import fs
+import json
+import sqlite
+import string
+import catalog
+from catalog import Track, Album, Playlist
+from sqlite import Db
+
+struct LibraryStore
+  db_path: String
+  db: Db
+
+def _ensure_schema db:Db -> ()
+  _ = sqlite.exec db "PRAGMA journal_mode = WAL;"
+  _ = sqlite.exec db "PRAGMA foreign_keys = ON;"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlists (id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL, position INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS playlist_tracks (playlist TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, position INTEGER NOT NULL, key TEXT NOT NULL, track TEXT NOT NULL, PRIMARY KEY (playlist, position));"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS albums (id TEXT PRIMARY KEY, album TEXT NOT NULL, saved_at INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS videos (key TEXT PRIMARY KEY, video TEXT NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, played_at INTEGER NOT NULL, entry TEXT NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS unplayable (key TEXT PRIMARY KEY, at INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stations (subreddit TEXT PRIMARY KEY COLLATE NOCASE, added INTEGER NOT NULL);"
+  ## Seed Liked Songs special playlist if absent
+  rows = sqlite.query db "SELECT id FROM playlists WHERE id = 'liked';"
+  if rows.is_empty
+    now = time_unix_millis
+    _ = sqlite.exec db "INSERT OR IGNORE INTO playlists (id, name, created, position) VALUES ('liked', 'Liked songs', ${now}, 0);"
+
+def open_library_at ddir:String -> LibraryStore
+  _ = fs.mkdir_p ddir
+  db_path = "${ddir}/earshot.db"
+  db = sqlite.open db_path
+  if sqlite.is_open db
+    _ensure_schema db
+  LibraryStore { db_path, db }
+
+def open_library -> LibraryStore
+  open_library_at catalog.data_dir
+
+def is_liked store:LibraryStore key:String -> bool
+  if not (sqlite.is_open store.db) or key.is_empty
+    return false
+  rows = sqlite.query store.db "SELECT 1 FROM playlist_tracks WHERE playlist = 'liked' AND key = ${sqlite.sql_quote key} LIMIT 1;"
+  not rows.is_empty
+
+def liked_keys store:LibraryStore -> Array[String]
+  mut out: Array[String] = []
+  if not (sqlite.is_open store.db)
+    return out
+  rows = sqlite.query store.db "SELECT key FROM playlist_tracks WHERE playlist = 'liked' ORDER BY position;"
+  for r in rows
+    if r.length >= 1
+      out.push r[0]
+  out
+
+def set_liked store:LibraryStore t:Track liked:bool -> ()
+  if not (sqlite.is_open store.db) or t.key.is_empty
+    return ()
+  qkey = sqlite.sql_quote t.key
+  if liked
+    if is_liked store t.key
+      return ()
+    rows = sqlite.query store.db "SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlist = 'liked';"
+    mut pos: i64 = 0
+    if rows.length > 0 and rows[0].length > 0
+      pos = rows[0][0].to_i64 ?? 0
+    tj = sqlite.sql_quote (catalog.track_to_json t)
+    _ = sqlite.exec store.db "INSERT OR REPLACE INTO playlist_tracks (playlist, position, key, track) VALUES ('liked', ${pos}, ${qkey}, ${tj});"
+  else
+    _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = 'liked' AND key = ${qkey};"
+
+def playlists store:LibraryStore -> Array[Playlist]
+  mut out: Array[Playlist] = []
+  if not (sqlite.is_open store.db)
+    out.push (Playlist { id: "liked", name: "Liked songs", special: true, count: 0, tracks: [] })
+    return out
+  rows = sqlite.query store.db "SELECT id, name FROM playlists ORDER BY position, created;"
+  for r in rows
+    if r.length >= 2
+      pid = r[0]
+      pname = r[1]
+      trows = sqlite.query store.db "SELECT track FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid} ORDER BY position;"
+      mut trs: Array[Track] = []
+      for tr in trows
+        if tr.length >= 1
+          parsed = catalog.track_from_json tr[0]
+          if not parsed.title.is_empty
+            trs.push parsed
+      out.push (Playlist { id: pid, name: pname, special: pid == "liked", count: trs.length, tracks: trs })
+  if out.is_empty
+    out.push (Playlist { id: "liked", name: "Liked songs", special: true, count: 0, tracks: [] })
+  out
+
+def create_playlist store:LibraryStore name:String tracks:Array[Track] -> String
+  if not (sqlite.is_open store.db)
+    return ""
+  now = time_unix_millis
+  pid = "pl-${now}"
+  pos_rows = sqlite.query store.db "SELECT COALESCE(MAX(position), 0) + 1 FROM playlists;"
+  mut pos: i64 = 1
+  if pos_rows.length > 0 and pos_rows[0].length > 0
+    pos = pos_rows[0][0].to_i64 ?? 1
+  _ = sqlite.exec store.db "INSERT INTO playlists (id, name, created, position) VALUES (${sqlite.sql_quote pid}, ${sqlite.sql_quote name}, ${now}, ${pos});"
+  mut ti: i64 = 0
+  for t in tracks
+    _ = sqlite.exec store.db "INSERT INTO playlist_tracks (playlist, position, key, track) VALUES (${sqlite.sql_quote pid}, ${ti}, ${sqlite.sql_quote t.key}, ${sqlite.sql_quote (catalog.track_to_json t)});"
+    ti += 1
+  pid
+
+def add_to_playlist store:LibraryStore pid:String t:Track -> ()
+  if not (sqlite.is_open store.db) or pid.is_empty or t.key.is_empty
+    return ()
+  rows = sqlite.query store.db "SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid};"
+  mut pos: i64 = 0
+  if rows.length > 0 and rows[0].length > 0
+    pos = rows[0][0].to_i64 ?? 0
+  _ = sqlite.exec store.db "INSERT OR REPLACE INTO playlist_tracks (playlist, position, key, track) VALUES (${sqlite.sql_quote pid}, ${pos}, ${sqlite.sql_quote t.key}, ${sqlite.sql_quote (catalog.track_to_json t)});"
+
+def saved_albums store:LibraryStore -> Array[Album]
+  mut out: Array[Album] = []
+  if not (sqlite.is_open store.db)
+    return out
+  rows = sqlite.query store.db "SELECT album FROM albums ORDER BY saved_at DESC;"
+  for r in rows
+    if r.length >= 1
+      a = catalog.album_from_json r[0]
+      if not a.title.is_empty
+        out.push a
+  out
+
+def is_album_saved store:LibraryStore aid:String -> bool
+  if not (sqlite.is_open store.db) or aid.is_empty
+    return false
+  rows = sqlite.query store.db "SELECT 1 FROM albums WHERE id = ${sqlite.sql_quote aid} LIMIT 1;"
+  not rows.is_empty
+
+def toggle_save_album store:LibraryStore a:Album -> bool
+  if not (sqlite.is_open store.db) or a.id.is_empty
+    return false
+  if is_album_saved store a.id
+    _ = sqlite.exec store.db "DELETE FROM albums WHERE id = ${sqlite.sql_quote a.id};"
+    return false
+  now = time_unix_millis
+  _ = sqlite.exec store.db "INSERT OR REPLACE INTO albums (id, album, saved_at) VALUES (${sqlite.sql_quote a.id}, ${sqlite.sql_quote (catalog.album_to_json a)}, ${now});"
+  true
+
+def record_history store:LibraryStore t:Track -> ()
+  if not (sqlite.is_open store.db) or t.key.is_empty
+    return ()
+  now = time_unix_millis
+  _ = sqlite.exec store.db "INSERT INTO history (key, played_at, entry) VALUES (${sqlite.sql_quote t.key}, ${now}, ${sqlite.sql_quote (catalog.track_to_json t)});"
+
+def history_tracks store:LibraryStore limit:i64=50 -> Array[Track]
+  mut out: Array[Track] = []
+  if not (sqlite.is_open store.db)
+    return out
+  rows = sqlite.query store.db "SELECT entry FROM history ORDER BY played_at DESC LIMIT ${limit};"
+  for r in rows
+    if r.length >= 1
+      t = catalog.track_from_json r[0]
+      if not t.title.is_empty
+        out.push t
+  out
+
+def custom_stations store:LibraryStore -> Array[String]
+  mut out: Array[String] = []
+  if not (sqlite.is_open store.db)
+    return out
+  rows = sqlite.query store.db "SELECT subreddit FROM stations ORDER BY added;"
+  for r in rows
+    if r.length >= 1
+      out.push r[0]
+  out
+
+def add_custom_station store:LibraryStore sub:String -> ()
+  if not (sqlite.is_open store.db) or sub.trim.is_empty
+    return ()
+  now = time_unix_millis
+  _ = sqlite.exec store.db "INSERT OR IGNORE INTO stations (subreddit, added) VALUES (${sqlite.sql_quote sub.trim}, ${now});"
+
+def verify_library_sqlite -> String
+  tdir = "/tmp/earshot_ben_unit_lib"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  st = open_library_at tdir
+  if not (sqlite.is_open st.db)
+    return "sqlite.open failed"
+  t = catalog.default_tracks[0]
+  set_liked st t true
+  if not (is_liked st t.key)
+    sqlite.close st.db
+    return "set_liked/is_liked failed"
+  pid = create_playlist st "Test Mix" [t]
+  if pid.is_empty
+    sqlite.close st.db
+    return "create_playlist failed"
+  pls = playlists st
+  if pls.length < 2
+    sqlite.close st.db
+    return "playlists count=${pls.length}"
+  a = catalog.default_albums[0]
+  if not (toggle_save_album st a)
+    sqlite.close st.db
+    return "toggle_save_album failed"
+  if not (is_album_saved st a.id)
+    sqlite.close st.db
+    return "is_album_saved failed"
+  record_history st t
+  if (history_tracks st 10).is_empty
+    sqlite.close st.db
+    return "history_tracks empty"
+  add_custom_station st "vaporwave"
+  if (custom_stations st).is_empty
+    sqlite.close st.db
+    return "custom_stations empty"
+  sqlite.close st.db
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  "ok"

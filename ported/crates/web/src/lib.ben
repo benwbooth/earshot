@@ -1,0 +1,41 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Earshot's web version: the Qt app's interface in Leptos, talking to the
+## same Rust core through Earshot's server. Works on desktops and phones.
+# use leptos::prelude::*
+# use leptos_router::components::{Route,Router,Routes}
+# use leptos_router::hooks::use_navigate
+# use leptos_router::path
+# use wasm_bindgen::prelude::*
+# mod api
+# mod components
+# mod engine
+# mod levels
+# mod pages
+# mod player
+# mod report
+# mod shell
+# mod state
+# use shell::{ArtViewer,PlayerBar,PromptDialog,Sidebar,TabBar,Toast,TopBar,TrackMenu}
+# use state::App
+# @attr [component ]
+# rs:lib.rs:24
+def Shell -> IntoView
+  mut app = state_app
+  mut navigate = use_navigate
+  app.set_navigate (Callback_new (fn (path) = navigate path rs_compat.default_val))
+  shell_integrate
+  ui.leptos_view "{< div class = \"window\" style = move || format ! (\"--sidebar:{}px\" , app .sidebar_width .get () ) > < TopBar / > < Sidebar / > < main class = \"content\" > < Routes fallback = || view ! { < pages ::NotFound / > } > < Route path = path ! (\"/\" ) view = pages ::foryou ::ForYouPage / > < Route path = path ! (\"/trending\" ) view = pages ::home ::TrendingPage / > < Route path = path ! (\"/search\" ) view = pages ::search ::SearchPage / > < Route path = path ! (\"/album\" ) view = pages ::album ::AlbumPage / > < Route path = path ! (\"/artist\" ) view = pages ::artist ::ArtistPage / > < Route path = path ! (\"/chart\" ) view = pages ::chart ::ChartPage / > < Route path = path ! (\"/radio\" ) view = pages ::radio ::RadioPage / > < Route path = path ! (\"/playlist\" ) view = pages ::playlist ::PlaylistPage / > < Route path = path ! (\"/albums\" ) view = pages ::library ::AlbumsPage / > < Route path = path ! (\"/library\" ) view = pages ::library ::LibraryPage / > < Route path = path ! (\"/queue\" ) view = pages ::queue ::QueuePage / > < Route path = path ! (\"/history\" ) view = pages ::history ::HistoryPage / > < Route path = path ! (\"/bandcamp\" ) view = pages ::bandcamp ::BandcampPage / > < Route path = path ! (\"/bandcamp/tag\" ) view = pages ::bandcamp ::BandcampTagPage / > < Route path = path ! (\"/service\" ) view = pages ::service ::ServicePage / > < Route path = path ! (\"/foryou\" ) view = pages ::foryou ::ForYouPage / > < / Routes > < / main > < PlayerBar / > < TabBar / > < TrackMenu / > < PromptDialog / > < Toast / > < ArtViewer / > < / div > }"
+
+# rs:lib.rs:65
+def start -> i64
+  console_error_panic_hook_set_once
+  mount_to_body fn ()
+    provide_context App_new
+    ui.leptos_view "{< Router > < Shell / > < / Router > }"
+

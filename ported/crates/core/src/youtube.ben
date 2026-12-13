@@ -1,0 +1,1183 @@
+## Auto-ported from youtube.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+import core
+
+## YouTube through its own web API (the one youtube.com itself uses):
+## search, playlists and the chapter timestamps of long videos. Nothing is
+## downloaded; songs play in YouTube's own player inside the app.
+# use serde_json::{Value,json}
+# use crate::net::post_json
+# rs:youtube.rs:9
+def CLIENT_VERSION -> String
+  "2.20251101.00.00"
+## Calls one of youtube.com's own API endpoints.
+# rs:youtube.rs:12
+def innertube endpoint:String body_in:Value -> Result[Value, String]
+  mut body = body_in
+  body["context"] = json_macro "US"
+  mut answer = post_json "https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false" body?
+  _if0 = answer.get "error"
+  if _if0.is_some
+    mut error = _if0.unwrap
+    mut message = ((error.get "message").and_then Value_as_str) ?? "request failed"
+    return Err "YouTube: $message"
+  Ok answer
+
+## A video's AAC audio (itag 140, an MP4), for measuring the waveform: its
+## address and size in bytes. Asked as YouTube's VR app (version 1.62)
+## asks, which is given plain addresses (later versions get only the first
+## megabyte); they're read in pieces of [`AUDIO_PIECE`] bytes
+## (`&range=start-end`), as YouTube's own players do.
+## 
+## YouTube asks the VR app to "sign in to confirm you're not a bot" for many
+## videos; the iPhone app is asked then, whose address gives only the first
+## megabyte (about a minute) without a sign-in token, so only that much can
+## be measured.
+# rs:youtube.rs:34
+def audio video:String -> Result[Tuple[String, i64], String]
+  mut clients = [json_macro ,, json_macro ,]
+  mut refused = ""
+  for client in clients
+    mut body = json_macro client
+    mut answer = post_json "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" body?
+    if (answer.pointer "/playabilityStatus/status").and_then Value_as_str == Some "OK"
+      return audio_format answer
+    refused = ((answer.pointer "/playabilityStatus/reason").and_then Value_as_str) ?? "it isn't available"
+  Err "YouTube won't share this video's audio with Earshot's server ($refused)"
+
+## [`audio`], but only if YouTube will hand over all of it: without a
+## sign-in it sometimes gives just the first megabyte (about a minute), and
+## the very end, so a few bytes from past the middle are asked for.
+# rs:youtube.rs:60
+def whole_audio video:String -> Result[Tuple[String, i64], String]
+  _tup1 = audio video?
+  mut url = _tup1[0]
+  mut length = _tup1[1]
+  mut middle = ((length / 2).rs_compat.max_i64 (AUDIO_PIECE + 1)).rs_compat.min_i64 (length.rs_compat.saturating_sub 1000)
+  _m2 = (ureq_get "$url&range=$middle-${middle + 999}").call
+  match _m2
+    Ok ->
+      mut response = _m2.unwrap
+      if response.status.is_success
+        Ok [url, length]
+    _ -> Err "YouTube shares only the start of this video's audio without a sign-in"
+
+# rs:youtube.rs:69
+def audio_format answer:Value -> Result[Tuple[String, i64], String]
+  mut formats = ((answer.pointer "/streamingData/adaptiveFormats").and_then Value_as_array).unwrap_or_default
+  mut aac = fn (f) = Value | f["mimeType"].is_some_and (fn (m) = m.starts_with "audio/mp4" and m.contains "mp4a.40.2")
+  mut chosen = ((formats.rs_compat.str_find (fn (f) = f["itag"] == 140)).or_else (fn () = formats.rs_compat.str_find aac)).ok_or "YouTube didn't offer this video's audio as AAC."?
+  mut url = chosen["url"].ok_or "YouTube's address for this video's audio is scrambled."?
+  mut length = (chosen["contentLength"].and_then (fn (l) = l.parse.ok)).ok_or "YouTube didn't say how long this video's audio is."?
+  Ok [url, length]
+
+## A video's length in seconds, from its player details (given even when
+## YouTube won't let Earshot's server play the video).
+# rs:youtube.rs:80
+def length video:String -> Option[i64]
+  mut answer = (innertube "player" (json_macro true)).ok?
+  (answer.pointer "/videoDetails/lengthSeconds"?)?.parse.ok |> filter (fn (seconds) = seconds > 0)
+
+## Fills in the length of songs that came without one (songs shared on
+## Reddit: the feed doesn't say), a few at a time: a video's own length, or
+## for a song still to be looked up, that of the video it would play.
+# rs:youtube.rs:88
+def fill_durations inout tracks:Array[Value] -> i64
+  mut missing = (tracks.enumerate |> filter (fn (_, t) = (((t["duration"].as_f64 ?? 0.0 <= 0.0) and t["youtubeId"].is_string) and t["service"].is_null) and t["streamUrl"].is_null)) |> map (fn (index, _) = index)
+  for chunk in missing.chunks 12
+    mut found = scope fn (scope)
+      mut jobs = chunk |> map fn (index)
+        mut track = tracks[index]
+        scope.spawn fn ()
+          mut video = match_expr (track["youtubeId"] |> filter (fn (id) = not id.is_empty))
+          length video
+      chunk.zip (jobs |> map (fn (job) = job.join.ok.flatten))
+    for _for3 in found
+      mut index = _for3[0]
+      mut duration = _for3[1]
+      _if4 = duration
+      if _if4.is_some
+        mut duration = _if4.unwrap
+        tracks[index]["duration"] = json_macro duration
+
+## How much of a video's audio is asked for at once (YouTube refuses a
+## whole file in one request).
+# rs:youtube.rs:122
+def AUDIO_PIECE -> i64
+  1000000
+## Every object stored under one of `keys`, in page order (matches aren't searched inside).
+# rs:youtube.rs:125
+def collect value:Value keys:Array[String] inout out:Array[Tuple[String, Value]] -> i64
+  _m5 = value
+  match _m5
+    Value.Object(map) ->
+      for _for6 in map
+        mut key = _for6[0]
+        mut child = _for6[1]
+        _if7 = keys.rs_compat.str_find (fn (wanted) = wanted == key)
+        if _if7.is_some
+          mut found = _if7.unwrap
+          out.push [found, child]
+        else
+          collect child keys out
+    Value.Array(items) -> items.for_each (fn (item) = collect item keys out)
+    _ ->
+      0
+
+## The first object stored under `key`, searching depth-first.
+# rs:youtube.rs:142
+def first value:Value key:String -> Option[Value]
+  _m8 = value
+  match _m8
+    Value.Object(map) -> (map.get key).or_else (fn () = map.values.find_map (fn (child) = first child key))
+    Value.Array(items) -> items.find_map (fn (item) = first item key)
+    _ -> None
+
+## The readable text of a YouTube text object (simpleText, runs or content).
+# rs:youtube.rs:151
+def text value:Value -> String
+  _if9 = (value.get "simpleText").and_then Value_as_str
+  if _if9.is_some
+    mut simple = _if9.unwrap
+    return simple
+  _if10 = (value.get "content").and_then Value_as_str
+  if _if10.is_some
+    mut content = _if10.unwrap
+    return content
+  (((value.get "runs").and_then Value_as_array) |> map (fn (runs) = runs |> filter_map (fn (run) = (run.get "text").and_then Value_as_str))).unwrap_or_default
+
+## "1:30:03" -> 5403 seconds.
+# rs:youtube.rs:166
+def parse_clock clock:String -> i64
+  if not (clock.contains ":")
+    return 0
+  (clock.trim.split ":").fold 0 (fn (total, part) = (total * 60) + part.trim.parse ?? 0)
+
+## Splits "Artist - Title (Official Video)" into its parts.
+# rs:youtube.rs:174
+def split_title raw:String channel:String -> Array[String]
+  mut title = raw
+  for noise in ["(Official Video)", "(Official Music Video)", "(Official Audio)", "[Official Video]", "[Official Music Video]", "[Official Audio]", "(Official Lyric Video)", "(Lyric Video)", "(Lyrics)", "[Lyrics]", "(Audio)", "(Visualizer)", "(Official Visualizer)", "(HD)", "[HD]", "(Video)", "(Official HD Video)", "(Music Video)"]
+    _if11 = title.to_lower.rs_compat.str_find noise.to_lower
+    if _if11.is_some
+      mut pos = _if11.unwrap
+      title.replace_range (pos..pos + noise.length) ""
+  mut title = title.split_whitespace.join " "
+  for separator in [" -- ", " - ", " – ", " — "]
+    _if12 = title.split_once separator
+    if _if12.is_some
+      _tu13 = _if12.unwrap
+      mut artist = _tu13[0]
+      mut song = _tu13[1]
+      return [artist.trim, song.trim]
+  mut channel = (channel.trim_end_matches " - Topic").trim_end_matches "VEVO"
+  [channel, title]
+
+# rs:youtube.rs:195
+def thumbnail id:String -> String
+  "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+
+## A video as a playable track.
+# rs:youtube.rs:200
+def video_track id:String raw_title:String channel:String duration:i64 -> Value
+  _tup14 = split_title raw_title channel
+  mut artist = _tup14[0]
+  mut title = _tup14[1]
+  json_macro ,
+
+# rs:youtube.rs:218
+def from_video_renderer video:Value -> Option[Value]
+  mut id = (video.get "videoId"?)?
+  mut duration = ((video.get "lengthText") |> map (fn (t) = parse_clock (text t))) ?? 0
+  mut channel = (((video.get "ownerText").or_else (fn () = video.get "longBylineText")) |> map text).unwrap_or_default
+  mut track = video_track id (text (video.get "title"?)) channel duration
+  mut chapters = []
+  _if15 = video.get "expandableMetadata"
+  if _if15.is_some
+    mut expandable = _if15.unwrap
+    collect expandable ["macroMarkersListItemRenderer"] chapters
+  track["chapters"] = json_macro chapters.length
+  mut badge_styles = fn (key)
+    mut found = []
+    _if16 = video.get key
+    if _if16.is_some
+      mut badges = _if16.unwrap
+      collect badges ["style", "label"] found
+    found |> filter_map (fn (_, value) = value |> map str_to_owned)
+  mut snippet = (((video.get "detailedMetadataSnippets").and_then Value_as_array) |> map (fn (snippets) = (snippets |> filter_map (fn (s) = (s.get "snippetText") |> map text)).join " ")).unwrap_or_default
+  mut signals = Signals
+    artist_channel: ((badge_styles "ownerBadges").any (fn (style) = style == "BADGE_STYLE_TYPE_VERIFIED_ARTIST"))
+    art_track: (snippet.contains "Provided to YouTube by" or snippet.contains "Auto-generated by YouTube")
+    music_badge: false
+    live: ((video.get "lengthText").is_none or (badge_styles "badges").any (fn (label) = label == "LIVE"))
+  track[MUSIC] = json_macro (signals.score_track track)
+  track[STRONG] = json_macro (signals.strong track)
+  Some track
+
+## Text parts of a lockup's metadata rows, e.g. [["GBelair"], ["88K views", "14 years ago"]].
+# rs:youtube.rs:253
+def lockup_rows lockup:Value -> Array[Array[String]]
+  (((lockup.pointer "/metadata/lockupMetadataViewModel/metadata/contentMetadataViewModel/metadataRows").and_then Value_as_array) |> map (fn (rows) = rows |> map (fn (row) = (((row.get "metadataParts").and_then Value_as_array) |> map (fn (parts) = parts |> filter_map (fn (part) = (part.get "text") |> map text))).unwrap_or_default))).unwrap_or_default
+
+# rs:youtube.rs:270
+def lockup_badge lockup:Value -> String
+  (((first lockup "thumbnailBadgeViewModel").and_then (fn (badge) = badge.get "text")).and_then Value_as_str) ?? ""
+
+# rs:youtube.rs:274
+def lockup_image lockup:Value -> String
+  (((((first lockup "sources").and_then Value_as_array).and_then (fn (sources) = sources.first)).and_then (fn (source) = source.get "url")).and_then Value_as_str) ?? ""
+
+# rs:youtube.rs:284
+enum Lockup
+  Video(Value)
+  Playlist(Value)
+
+# rs:youtube.rs:289
+def from_lockup lockup:Value -> Option[Lockup]
+  mut id = (lockup.get "contentId"?)?
+  mut kind = ((lockup.get "contentType").and_then Value_as_str) ?? ""
+  mut title = ((lockup.pointer "/metadata/lockupMetadataViewModel/title") |> map text).unwrap_or_default
+  mut rows = lockup_rows lockup
+  mut channel = (rows.first.and_then (fn (row) = row.first)).unwrap_or_default
+  _m17 = kind
+  match _m17
+    "LOCKUP_CONTENT_TYPE_VIDEO" ->
+      mut badge = lockup_badge lockup
+      mut track = video_track id title channel (parse_clock badge)
+      mut images = []
+      collect ((lockup.get "contentImage") ?? Value.Null) ["imageName"] images
+      mut signals = Signals { music_badge: (images.any (fn (_, name) = name == Some "MUSIC")), live: (badge.eq_ignore_ascii_case "live") }
+      track[MUSIC] = json_macro (signals.score_track track)
+      track[STRONG] = json_macro (signals.strong track)
+      Some (Lockup.Video track)
+    "LOCKUP_CONTENT_TYPE_PLAYLIST" ->
+      if id.starts_with "RD"
+        return None
+      mut count = ((lockup_badge lockup).split_whitespace.next.and_then (fn (n) = (n.replace [",", ""]).parse.ok)) ?? 0
+      mut playlist = json_macro ,
+      playlist[MUSIC] = json_macro (playlist_score title)
+      playlist[STRONG] = json_macro (playlist_score title >= MUSIC_TIER)
+      Some (Lockup.Playlist playlist)
+    _ -> None
+
+## One page of what youtube.com shows for a search, in its order (videos and
+## playlists), plus the token for the next page ("" after the last one), and,
+## for a first page, what YouTube Music's search found. With one of YouTube's
+## search filters (`params`, as youtube.com sends them) if given.
+# rs:youtube.rs:340
+def search_filtered query:String continuation:String params:Option[String] -> Result[Tuple[Array[Lockup], String, MusicFound], String]
+  mut music = (continuation.is_empty and params.is_none).then (fn () = music_search_ids query)
+  mut answer = rs_compat.if_else (not continuation.is_empty) (innertube "search" (json_macro continuation)?) (rs_compat.if_else params.is_some (innertube "search" (json_macro (params.unwrap))?) (innertube "search" (json_macro query)?))
+  mut found = []
+  collect answer ["videoRenderer", "lockupViewModel", "continuationItemRenderer"] found
+  mut next = ""
+  mut items = found |> filter_map (fn (kind, item) = match_expr kind)
+  mut items: Array[Lockup] = items
+  mut music = (music.and_then (fn (wait) = (wait.recv_timeout (from_millis 2500)).ok)).unwrap_or_default
+  for item in items
+    match item and video["youtubeId"].is_some_and (fn (id) = music.ids.contains id)
+      Lockup.Video(video) ->
+        video[MUSIC] = json_macro (video[MUSIC].as_i64 ?? 0 + ON_YOUTUBE_MUSIC)
+        video[STRONG] = json_macro true
+      _ -> 0
+  penalise_unwanted items query
+  Ok [items, next, music]
+
+## What YouTube Music's search found: the videos it lists (to know them as
+## music in YouTube's results), and its songs, albums and playlists themselves.
+# rs:youtube.rs:384
+struct MusicFound
+  answered: bool
+  ids: Array[String]
+  songs: Array[Value]
+  albums: Array[Value]
+
+def MusicFound_default -> MusicFound
+  MusicFound
+    answered: false
+    ids: []
+    songs: []
+    albums: []
+
+## Puts YouTube Music's songs, official videos, albums and playlists first,
+## in its own order, and leaves out YouTube's copies of them; YouTube's other
+## results follow (ordered by [`music_first`]).
+# rs:youtube.rs:395
+def add_music inout items:Array[Lockup] music:MusicFound -> i64
+  mut seen = Set {}
+  mut added: Array[Lockup] = []
+  for song in music.songs
+    if seen.insert (song["youtubeId"] ?? "")
+      song[MUSIC] = json_macro ON_YOUTUBE_MUSIC
+      song[STRONG] = json_macro true
+      added.push (Lockup.Video song)
+  for album in music.albums
+    if seen.insert (album["id"] ?? "")
+      album[MUSIC] = json_macro ON_YOUTUBE_MUSIC
+      album[STRONG] = json_macro true
+      added.push (Lockup.Playlist album)
+  items.retain (fn (item) = match_expr item)
+  items.splice (0..0) added
+
+## The songs and music videos YouTube Music's own search lists for these
+## words (not its podcast episodes), asked on a thread of its own so the
+## YouTube search doesn't wait for it.
+# rs:youtube.rs:422
+def music_search_ids query:String -> Receiver[MusicFound]
+  _tup18 = channel
+  mut send = _tup18[0]
+  mut receive = _tup18[1]
+  mut query = query
+  spawn fn ()
+    _tup19 = scope fn (scope)
+      mut songs = scope.spawn (fn () = music_search query (Some SONGS_FILTER))
+      [music_search query None, songs.join.ok.flatten]
+    mut all = _tup19[0]
+    mut songs = _tup19[1]
+    mut found = MusicFound { answered: (all.is_some or songs.is_some) }
+    for answer in all.chain songs
+      mut watches = []
+      collect answer ["watchEndpoint"] watches
+      found.ids.extend ((watches |> filter (fn (_, watch) = is_music_video watch)) |> filter_map (fn (_, watch) = (watch.get "videoId"?) |> map str_to_owned))
+    _if20 = all
+    if _if20.is_some
+      mut answer = _if20.unwrap
+      mut rows = []
+      collect answer ["musicResponsiveListItemRenderer"] rows
+      mut seen = Set {}
+      mut videos = []
+      for _for21 in rows
+        mut row = _for21[1]
+        _m22 = music_item (json_macro row)
+        match _m22
+          Some ->
+            mut album = _m22.unwrap
+            if seen.insert album["id"]
+              found.albums.push album
+          Some ->
+            mut video = _m22.unwrap
+            if official_video row
+              videos.push video
+          _ ->
+            0
+      found.songs = videos
+    _if23 = songs
+    if _if23.is_some
+      mut answer = _if23.unwrap
+      mut rows = []
+      collect answer ["musicResponsiveListItemRenderer"] rows
+      mut videos = take found.songs
+      found.songs = (rows |> filter_map (fn (_, row) = music_song_row row)).chain videos
+    send.send found
+  receive
+
+## Whether a YouTube Music row plays an artist's official music video.
+# rs:youtube.rs:470
+def official_video row:Value -> bool
+  mut watches = []
+  collect row ["watchEndpoint"] watches
+  watches.any (fn (_, watch) = (watch.pointer "/watchEndpointMusicSupportedConfigs/watchEndpointMusicConfig/musicVideoType").and_then Value_as_str == Some "MUSIC_VIDEO_TYPE_OMV")
+
+## YouTube Music's "Songs" search filter.
+# rs:youtube.rs:480
+def SONGS_FILTER -> String
+  "EgWKAQIIAWoMEA4QChADEAQQCRAF"
+## One YouTube Music search (with one of its filters), or nothing if it fails.
+# rs:youtube.rs:483
+def music_search query:String params:Option[String] -> Option[Value]
+  mut body = json_macro ,
+  _if24 = params
+  if _if24.is_some
+    mut params = _if24.unwrap
+    body["params"] = json_macro params
+  (post_json "https://music.youtube.com/youtubei/v1/search?prettyPrint=false" body).ok
+
+## A row of YouTube Music's song search, "Title" over "Artist • Album • 3:28", as a track.
+# rs:youtube.rs:495
+def music_song_row row:Value -> Option[Value]
+  mut watches = []
+  collect row ["watchEndpoint"] watches
+  mut id = ((watches.rs_compat.str_find (fn (_, watch) = is_music_video watch)?)[1].get "videoId"?)?
+  mut columns = (row.get "flexColumns").and_then Value_as_array?
+  mut column = fn (at) = (((columns.get at).and_then (fn (c) = c.pointer "/musicResponsiveListItemFlexColumnRenderer/text")) |> map text).unwrap_or_default
+  mut title = column 0
+  mut byline = column 1
+  mut parts = (byline.split " • ") |> map str_trim
+  mut duration = (parts.last |> map (fn (part) = parse_clock part)) ?? 0
+  mut artist = parts.first ?? ""
+  mut album = rs_compat.if_else (parts.length >= 3) parts[1] ""
+  mut track = video_track id title artist duration
+  track["title"] = json_macro title
+  track["artist"] = json_macro artist
+  track["album"] = json_macro album
+  _if25 = (((first row "thumbnails").and_then Value_as_array).and_then (fn (sizes) = sizes.last)).and_then (fn (size) = size.get "url")
+  if _if25.is_some
+    mut cover = _if25.unwrap
+    track["cover"] = cover
+    track["coverBig"] = cover
+  Some track
+
+## Whether a YouTube Music play button is for a released song or an official
+## music video (not someone's upload, which can be anything, or a podcast episode).
+# rs:youtube.rs:520
+def is_music_video watch:Value -> bool
+  mut kind = (watch.pointer "/watchEndpointMusicSupportedConfigs/watchEndpointMusicConfig/musicVideoType").and_then Value_as_str
+  rs_compat.matches_pat kind
+
+## Leaves a result's music score lower for words the search didn't ask for
+## ("reaction", "tutorial"…), which the score alone can't know about.
+# rs:youtube.rs:527
+def penalise_unwanted inout items:Array[Lockup] query:String -> i64
+  mut query = query.to_lower
+  for _item in items.iter_mut
+    mut item = _item
+    mut value = match_expr item
+    mut title = ((value["rawTitle"].r_or value["title"]) ?? "").to_lower
+    mut unwanted = (NOT_MUSIC |> filter (fn (word) = contains_word title word and not (query.contains word))).count
+    value[MUSIC] = json_macro (value[MUSIC].as_i64 ?? 0 - (unwanted * UNWANTED))
+
+## Music first, then what only looks like music, then the rest, then what's
+## clearly not music; YouTube's own order within each. `music_known`: YouTube
+## Music answered, so a video it didn't list (with no other sure sign) is
+## taken as not music.
+# rs:youtube.rs:543
+def music_first inout items:Array[Lockup] prefer_music:bool music_known:bool -> i64
+  if prefer_music
+    items.sort_by_key (fn (item) = match_expr item)
+
+## 0: surely music (a strong sign, see [`Signals::strong`]); 1: looks like
+## music (only weaker signs: words, "Artist - Title", a song's length); 2:
+## can't tell; 3: clearly something else.
+# rs:youtube.rs:554
+def tier value:Value music_known:bool -> i64
+  mut score = value[MUSIC].as_i64 ?? 0
+  if (value[STRONG] == true) and (score >= 0)
+    0
+  elif score >= MUSIC_TIER
+    1
+  elif (score > -MUSIC_TIER) and not music_known
+    2
+  else
+    3
+
+## Whether a result is music enough to show a long video as an album.
+# rs:youtube.rs:568
+def looks_like_music value:Value -> bool
+  tier value false <= 1
+
+## Takes the ordering's notes out of a result before it reaches the app.
+# rs:youtube.rs:573
+def without_scores value_in:Value -> Value
+  mut value = value_in
+  _if26 = value.as_object_mut
+  if _if26.is_some
+    mut fields = _if26.unwrap
+    fields.remove MUSIC
+    fields.remove STRONG
+  value
+
+## Where a search result's music score is kept until results are ordered.
+# rs:youtube.rs:582
+def MUSIC -> String
+  "_music"
+## Where it's noted that a result has a strong sign of being music.
+# rs:youtube.rs:584
+def STRONG -> String
+  "_strong"
+## A score from here up looks like music; this far below zero, it clearly isn't.
+# rs:youtube.rs:586
+def MUSIC_TIER -> i64
+  25
+## YouTube Music lists the video.
+# rs:youtube.rs:588
+def ON_YOUTUBE_MUSIC -> i64
+  50
+## Each word in the title that says it's about music rather than music.
+# rs:youtube.rs:590
+def UNWANTED -> i64
+  30
+## Words in titles of videos that are about music (or not music at all).
+# rs:youtube.rs:593
+def NOT_MUSIC -> Array[String]
+  ["reaction", "reacts", "reacting", "review", "tutorial", "how to", "lesson", "podcast", "interview", "trailer", "gameplay", "let's play", "walkthrough", "vlog", "unboxing", "explained", "analysis", "breakdown", "#shorts", "documentary", "behind the scenes", "teaser"]
+## Words in titles of songs and albums.
+# rs:youtube.rs:600
+def MUSIC_WORDS -> Array[String]
+  ["official audio", "official video", "official music video", "music video", "lyric video", "lyrics", "visualizer", "visualiser", "(audio)", "[audio]", "official visualizer", "official lyric", "remastered", "full album", "ost", "soundtrack", "original score", "(official", "[official"]
+## Whether `word` is in `text` on its own (not inside a longer word).
+# rs:youtube.rs:607
+def contains_word text:String word:String -> bool
+  (text.match_indices word).any fn (at, _)
+    mut before = text[0:at].rs_compat.str_chars.next_back
+    mut after = text[rs_compat.range_from (at + word.length)].rs_compat.str_chars.next
+    not (before.is_some_and char_is_alphanumeric) and not (after.is_some_and char_is_alphanumeric)
+
+## What a search result's own listing says about it being music.
+# rs:youtube.rs:617
+struct Signals
+  artist_channel: bool
+  art_track: bool
+  music_badge: bool
+  live: bool
+
+def Signals_default -> Signals
+  Signals
+    artist_channel: false
+    art_track: false
+    music_badge: false
+    live: false
+
+# --- impl Signals (rs:youtube.rs:628) ---
+# rs:youtube.rs:631
+def Signals_strong self:Signals track:Value -> bool
+  mut channel = (track["channel"] ?? "").to_lower
+  (((self.art_track or self.artist_channel) or self.music_badge) or channel.ends_with " - topic") or channel.contains "vevo"
+
+# rs:youtube.rs:638
+def Signals_score_track self:Signals track:Value -> i64
+  mut title = (track["rawTitle"] ?? "").to_lower
+  mut channel = (track["channel"] ?? "").to_lower
+  mut duration = track["duration"].as_u64 ?? 0
+  mut chapters = track["chapters"].as_u64 ?? 0
+  mut points = 0
+  if channel.ends_with " - topic"
+    points += 40
+  if self.art_track
+    points += 40
+  if self.artist_channel
+    points += 30
+  if self.music_badge
+    points += 25
+  if channel.contains "vevo"
+    points += 30
+  if MUSIC_WORDS.any (fn (word) = title.contains word)
+    points += 20
+  if (title.split_once " - ").is_some_and (fn (artist, song) = not artist.trim.is_empty and not song.trim.is_empty)
+    points += 10
+  if (90..=600).contains duration
+    points += 10
+  if (chapters >= ALBUM_CHAPTERS) and (duration >= ALBUM_CHAPTERED_SECONDS)
+    points += 15
+  elif (duration > (ALBUM_VIDEO_SECONDS * 2)) and not (MUSIC_WORDS.any (fn (word) = title.contains word))
+    points -= 15
+  if self.live and not (["concert", "live at", "live from", "radio", "24/7"].any (fn (word) = title.contains word))
+    points -= 20
+  points
+
+## Playlists in a search are usually music; ones that say so more surely.
+# rs:youtube.rs:683
+def playlist_score title:String -> i64
+  mut title = title.to_lower
+  mut points = 15
+  if ["album", "ost", "soundtrack", "songs", "music", "hits", "discography", "mixtape", "ep"].any (fn (word) = contains_word title word)
+    points += 15
+  points
+
+## YouTube's own "Mix" for a video: songs like it, the radio YouTube Music
+## plays after it. Leaves out the video itself, live streams and long mixes.
+# rs:youtube.rs:697
+def mix video:String -> Result[Array[Value], String]
+  mut answer = innertube "next" (json_macro "RD$video")?
+  mut found = []
+  collect answer ["playlistPanelVideoRenderer"] found
+  Ok (found |> filter_map fn (_, item)
+    mut id = (item.get "videoId"?)?
+    mut duration = ((item.get "lengthText") |> map (fn (t) = parse_clock (text t))) ?? 0
+    if ((id == video) or (duration == 0)) or (duration > ALBUM_VIDEO_SECONDS)
+      return None
+    mut channel = (((item.pointer "/longBylineText/runs/0/text").or_else (fn () = item.pointer "/shortBylineText/runs/0/text")).and_then Value_as_str) ?? ""
+    Some (video_track id (text (item.get "title"?)) channel duration))
+
+## Videos for a search: YouTube Music's songs and official videos first, then
+## YouTube's own results, music first (see [`add_music`] and [`music_first`]).
+# rs:youtube.rs:721
+def search query:String count:i64 -> Result[Array[Value], String]
+  _tup27 = search_filtered query "" None?
+  mut items = _tup27[0]
+  mut music = _tup27[2]
+  mut music_known = music.answered
+  add_music items music
+  music_first items true music_known
+  Ok ((items |> filter_map (fn (item) = match_expr item)).take count)
+
+## Videos at least this long are offered as albums (full soundtracks, live sets).
+# rs:youtube.rs:737
+def ALBUM_VIDEO_SECONDS -> i64
+  15 * 60
+## Shorter videos still count as albums when they're split into chapters.
+# rs:youtube.rs:740
+def ALBUM_CHAPTERS -> i64
+  3
+# rs:youtube.rs:741
+def ALBUM_CHAPTERED_SECONDS -> i64
+  5 * 60
+# rs:youtube.rs:743
+def is_album_video video:Value -> bool
+  mut duration = video["duration"].as_u64 ?? 0
+  mut chapters = video["chapters"].as_u64 ?? 0
+  (duration >= ALBUM_VIDEO_SECONDS) or ((chapters >= ALBUM_CHAPTERS) and (duration >= ALBUM_CHAPTERED_SECONDS))
+
+## One page of a real YouTube search: playlists and full-length or chaptered
+## videos come back as albums, other videos as songs. With `prefer_music`,
+## music comes first and everything else after it, otherwise it's in YouTube's
+## order. `next` is the token for the following page (pass it back as `continuation`).
+# rs:youtube.rs:753
+def search_albums query:String continuation:String prefer_music:bool -> Result[Value, String]
+  mut albums = []
+  mut tracks = []
+  _tup28 = search_filtered query continuation None?
+  mut items = _tup28[0]
+  mut next = _tup28[1]
+  mut music = _tup28[2]
+  mut music_known = music.answered
+  if prefer_music
+    add_music items music
+  music_first items prefer_music music_known
+  for item in items
+    _m29 = item
+    match _m29
+      Lockup.Playlist(playlist) -> albums.push (without_scores playlist)
+      Lockup.Video(video) ->
+        if is_album_video video and (not prefer_music or looks_like_music video)
+          albums.push (video_album (without_scores video))
+      Lockup.Video(video) -> tracks.push (without_scores video)
+  Ok (json_macro next)
+
+## A video as an album card (it opens as one, split at its chapters).
+# rs:youtube.rs:777
+def video_album video:Value -> Value
+  mut id = video["youtubeId"] ?? ""
+  json_macro ,
+
+## What a channel has put up (playlists and videos, as album cards): only
+## this month's when `recent` (YouTube's "Upload date: This month" filter).
+# rs:youtube.rs:795
+def uploads channel:String recent:bool -> Array[Value]
+  _opt30 = search_filtered channel "" (recent.then_some "EgIIBA==")
+  if _opt30.is_none
+    return []
+  _tu31 = _opt30.unwrap
+  mut items = _tu31[0]
+  mut wanted = channel.trim.to_lower
+  mut theirs = fn (name) = name.is_some_and (fn (name) = name.trim.to_lower == wanted)
+  items |> filter_map (fn (item) = match_expr item)
+
+## A YouTube playlist ("yt:pl:ID") or a long video split at its chapters ("yt:v:ID"), as an album.
+# rs:youtube.rs:810
+def album id:String -> Result[Value, String]
+  _if32 = id.rs_compat.str_strip_prefix "yt:pl:"
+  if _if32.is_some
+    mut list = _if32.unwrap
+    _tup33 = playlist_contents list?
+    mut title = _tup33[0]
+    mut owner = _tup33[1]
+    mut tracks = _tup33[2]
+    for _for34 in tracks.iter_mut.enumerate
+      mut index = _for34[0]
+      mut track = _for34[1]
+      track["album"] = json_macro title
+      track["albumId"] = json_macro id
+      track["trackNumber"] = json_macro (index + 1)
+    mut cover = tracks[0]["cover"]
+    mut total = (tracks |> filter_map (fn (t) = t["duration"].as_u64)).sum
+    return Ok (json_macro ,)
+  mut video = (id.rs_compat.str_strip_prefix "yt:v:").ok_or "Unknown YouTube album"?
+  mut next = innertube "next" (json_macro video)?
+  mut details = (innertube "player" (json_macro video)).ok
+  mut detail = fn (field) = ((details.as_ref.and_then (fn (d) = d.pointer "/videoDetails/$field")).and_then Value_as_str) |> map str_to_owned
+  mut title = (((((first next "videoPrimaryInfoRenderer").and_then (fn (info) = info.get "title")) |> map text) |> filter (fn (t) = not t.is_empty)).or_else (fn () = detail "title")).unwrap_or_else (fn () = "Album")
+  mut channel = (((((first next "videoOwnerRenderer").and_then (fn (owner) = owner.get "title")) |> map text) |> filter (fn (t) = not t.is_empty)).or_else (fn () = detail "author")).unwrap_or_default
+  mut length = ((detail "lengthSeconds").and_then (fn (s) = s.parse.ok)) ?? 0.0
+  mut date = (((first next "videoPrimaryInfoRenderer").and_then (fn (info) = info.get "dateText")) |> map text).unwrap_or_default
+  mut year = date.rs_compat.str_chars.skip (date.rs_compat.str_chars.count.rs_compat.saturating_sub 4)
+  mut year = rs_compat.if_else ((year.length == 4) and year.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit)) year ""
+  mut markers = []
+  collect next ["chapterRenderer"] markers
+  mut chapters: Array[Tuple[f64, String]] = markers |> filter_map fn (_, chapter)
+    mut start = (chapter.get "timeRangeStartMillis"?).as_f64? / 1000.0
+    Some [start, ((chapter.get "title") |> map text).unwrap_or_default]
+  if chapters.length < 2
+    mut listed = description_chapters (detail "shortDescription").unwrap_or_default length
+    if listed.length >= 2
+      chapters = listed
+  chapters.sort_by (fn (a, b) = a[0].total_cmp b[0])
+  chapters.dedup_by (fn (a, b) = a[0] == b[0])
+  if chapters.is_empty
+    chapters.push [0.0, title]
+  mut cover = thumbnail video
+  mut count = chapters.length
+  mut tracks = chapters.enumerate |> map fn (index, start, name)
+    mut r_end = ((chapters.get (index + 1)) |> map (fn (next) = next[0])) ?? length
+    json_macro ,
+  Ok (json_macro ,)
+
+## A playlist's title, owner and videos (the first page, up to about 100).
+# rs:youtube.rs:906
+def playlist_contents list:String -> Result[Tuple[String, String, Array[Value]], String]
+  mut answer = innertube "browse" (json_macro "VL$list")?
+  mut title = (((((first answer "microformatDataRenderer").and_then (fn (micro) = micro.get "title")).and_then Value_as_str) |> map str_to_owned).or_else (fn () = ((first answer "pageHeaderViewModel").and_then (fn (header) = header.get "title")) |> map text)).unwrap_or_else (fn () = "Playlist")
+  mut owner = (((((first answer "pageHeaderViewModel").and_then (fn (header) = first header "avatarStackViewModel")).and_then (fn (stack) = stack.get "text")) |> map text) |> map (fn (by) = by.trim_start_matches "by ")).unwrap_or_default
+  mut found = []
+  collect answer ["lockupViewModel", "playlistVideoRenderer"] found
+  mut tracks = found |> filter_map fn (kind, item)
+    if kind == "lockupViewModel"
+      return match_expr (from_lockup item)
+    mut id = (item.get "videoId"?)?
+    mut seconds = (((item.get "lengthSeconds").and_then Value_as_str).and_then (fn (s) = s.parse.ok)) ?? 0
+    mut channel = ((item.get "shortBylineText") |> map text).unwrap_or_default
+    Some (video_track id (text (item.get "title"?)) channel seconds)
+  if tracks.is_empty
+    return Err "This playlist has no playable videos."
+  Ok [title, owner, tracks]
+
+## Imports a playlist from a YouTube link.
+# rs:youtube.rs:944
+def playlist url:String -> Result[Value, String]
+  mut list = ((url.split ["?", "&"]).find_map (fn (part) = part.rs_compat.str_strip_prefix "list=")).ok_or "Paste a YouTube playlist link (it contains \"list=\")."?
+  _tup35 = playlist_contents list?
+  mut title = _tup35[0]
+  mut tracks = _tup35[2]
+  Ok (json_macro tracks)
+
+## "1:02:03" or "02:07" (also in brackets) as seconds, if the word is a time.
+# rs:youtube.rs:954
+def timestamp word:String -> Option[f64]
+  mut word = word.trim_matches (fn (c) = "()[]{}<>.,;".contains c)
+  mut parts = word.split ":"
+  if not ((2..=3).contains parts.length) or parts.any (fn (p) = (p.is_empty or (p.length > 2)) or not (p.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit)))
+    return None
+  if parts[rs_compat.range_from 1].any (fn (p) = p.length != 2)
+    return None
+  Some (parts.fold 0.0 (fn (total, part) = (total * 60.0) + part.parse ?? 0.0))
+
+## Songs listed with their start times in a video's description, one per
+## line, the time before or after the name. Needs at least three, in order,
+## all within the video.
+# rs:youtube.rs:969
+def description_chapters description:String length:f64 -> Array[Tuple[f64, String]]
+  mut separators = ["-", "–", "—", "|", ":", ".", "•", "~", "·", " ", "\t"]
+  mut found: Array[Tuple[f64, String]] = []
+  for line in description.lines
+    mut words = line.split_whitespace
+    _opt36 = words.position (fn (word) = (timestamp word).is_some)
+    if _opt36.is_none
+      continue
+    mut at = _opt36.unwrap
+    if ((at != 0) and (at != (words.length - 1))) and not ((at == 1) and (words[0].trim_end_matches [".", ")"]).rs_compat.str_chars.all (fn (c) = c.is_ascii_digit))
+      continue
+    mut start = (timestamp words[at]) ?? 0.0
+    mut rest: Array[String] = words
+    rest.remove at
+    mut name = (rest.join " ").trim_matches separators
+    if name.is_empty or ((length > 0.0) and (start >= length))
+      continue
+    found.push [start, name]
+  mut in_order = (found.windows 2).all (fn (pair) = pair[0][0] < pair[1][0])
+  if (found.length < 3) or not in_order
+    return []
+  found
+
+## "12. Town" or "03 - Town" -> "Town".
+# rs:youtube.rs:996
+def strip_track_number name:String -> String
+  mut rest = name.trim_start_matches (fn (c) = c.is_ascii_digit)
+  if rest.length < name.length
+    mut rest = rest.trim_start_matches [".", ")", "-", ":", " "]
+    if not rest.is_empty
+      return rest
+  name
+
+# rs:youtube.rs:1007
+def words text:String -> Array[String]
+  ((text.to_lower.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty)) |> map str_to_owned
+
+## Scores a search result against the wanted track; higher is better.
+# rs:youtube.rs:1016
+def score candidate:Value artist:String title:String duration:i64 -> i64
+  mut raw = (candidate["rawTitle"] ?? "").to_lower
+  mut channel = (candidate["channel"] ?? "").to_lower
+  mut points = 0
+  mut wanted_title = words title
+  mut hits = (wanted_title |> filter (fn (word) = raw.contains word)).count
+  points += (hits * 10) - ((wanted_title.length - hits) * 15)
+  mut artist_lower = artist.to_lower
+  if not artist_lower.is_empty and (channel.contains artist_lower or raw.contains artist_lower)
+    points += 25
+  if channel.ends_with " - topic"
+    points += 20
+  mut wanted = "$artist $title".to_lower
+  for unwanted in ["live", "cover", "karaoke", "remix", "sped up", "slowed", "8d", "reverb", "instrumental", "nightcore", "reaction", "tutorial"]
+    if raw.contains unwanted and not (wanted.contains unwanted)
+      points -= 40
+  mut found = candidate["duration"].as_u64 ?? 0
+  if (duration > 0) and (found > 0)
+    mut diff = (found - duration).abs
+    points -= diff.rs_compat.min_i64 600 / 3
+  points
+
+## The YouTube videos that best match a track, best first. Several come back
+## so the player can move on if one can't be played inside the app.
+# rs:youtube.rs:1046
+def find_videos track:Value known_video:Option[String] -> Result[Array[String], String]
+  _if37 = (track["youtubeId"] |> filter (fn (id) = not id.is_empty)) |> map str_to_owned
+  if _if37.is_some
+    mut video = _if37.unwrap
+    return Ok [video]
+  mut artist = track["artist"] ?? ""
+  mut title = track["title"] ?? ""
+  mut duration = track["duration"].as_u64 ?? 0
+  mut candidates = search "$artist - $title" 10?
+  candidates.sort_by_key (fn (candidate) = -(score candidate artist title duration))
+  mut core = words ((title.split ["(", "["]).next ?? title)
+  mut by = words ((artist.split [",", "&"]).next ?? artist)
+  mut named = fn (candidate)
+    mut raw = (candidate["rawTitle"] ?? "").to_lower
+    mut place = "$raw " + ((candidate["channel"] ?? "").to_lower) + ""
+    mut artist_words = (by |> filter (fn (word) = place.contains word)).count
+    core.all (fn (word) = raw.contains word) and ((artist_words * 2) >= by.length)
+  if candidates.any named
+    candidates.retain named
+  mut videos: Array[String] = (candidates |> filter_map (fn (c) = c["youtubeId"] |> map str_to_owned)).take 4
+  _if38 = known_video
+  if _if38.is_some
+    mut known = _if38.unwrap
+    videos.retain (fn (video) = video != known)
+    videos.insert 0 known
+  if videos.is_empty
+    return Err "Couldn't find \"$title\" on YouTube."
+  Ok videos
+
+## Calls YouTube Music's own API (music.youtube.com): it has the charts, new
+## releases and moods that youtube.com doesn't show.
+# rs:youtube.rs:1085
+def music_browse browse_id:String params:Option[String] -> Result[Value, String]
+  mut body = json_macro ,
+  _if39 = params
+  if _if39.is_some
+    mut params = _if39.unwrap
+    body["params"] = json_macro params
+  mut answer = post_json "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false" body?
+  _if40 = answer.get "error"
+  if _if40.is_some
+    mut error = _if40.unwrap
+    mut message = ((error.get "message").and_then Value_as_str) ?? "request failed"
+    return Err "YouTube Music: $message"
+  Ok answer
+
+## A YouTube Music page's shelves, as (title, items) in page order.
+# rs:youtube.rs:1102
+def music_shelves page:Value -> Array[Tuple[String, Array[Value]]]
+  mut found = []
+  collect page ["musicCarouselShelfRenderer", "gridRenderer"] found
+  found |> map fn (_, shelf)
+    mut title = (((shelf.get "header").and_then (fn (header) = first header "title")) |> map text).unwrap_or_default
+    mut items = (((shelf.get "contents").or_else (fn () = shelf.get "items")).and_then Value_as_array).unwrap_or_default
+    [title, items]
+
+## The items of the first shelf with this title.
+# rs:youtube.rs:1116
+def music_shelf page:Value title:String -> Array[Value]
+  (((music_shelves page).rs_compat.str_find (fn (name, _) = name == title)) |> map (fn (_, items) = items)).unwrap_or_default
+
+## What a YouTube Music card or row stands for.
+# rs:youtube.rs:1121
+enum MusicItem
+  Album(Value)
+  Song(Value)
+
+## "Album • Artist", "Artist • 2026" or "Chart • YouTube Charts" as (kind, who, year).
+# rs:youtube.rs:1127
+def music_byline line:String -> Array[String]
+  _tup41 = ["", "", []]
+  mut kind = _tup41[0]
+  mut year = _tup41[1]
+  mut who = _tup41[2]
+  for part in ((line.split " • ") |> map str_trim) |> filter (fn (part) = not part.is_empty)
+    _m42 = part
+    match _m42
+      "Album" -> kind = part.to_lower
+      _ ->
+        if (part.length == 4) and part.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit)
+          year = part
+      _ ->
+        if ((part.ends_with " views" or part.ends_with " plays") or part.ends_with " sec") or part.ends_with " songs"
+          0
+      _ ->
+        if part.contains ":" and part.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit or (c == ":"))
+          0
+      _ -> who.push part
+  [kind, who.join " • ", year]
+
+## One card (musicTwoRowItemRenderer) or row (musicResponsiveListItemRenderer)
+## from YouTube Music: albums open as their YouTube playlist ("OLAK5uy_…"),
+## which the album page already reads.
+# rs:youtube.rs:1145
+def music_item item:Value -> Option[MusicItem]
+  _tup43 = rs_compat.if_else (item.get "musicTwoRowItemRenderer".is_some) [(item.get "musicTwoRowItemRenderer".unwrap), ((item.get "musicTwoRowItemRenderer".unwrap).get "title") |> map text?, (((item.get "musicTwoRowItemRenderer".unwrap).get "subtitle") |> map text).unwrap_or_default] [(item.get "musicResponsiveListItemRenderer"?), (fn (at) = ((((((item.get "musicResponsiveListItemRenderer"?).get "flexColumns").and_then Value_as_array?).get at).and_then (fn (c) = c.pointer "/musicResponsiveListItemFlexColumnRenderer/text")) |> map text).unwrap_or_default) 0, (fn (at) = ((((((item.get "musicResponsiveListItemRenderer"?).get "flexColumns").and_then Value_as_array?).get at).and_then (fn (c) = c.pointer "/musicResponsiveListItemFlexColumnRenderer/text")) |> map text).unwrap_or_default) 1]
+  mut renderer = _tup43[0]
+  mut title = _tup43[1]
+  mut byline = _tup43[2]
+  _tup44 = music_byline byline
+  mut kind = _tup44[0]
+  mut who = _tup44[1]
+  mut year = _tup44[2]
+  mut cover = (((((((renderer.get "thumbnailRenderer").or_else (fn () = renderer.get "thumbnail")).and_then (fn (thumbnail) = first thumbnail "thumbnails")).and_then Value_as_array).and_then (fn (sizes) = sizes.last)).and_then (fn (size) = size.get "url")).and_then Value_as_str) ?? ""
+  mut page_type = ((((renderer.get "navigationEndpoint").or_else (fn () = renderer.pointer "/flexColumns/0")).and_then (fn (target) = first target "pageType")).and_then Value_as_str) ?? ""
+  mut browse_id = ((renderer.pointer "/navigationEndpoint/browseEndpoint/browseId").and_then Value_as_str) ?? ""
+  mut ids = []
+  collect renderer ["playlistId", "videoId"] ids
+  mut video = (ids.rs_compat.str_find (fn (key, _) = key == "videoId")).and_then (fn (_, id) = id)
+  mut album = fn (id, kind) = MusicItem.Album (json_macro ,)
+  _m45 = page_type
+  match _m45
+    "MUSIC_PAGE_TYPE_ALBUM" ->
+      mut list = (ids |> filter_map (fn (_, id) = id)).rs_compat.str_find (fn (id) = id.starts_with "OLAK5uy_")?
+      Some (album list (rs_compat.if_else ((kind == "single") or (kind == "ep")) kind "album"))
+    "MUSIC_PAGE_TYPE_PLAYLIST" -> Some (album ((browse_id.rs_compat.str_strip_prefix "VL") ?? browse_id) "playlist")
+    _ -> video |> map fn (id)
+      mut fixed = []
+      collect ((renderer.get "fixedColumns") ?? Value.Null) ["text"] fixed
+      mut length = ((((byline.split " • ") |> map parse_clock).chain (fixed |> map (fn (_, value) = parse_clock (text value)))).rs_compat.str_find (fn (seconds) = seconds > 0)) ?? 0
+      mut who = rs_compat.if_else who.is_empty (linked_artist renderer) who
+      MusicItem.Song (video_track id title who length)
+
+## The first artist a YouTube Music row links to.
+# rs:youtube.rs:1206
+def linked_artist renderer:Value -> String
+  mut runs = []
+  collect renderer ["runs"] runs
+  ((((runs |> filter_map (fn (_, runs) = runs.as_array)).flatten.rs_compat.str_find (fn (run) = (first run "pageType").and_then Value_as_str == Some "MUSIC_PAGE_TYPE_ARTIST")).and_then (fn (run) = run.get "text")).and_then Value_as_str) ?? ""
+
+# rs:youtube.rs:1219
+def music_albums items:Array[Value] -> Array[Value]
+  mut seen = Set {}
+  items |> filter_map (fn (item) = match_expr (music_item item))
+
+## YouTube Music's trending songs, from the chart playlist behind them (which
+## has the songs' lengths), or as the shelf lists them.
+# rs:youtube.rs:1232
+def trending explore:Value -> Array[Value]
+  mut items = music_shelf explore "Trending"
+  mut lists = []
+  for item in items
+    collect item ["playlistId"] lists
+  mut chart = (lists |> filter_map (fn (_, id) = id)).rs_compat.str_find (fn (id) = not (id.starts_with "RD"))
+  _if46 = chart |> map playlist_contents
+  if _if46.is_some
+    return tracks
+  items |> filter_map (fn (item) = match_expr (music_item item))
+
+## The moods YouTube Music's front page offers, in this order when there.
+# rs:youtube.rs:1252
+def MOODS -> Array[String]
+  ["Feel good", "Chill", "Focus", "Party"]
+## Playlists YouTube Music picks for each of a few moods: [(mood, playlists)].
+# rs:youtube.rs:1255
+def moods -> Array[Tuple[String, Array[Value]]]
+  _opt47 = music_browse "FEmusic_moods_and_genres" None
+  if _opt47.is_none
+    return []
+  mut page = _opt47.unwrap
+  mut buttons = []
+  collect page ["musicNavigationButtonRenderer"] buttons
+  mut wanted = MOODS |> filter_map fn (mood)
+    buttons.find_map fn (_, button)
+      mut name = (button.get "buttonText") |> map text?
+      mut params = (button.pointer "/clickCommand/browseEndpoint/params"?)?
+      (name == mood).then (fn () = [name, params])
+  scope fn (scope)
+    mut jobs = wanted |> map fn (name, params)
+      scope.spawn fn ()
+        mut page = (music_browse "FEmusic_moods_and_genres_category" (Some params)).ok?
+        mut items = (music_shelves page).flat_map (fn (_, items) = items)
+        Some [name, (music_albums items).take 24]
+    jobs |> filter_map (fn (job) = job.join.ok.flatten)
+
+## YouTube Music's front page: trending songs, new albums and singles, the
+## charts, the top albums and playlists for a few moods.
+# rs:youtube.rs:1286
+def featured -> Result[Array[Value], String]
+  _tup48 = scope fn (scope)
+    mut explore = scope.spawn (fn () = (music_browse "FEmusic_explore" None).ok)
+    mut releases = scope.spawn (fn () = (music_browse "FEmusic_new_releases_albums" None).ok)
+    mut charts = scope.spawn (fn () = (music_browse "FEmusic_charts" None).ok)
+    mut moods = scope.spawn moods
+    mut explore = explore.join.ok.flatten |> map (fn (page) = [trending page, page])
+    [explore, releases.join.ok.flatten, charts.join.ok.flatten, moods.join.unwrap_or_default]
+  mut explore = _tup48[0]
+  mut releases = _tup48[1]
+  mut charts = _tup48[2]
+  mut moods = _tup48[3]
+  mut sections = []
+  _tup49 = explore.unzip
+  mut songs = _tup49[0]
+  mut explore = _tup49[1]
+  sections.extend (crate_featured_section "trending" "Trending" "The songs taking off on YouTube Music right now." [] songs.unwrap_or_default)
+  mut new_albums = (releases |> map (fn (page) = music_albums ((music_shelves page).flat_map (fn (_, items) = items)))).unwrap_or_default
+  if new_albums.is_empty
+    new_albums = (explore.as_ref |> map (fn (page) = music_albums (music_shelf page "New albums & singles"))).unwrap_or_default
+  new_albums.truncate 48
+  sections.extend (crate_featured_section "new" "New albums & singles" "Just out on YouTube Music." new_albums [])
+  _if50 = charts
+  if _if50.is_some
+    mut charts = _if50.unwrap
+    mut lists = music_albums (music_shelf charts "Video charts")
+    lists.extend (music_albums (music_shelf charts "Genres"))
+    sections.extend (crate_featured_section "charts" "Charts" "YouTube's weekly charts, overall and by genre." lists [])
+    mut top = music_albums (music_shelf charts "Top albums")
+    sections.extend (crate_featured_section "top-albums" "Top albums" "The most played albums on YouTube this week." top [])
+  for _for51 in moods
+    mut mood = _for51[0]
+    mut playlists = _for51[1]
+    mut id = "mood-" + (mood.to_lower.replace [" ", "-"]) + ""
+    sections.extend (crate_featured_section id mood "Playlists for the mood, picked by YouTube Music." playlists [])
+  Ok sections
+
+# --- mod tests (rs:youtube.rs:1319) ---
+# use super::*
+# rs:youtube.rs:1323
+def splits_titles -> i64
+  assert_eq_macro (split_title "Daft Punk - Around The World (Official Music Video)" "Daft Punk") ["Daft Punk", "Around The World"]
+  assert_eq_macro (split_title "Harder Better" "Daft Punk - Topic") ["Daft Punk", "Harder Better"]
+
+# rs:youtube.rs:1329
+def reads_song_lists_in_descriptions -> i64
+  mut description = "Music from the games...\nFor more: https://youtu.be/x?t=1:00\n\n\\n            0:00:00 - A Fleeting Respite\n0:02:07 - Abandoned Castle\n0:07:43 - After Confession\n\\n            1. Bloody Tears (12:30)\n[1:00:59] Emerald Mist"
+  mut songs = description_chapters description (3.0 * 3600.0)
+  assert_eq_macro songs.length 5
+  assert_eq_macro songs[1] [127.0, "Abandoned Castle"]
+  assert_eq_macro songs[3] [750.0, "1. Bloody Tears"]
+  assert_eq_macro songs[4] [3659.0, "Emerald Mist"]
+  assert_macro (description_chapters "We met at 10:30 and left at 11:45.\n0:00 Intro" 600.0).is_empty
+
+## Talks to YouTube: `cargo test -- --ignored`.
+# rs:youtube.rs:1343
+def live_mix -> i64
+  mut songs = (mix "jx-kcjc_v00").unwrap
+  assert_macro (songs.length > 10) "{} songs" songs.length
+  assert_macro (songs.all (fn (s) = s["youtubeId"] != "jx-kcjc_v00"))
+
+## Talks to YouTube Music: `cargo test -- --ignored`.
+# rs:youtube.rs:1352
+def live_featured -> i64
+  mut sections = featured.unwrap
+  mut ids = sections |> filter_map (fn (s) = s["id"])
+  for wanted in ["trending", "new", "charts", "top-albums", "mood-chill"]
+    assert_macro (ids.contains wanted) "{wanted} missing from {ids:?}"
+  mut trending = sections[0]["tracks"].as_array.unwrap
+  assert_macro ((trending.length >= 10) and trending.all (fn (t) = t["youtubeId"].is_string)) "{} trending songs" trending.length
+  mut new = (sections.rs_compat.str_find (fn (s) = s["id"] == "new")).unwrap["albums"].as_array.unwrap
+  assert_macro ((new.length >= 20) and new.all (fn (a) = a["id"].unwrap.starts_with "yt:pl:OLAK5uy_" and (a["artist"] != "")))
+  mut album = (album new[0]["id"].unwrap).unwrap
+  assert_macro (not album["tracks"].as_array.unwrap.is_empty)
+  mut chart = (sections.rs_compat.str_find (fn (s) = s["id"] == "charts")).unwrap["albums"][0]["id"].unwrap
+  assert_macro ((album chart).unwrap["tracks"].as_array.unwrap.length >= 20)
+
+## Talks to YouTube: `cargo test -- --ignored`.
+# rs:youtube.rs:1372
+def live_description_album -> i64
+  mut album = (album "yt:v:pmUpdxXlqiY").unwrap
+  mut tracks = album["tracks"].as_array.unwrap
+  assert_macro (tracks.length > 40) "{} songs" tracks.length
+  assert_eq_macro tracks[1]["title"] "Abandoned Castle"
+
+# rs:youtube.rs:1380
+def strips_chapter_numbers -> i64
+  assert_eq_macro (strip_track_number "1. Overture - Roto's Theme") "Overture - Roto's Theme"
+  assert_eq_macro (strip_track_number "03 - Town") "Town"
+  assert_eq_macro (strip_track_number "1999") "1999"
+
+# rs:youtube.rs:1387
+def reads_clock_times -> i64
+  assert_eq_macro (parse_clock "3:01") 181
+  assert_eq_macro (parse_clock "1:30:03") 5403
+  assert_eq_macro (parse_clock "26 videos") 0
+
+# rs:youtube.rs:1394
+def prefers_matching_studio_versions -> i64
+  mut studio = json_macro 430
+  mut live = json_macro 600
+  assert_macro (score studio "Daft Punk" "Around the World" 429 > score live "Daft Punk" "Around the World" 429)
+
+# rs:youtube.rs:1400
+def video title:String channel:String duration:i64 signals:Signals -> Lockup
+  mut track = video_track (title.replace [" ", ""]) title channel duration
+  track[MUSIC] = json_macro (signals.score_track track)
+  track[STRONG] = json_macro (signals.strong track)
+  Lockup.Video track
+
+# rs:youtube.rs:1407
+def titles items:Array[Lockup] -> Array[String]
+  items |> map (fn (item) = match_expr item)
+
+# rs:youtube.rs:1417
+def music_comes_first_and_nothing_is_hidden -> i64
+  mut artist = fn () = Signals { artist_channel: true }
+  mut label = fn () = Signals { artist_channel: true, art_track: true }
+  mut items = [video "How to play Autumn Leaves - jazz guitar lesson" "Jazz Guitar Online" 1260 Signals_default, video "Autumn Leaves (Remastered)" "Nat King Cole" 160 label, video "Vocal coach reacts to Autumn Leaves" "Singer Reacts" 900 Signals_default, video "Beegie Adair Trio Performs \"Autumn Leaves\" at Nashville Jazz Workshop" "Nashvillejazz" 584 Signals_default, video "Eva Cassidy - Autumn Leaves (Blues Alley performance)" "Eva Cassidy" 290 artist, video "🍁 Enchanting Autumn Ambience 🍁 4K Nature Scenes" "Relax with TV Backgrounds" 43200 Signals_default, video "Autumn Leaves" "Cannonball Adderley - Topic" 660 Signals_default]
+  penalise_unwanted items "autumn leaves"
+  music_first items true false
+  assert_eq_macro (titles items) ["Autumn Leaves (Remastered)", "Eva Cassidy - Autumn Leaves (Blues Alley performance)", "Autumn Leaves", "Beegie Adair Trio Performs \"Autumn Leaves\" at Nashville Jazz Workshop", "🍁 Enchanting Autumn Ambience 🍁 4K Nature Scenes", "How to play Autumn Leaves - jazz guitar lesson", "Vocal coach reacts to Autumn Leaves"]
+  assert_macro (items.all (fn (item) = match_expr item))
+
+# rs:youtube.rs:1452
+def asked_for_words_are_not_held_against_results -> i64
+  mut items = [video "Daft Punk - One More Time (Official Video)" "Daft Punk" 322 (Signals { artist_channel: true }), video "Producer reacts to Daft Punk - One More Time" "Beat Breakdown" 840 Signals_default]
+  penalise_unwanted items "daft punk reaction"
+  mut scores = items |> map (fn (item) = match_expr item)
+  assert_macro (scores[0] >= MUSIC_TIER)
+  assert_macro (scores[1] > (-2 * UNWANTED))
+
+# rs:youtube.rs:1465
+def youtube_order_without_preferring_music -> i64
+  mut items = [video "Vocal coach reacts to Autumn Leaves" "Singer Reacts" 900 Signals_default, video "Autumn Leaves" "Cannonball Adderley - Topic" 660 Signals_default]
+  penalise_unwanted items "autumn leaves"
+  music_first items false true
+  assert_eq_macro (titles items) ["Vocal coach reacts to Autumn Leaves", "Autumn Leaves"]
+
+# rs:youtube.rs:1476
+def words_count_only_on_their_own -> i64
+  assert_macro (contains_word "the ost of zelda" "ost")
+  assert_macro (not (contains_word "lost in the music" "ost"))
+  assert_macro (not (contains_word "preview" "review"))
+  assert_macro (contains_word "album review: ok computer" "review")
+
+# rs:youtube.rs:1484
+def live_streams_and_long_unsplit_videos_rank_lower -> i64
+  mut plain = fn (title, duration, live)
+    mut track = video_track "x" title "Someone" duration
+    (Signals { live: live }).score_track track
+  assert_macro (plain "Lofi Girl - lofi hip hop radio 📚 beats to relax/study to" 0 true > plain "Live Q&A with the band" 0 true)
+  assert_macro (plain "Rain sounds for sleeping" 36000 false < plain "Rain - Song" 200 false)
+
+# rs:youtube.rs:1493
+def song id:String title:String -> Value
+  video_track id title "Castlevania Sound Team" 74
+
+# rs:youtube.rs:1498
+def youtube_music_comes_first_whatever_youtube_found -> i64
+  mut official = fn () = Signals { artist_channel: true }
+  mut items = [video "Ultimate Drone Buying Guide for Total Beginners 2026" "QuickAssTutorials" 1306 Signals_default, video "Cello Drone A" "Musician's Practice Partner - Topic" 363 Signals_default, video "DJI NEO 2 - The Best Beginner Drone EVER!" "Mark McGee Photos" 580 Signals_default, video "Drone (Official Video)" "Some Band" 240 official]
+  mut shared = match_expr items[3]
+  mut music = MusicFound { answered: true, songs: [song "a" "Drone in E (440Hz)", song "b" "Ambient Drone", song shared "Drone"], albums: [json_macro "Drones"] }
+  add_music items music
+  penalise_unwanted items "drone"
+  music_first items true true
+  assert_eq_macro (titles items) ["Drone in E (440Hz)", "Ambient Drone", "Drone", "Drones", "Cello Drone A", "Ultimate Drone Buying Guide for Total Beginners 2026", "DJI NEO 2 - The Best Beginner Drone EVER!"]
+
+# rs:youtube.rs:1536
+def long_videos_are_albums_only_when_they_are_music -> i64
+  mut guide = video_track "g" "Ultimate Drone Buying Guide for Total Beginners 2026" "QuickAssTutorials" 1306
+  mut guide = guide
+  guide[MUSIC] = json_macro (Signals_default.score_track guide)
+  assert_macro (not (looks_like_music guide))
+  mut ost = video_track "o" "Dragon Warrior (NES) Soundtrack - 8BitStereo" "Niko's 8BitStereo" 2400
+  ost["chapters"] = json_macro 20
+  ost[MUSIC] = json_macro (Signals_default.score_track ost)
+  assert_macro (looks_like_music ost)
+

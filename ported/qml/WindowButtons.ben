@@ -1,0 +1,10 @@
+## Auto-ported from WindowButtons.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:WindowButtons.qml:6 (ChromeButtons)
+ui.ChromeButtons
+  mut style: String = "kde"
+  mut barHeight: i64 = 56
+  fg = Theme.text
+  bg = Theme.sidebar

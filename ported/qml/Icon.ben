@@ -1,0 +1,29 @@
+## Auto-ported from Icon.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Effects
+# qml_import Earshot
+# qml:Icon.qml:5 (Item)
+ui.Box
+  id = root
+  mut name: String = None
+  mut color: String = Theme.text
+  mut size: i64 = 20
+  implicitWidth = size
+  implicitHeight = size
+  # qml:Icon.qml:14 (Image)
+  ui.Image
+    id = image
+    anchors.fill = parent
+    source = root.name ? Theme.icon(root.name) : ""
+    sourceSize = Qt.size(root.size * 2, root.size * 2)
+    smooth = true
+    visible = false
+  # qml:Icon.qml:23 (MultiEffect)
+  ui.MultiEffect
+    anchors.fill = parent
+    source = image
+    colorization = 1.0
+    colorizationColor = root.color
+    brightness = 1.0

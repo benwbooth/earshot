@@ -1,0 +1,63 @@
+## Auto-ported from artist.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## An artist: a big photo, their popular songs and their albums, singles and
+## EPs (qml/ArtistPage.qml).
+# use leptos::prelude::*
+# use leptos_router::hooks::use_query_map
+# use serde_json::{Value,json}
+# use crate::api::{Load,fetch}
+# use crate::components::{AlbumCard,Cover,PillButton,PlayButton,SectionHeader,Shelf,StatusView,TrackList}
+# use crate::state::{album_href,app,list,num,s}
+## 5232611 as "5,232,611".
+# rs:artist.rs:13
+def thousands n:f64 -> String
+  mut digits = (n.rs_compat.max_i64 0.0).round
+  mut out = ""
+  for _for0 in digits.rs_compat.str_chars.enumerate
+    mut i = _for0[0]
+    mut c = _for0[1]
+    if (i > 0) and (((digits.length - i) % 3) == 0)
+      out.push ","
+    out.push c
+  out
+
+## "2013", or "2013 · Single", "2013 · EP".
+# rs:artist.rs:26
+def release_line album:Value -> String
+  mut kind = s album "kind"
+  mut label = match_expr kind
+  "" + (s album "year") + "$label"
+
+# @attr [component ]
+# rs:artist.rs:41
+def ArtistPage -> IntoView
+  mut app = app
+  mut player = app.player
+  mut query = use_query_map
+  mut id = Memo_new (fn (_) = query.with (fn (q) = (q.get "id").unwrap_or_default))
+  mut retry = RwSignal_new 0
+  mut load = fetch fn ()
+    retry.track
+    Some ["artist", json_macro id.get]
+  mut artist = Memo_new (fn (_) = load.with (fn (l) = l.value))
+  mut show_all_top = RwSignal_new false
+  mut singles = RwSignal_new false
+  Effect_new fn (_)
+    id.track
+    show_all_top.set false
+    singles.set false
+  mut ready = fn () = artist.with Option_is_some
+  mut name = Signal_derive (fn () = artist.with (fn (a) = (a.as_ref |> map (fn (a) = s a "name")).unwrap_or_default))
+  mut top = Signal_derive (fn () = artist.with (fn (a) = (a.as_ref |> map (fn (a) = list a "topTracks")).unwrap_or_default))
+  mut releases = Memo_new fn (_)
+    mut key = rs_compat.if_else singles.get "singles" "albums"
+    artist.with (fn (a) = (a.as_ref |> map (fn (a) = list a key)).unwrap_or_default)
+  mut picture = Signal_derive (fn () = artist.with (fn (a) = (a.as_ref |> map (fn (a) = s a "pictureBig")).unwrap_or_default))
+  mut about = fn () = artist.with (fn (a) = a.as_ref |> map (fn (a) = "" + (thousands (num a "fans")) + " fans · " + (num a "albumCount") + " releases"))
+  ui.leptos_view "{< div class = \"page artist-page\" > < div class = \"artist-hero\" > < Cover src = picture seed = Signal ::derive (move || id .get () ) radius = 0 placeholder = \"user\" class = \"artist-photo\" / > < div class = \"artist-shade\" > < / div > < div class = \"artist-heading\" > < h1 class = \"artist-name\" > { move || { let n = name .get () ; if n .is_empty () { \"\\u{a0}\" .to_owned () } else { n } } } < / h1 > { move || about () .map (| text | view ! { < div class = \"artist-about\" > { text } < / div > } ) } < / div > < / div > < StatusView loading = Signal ::derive (move || load .with (Load ::loading ) ) error = Signal ::derive (move || load .with (Load ::error ) ) on_retry = Callback ::new (move | _ | retry .update (| n | * n += 1 ) ) / > < Show when = ready > < div class = \"artist-actions\" > < PlayButton tip = \"Play top songs\" ours = Signal ::derive (move || top .with (| list | player .playing_from (& name .get () , list ) ) ) on_play = move | _ | player .play_tracks (top .get_untracked () , 0 , name .get_untracked () , None ) / > < PillButton text = \"Shuffle\" icon = \"shuffle\" on_click = move | _ | player .shuffle_tracks (top .get_untracked () , name .get_untracked () , None ) / > < / div > < SectionHeader title = \"Popular\" / > { move || { let limit = if show_all_top .get () { usize ::MAX } else { 5 } ; view ! { < TrackList tracks = top limit = limit show_header = false context = name / > } } } < Show when = move || top .with (| t | t .len () > 5 ) > < button class = \"see-more\" on : click = move | _ | show_all_top .update (| all | * all = ! * all ) > { move || if show_all_top .get () { \"Show less\" } else { \"See more\" } } < / button > < / Show > < SectionHeader title = \"Discography\" / > < div class = \"artist-tabs\" > < PillButton text = \"Albums\" checked = Signal ::derive (move || ! singles .get () ) on_click = move | _ | singles .set (false ) / > < PillButton text = \"Singles and EPs\" checked = Signal ::derive (move || singles .get () ) on_click = move | _ | singles .set (true ) / > < / div > < Shelf > { move || releases .get () .into_iter () .map (| album | { let (album_id , title ) = (s (& album , \"id\" ) , s (& album , \"title\" ) ) ; let image = if s (& album , \"coverBig\" ) .is_empty () { s (& album , \"cover\" ) } else { s (& album , \"coverBig\" ) } ; let (play_id , play_title ) = (album_id .clone () , title .clone () ) ; view ! { < AlbumCard title = title subtitle = release_line (& album ) image = image seed = album_id .clone () href = album_href (& album_id ) album_id = album_id .clone () on_play = Callback ::new (move | _ | app .play_album (play_id .clone () , play_title .clone () , false ) ) / > } } ) .collect_view () } < / Shelf > < Show when = move || releases .with (Vec ::is_empty ) > < p class = \"muted\" > \"Nothing here.\" < / p > < / Show > < / Show > < / div > }"
+

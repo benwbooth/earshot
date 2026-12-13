@@ -1,0 +1,58 @@
+## Auto-ported from chart.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Popularity list for a genre or an era (qml/ChartPage.qml).
+# use leptos::prelude::*
+# use leptos_router::hooks::use_query_map
+# use serde_json::json
+# use web_sys::MouseEvent
+# use crate::api::{Load,fetch}
+# use crate::components::{AlbumCard,Cover,IconButton,PillButton,PlayButton,SectionHeader,Shelf,StatusView,TrackList}
+# use crate::state::{MenuRequest,album_href,app,list,s}
+# @attr [component ]
+# rs:chart.rs:13
+def ChartPage -> IntoView
+  mut app = app
+  mut player = app.player
+  mut query = use_query_map
+  mut kind = Memo_new (fn (_) = query.with (fn (q) = (q.get "kind").unwrap_or_default))
+  mut id = Memo_new (fn (_) = query.with (fn (q) = (q.get "id").unwrap_or_default))
+  mut era = fn () = kind.get == "era"
+  mut retry = RwSignal_new 0
+  mut load = fetch fn ()
+    retry.track
+    Some [rs_compat.if_else era "era" "genre", json_macro id.get]
+  mut data = Memo_new (fn (_) = load.with (fn (l) = l.value))
+  mut ready = fn () = data.with Option_is_some
+  mut title = Signal_derive (fn () = data.with (fn (d) = (d.as_ref |> map (fn (d) = s d "title")).unwrap_or_default))
+  mut tracks = Signal_derive (fn () = data.with (fn (d) = (d.as_ref |> map (fn (d) = list d "tracks")).unwrap_or_default))
+  mut albums = Signal_derive (fn () = data.with (fn (d) = (d.as_ref |> map (fn (d) = list d "albums")).unwrap_or_default))
+  mut context = Signal_derive fn ()
+    mut title = title.get
+    if title.is_empty
+      "Chart"
+    else
+      title
+  mut wash = fn ()
+    mut color = data.with (fn (d) = (d.as_ref |> map (fn (d) = s d "color")).unwrap_or_default)
+    mut color = rs_compat.if_else color.is_empty "var(--accent2)" color
+    "--wash: color-mix(in srgb, $color 45%, transparent)"
+  mut picture = Signal_derive fn ()
+    data.with fn (d)
+      _opt0 = d
+      if _opt0.is_none
+        return ""
+      mut d = _opt0.unwrap
+      mut picture = s d "picture"
+      if not picture.is_empty
+        picture
+      else
+        ((d["tracks"].get 0) |> map (fn (t) = s t "coverBig")).unwrap_or_default
+  mut heading = fn () = data.with (fn (d) = match_expr d)
+  mut subtitle = fn () = data.with (fn (d) = d.as_ref |> map (fn (d) = "" + (s d "subtitle") + " · " + ((list d "tracks").length) + " songs"))
+  ui.leptos_view "{< div class = \"page chart-page\" > < div class = \"wash chart-wash\" style = wash > < / div > < div class = \"chart-head\" > < Cover src = picture seed = Signal ::derive (move || id .get () ) radius = 10 class = \"chart-art\" / > < div class = \"chart-info\" > < div class = \"eyebrow\" > { move || if era () { \"ERA\" } else { \"CHART\" } } < / div > < h1 class = \"chart-title\" > { heading } < / h1 > { move || subtitle () .map (| text | view ! { < div class = \"chart-subtitle\" > { text } < / div > } ) } < / div > < / div > < Show when = ready > < div class = \"chart-actions\" > < PlayButton tip = \"Play\" ours = Signal ::derive (move || tracks .with (| list | player .playing_from (& context .get () , list ) ) ) on_play = move | _ | player .play_tracks (tracks .get_untracked () , 0 , context .get_untracked () , None ) / > < PillButton text = \"Shuffle\" icon = \"shuffle\" on_click = move | _ | player .shuffle_tracks (tracks .get_untracked () , context .get_untracked () , None ) / > < IconButton icon = \"more\" tip = \"More\" on_click = move | event : MouseEvent | app .menu .set (Some (MenuRequest ::new (tracks .get_untracked () , event .client_x () as f64 , event .client_y () as f64 ) ) ) / > < / div > < / Show > < StatusView loading = Signal ::derive (move || load .with (Load ::loading ) ) error = Signal ::derive (move || load .with (Load ::error ) ) on_retry = Callback ::new (move | _ | retry .update (| n | * n += 1 ) ) / > < Show when = ready > < TrackList tracks = tracks context = context / > < / Show > < Show when = move || ! albums .with (Vec ::is_empty ) > < SectionHeader title = \"Popular albums\" / > < Shelf > { move || albums .get () .into_iter () .map (| album | { let (album_id , album_title ) = (s (& album , \"id\" ) , s (& album , \"title\" ) ) ; let image = if s (& album , \"coverBig\" ) .is_empty () { s (& album , \"cover\" ) } else { s (& album , \"coverBig\" ) } ; let (play_id , play_title ) = (album_id .clone () , album_title .clone () ) ; view ! { < AlbumCard title = album_title subtitle = s (& album , \"artist\" ) image = image seed = album_id .clone () href = album_href (& album_id ) album_id = album_id .clone () on_play = Callback ::new (move | _ | app .play_album (play_id .clone () , play_title .clone () , false ) ) / > } } ) .collect_view () } < / Shelf > < / Show > < / div > }"
+

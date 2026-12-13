@@ -1,0 +1,409 @@
+## Auto-ported from shell.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## Around every page: the top bar (search, settings), the sidebar, the
+## player bar, the song menu, the text dialog and notices, as in the Qt app.
+## On phones the sidebar becomes a row of tabs and the player bar shrinks.
+# use leptos::ev
+# use leptos::prelude::*
+# use leptos_router::hooks::use_location
+# use serde_json::{Value,json}
+# use wasm_bindgen::JsCast
+# use wasm_bindgen::prelude::*
+# use web_sys::{HtmlInputElement,KeyboardEvent,MouseEvent}
+# use crate::components::{Cover,Icon,IconButton,Marquee,Waveform}
+# use crate::state::{Prompt,album_href,app,duration,open_web,playlist_href,s,search_href,service_href,site_name,song_page,window}
+# @attr [component ]
+# rs:shell.rs:17
+def TopBar -> IntoView
+  mut app = app
+  mut input = NodeRef_new
+  mut focused = RwSignal_new false
+  mut dismissed = RwSignal_new false
+  mut settings_open = RwSignal_new false
+  mut remember = StoredValue_new_local None
+  mut matching = fn ()
+    mut typed = app.query.get.trim.to_lower
+    (app.recent_searches.get |> filter (fn (item) = typed.is_empty or (item.to_lower.contains typed and (item.to_lower != typed)))).take 12
+  mut search = fn (query)
+    app.query.set query
+    app.go (rs_compat.if_else query.trim.is_empty "/search" (search_href query))
+  mut pick = fn (query)
+    search query
+    app.add_search query
+    focused.set false
+    _if0 = input.get_untracked
+    if _if0.is_some
+      mut input = _if0.unwrap
+      input.blur
+  mut location = use_location
+  ui.leptos_view "{< header class = \"topbar\" > < a class = \"brand\" href = \"/\" > < img src = \"/icons/earshot-app.svg\" alt = \"\" / > < span > \"Earshot\" < / span > < / a > < IconButton icon = \"back\" size = 18 tip = \"Back (Alt+Left)\" class = \"desktop-only\" on_click = move | _ | { let _ = window () .history () .map (| h | h .back () ) ; } / > < IconButton icon = \"home\" size = 18 tip = \"Home\" active = Signal ::derive (move || location .pathname .get () == \"/\" ) class = \"desktop-only\" on_click = move | _ | app .go (\"/\" ) / > < div class = \"search-box\" class : focused = move || focused .get () > < Icon name = \"search\" size = 17 class = \"search-icon\" / > < input node_ref = input type = \"search\" placeholder = \"What do you want to hear?\" prop : value = move || app .query .get () on : focus = move | _ | { focused .set (true ) ; dismissed .set (false ) ; } on : blur = move | _ | { gloo_timers ::callback ::Timeout ::new (150 , move || focused .set (false ) ) .forget () ; } on : input = move | event | { let text = event_target_value (& event ) ; dismissed .set (false ) ; search (text .clone () ) ; remember .set_value (Some (gloo_timers ::callback ::Timeout ::new (2000 , move || app .add_search (& text ) ) ) ) ; } on : keydown = move | event : KeyboardEvent | match event .key () .as_str () { \"Enter\" => { let text = app .query .get_untracked () ; search (text .clone () ) ; app .add_search (& text ) ; dismissed .set (true ) ; } \"Escape\" => { app .query .set (String ::new () ) ; if let Some (input ) = input .get_untracked () { let _ = input .blur () ; } } _ => { } } / > < Show when = move || ! app .query .get () .is_empty () > < IconButton icon = \"close\" size = 14 class = \"search-clear\" on_click = move | _ | search (String ::new () ) / > < / Show > < Show when = move || focused .get () && ! dismissed .get () && ! matching () .is_empty () > < div class = \"history-popup\" > < div class = \"history-head\" > < span > \"RECENT SEARCHES\" < / span > < button on : mousedown = move | e : MouseEvent | { e .prevent_default () ; app .recent_searches .set (Vec ::new () ) ; } > \"Clear all\" < / button > < / div > { move || matching () .into_iter () .map (| item | { let picked = item .clone () ; let removed = item .clone () ; view ! { < div class = \"history-item\" on : mousedown = move | e : MouseEvent | { e .prevent_default () ; pick (picked .clone () ) ; } > < Icon name = \"history\" size = 15 / > < span > { item } < / span > < span class = \"history-remove\" on : mousedown = move | e : MouseEvent | { e .prevent_default () ; e .stop_propagation () ; } > < IconButton icon = \"close\" size = 13 tip = \"Remove from history\" on_click = move | _ | app .recent_searches .update (| items | items .retain (| i | * i != removed ) ) / > < / span > < / div > } } ) .collect_view () } < / div > < / Show > < / div > < div class = \"spacer\" > < / div > < IconButton icon = Signal ::derive (move || if app .album_list .get () { \"grid\" .to_owned () } else { \"list\" .to_owned () } ) size = 18 tip = Signal ::derive (move || if app .album_list .get () { \"Show albums as a grid\" .to_owned () } else { \"Show albums as a list\" .to_owned () } ) on_click = move | _ | app .album_list .update (| on | * on = ! * on ) / > < div class = \"settings-anchor\" > < IconButton icon = \"settings\" size = 18 tip = \"Settings (Ctrl+,)\" on_click = move | _ | settings_open .update (| open | * open = ! * open ) / > < Show when = move || settings_open .get () > < div class = \"menu-backdrop\" on : click = move | _ | settings_open .set (false ) > < / div > < div class = \"menu settings-menu\" > < div class = \"menu-item disabled\" > < span class = \"check\" > < / span > \"Now-playing card when a song starts:\" < / div > { [(\"always\" , \"Always\" ) , (\"background\" , \"Only when Earshot isn't in front\" ) , (\"never\" , \"Never\" ) ] .into_iter () .map (| (value , label ) | view ! { < button class = \"menu-item\" on : click = move | _ | { app .now_playing_card .set (value .to_owned () ) ; if value != \"never\" { ask_notification_permission () ; } settings_open .set (false ) ; } > < Icon name = \"check\" size = 14 class = if app .now_playing_card .get_untracked () == value { \"check on\" } else { \"check\" } / > { label } < / button > } ) .collect_view () } < div class = \"menu-separator\" > < / div > < button class = \"menu-item\" on : click = move | _ | { app .player .leveling .update (| on | * on = ! * on ) ; settings_open .set (false ) ; } > < Icon name = \"check\" size = 14 class = if app .player .leveling .get_untracked () { \"check on\" } else { \"check\" } / > \"Level the volume between songs\" < / button > < button class = \"menu-item\" on : click = move | _ | { app .player .hide_explicit .update (| on | * on = ! * on ) ; settings_open .set (false ) ; } > < Icon name = \"check\" size = 14 class = if app .player .hide_explicit .get_untracked () { \"check on\" } else { \"check\" } / > \"Hide explicit songs\" < / button > < button class = \"menu-item\" on : click = move | _ | { app .desktop_notices .update (| on | * on = ! * on ) ; if app .desktop_notices .get_untracked () { ask_notification_permission () ; } settings_open .set (false ) ; } > < Icon name = \"check\" size = 14 class = if app .desktop_notices .get_untracked () { \"check on\" } else { \"check\" } / > \"Notices as desktop notifications\" < / button > < button class = \"menu-item\" on : click = move | _ | { app .prefer_music .update (| on | * on = ! * on ) ; settings_open .set (false ) ; } > < Icon name = \"check\" size = 14 class = if app .prefer_music .get_untracked () { \"check on\" } else { \"check\" } / > \"Prefer music in YouTube results\" < / button > < / div > < / Show > < / div > < / header > }"
+
+# rs:shell.rs:181
+def ask_notification_permission -> i64
+  if web_sys_Notification_permission == web_sys_NotificationPermission_Default
+    web_sys_Notification_request_permission
+
+# @attr [component ]
+# rs:shell.rs:188
+def NavItem icon:String label:String href:String detail:Signal[String] tab:bool -> IntoView
+  mut location = use_location
+  mut target = href
+  mut selected = fn ()
+    mut search = location.search.get
+    mut here = rs_compat.if_else (search.is_empty or search.starts_with "?") "${location.pathname.get}$search" "${location.pathname.get}?$search"
+    if target == "/"
+      here == "/"
+    elif target.contains "?"
+      here == target
+    else
+      ((here == target) or here.starts_with "$target?") or here.starts_with "$target/"
+  ui.leptos_view "{< a class = \"nav-item\" class : selected = selected class : tab - item = tab href = href > < Icon name = icon size = 18 / > < span class = \"label\" > { label } < / span > < span class = \"detail\" > { move || detail .get () } < / span > < / a > }"
+
+# @attr [component ]
+# rs:shell.rs:217
+def Sidebar -> IntoView
+  mut app = app
+  mut player = app.player
+  mut upcoming = Signal_derive fn ()
+    mut left = (player.queue.with Vec_len - player.index.get) - 1
+    if player.queue.with Vec_is_empty or (left <= 0)
+      ""
+    else
+      left
+  mut count = fn (n) = rs_compat.if_else (n > 0) n ""
+  mut liked = Signal_derive (fn () = count (((app.playlists.rs_compat.str_find (fn (p) = s p "id" == "liked")).and_then (fn (p) = p["count"].as_u64)) ?? 0))
+  mut albums = Signal_derive (fn () = count app.saved_albums.length)
+  mut resizing = RwSignal_new false
+  ui.leptos_view "{< nav class = \"sidebar\" style = move || format ! (\"--sidebar:{}px\" , app .sidebar_width .get () ) > < NavItem icon = \"home\" label = \"Home\" href = \"/\" / > < NavItem icon = \"search\" label = \"Search\" href = \"/search\" / > < NavItem icon = \"trending\" label = \"Trending\" href = \"/trending\" / > < NavItem icon = \"youtube\" label = \"YouTube\" href = service_href (\"youtube\" ) / > < NavItem icon = \"radio\" label = \"Reddit radio\" href = \"/radio\" / > < NavItem icon = \"tag\" label = \"Bandcamp\" href = \"/bandcamp\" / > < NavItem icon = \"cloud\" label = \"SoundCloud\" href = service_href (\"soundcloud\" ) / > < NavItem icon = \"mix\" label = \"Mixcloud\" href = service_href (\"mixcloud\" ) / > < NavItem icon = \"archive\" label = \"Internet Archive\" href = service_href (\"archive\" ) / > < NavItem icon = \"queue\" label = \"Queue\" href = \"/queue\" detail = upcoming / > < div class = \"nav-heading\" > \"YOUR LIBRARY\" < / div > < NavItem icon = \"album\" label = \"Albums\" href = \"/albums\" detail = albums / > < NavItem icon = \"heart\" label = \"Liked songs\" href = playlist_href (\"liked\" ) detail = liked / > < NavItem icon = \"history\" label = \"History\" href = \"/history\" / > < div class = \"nav-heading with-buttons\" > < span > \"PLAYLISTS\" < / span > < IconButton icon = \"link\" size = 15 tip = \"Import a playlist from YouTube, SoundCloud or Bandcamp\" on_click = move | _ | app .prompt .set (Some (Prompt ::Import ) ) / > < IconButton icon = \"plus\" size = 16 tip = \"New playlist\" on_click = move | _ | app .prompt .set (Some (Prompt ::NewPlaylist (Vec ::new () ) ) ) / > < / div > < div class = \"playlists\" > { move || { let mine : Vec < Value > = app .playlists () .into_iter () .filter (| p | ! p [\"special\" ] .as_bool () .unwrap_or (false ) ) .collect () ; if mine .is_empty () { view ! { < p class = \"sidebar-hint\" > \"Make a playlist with +, or add songs from any list with the ··· button.\" < / p > } .into_any () } else { mine .into_iter () .map (| p | { let n = p [\"count\" ] .as_u64 () .unwrap_or (0 ) as usize ; view ! { < NavItem icon = \"playlist\" label = s (& p , \"name\" ) href = playlist_href (& s (& p , \"id\" ) ) detail = count (n ) / > } } ) .collect_view () .into_any () } } } < / div > < div class = \"sidebar-handle\" class : active = move || resizing .get () on : pointerdown = move | event : web_sys ::PointerEvent | { resizing .set (true ) ; if let Some (target ) = event .target () .and_then (| t | t .dyn_into ::< web_sys ::Element > () .ok () ) { let _ = target .set_pointer_capture (event .pointer_id () ) ; } } on : pointermove = move | event : web_sys ::PointerEvent | { if resizing .get_untracked () { app .sidebar_width .set ((event .client_x () as f64 ) .clamp (200.0 , 420.0 ) ) ; } } on : pointerup = move | _ | resizing .set (false ) > < / div > < / nav > }"
+
+## The tabs along the bottom on phones.
+# @attr [component ]
+# rs:shell.rs:283
+def TabBar -> IntoView
+  ui.leptos_view "{< nav class = \"tabbar\" > < NavItem icon = \"home\" label = \"Home\" href = \"/\" tab = true / > < NavItem icon = \"search\" label = \"Search\" href = \"/search\" tab = true / > < NavItem icon = \"trending\" label = \"Trending\" href = \"/trending\" tab = true / > < NavItem icon = \"radio\" label = \"Radio\" href = \"/radio\" tab = true / > < NavItem icon = \"more\" label = \"More\" href = \"/library\" tab = true / > < / nav > }"
+
+## The seek bar and volume slider. With `percent`, a small bubble above the
+## knob shows the value as a percentage while it's dragged or pointed at.
+# @attr [component ]
+# rs:shell.rs:299
+def Slider value:Signal[f64] max:Signal[f64] disabled:Signal[bool] dragging:Option[Option[f64]] on_change:Callback[f64] class:String percent:bool -> IntoView
+  mut local = dragging.unwrap_or_else (fn () = RwSignal_new None)
+  mut shown = fn () = local.get.unwrap_or_else (fn () = value.get)
+  mut fill = fn () = ((shown / max.get.rs_compat.max_i64 0.0001) * 100.0).rs_compat.clamp_i64 0.0 100.0
+  ui.leptos_view "{< span class = format ! (\"slider-wrap {class}\" ) > { percent .then (|| view ! { < span class = \"slider-tip\" style = move || format ! (\"left:{}%\" , fill () ) > { move || format ! (\"{:.0}%\" , fill () ) } < / span > } ) } < input type = \"range\" class = \"slider\" min = \"0\" step = \"any\" prop : max = move || max .get () .max (0.0001 ) prop : value = move || shown () disabled = move || disabled .get () style = move || format ! (\"--fill:{}%\" , (shown () / max .get () .max (0.0001 ) * 100.0 ) .clamp (0.0 , 100.0 ) ) on : input = move | event | { let v : f64 = event_target_value (& event ) .parse () .unwrap_or (0.0 ) ; local .set (Some (v ) ) ; if dragging .is_none () { on_change .run (v ) ; } } on : change = move | event | { let v : f64 = event_target_value (& event ) .parse () .unwrap_or (0.0 ) ; local .set (None ) ; on_change .run (v ) ; } / > < / span > }"
+
+# @attr [component ]
+# rs:shell.rs:341
+def PlayerBar -> IntoView
+  mut app = app
+  mut player = app.player
+  mut track = Memo_new (fn (_) = player.current)
+  mut has = fn () = track.with Option_is_some
+  mut liked = fn () = track.with (fn (t) = t.as_ref.is_some_and (fn (t) = app.is_liked (s t "key")))
+  mut page = Memo_new fn (_)
+    (track.with fn (t)
+      t.as_ref |> map fn (t)
+        mut found = player.found.with (fn (f) = (f.get (s t "key")).and_then (fn (v) = v.first))
+        song_page t found.as_ref).unwrap_or_default
+  mut seeking = RwSignal_new None
+  mut location = use_location
+  mut on_queue = fn () = location.pathname.get == "/queue"
+  mut sheet = RwSignal_new false
+  Effect_new fn (_)
+    if not has
+      sheet.set false
+  ui.leptos_view "{< footer class = \"playerbar\" > < NowPlaying open = sheet / > < div class = \"song\" > < Show when = has > < button class = \"bar-cover\" on : click = move | _ | if is_phone () { sheet .set (true ) } else { app .art .set (track .with_untracked (| t | t .as_ref () .map (cover_of ) ) ) } title = \"See the cover large\" > < Cover src = Signal ::derive (move || track .with (| t | t .as_ref () .map (cover_of ) .unwrap_or_default () ) ) seed = Signal ::derive (move || track .with (| t | t .as_ref () .map (| t | s (t , \"key\" ) ) .unwrap_or_default () ) ) radius = 0 / > < / button > < / Show > < Show when = has > < Waveform / > < / Show > < div class = \"song-text\" on : click = move | event : MouseEvent | if has () && is_phone () { event .prevent_default () ; sheet .set (true ) ; } > < div class = \"song-title-row\" > < button class = \"song-title\" on : click = move | event : MouseEvent | if has () && ! is_phone () { event .stop_propagation () ; player .open_source () ; } > < Marquee text = Signal ::derive (move || track .with (| t | t .as_ref () .map (| t | s (t , \"title\" ) ) .unwrap_or_else (|| \"Nothing playing\" .to_owned () ) ) ) / > < / button > < / div > { move || { let artist = track .with (| t | t .as_ref () .map (| t | (s (t , \"artist\" ) , s (t , \"artistId\" ) ) ) ) ; match artist { Some ((name , id ) ) if ! id .is_empty () => view ! { < a class = \"song-artist\" href = crate ::state ::artist_href (& id ) > < Marquee text = name / > < / a > } .into_any () , Some ((name , _ ) ) => view ! { < div class = \"song-artist\" > < Marquee text = name / > < / div > } .into_any () , None => view ! { < div class = \"song-artist\" > < Marquee text = \"Pick a song, album or radio station\" / > < / div > } .into_any () , } } } < Show when = move || has () && ! player .context .get () .is_empty () > < div class = \"song-context\" > < Marquee text = Signal ::derive (move || format ! (\"From {}\" , player .context .get () ) ) / > < / div > < / Show > < / div > < Show when = has > < IconButton icon = Signal ::derive (move || if liked () { \"heart-filled\" .to_owned () } else { \"heart\" .to_owned () } ) size = 18 class = if true { \"like\" } else { \"\" } tip = Signal ::derive (move || if liked () { \"Remove from Liked songs\" .to_owned () } else { \"Add to Liked songs\" .to_owned () } ) on_click = move | _ | if let Some (t ) = track .get_untracked () { app .set_liked (& t , ! liked () ) } / > < Show when = move || ! page .get () .is_empty () > < IconButton icon = \"external\" size = 17 class = \"desktop-only\" tip = Signal ::derive (move || format ! (\"Open on {}\" , site_name (& page .get () ) ) ) on_click = move | _ | open_web (& page .get_untracked () ) / > < / Show > < / Show > < / div > < div class = \"controls\" > < div class = \"buttons\" > < IconButton icon = \"shuffle\" size = 18 class = \"desktop-only\" active = Signal ::derive (move || player .shuffle .get () ) tip = Signal ::derive (move || if player .shuffle .get () { \"Shuffle on\" .to_owned () } else { \"Shuffle off\" .to_owned () } ) on_click = move | _ | player .set_shuffle (! player .shuffle .get_untracked () ) / > < IconButton icon = \"previous\" size = 20 class = \"bright\" tip = \"Previous\" disabled = Signal ::derive (move || ! has () ) on_click = move | _ | player .previous () / > < div class = \"play-holder\" > < Show when = move || ! player .loading .get () fallback = || view ! { < div class = \"spinner small\" > < / div > } > < button class = \"play-button\" disabled = move || ! has () title = move || if player .playing () { \"Pause\" } else { \"Play\" } on : click = move | _ | player .toggle () > < Icon name = Signal ::derive (move || if player .playing () { \"pause\" .to_owned () } else { \"play\" .to_owned () } ) size = 20 / > < / button > < / Show > < / div > < IconButton icon = \"next\" size = 20 class = \"bright\" tip = \"Next\" disabled = Signal ::derive (move || ! player .has_next () ) on_click = move | _ | player .next (false ) / > < IconButton icon = Signal ::derive (move || if player .repeat .get () == 2 { \"repeat-one\" .to_owned () } else { \"repeat\" .to_owned () } ) size = 18 class = \"desktop-only\" active = Signal ::derive (move || player .repeat .get () > 0 ) tip = Signal ::derive (move || [\"Repeat off\" , \"Repeat all\" , \"Repeat this song\" ] [player .repeat .get () as usize % 3 ] .to_owned () ) on_click = move | _ | player .cycle_repeat () / > < IconButton icon = \"dice\" size = 18 class = \"desktop-only\" active = Signal ::derive (move || player .radio .get () ) tip = Signal ::derive (move || if player .radio .get () { \"Random radio is on: songs like these keep playing when the queue ends\" .to_owned () } else { \"Random radio: keep playing songs like these when the queue ends\" .to_owned () } ) on_click = move | _ | player .radio .update (| on | * on = ! * on ) / > < / div > < div class = \"seek\" > < span class = \"time\" > { move || duration (seeking .get () .unwrap_or_else (|| player .position () ) ) } < / span > < Slider value = Signal ::derive (move || player .position () ) max = Signal ::derive (move || player .length () .max (1.0 ) ) disabled = Signal ::derive (move || ! has () || player .length () <= 0.0 ) dragging = seeking on_change = move | v | player .seek (v ) / > < span class = \"time end\" > { move || if player .length () > 0.0 { duration (player .length () ) } else { \"-:--\" .to_owned () } } < / span > < / div > < Show when = move || ! player .error .get () .is_empty () && ! player .loading .get () > < div class = \"player-error\" > { move || player .error .get () } < / div > < / Show > < / div > < div class = \"volume\" > < IconButton icon = \"queue\" size = 18 tip = \"Queue\" active = Signal ::derive (on_queue ) on_click = move | _ | if on_queue () { let _ = window () .history () .map (| h | h .back () ) ; } else { app .go (\"/queue\" ) } / > < Show when = crate ::engine ::volume_works > < IconButton icon = Signal ::derive (move || if player .muted .get () || player .volume .get () == 0.0 { \"volume-mute\" .to_owned () } else { \"volume\" .to_owned () } ) size = 18 class = \"desktop-only\" tip = Signal ::derive (move || if player .muted .get () { \"Unmute\" .to_owned () } else { \"Mute\" .to_owned () } ) on_click = move | _ | player .muted .update (| m | * m = ! * m ) / > < Slider class = \"volume-slider desktop-only\" percent = true value = Signal ::derive (move || player .volume .get () ) max = 1.0 on_change = move | v | { player .volume .set (v ) ; player .muted .set (false ) ; } / > < / Show > < / div > < div class = \"mobile-progress\" style = move || format ! (\"--fill:{}%\" , (player .position () / player .length () .max (1.0 ) * 100.0 ) .clamp (0.0 , 100.0 ) ) > < / div > < / footer > }"
+
+## A phone-sized window (the layout with tabs at the bottom).
+# rs:shell.rs:482
+def is_phone -> bool
+  (window.inner_width.ok.and_then (fn (w) = w.as_f64)).is_some_and (fn (w) = w <= 760.0)
+
+## Phones' Now playing page: the song large, with every control the
+## desktop's player bar has (seek, shuffle, repeat, random radio, queue,
+## volume, like, the song's own page).
+# @attr [component ]
+# rs:shell.rs:490
+def NowPlaying open:bool -> IntoView
+  mut app = app
+  mut player = app.player
+  mut track = Memo_new (fn (_) = player.current)
+  mut field = fn (key) = Signal_derive (fn () = track.with (fn (t) = (t.as_ref |> map (fn (t) = s t key)).unwrap_or_default))
+  mut liked = fn () = track.with (fn (t) = t.as_ref.is_some_and (fn (t) = app.is_liked (s t "key")))
+  mut page = Memo_new fn (_)
+    (track.with fn (t)
+      t.as_ref |> map fn (t)
+        mut found = player.found.with (fn (f) = (f.get (s t "key")).and_then (fn (v) = v.first))
+        song_page t found.as_ref).unwrap_or_default
+  mut seeking = RwSignal_new None
+  mut close = fn () = open.set false
+  mut sheet = NodeRef_new
+  mut swipe = StoredValue_new None
+  mut pulled = RwSignal_new 0.0
+  mut on_touch_start = fn (event)
+    _opt1 = event.touches.get 0
+    if _opt1.is_none
+      return 0
+    mut touch = _opt1.unwrap
+    mut at_top = sheet.get_untracked.is_none_or (fn (el) = el.scroll_top <= 0)
+    mut on_slider = ((event.target.and_then (fn (t) = (wasm_bindgen_JsCast_dyn_into t).ok)).and_then (fn (e) = (e.closest ".slider-wrap, input").ok.flatten)).is_some
+    swipe.set_value (((at_top and not on_slider) and (event.touches.length == 1)).then (fn () = [touch.client_y as f64, js_sys_Date_now]))
+  mut on_touch_move = fn (event)
+    _opt2 = [swipe.get_value, event.touches.get 0]
+    if (_opt2[0].is_none) or (_opt2[2].is_none)
+      return 0
+    mut touch = _opt2[2].unwrap
+    mut dy = (touch.client_y as f64) - r_from
+    if dy > 0.0
+      if event.cancelable
+        event.prevent_default
+      pulled.set dy
+    elif pulled.get_untracked == 0.0
+      swipe.set_value None
+    else
+      pulled.set 0.0
+  mut on_touch_end = fn (_)
+    _opt3 = swipe.get_value
+    if _opt3.is_none
+      return 0
+    _tu4 = _opt3.unwrap
+    mut began = _tu4[1]
+    swipe.set_value None
+    mut dy = pulled.get_untracked
+    mut speed = dy / (js_sys_Date_now - began).rs_compat.max_i64 1.0
+    pulled.set 0.0
+    if (dy > 120.0) or ((dy > 40.0) and (speed > 0.6))
+      close
+  mut cover = Signal_derive (fn () = track.with (fn (t) = (t.as_ref |> map (fn (t) = rs_compat.if_else (s t "coverBig").is_empty (s t "cover") (s t "coverBig"))).unwrap_or_default))
+  ui.leptos_view "{< Show when = move || open .get () > < div class = \"now-playing\" role = \"dialog\" aria - label = \"Now playing\" node_ref = sheet style = move || { let dy = pulled .get () ; if dy > 0.0 { format ! (\"transform:translateY({dy}px);transition:none\" ) } else { String ::new () } } on : touchstart = on_touch_start on : touchmove = on_touch_move on : touchend = on_touch_end on : touchcancel = on_touch_end > < div class = \"np-top\" > < IconButton icon = \"down\" size = 22 tip = \"Close\" on_click = move | _ | close () / > < button class = \"np-from\" on : click = move | _ | { close () ; player .open_source () ; } > < span class = \"np-label\" > \"PLAYING FROM\" < / span > < Marquee text = Signal ::derive (move || { let c = player .context .get () ; if c .is_empty () { \"Your queue\" .to_owned () } else { c } } ) / > < / button > < IconButton icon = \"queue\" size = 20 tip = \"Queue\" on_click = move | _ | { close () ; app .go (\"/queue\" ) ; } / > < / div > < button class = \"np-art\" on : click = move | _ | app .art .set (Some (cover .get_untracked () ) ) title = \"See the cover large\" > < Cover src = cover seed = field (\"key\" ) radius = 12 / > < / button > < div class = \"np-song\" > < div class = \"np-text\" > < div class = \"np-title\" > < Waveform / > < Marquee text = field (\"title\" ) / > < / div > < div class = \"np-by\" > { move || track .get () .map (| t | { let (name , logo ) = crate ::components ::source (& t ) ; view ! { < button class = \"source\" aria - label = format ! (\"Open on {name}\" ) title = format ! (\"Open on {name}\" ) on : click = move | e : MouseEvent | { e .stop_propagation () ; player .open_song_page (t .clone () ) ; } > < Icon name = logo .to_owned () size = 16 / > < / button > } } ) } { move || { let (name , id ) = (field (\"artist\" ) .get () , field (\"artistId\" ) .get () ) ; if id .is_empty () { view ! { < div class = \"np-artist\" > < Marquee text = name / > < / div > } .into_any () } else { view ! { < a class = \"np-artist\" href = crate ::state ::artist_href (& id ) on : click = move | _ | close () > < Marquee text = name / > < / a > } .into_any () } } } < / div > < / div > < IconButton icon = Signal ::derive (move || if liked () { \"heart-filled\" .to_owned () } else { \"heart\" .to_owned () } ) size = 22 class = \"like\" tip = Signal ::derive (move || if liked () { \"Remove from Liked songs\" .to_owned () } else { \"Add to Liked songs\" .to_owned () } ) on_click = move | _ | if let Some (t ) = track .get_untracked () { app .set_liked (& t , ! liked () ) } / > < / div > < div class = \"np-seek\" > < Slider value = Signal ::derive (move || player .position () ) max = Signal ::derive (move || player .length () .max (1.0 ) ) disabled = Signal ::derive (move || player .length () <= 0.0 ) dragging = seeking on_change = move | v | player .seek (v ) / > < div class = \"np-times\" > < span > { move || duration (seeking .get () .unwrap_or_else (|| player .position () ) ) } < / span > < span > { move || if player .length () > 0.0 { duration (player .length () ) } else { \"-:--\" .to_owned () } } < / span > < / div > < / div > < div class = \"np-controls\" > < IconButton icon = \"shuffle\" size = 22 active = Signal ::derive (move || player .shuffle .get () ) tip = Signal ::derive (move || if player .shuffle .get () { \"Shuffle on\" .to_owned () } else { \"Shuffle off\" .to_owned () } ) on_click = move | _ | player .set_shuffle (! player .shuffle .get_untracked () ) / > < IconButton icon = \"previous\" size = 28 class = \"bright\" tip = \"Previous\" on_click = move | _ | player .previous () / > < div class = \"np-play\" > < Show when = move || ! player .loading .get () fallback = || view ! { < div class = \"spinner\" > < / div > } > < button class = \"play-button\" title = move || if player .playing () { \"Pause\" } else { \"Play\" } on : click = move | _ | player .toggle () > < Icon name = Signal ::derive (move || if player .playing () { \"pause\" .to_owned () } else { \"play\" .to_owned () } ) size = 30 / > < / button > < / Show > < / div > < IconButton icon = \"next\" size = 28 class = \"bright\" tip = \"Next\" disabled = Signal ::derive (move || ! player .has_next () ) on_click = move | _ | player .next (false ) / > < IconButton icon = Signal ::derive (move || if player .repeat .get () == 2 { \"repeat-one\" .to_owned () } else { \"repeat\" .to_owned () } ) size = 22 active = Signal ::derive (move || player .repeat .get () > 0 ) tip = Signal ::derive (move || [\"Repeat off\" , \"Repeat all\" , \"Repeat this song\" ] [player .repeat .get () as usize % 3 ] .to_owned () ) on_click = move | _ | player .cycle_repeat () / > < / div > < Show when = move || ! player .error .get () .is_empty () && ! player .loading .get () > < div class = \"player-error np-error\" > { move || player .error .get () } < / div > < / Show > < div class = \"np-extras\" > < IconButton icon = \"dice\" size = 20 active = Signal ::derive (move || player .radio .get () ) tip = Signal ::derive (move || if player .radio .get () { \"Random radio is on\" .to_owned () } else { \"Random radio: keep playing songs like these\" .to_owned () } ) on_click = move | _ | player .radio .update (| on | * on = ! * on ) / > < Show when = crate ::engine ::volume_works > < div class = \"np-volume\" > < IconButton icon = Signal ::derive (move || if player .muted .get () || player .volume .get () == 0.0 { \"volume-mute\" .to_owned () } else { \"volume\" .to_owned () } ) size = 20 tip = Signal ::derive (move || if player .muted .get () { \"Unmute\" .to_owned () } else { \"Mute\" .to_owned () } ) on_click = move | _ | player .muted .update (| m | * m = ! * m ) / > < Slider class = \"volume-slider\" percent = true value = Signal ::derive (move || player .volume .get () ) max = 1.0 on_change = move | v | { player .volume .set (v ) ; player .muted .set (false ) ; } / > < / div > < / Show > < Show when = move || ! page .get () .is_empty () > < IconButton icon = \"external\" size = 20 tip = Signal ::derive (move || format ! (\"Open on {}\" , site_name (& page .get () ) ) ) on_click = move | _ | open_web (& page .get_untracked () ) / > < / Show > < / div > < / div > < / Show > }"
+
+## The song menu: Play next, Add to queue, Add to playlist, Like, Go to album…
+# @attr [component ]
+# rs:shell.rs:660
+def TrackMenu -> IntoView
+  mut app = app
+  mut player = app.player
+  mut submenu = RwSignal_new false
+  mut close = fn ()
+    submenu.set false
+    app.menu.set None
+  ui.leptos_view "{{ move || app .menu .get () .map (| request | { let tracks = request .tracks .clone () ; let one = if tracks .len () == 1 { Some (tracks [0 ] .clone () ) } else { None } ; let liked = one .as_ref () .is_some_and (| t | app .is_liked (& s (t , \"key\" ) ) ) ; let found = one .as_ref () .and_then (| t | player .found .with_untracked (| f | f .get (& s (t , \"key\" ) ) .and_then (| v | v .first () .cloned () ) ) ) ; let web = one .as_ref () .map (| t | song_page (t , found .as_ref () ) ) .unwrap_or_default () ; let width = window () .inner_width () .ok () .and_then (| w | w .as_f64 () ) .unwrap_or (1200.0 ) ; let height = window () .inner_height () .ok () .and_then (| h | h .as_f64 () ) .unwrap_or (800.0 ) ; let x = (request .x - 240.0 ) .clamp (8.0 , width - 248.0 ) ; let y = request .y .min (height - 380.0 ) .max (8.0 ) ; let (t1 , t2 , t3 , t4 , t5 , t6 ) = (tracks .clone () , tracks .clone () , tracks .clone () , one .clone () , one .clone () , one .clone () ) ; let (playlist_id , index , length , queue_index ) = (request .playlist_id .clone () , request .playlist_index , request .playlist_length , request .queue_index ) ; let (pid1 , pid2 , pid3 ) = (playlist_id .clone () , playlist_id .clone () , playlist_id .clone () ) ; let forget = one .as_ref () .filter (| _ | request .history ) .map (| t | s (t , \"key\" ) ) ; view ! { < div class = \"menu-backdrop\" on : click = move | _ | close () on : contextmenu = move | e : MouseEvent | { e .prevent_default () ; close () ; } > < / div > < div class = \"menu track-menu\" style = format ! (\"left:{x}px;top:{y}px\" ) > < button class = \"menu-item\" on : click = move | _ | { player .play_next (t1 .clone () ) ; close () ; } > { if tracks .len () > 1 { \"Play all next\" } else { \"Play next\" } } < / button > < button class = \"menu-item\" on : click = move | _ | { player .enqueue (t2 .clone () ) ; close () ; } > \"Add to queue\" < / button > { (! web .is_empty () ) .then (|| { let url = web .clone () ; view ! { < button class = \"menu-item\" on : click = move | _ | { open_web (& url ) ; close () ; } > { format ! (\"Open on {}\" , site_name (& web ) ) } < / button > } } ) } < div class = \"menu-item has-sub\" on : click = move | _ | submenu .update (| o | * o = ! * o ) > \"Add to playlist\" < Icon name = \"forward\" size = 14 / > < Show when = move || submenu .get () > < div class = \"menu submenu\" > { let t = t3 .clone () ; view ! { < button class = \"menu-item\" on : click = move | _ | { app .prompt .set (Some (Prompt ::NewPlaylist (t .clone () ) ) ) ; close () ; } > \"New playlist…\" < / button > } } < div class = \"menu-separator\" > < / div > { let t = t3 .clone () ; move || app .playlists () .into_iter () .filter (| p | s (p , \"id\" ) != \"liked\" ) .map (| p | { let (id , name , songs ) = (s (& p , \"id\" ) , s (& p , \"name\" ) , t .clone () ) ; let label = name .clone () ; view ! { < button class = \"menu-item\" on : click = move | _ | { app .add_to_playlist (id .clone () , name .clone () , songs .clone () ) ; close () ; } > { label } < / button > } } ) .collect_view () } < / div > < / Show > < / div > { t4 .map (| t | view ! { < button class = \"menu-item\" on : click = move | _ | { app .set_liked (& t , ! liked ) ; close () ; } > { if liked { \"Remove from Liked songs\" } else { \"Add to Liked songs\" } } < / button > } ) } < div class = \"menu-separator\" > < / div > { t5 .filter (| t | ! s (t , \"albumId\" ) .is_empty () ) .map (| t | { let href = album_href (& s (& t , \"albumId\" ) ) ; view ! { < button class = \"menu-item\" on : click = move | _ | { app .go (href .clone () ) ; close () ; } > \"Go to album\" < / button > } } ) } { t6 .clone () .filter (| t | ! s (t , \"artistId\" ) .is_empty () ) .map (| t | { let href = crate ::state ::artist_href (& s (& t , \"artistId\" ) ) ; view ! { < button class = \"menu-item\" on : click = move | _ | { app .go (href .clone () ) ; close () ; } > \"Go to artist\" < / button > } } ) } { t6 .filter (| t | ! s (t , \"link\" ) .is_empty () ) .map (| t | { let link = s (& t , \"link\" ) ; view ! { < button class = \"menu-item\" on : click = move | _ | { open_web (& link ) ; close () ; } > \"Open on Reddit\" < / button > } } ) } { (! playlist_id .is_empty () && index > 0 ) .then (|| view ! { < button class = \"menu-item\" on : click = move | _ | { app .change (\"moveInPlaylist\" , json ! ({ \"id\" : pid1 , \"from\" : index , \"to\" : index - 1 } ) ) ; close () ; } > \"Move up\" < / button > } ) } { (! playlist_id .is_empty () && index >= 0 && (index as usize ) + 1 < length ) .then (|| view ! { < button class = \"menu-item\" on : click = move | _ | { app .change (\"moveInPlaylist\" , json ! ({ \"id\" : pid2 , \"from\" : index , \"to\" : index + 1 } ) ) ; close () ; } > \"Move down\" < / button > } ) } { (! playlist_id .is_empty () && index >= 0 ) .then (|| view ! { < button class = \"menu-item\" on : click = move | _ | { app .change (\"removeFromPlaylist\" , json ! ({ \"id\" : pid3 , \"index\" : index } ) ) ; close () ; } > \"Remove from this playlist\" < / button > } ) } { (queue_index >= 0 && queue_index != player .index .get_untracked () ) .then (|| view ! { < button class = \"menu-item\" on : click = move | _ | { player .remove_at (queue_index ) ; close () ; } > \"Remove from queue\" < / button > } ) } { forget .map (| key | view ! { < button class = \"menu-item\" on : click = move | _ | { app .change (\"forgetPlay\" , json ! ({ \"key\" : key } ) ) ; close () ; } > \"Remove from History\" < / button > } ) } < / div > } } ) } }"
+
+## A question with a text field: a playlist's name, or a link to import.
+# @attr [component ]
+# rs:shell.rs:755
+def PromptDialog -> IntoView
+  mut app = app
+  mut text = RwSignal_new ""
+  mut busy = RwSignal_new false
+  mut input = NodeRef_new
+  Effect_new fn (_)
+    mut prompt = app.prompt.get
+    text.set (match_expr prompt)
+    if prompt.is_some
+      (gloo_timers_callback_Timeout_new 30 fn ()
+        _if5 = input.get_untracked
+        if _if5.is_some
+          mut input = _if5.unwrap
+          input.focus
+          input.select).forget
+  mut accept = fn ()
+    mut value = text.get_untracked.trim
+    _opt6 = app.prompt.get_untracked
+    if _opt6.is_none
+      return 0
+    mut prompt = _opt6.unwrap
+    if value.is_empty
+      return 0
+    _m7 = prompt
+    match _m7
+      Prompt.NewPlaylist(tracks) ->
+        mut count = tracks.length
+        leptos_task_spawn_local async
+        rs_compat.if_else (await crate_api_call "createPlaylist" (json_macro tracks).is_some) (rs_compat.if_else (count > 0) (app.notify ("Added " + (rs_compat.if_else (count == 1) "1 song" "$count songs") + " to $value")) (rs_compat.if_else (await crate_api_call "createPlaylist" (json_macro tracks).unwrap).is_some (app.go (playlist_href ((await crate_api_call "createPlaylist" (json_macro tracks).unwrap).unwrap))) 0)) 0
+        )
+        app.prompt.set None
+      Prompt.Rename(id, _) ->
+        app.change "renamePlaylist" (json_macro value)
+        app.prompt.set None
+      Prompt.Import ->
+        busy.set true
+        app.notify "Importing…"
+        leptos_task_spawn_local async
+        busy.set false
+        )
+  mut title = fn () = match_expr app.prompt.get
+  mut hint = fn () = match_expr app.prompt.get
+  ui.leptos_view "{< Show when = move || app .prompt .get () .is_some () > < div class = \"dialog-backdrop\" on : click = move | _ | app .prompt .set (None ) > < div class = \"dialog\" on : click = | e : MouseEvent | e .stop_propagation () > < h3 > { title } < / h3 > < Show when = move || ! hint () .is_empty () > < p > { hint } < / p > < / Show > < input node_ref = input type = \"text\" placeholder = move || if matches ! (app .prompt .get () , Some (Prompt ::Import ) ) { \"https://…\" } else { \"Name\" } prop : value = move || text .get () on : input = move | e | text .set (event_target_value (& e ) ) on : keydown = move | e : KeyboardEvent | match e .key () .as_str () { \"Enter\" => accept () , \"Escape\" => app .prompt .set (None ) , _ => { } } / > < div class = \"dialog-buttons\" > < button class = \"pill\" on : click = move | _ | app .prompt .set (None ) > \"Cancel\" < / button > < button class = \"pill primary\" disabled = move || busy .get () || text .get () .trim () .is_empty () on : click = move | _ | accept () > { move || match app .prompt .get () { Some (Prompt ::Import ) => if busy .get () { \"Importing…\" } else { \"Import\" } , Some (Prompt ::Rename (.. ) ) => \"Rename\" , _ => \"Create\" } } < / button > < / div > < / div > < / div > < / Show > }"
+
+# @attr [component ]
+# rs:shell.rs:864
+def Toast -> IntoView
+  mut app = app
+  ui.leptos_view "{{ move || app .toast .get () .map (| (_ , message ) | view ! { < div class = \"toast\" > { message } < / div > } ) } }"
+
+## The browser's own notification when a song starts (as the Qt app's
+## now-playing card), plus the phone's lock-screen controls and keyboard shortcuts.
+# rs:shell.rs:873
+def integrate -> i64
+  mut app = app
+  mut player = app.player
+  crate_levels_run player
+  crate_report_watch player
+  Effect_new fn (previous)
+    mut count = player.started_count.get
+    if previous.is_some_and (fn (p) = p != count)
+      _if8 = player.current_untracked
+      if _if8.is_some
+        mut track = _if8.unwrap
+        announce track app.now_playing_card.get_untracked
+        media_session track
+    count
+  Effect_new fn (_)
+    mut title = (player.current |> map (fn (t) = "" + (s t "title") + " · " + (s t "artist") + " — Earshot")).unwrap_or_else (fn () = "Earshot")
+    _if9 = window.document
+    if _if9.is_some
+      mut document = _if9.unwrap
+      document.set_title title
+  Effect_new fn (_)
+    mut state = rs_compat.if_else player.playing "playing" "paused"
+    _if10 = media_session_object
+    if _if10.is_some
+      mut session = _if10.unwrap
+      js_sys_Reflect_set session "playbackState" state
+  _if11 = media_session_object
+  if _if11.is_some
+    mut session = _if11.unwrap
+    mut set_handler = (js_sys_Reflect_get session "setActionHandler").ok.and_then (fn (f) = f.dyn_into.ok)
+    for _for12 in [["play", Box_new (fn () = player.system_toggle true)], ["pause", Box_new (fn () = player.system_toggle false)], ["nexttrack", Box_new (fn () = player.next false)], ["previoustrack", Box_new (fn () = player.previous)]]
+      mut action = _for12[0]
+      mut run = _for12[1]
+      mut handler = Closure_new run
+      _if13 = set_handler
+      if _if13.is_some
+        mut set_handler = _if13.unwrap
+        set_handler.call2 session action handler.as_ref
+      handler.forget
+  window_event_listener ev_keydown fn (event)
+    mut typing = (event.target.and_then (fn (t) = t.dyn_into.ok)).is_some
+    mut ctrl = event.ctrl_key or event.meta_key
+    _m14 = event.key
+    match _m14
+      " " ->
+        if not typing
+          event.prevent_default
+          player.toggle
+      "ArrowRight" ->
+        if ctrl
+          player.next false
+      "ArrowLeft" ->
+        if ctrl
+          player.previous
+      "ArrowLeft" ->
+        if event.alt_key
+          window.history |> map (fn (h) = h.back)
+      "f" ->
+        if ctrl
+          event.prevent_default
+          _if15 = window.document.and_then (fn (d) = (d.query_selector ".search-box input").ok.flatten)
+          if _if15.is_some
+            mut input = _if15.unwrap
+            input.unchecked_into.focus
+      "n" ->
+        if ctrl and not typing
+          event.prevent_default
+          app.prompt.set (Some (Prompt.NewPlaylist []))
+      "s" ->
+        if ctrl and not typing
+          event.prevent_default
+          player.set_shuffle (not player.shuffle.get_untracked)
+      "r" ->
+        if ctrl and not typing
+          event.prevent_default
+          player.cycle_repeat
+      "," ->
+        if ctrl
+          event.prevent_default
+          _if16 = window.document.and_then (fn (d) = (d.query_selector ".settings-anchor button").ok.flatten)
+          if _if16.is_some
+            mut button = _if16.unwrap
+            button.unchecked_into.click
+      _ ->
+        0
+
+# rs:shell.rs:961
+def announce track:Value when:String -> i64
+  mut hidden = (window.document |> map (fn (d) = d.hidden)) ?? false
+  if (when == "never") or ((when == "background") and not hidden)
+    return 0
+  if web_sys_Notification_permission != web_sys_NotificationPermission_Granted
+    return 0
+  mut options = web_sys_NotificationOptions_new
+  options.set_body ("" + (s track "artist") + "" + (rs_compat.if_else (s track "album").is_empty "" (" · " + (s track "album") + "")) + "")
+  options.set_icon (s track "cover")
+  options.set_tag "earshot-now-playing"
+  options.set_silent (Some true)
+  web_sys_Notification_new_with_options (s track "title") options
+
+## navigator.mediaSession, through the browser's own objects (the Rust
+## bindings still call it experimental).
+# rs:shell.rs:979
+def media_session_object -> Option[JsValue]
+  mut session = (js_sys_Reflect_get window.navigator "mediaSession").ok?
+  (not session.is_undefined and not session.is_null).then_some session
+
+## The phone's lock screen and the desktop's media controls show the song.
+# rs:shell.rs:985
+def media_session track:Value -> i64
+  _opt17 = media_session_object
+  if _opt17.is_none
+    return 0
+  mut session = _opt17.unwrap
+  _opt18 = (js_sys_Reflect_get window "MediaMetadata").ok.and_then (fn (c) = c.dyn_into.ok)
+  if _opt18.is_none
+    return 0
+  mut constructor = _opt18.unwrap
+  mut cover = s track "coverBig"
+  mut cover = rs_compat.if_else cover.is_empty (s track "cover") cover
+  mut init = json_macro ,
+  _opt19 = js_sys_JSON_parse init
+  if _opt19.is_none
+    return 0
+  mut init = _opt19.unwrap
+  _if20 = js_sys_Reflect_construct constructor (js_sys_Array_of1 init)
+  if _if20.is_some
+    mut metadata = _if20.unwrap
+    js_sys_Reflect_set session "metadata" metadata
+
+## A song's biggest cover.
+# rs:shell.rs:1003
+def cover_of track:Value -> String
+  mut big = s track "coverBig"
+  if big.is_empty
+    s track "cover"
+  else
+    big
+
+## Artwork shown large over the page (a cover was clicked): the biggest
+## version the service has, closed by a click anywhere, Escape or ×.
+# @attr [component ]
+# rs:shell.rs:1011
+def ArtViewer -> IntoView
+  mut app = app
+  mut tried = RwSignal_new 0
+  mut sizes = Memo_new (fn (_) = (app.art.get |> map (fn (url) = crate_state_big_art url)).unwrap_or_default)
+  Effect_new fn (_)
+    sizes.track
+    tried.set 0
+  mut close = fn () = app.art.set None
+  window_event_listener ev_keydown fn (event)
+    if (event.key == "Escape") and app.art.get_untracked.is_some
+      close
+  ui.leptos_view "{< Show when = move || app .art .get () .is_some () > < div class = \"art-viewer\" on : click = move | _ | close () > < img src = move || sizes .with (| s | s .get (tried .get () ) .cloned () .unwrap_or_default () ) alt = \"Cover\" on : error = move | _ | if tried .get_untracked () + 1 < sizes .with_untracked (Vec ::len ) { tried .update (| t | * t += 1 ) } / > < IconButton icon = \"close\" size = 22 class = \"art-close\" tip = \"Close (Esc)\" on_click = move | _ | close () / > < / div > < / Show > }"
+

@@ -1,0 +1,212 @@
+## Auto-ported from Sidebar.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml_import Earshot
+# qml:Sidebar.qml:6 (Rectangle)
+ui.Rect
+  id = sidebar
+  color = Theme.sidebar
+  implicitWidth = 248
+  playlists: Any = (Backend.libraryRevision, Api.playlists()) component
+  NavItem:
+    # qml:Sidebar.qml:13 (Rectangle)
+    ui.Rect
+      id = item
+      mut iconName: String = None
+      mut label: String = None
+      mut page: String = None
+      mut args: Any = ({ }
+      mut detail: String = ""
+      mut coverSeed: String = ""
+      selected: bool = Nav.current == = page and((page != = "playlist" and page != = "service") or Nav.currentArgs.id == = args.id)
+      Layout.fillWidth = true
+      implicitHeight = Math.max(40, itemRow.implicitHeight + 16)
+      radius = 8
+      color = selected ? Theme.surfaceRaised :(hover.hovered ? Theme.surface : "transparent")
+      # qml:Sidebar.qml:28 (HoverHandler)
+      ui.HoverHandler
+        id = hover
+        cursorShape = Qt.PointingHandCursor
+      # qml:Sidebar.qml:29 (TapHandler)
+      ui.MouseArea
+        onTapped = Nav.open(item.page, item.args)
+      # qml:Sidebar.qml:31 (RowLayout)
+      ui.Row
+        id = itemRow
+        anchors.fill = parent
+        anchors.leftMargin = 12
+        anchors.rightMargin = 12
+        spacing = 12
+        # qml:Sidebar.qml:37 (Icon)
+        ui.Icon
+          name = item.iconName
+          size = 18
+          color = item.selected ? Theme.accent :(hover.hovered ? Theme.text : Theme.textMuted)
+        # qml:Sidebar.qml:42 (Text)
+        ui.Label
+          Layout.fillWidth = true
+          text = item.label
+          color = item.selected or hover.hovered ? Theme.text : Theme.textMuted
+          font.pixelSize = Theme.fontBody
+          font.weight = item.selected ? Font.DemiBold : Font.Medium
+          wrapMode = Text.Wrap
+        # qml:Sidebar.qml:50 (Text)
+        ui.Label
+          visible = item.detail != = ""
+          text = item.detail
+          color = Theme.textFaint
+          font.pixelSize = Theme.fontSmall
+  # qml:Sidebar.qml:59 (ColumnLayout)
+  ui.Column
+    anchors.fill = parent
+    anchors.margins = 14
+    anchors.topMargin = 16
+    spacing = 2
+    # qml:Sidebar.qml:65 (NavItem)
+    ui.NavItem
+      iconName = "home"
+      label = "Home"
+      page = "home"
+    # qml:Sidebar.qml:66 (NavItem)
+    ui.NavItem
+      iconName = "search"
+      label = "Search"
+      page = "search"
+    # qml:Sidebar.qml:67 (NavItem)
+    ui.NavItem
+      iconName = "trending"
+      label = "Trending"
+      page = "trending"
+    # qml:Sidebar.qml:68 (NavItem)
+    ui.NavItem
+      iconName = "youtube"
+      label = "YouTube"
+      page = "service"
+      args = ({ id : "youtube" }
+    # qml:Sidebar.qml:69 (NavItem)
+    ui.NavItem
+      iconName = "radio"
+      label = "Reddit radio"
+      page = "radio"
+    # qml:Sidebar.qml:70 (NavItem)
+    ui.NavItem
+      iconName = "tag"
+      label = "Bandcamp"
+      page = "bandcamp"
+    # qml:Sidebar.qml:71 (NavItem)
+    ui.NavItem
+      iconName = "cloud"
+      label = "SoundCloud"
+      page = "service"
+      args = ({ id : "soundcloud" }
+    # qml:Sidebar.qml:72 (NavItem)
+    ui.NavItem
+      iconName = "mix"
+      label = "Mixcloud"
+      page = "service"
+      args = ({ id : "mixcloud" }
+    # qml:Sidebar.qml:73 (NavItem)
+    ui.NavItem
+      iconName = "archive"
+      label = "Internet Archive"
+      page = "service"
+      args = ({ id : "archive" }
+    # qml:Sidebar.qml:74 (NavItem)
+    ui.NavItem
+      iconName = "queue"
+      label = "Queue"
+      page = "queue"
+      detail = Player.queue.length > 0 ?(Player.queue.length - Player.index - 1 > 0 ? Player.queue.length - Player.index - 1 : "") : ""
+    # qml:Sidebar.qml:76 (Text)
+    ui.Label
+      Layout.topMargin = 24
+      Layout.leftMargin = 12
+      Layout.bottomMargin = 6
+      text = "YOUR LIBRARY"
+      color = Theme.textFaint
+      font.pixelSize = Theme.fontSmall - 1
+      font.weight = Font.DemiBold
+      font.letterSpacing = 1.2
+    # qml:Sidebar.qml:86 (NavItem)
+    ui.NavItem
+      iconName = "album"
+      label = "Albums"
+      page = "albums"
+      detail = (Backend.libraryRevision, JSON.parse(Backend.savedAlbums()).length or "")
+    # qml:Sidebar.qml:87 (NavItem)
+    ui.NavItem
+      iconName = "heart"
+      label = "Liked songs"
+      page = "playlist"
+      args = ({ id : "liked" }
+      detail = sidebar.playlists.length > 0 and sidebar.playlists[0].count > 0 ? sidebar.playlists[0].count : ""
+    # qml:Sidebar.qml:88 (NavItem)
+    ui.NavItem
+      iconName = "history"
+      label = "History"
+      page = "history"
+    # qml:Sidebar.qml:90 (RowLayout)
+    ui.Row
+      Layout.topMargin = 24
+      Layout.leftMargin = 12
+      Layout.bottomMargin = 4
+      # qml:Sidebar.qml:94 (Text)
+      ui.Label
+        Layout.fillWidth = true
+        text = "PLAYLISTS"
+        color = Theme.textFaint
+        font.pixelSize = Theme.fontSmall - 1
+        font.weight = Font.DemiBold
+        font.letterSpacing = 1.2
+      # qml:Sidebar.qml:102 (IconButton)
+      ui.IconButton
+        iconName = "link"
+        iconSize = 15
+        tip = "Import a playlist from YouTube, SoundCloud or Bandcamp"
+        onClicked = Nav.askImportPlaylist()
+      # qml:Sidebar.qml:103 (IconButton)
+      ui.IconButton
+        iconName = "plus"
+        iconSize = 16
+        tip = "New playlist"
+        onClicked = Nav.askNewPlaylist([])
+    # qml:Sidebar.qml:106 (ListView)
+    ui.List
+      id = playlistList
+      Layout.fillWidth = true
+      Layout.fillHeight = true
+      clip = true
+      spacing = 2
+      model = sidebar.playlists.filter(p => !p.special)
+      boundsBehavior = Flickable.StopAtBounds
+      ScrollBar.vertical:
+        # qml:Sidebar.qml:114 (ScrollBar)
+        ui.ScrollBar
+          policy = ScrollBar.AsNeeded
+      # qml:Sidebar.qml:115 (KineticScroll)
+      ui.KineticScroll
+        view = playlistList
+      delegate:
+        # qml:Sidebar.qml:116 (NavItem)
+        ui.NavItem
+          mut modelData: Any = None
+          width = ListView.view.width
+          iconName = "playlist"
+          label = modelData.name
+          page = "playlist"
+          args = ({ id : modelData.id }
+          detail = modelData.count > 0 ? modelData.count : ""
+      # qml:Sidebar.qml:125 (Text)
+      ui.Label
+        visible = parent.count == = 0
+        anchors.top = parent.top
+        anchors.left = parent.left
+        anchors.right = parent.right
+        anchors.margins = 12
+        text = "Make a playlist with +, or add songs from any list with the ··· button."
+        wrapMode = Text.WordWrap
+        color = Theme.textFaint
+        font.pixelSize = Theme.fontSmall + 1

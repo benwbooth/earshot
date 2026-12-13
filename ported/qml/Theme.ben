@@ -1,0 +1,40 @@
+## Auto-ported from Theme.qml via ben-port (QML -> BenUI).
+import ui
+
+# pragma Singleton
+# qml_import QtQuick
+# qml:Theme.qml:4 (QtObject)
+ui.QtObject
+  background: String = "#0d0f14"
+  sidebar: String = "#090b0f"
+  surface: String = "#151821"
+  surfaceRaised: String = "#1c2030"
+  surfaceHover: String = "#232838"
+  border: String = "#262b3a"
+  text: String = "#f2f3f7"
+  textMuted: String = "#9aa1b5"
+  textFaint: String = "#636a80"
+  accent: String = "#ff5f7e"
+  accentHover: String = "#ff7a93"
+  accent2: String = "#7a5cff"
+  success: String = "#3ddc97"
+  danger: String = "#ff6b6b"
+  fontFamily: String = "Inter, Noto Sans, Cantarell, sans-serif"
+  fontSmall: i64 = 12
+  fontBody: i64 = 14
+  fontLarge: i64 = 16
+  fontTitle: i64 = 22
+  fontHero: i64 = 40
+  radius: i64 = 10
+  radiusLarge: i64 = 16
+  pagePadding: i64 = 32
+  gap: i64 = 16
+  # qml:Theme.qml:32
+  def duration seconds:Any -> Any
+    { seconds = Math.max(0, Math.floor(seconds or 0)) const h = Math.floor(seconds / 3600) const m = Math.floor((seconds % 3600) / 60) const s = seconds % 60 const ss = s < 10 ? "0" + s : "" + s if(h > 0) return h + ":" +(m < 10 ? "0" + m : m) + ":" + ss return m + ":" + ss }
+  # qml:Theme.qml:43
+  def longDuration seconds:Any -> Any
+    { const minutes = Math.round((seconds or 0) / 60) if(minutes < 60) return minutes + " min" return Math.floor(minutes / 60) + " hr " +(minutes % 60) + " min" }
+  # qml:Theme.qml:50
+  def icon name:Any -> Any
+    { return "qrc:/qt/qml/Earshot/qml/icons/" + name + ".svg" }

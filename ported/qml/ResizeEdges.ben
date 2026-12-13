@@ -1,0 +1,8 @@
+## Auto-ported from ResizeEdges.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:ResizeEdges.qml:6 (ChromeResizeEdges)
+ui.ChromeResizeEdges
+  anchors.fill = parent
+  z = 1000

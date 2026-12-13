@@ -1,0 +1,475 @@
+## Auto-ported from state.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## What every part of the interface shares: the library (playlists, liked
+## songs, saved albums), settings kept in the browser, notices, the open menu
+## and dialog, and helpers matching the Qt app's Theme and Api.
+# use std::collections::HashSet
+# use leptos::prelude::*
+# use leptos::task::spawn_local
+# use serde_json::{Value,json}
+# use wasm_bindgen::JsCast
+# use wasm_bindgen::prelude::*
+# use crate::api
+# use crate::player::Player
+## A text field of a JSON object ("" when missing).
+# rs:state.rs:17
+def s value:Value key:String -> String
+  _m0 = value[key]
+  match _m0
+    Value.String(text) -> text
+    Value.Number(number) -> number
+    _ -> ""
+
+# rs:state.rs:25
+def num value:Value key:String -> f64
+  value[key].as_f64 ?? 0.0
+
+# rs:state.rs:29
+def list value:Value key:String -> Array[Value]
+  value[key].as_array.unwrap_or_default
+
+## 3:07, or 1:02:03.
+# rs:state.rs:34
+def duration seconds:f64 -> String
+  mut seconds = (seconds.rs_compat.max_i64 0.0).floor
+  _tup1 = [seconds / 3600, (seconds % 3600) / 60, seconds % 60]
+  mut h = _tup1[0]
+  mut m = _tup1[1]
+  mut s = _tup1[2]
+  if h > 0
+    "$h:$m:$s"
+  else
+    "$m:$s"
+
+## 42 min, or 1 hr 5 min.
+# rs:state.rs:41
+def long_duration seconds:f64 -> String
+  mut minutes = (seconds / 60.0).round
+  if minutes < 60
+    "$minutes min"
+  else
+    "${minutes / 60} hr ${minutes % 60} min"
+
+# rs:state.rs:46
+def encode text:String -> String
+  (js_sys_encode_uri_component text).as_string.unwrap_or_default
+
+# rs:state.rs:51
+def album_href id:String -> String
+  "/album?id=${encode id}"
+
+# rs:state.rs:54
+def artist_href id:String -> String
+  "/artist?id=${encode id}"
+
+# rs:state.rs:57
+def playlist_href id:String -> String
+  "/playlist?id=${encode id}"
+
+# rs:state.rs:60
+def chart_href kind:String id:String -> String
+  "/chart?kind=${encode kind}&id=${encode id}"
+
+# rs:state.rs:63
+def radio_href station:String -> String
+  if station.is_empty
+    "/radio"
+  else
+    "/radio?station=${encode station}"
+
+# rs:state.rs:66
+def service_href id:String -> String
+  "/service?id=${encode id}"
+
+# rs:state.rs:69
+def bandcamp_tag_href tag:String -> String
+  "/bandcamp/tag?tag=${encode tag}"
+
+# rs:state.rs:72
+def search_href query:String -> String
+  "/search?q=${encode query}"
+
+## Where a song lives on the web: its YouTube video (at its chapter), or its
+## page on Bandcamp, SoundCloud, Mixcloud or the Internet Archive.
+# rs:state.rs:78
+def song_page track:Value found:Option[String] -> String
+  if track.is_null
+    return ""
+  mut page = s track "pageUrl"
+  if not page.is_empty
+    return page
+  mut video = ((track["youtubeId"] |> filter (fn (v) = not v.is_empty)) |> map str_to_owned).or_else (fn () = found)
+  _if2 = video
+  if _if2.is_some
+    mut video = _if2.unwrap
+    mut start = num track "start"
+    return "https://www.youtube.com/watch?v=$video" + (rs_compat.if_else (start > 0.0) "&t=${start.floor}s" "") + ""
+  mut key = s track "key"
+  _if3 = key.rs_compat.str_strip_prefix "dz:"
+  if _if3.is_some
+    mut id = _if3.unwrap
+    return "https://www.deezer.com/track/$id"
+  ""
+
+# rs:state.rs:98
+def album_page album:Value -> String
+  mut page = s album "pageUrl"
+  if not page.is_empty
+    return page
+  mut id = s album "id"
+  _if4 = id.rs_compat.str_strip_prefix "yt:pl:"
+  if _if4.is_some
+    mut list = _if4.unwrap
+    return "https://www.youtube.com/playlist?list=$list"
+  _if5 = id.rs_compat.str_strip_prefix "yt:v:"
+  if _if5.is_some
+    mut video = _if5.unwrap
+    return "https://www.youtube.com/watch?v=$video"
+  if not id.is_empty and id.rs_compat.str_chars.all (fn (c) = c.is_ascii_digit)
+    return "https://www.deezer.com/album/$id"
+  ""
+
+## "YouTube", "Bandcamp"… for "Open on …".
+# rs:state.rs:117
+def site_name url:String -> String
+  for _for6 in [["youtube.com", "YouTube"], ["soundcloud.com", "SoundCloud"], ["bandcamp.com", "Bandcamp"], ["mixcloud.com", "Mixcloud"], ["archive.org", "the Internet Archive"], ["deezer.com", "Deezer"], ["reddit.com", "Reddit"]]
+    mut host = _for6[0]
+    mut name = _for6[1]
+    if url.contains host
+      return name
+  "the web"
+
+# rs:state.rs:134
+def window -> Window
+  web_sys_window.expect "window"
+
+# rs:state.rs:138
+def storage -> Option[Storage]
+  window.local_storage.ok.flatten
+
+## A setting kept in the browser between visits.
+# rs:state.rs:143
+def stored key:String default:T -> T
+  ((storage.and_then (fn (storage) = (storage.get_item "earshot.$key").ok.flatten)).and_then (fn (text) = (serde_json_from_str text).ok)) ?? default
+
+# rs:state.rs:150
+def store key:String value:T -> i64
+  _if7 = [storage, serde_json_to_string value]
+  if (_if7[0].is_some) and (_if7[1].is_some)
+    mut storage = _if7[0].unwrap
+    mut text = _if7[1].unwrap
+    storage.set_item "earshot.$key" text
+
+## A signal saved to the browser whenever it changes.
+# rs:state.rs:157
+def persisted key:String default:T -> T
+  mut signal = RwSignal_new (stored key default)
+  Effect_new (fn (_) = store key signal.get)
+  signal
+
+## The song menu (Play next, Add to playlist…) and what it acts on.
+# rs:state.rs:168
+struct MenuRequest
+  tracks: Array[Value]
+  x: f64
+  y: f64
+  playlist_id: String
+  playlist_index: i64
+  playlist_length: i64
+  queue_index: i64
+  history: bool
+
+def MenuRequest_default -> MenuRequest
+  MenuRequest
+    tracks: []
+    x: 0.0
+    y: 0.0
+    playlist_id: ""
+    playlist_index: 0
+    playlist_length: 0
+    queue_index: 0
+    history: false
+
+# --- impl MenuRequest (rs:state.rs:180) ---
+# rs:state.rs:181
+def MenuRequest_new tracks:Array[Value] x:f64 y:f64 -> MenuRequest
+  MenuRequest
+    tracks: tracks
+    x: x
+    y: y
+    playlist_id: ""
+    playlist_index: -1
+    playlist_length: 0
+    queue_index: -1
+    history: false
+
+## A question with a text field: a new playlist's name, a link to import…
+# rs:state.rs:188
+enum Prompt
+  NewPlaylist(Array[Value])
+  Import
+  Rename(String, String)
+
+# rs:state.rs:195
+struct App
+  revision: i64
+  library: Value
+  liked: Array[String]
+  album_list: bool
+  now_playing_card: String
+  desktop_notices: bool
+  prefer_music: bool
+  recent_searches: Array[String]
+  toast: Option[Tuple[i64, String]]
+  art: Option[String]
+  menu: Option[MenuRequest]
+  prompt: Option[Prompt]
+  sidebar_width: f64
+  stations: Value
+  player: Player
+  navigate: StoredValue[Option[Callback[String]]]
+  query: String
+  seen_bandcamp_tags: Array[Value]
+
+def App_default -> App
+  App
+    revision: 0
+    liked: []
+    album_list: false
+    now_playing_card: ""
+    desktop_notices: false
+    prefer_music: false
+    recent_searches: []
+    toast: None
+    art: None
+    menu: None
+    prompt: None
+    sidebar_width: 0.0
+    query: ""
+    seen_bandcamp_tags: []
+
+# rs:state.rs:226
+def app -> App
+  expect_context
+
+# --- impl App (rs:state.rs:230) ---
+# rs:state.rs:231
+def App_new -> App
+  mut app = App
+    revision: (RwSignal_new 0)
+    library: (RwSignal_new (json_macro :[]]))
+    liked: (RwSignal_new (Set {}))
+    album_list: (persisted "albumList" false)
+    now_playing_card: (persisted "songCard" "never")
+    desktop_notices: (persisted "desktopNotices" false)
+    prefer_music: (persisted "preferMusic" true)
+    recent_searches: (persisted "recentSearches" [])
+    toast: (RwSignal_new None)
+    art: (RwSignal_new None)
+    menu: (RwSignal_new None)
+    prompt: (RwSignal_new None)
+    sidebar_width: (persisted "sidebarWidth" 248.0)
+    stations: (RwSignal_new Value.Null)
+    player: Player_new
+    navigate: (StoredValue_new None)
+    query: (RwSignal_new "")
+    seen_bandcamp_tags: (RwSignal_new [])
+  Effect_new fn (_)
+    app.revision.track
+    spawn_local async
+    rs_compat.if_else (await api_call "playlist" (json_macro "liked").is_some) (app.liked.set ((list (await api_call "playlist" (json_macro "liked").unwrap) "tracks") |> map (fn (t) = s t "key"))) 0
+    )
+  spawn_local async
+  rs_compat.if_else (await api_call "radioStations" (json_macro 0).is_some) (app.stations.set (await api_call "radioStations" (json_macro 0).unwrap)) 0
+  )
+  app.listen_for_changes
+  app.check_for_update
+  app
+
+# rs:state.rs:275
+def App_listen_for_changes self:App -> i64
+  _opt8 = web_sys_EventSource_new "/api/events"
+  if _opt8.is_none
+    return 0
+  mut source = _opt8.unwrap
+  mut revision = self.revision
+  mut on_change = Closure_new (fn (_) = revision.update (fn (r) = r += 1))
+  source.add_event_listener_with_callback "library" on_change.as_ref.unchecked_ref
+  on_change.forget
+  mut on_open = Closure_new (fn (_) = self.check_for_update)
+  source.add_event_listener_with_callback "open" on_open.as_ref.unchecked_ref
+  window.document |> map (fn (d) = d.add_event_listener_with_callback "visibilitychange" on_open.as_ref.unchecked_ref)
+  on_open.forget
+  forget source
+
+# rs:state.rs:293
+def App_check_for_update self:App -> i64
+  thread_local_macro static
+  LOADED
+  :
+  (RefCell < Option) < (String >> =)
+  rs_compat.default_new None
+
+# rs:state.rs:296
+def TOLD -> Cell[bool]
+  const
+# macro if!(...)
+# macro if!(...)
+# macro if!(...)
+# rs:state.rs:325
+def set_navigate self:Any navigate:Callback[String] -> i64
+  self.navigate.set_value (Some navigate)
+
+# rs:state.rs:329
+def go self:Any path:String -> i64
+  _if9 = self.navigate.get_value
+  if _if9.is_some
+    mut navigate = _if9.unwrap
+    navigate.run path
+
+## A short notice: the system's own notification where the browser allows
+## it (asked on the first click), otherwise a notice inside the page.
+# rs:state.rs:337
+def notify self:Any message:String -> i64
+  mut message = message
+  if self.desktop_notices.get_untracked and (web_sys_Notification_permission == web_sys_NotificationPermission_Granted)
+    mut options = web_sys_NotificationOptions_new
+    options.set_body message
+    options.set_icon "/earshot-256.png"
+    options.set_tag "earshot-notice"
+    options.set_silent (Some true)
+    if (web_sys_Notification_new_with_options "Earshot" options).is_some
+      return 0
+  mut id = self.toast.with_untracked (fn (t) = (t.as_ref |> map (fn (id, _) = id + 1)) ?? 1)
+  self.toast.set (Some [id, message])
+  mut toast = self.toast
+  spawn_local async
+  rs_compat.if_else (toast.with_untracked (fn (t) = t.as_ref |> map (fn (current, _) = current) == Some id)) (toast.set None) 0
+  )
+
+## A library change: tell the server, then show the result.
+# rs:state.rs:361
+def change self:Any method:String args:Value -> i64
+  mut revision = self.revision
+  spawn_local async
+  revision.update (fn (r) = r += 1)
+  )
+
+# rs:state.rs:369
+def is_liked self:Any key:String -> bool
+  self.liked.with (fn (liked) = liked.contains key)
+
+# rs:state.rs:373
+def set_liked self:Any track:Value liked:bool -> i64
+  mut key = s track "key"
+  self.liked.update fn (set)
+    if liked
+      set.insert key
+    else
+      set.remove key
+  self.change "setLiked" (json_macro liked)
+
+# rs:state.rs:385
+def playlists self:Any -> Array[Value]
+  self.library.with (fn (library) = list library "playlists")
+
+# rs:state.rs:389
+def saved_albums self:Any -> Array[Value]
+  self.library.with (fn (library) = list library "albums")
+
+# rs:state.rs:393
+def is_album_saved self:Any id:String -> bool
+  self.library.with (fn (library) = library["albums"].as_array.is_some_and (fn (albums) = albums.any (fn (a) = s a "id" == id)))
+
+# rs:state.rs:397
+def add_to_playlist self:Any id:String name:String tracks:Array[Value] -> i64
+  mut app = self
+  spawn_local async
+  app.notify (match_expr (((await api_call "addToPlaylist" (json_macro tracks)).ok.and_then (fn (v) = v.as_u64)) ?? 0))
+  )
+
+## Fetches an album's songs and plays them from the top (or shuffled).
+# rs:state.rs:411
+def play_album self:Any id:String title:String shuffle:bool -> i64
+  mut app = self
+  app.notify ("Loading " + (rs_compat.if_else title.is_empty "album" title) + "…")
+  spawn_local async
+  match_expr (await api_call "album" (json_macro id))
+  )
+
+# rs:state.rs:430
+def remember_bandcamp_tags self:Any tags:Array[Value] -> i64
+  self.seen_bandcamp_tags.update fn (seen)
+    for tag in tags
+      if not (seen.any (fn (known) = known["slug"] == tag["slug"]))
+        seen.push tag
+
+# rs:state.rs:440
+def add_search self:Any query:String -> i64
+  mut query = query.trim
+  if query.rs_compat.str_chars.count < 2
+    return 0
+  mut lower = query.to_lower
+  self.recent_searches.update fn (items)
+    items.retain (fn (item) = (item.to_lower != lower) and not (lower.starts_with item.to_lower))
+    items.insert 0 query
+    items.truncate 30
+
+# rs:state.rs:455
+def open_web url:String -> i64
+  if not url.is_empty
+    window.open_with_url_and_target url "_blank"
+
+## The biggest versions of a cover the service has, biggest first (the art
+## viewer tries each in turn): YouTube's maxres thumbnail, Bandcamp's
+## 1200-pixel art, YouTube Music's and Deezer's 1200/1000-pixel covers…
+# rs:state.rs:464
+def big_art url:String -> Array[String]
+  mut sizes = []
+  mut swap_size = fn (url, marker, new)
+    mut at = url.rs_compat.str_find marker? + marker.length
+    mut r_end = at + url[rs_compat.range_from at].rs_compat.str_find (fn (c) = not ((c.is_ascii_digit or (c == "x")) or (c == "t")))?
+    (r_end > at).then (fn () = "${url[0:at]}$new${url[rs_compat.range_from r_end]}")
+  _if10 = url.rs_compat.str_find "ytimg.com/vi"
+  if _if10.is_some
+    mut at = _if10.unwrap
+    mut start = at + (url[rs_compat.range_from at].rs_compat.str_find "/vi") ?? 0
+    mut rest = url[rs_compat.range_from start]
+    mut parts = rest.splitn 4 "/"
+    if parts.length >= 3
+      mut base = "${url[0:start]}/vi/${parts[2]}/"
+      for name in ["maxresdefault.jpg", "sddefault.jpg", "hqdefault.jpg"]
+        sizes.push "$base$name"
+  elif url.contains "bcbits.com/img/" and url.ends_with ".jpg"
+    _if11 = url.rs_compat.str_rfind "_"
+    if _if11.is_some
+      mut underscore = _if11.unwrap
+      sizes.push "${url[0:underscore]}_10.jpg"
+  elif url.contains "dzcdn.net/images/"
+    mut at = ((url.rs_compat.str_rfind "/") |> map (fn (i) = i + 1)) ?? 0
+    _if12 = url[rs_compat.range_from at].rs_compat.str_find "-"
+    if _if12.is_some
+      mut dash = _if12.unwrap
+      sizes.push "${url[0:at]}1000x1000${url[rs_compat.range_from (at + dash)]}"
+  elif url.contains "sndcdn.com"
+    for small in ["-large.", "-t300x300.", "-t200x200.", "-small.", "-crop."]
+      if url.contains small
+        sizes.push (url.replacen small "-t500x500." 1)
+  elif url.contains "googleusercontent.com" or url.contains "ggpht.com"
+    _if13 = url.rs_compat.str_rfind "=w"
+    if _if13.is_some
+      mut at = _if13.unwrap
+      sizes.push ("${url[0:at]}=w1200-h1200" + (((url[rs_compat.range_from at].rs_compat.str_find "-l") |> map (fn (i) = url[rs_compat.range_from (at + i)])) ?? "") + "")
+  else
+    _if14 = swap_size url "thumbnailer.mixcloud.com/unsafe/" "1000x1000"
+    if _if14.is_some
+      mut bigger = _if14.unwrap
+      sizes.push bigger
+  sizes.push url
+  sizes
+

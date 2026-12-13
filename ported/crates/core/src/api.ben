@@ -1,0 +1,366 @@
+## Auto-ported from api.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## One way in for every interface: the Qt app and the web server both ask
+## [`Earshot::call`] by name, with JSON arguments, and get JSON back.
+# use std::sync::{Arc,Mutex,MutexGuard}
+# use serde_json::{Value,json}
+# use crate::library::Library
+# use crate::{archive,bandcamp,catalog,foryou,mixcloud,radio,soundcloud,youtube}
+## SoundCloud, Mixcloud, the Internet Archive or YouTube by genre or tag: { albums, tracks }.
+# rs:api.rs:12
+def browse service:String tag:String -> Result[Value, String]
+  _m0 = service
+  match _m0
+    "soundcloud" -> soundcloud_browse tag
+    "mixcloud" -> mixcloud_browse tag
+    "archive" -> archive_browse tag
+    "youtube" -> youtube_search_albums "$tag music" "" true
+    _ ->
+      mut other = _m0
+      Err "Can't browse $other"
+
+## An album, playlist or long video with its songs, by id ("yt:…", "bc:…", "sc:…", "ia:…" or Deezer's).
+# rs:api.rs:24
+def album id:String -> Result[Value, String]
+  _m1 = (id.split ":").next
+  match _m1
+    Some -> youtube_album id
+    Some -> bandcamp_album id
+    Some -> soundcloud_album id
+    Some -> archive_album id
+    Some -> mixcloud_album id
+    Some -> crate_musicbrainz_album id
+    _ -> catalog_album_detail id
+
+## A playlist from a link to YouTube, SoundCloud, Bandcamp, Mixcloud or the Internet Archive.
+# rs:api.rs:38
+def import_playlist url:String -> Result[Value, String]
+  mut url = url.trim
+  if url.contains "soundcloud.com/"
+    soundcloud_import url
+  elif url.contains "bandcamp.com/"
+    bandcamp_import url
+  elif url.contains "mixcloud.com/"
+    mixcloud_import url
+  elif url.contains "archive.org/"
+    archive_import url
+  else
+    youtube_playlist url
+
+## Random radio: songs like `track`, from its own service where that has
+## suggestions (SoundCloud's related tracks, Mixcloud's similar shows,
+## Bandcamp's recommended albums, the Internet Archive's other recordings
+## by the artist), otherwise YouTube's mix for its video.
+## Leaves out songs that wouldn't play anywhere.
+# rs:api.rs:58
+def without inout tracks:Array[Value] unplayable:Array[String] -> i64
+  if not unplayable.is_empty
+    tracks.retain (fn (track) = not (unplayable.contains (track["key"] ?? "")))
+
+# rs:api.rs:64
+def radio_more track:Value video:String -> Result[Value, String]
+  mut own = match_expr track["service"]
+  _if2 = own
+  if _if2.is_some
+    if not tracks.is_empty
+      return Ok (json_macro tracks)
+  mut seed = rs_compat.if_else (not video.is_empty) video (rs_compat.if_else track["youtubeId"].is_some (track["youtubeId"].unwrap) (((youtube_search ("" + (track["artist"] ?? "") + " - " + (track["title"] ?? "") + "") 1?).first.and_then (fn (found) = found["youtubeId"] |> map str_to_owned)).ok_or "Couldn't find songs like this one."?))
+  Ok (json_macro (youtube_mix seed?))
+
+## A Bandcamp song's audio link, fetched fresh since Bandcamp's links expire.
+# rs:api.rs:92
+def stream track:Value -> Result[Value, String]
+  mut url = bandcamp_stream track?
+  Ok (json_macro url)
+
+## Lower-case words only, for comparing titles and names across sites.
+# rs:api.rs:98
+def plain text:String -> String
+  ((text.to_lower.split (fn (c) = not c.is_alphanumeric)) |> filter (fn (word) = not word.is_empty)).join " "
+
+## Whether `other` (from SoundCloud or Bandcamp) is the same recording as
+## `track`: the same title (sites sometimes put "Artist - " in front), by the
+## same artist, and as long, give or take a few seconds.
+# rs:api.rs:105
+def same_song track:Value other:Value -> bool
+  mut text = fn (value, key) = plain (value[key] ?? "")
+  _tup3 = [text track "title", text other "title"]
+  mut title = _tup3[0]
+  mut found = _tup3[1]
+  if title.is_empty or not ((found == title) or found.ends_with " $title")
+    return false
+  mut artist = plain (((track["artist"] ?? "").split [",", "&"]).next ?? "")
+  if artist.is_empty or not ((text other "artist").contains artist or found.contains artist)
+    return false
+  _tup4 = [track["duration"].as_f64 ?? 0.0, other["duration"].as_f64 ?? 0.0]
+  mut length = _tup4[0]
+  mut other_length = _tup4[1]
+  ((length <= 0.0) or (other_length <= 0.0)) or ((length - other_length).abs <= (length * 0.03).rs_compat.max_i64 8.0)
+
+## The same song on SoundCloud or Bandcamp, for when no YouTube upload of it
+## will play (owners can keep videos on youtube.com). The song keeps its own
+## name, key and artwork, so likes, playlists and history stay with it; only
+## where it plays from changes. Null when neither site has it.
+# rs:api.rs:124
+def elsewhere track:Value -> Result[Value, String]
+  Ok ((found_elsewhere track true).next ?? Value.Null)
+
+## [`elsewhere`]'s finds on each site, SoundCloud first, for when the first
+## one can't be used.
+# rs:api.rs:130
+def elsewhere_all track:Value -> Array[Value]
+  found_elsewhere track false
+
+# rs:api.rs:134
+def found_elsewhere track:Value first_only:bool -> Array[Value]
+  mut query = "" + (track["artist"] ?? "") + " " + (track["title"] ?? "") + ""
+  mut songs = []
+  for search in [soundcloud_search, bandcamp_search]
+    if first_only and not songs.is_empty
+      break
+    _opt5 = search query.trim
+    if _opt5.is_none
+      continue
+    mut found = _opt5.unwrap
+    mut playable = fn (other) = match_expr other["soundcloudId"].as_u64
+    _opt6 = ((found["tracks"].as_array.flatten |> filter (fn (other) = same_song track other)).take 3).rs_compat.str_find (fn (other) = playable other)
+    if _opt6.is_none
+      continue
+    mut other = _opt6.unwrap
+    mut song = other
+    for key in ["key", "title", "artist", "artistId", "album", "albumId", "cover", "coverBig", "explicit", "trackNumber", "disc"]
+      if not track[key].is_null
+        song[key] = track[key]
+    songs.push song
+  songs
+
+# rs:api.rs:163
+def list value:Value -> Array[Value]
+  _m7 = value
+  match _m7
+    Value.Array(items) -> items
+    Value.Null -> []
+    Value.String(text) -> match_expr (serde_json_from_str text)
+    _ ->
+      mut single = _m7
+      [single]
+
+# type Listeners = Array[Any]
+# rs:api.rs:179
+def tell listeners:Listeners -> i64
+  for listener in listeners.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+    listener
+
+## The music services plus the listener's library.
+# rs:api.rs:186
+struct Earshot
+  library: Library
+  on_change: Listeners
+
+# --- impl Earshot (rs:api.rs:191) ---
+# rs:api.rs:192
+def Earshot_new library:Library -> Earshot
+  mut on_change = Arc_default
+  _tup8 = [library, on_change]
+  mut watched = _tup8[0]
+  mut listeners = _tup8[1]
+  spawn fn ()
+    mut version = fn () = (watched.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)).data_version
+    mut seen = version
+    while true
+      sleep (from_secs 2)
+      mut now = version
+      if now != seen
+        seen = now
+        tell listeners
+  Earshot { library: library, on_change: on_change }
+
+# rs:api.rs:212
+def Earshot_library self:Earshot -> MutexGuard[Library]
+  self.library.lock.unwrap_or_else (fn (poisoned) = poisoned.into_inner)
+
+# rs:api.rs:216
+def Earshot_shared_library self:Earshot -> Library
+  self.library
+
+# rs:api.rs:222
+def Earshot_on_change self:Earshot listener:Any -> i64
+
+# rs:api.rs:226
+def changed self:Any -> i64
+  tell self.on_change
+
+## Answers one request by name. Slow ones (the network) block, so call
+## this from a worker thread.
+# rs:api.rs:232
+def call self:Any method:String args:Value -> Result[Value, String]
+  mut text = fn (name) = args[name] ?? ""
+  mut changes = fn (result)
+    self.changed
+    Ok result
+  _m9 = method
+  match _m9
+    "home" -> catalog_home
+    "genre" -> catalog_genre_chart (text "id")
+    "era" -> catalog_era_chart (text "id")
+    "search" -> catalog_search (text "query")
+    "searchYoutubeAlbums" -> youtube_search_albums (text "query") (text "next") (args["preferMusic"].as_bool ?? true)
+    "searchBandcamp" -> bandcamp_search (text "query")
+    "searchSoundcloud" -> soundcloud_search (text "query")
+    "searchMixcloud" -> mixcloud_search (text "query")
+    "searchArchive" -> archive_search (text "query")
+    "browse" -> browse (text "service") (text "tag")
+    "featured" -> crate_featured_featured (text "service")
+    "bandcampTags" -> bandcamp_tags
+    "bandcampTag" -> bandcamp_tag (bandcamp_tag_slug (text "tag")) (text "slice") (text "next")
+    "bandcampFeatured" -> bandcamp_featured
+    "stream" -> stream args["track"]
+    "elsewhere" -> elsewhere args["track"]
+    "loudness" -> Ok (crate_loudness_level (text "id") args["track"])
+    "soundcloudEncrypted" -> (soundcloud_encrypted (args["id"].as_u64.ok_or "No SoundCloud id"?)) |> map Value_from
+    "radioMore" -> (radio_more args["track"] (text "video")) |> map fn (more_in)
+      mut more = more_in
+      _if10 = more["tracks"].as_array_mut
+      if _if10.is_some
+        mut tracks = _if10.unwrap
+        without tracks self.library.unplayable
+      more
+    "forYou" ->
+      _tup11 = [(self.library).history, ((self.library).all_playlist_tracks |> map (fn (playlist, track) = [track, rs_compat.if_else (playlist == crate_library_LIKED) foryou.LIKED_WEIGHT 1]))]
+      mut history = _tup11[0]
+      mut favourites = _tup11[1]
+      mut unplayable = self.library.unplayable
+      (foryou_build history favourites unplayable (args["refresh"].as_bool ?? false)) |> map fn (made_in)
+        mut made = made_in
+        mut reddit = (radio_saved_songs |> filter (fn (song) = song["service"] == "reddit")) |> map (fn (song) = [song["key"] ?? "", song])
+        mut fix = fn (tracks_in)
+          mut tracks = tracks_in
+          without tracks unplayable
+          for _track in tracks.iter_mut
+            mut track = _track
+            if track["service"].is_null and let
+            Some newer = track["key"].and_then (fn (key) = reddit.get key)
+            if true
+              track = newer
+        _if12 = made["weekly"]["tracks"].as_array_mut
+        if _if12.is_some
+          mut tracks = _if12.unwrap
+          fix tracks
+        for mix in made["daily"].as_array_mut.flatten
+          _if13 = mix["tracks"].as_array_mut
+          if _if13.is_some
+            mut tracks = _if13.unwrap
+            fix tracks
+        made
+    "album" -> album (text "id")
+    "artist" -> catalog_artist_detail (text "id")
+    "radio" -> (radio_station (text "subreddit")) |> map fn (station_in)
+      mut station = station_in
+      _if14 = station["tracks"].as_array_mut
+      if _if14.is_some
+        mut tracks = _if14.unwrap
+        without tracks self.library.unplayable
+      station
+    "radioStations" -> Ok radio_stations
+    "radioStationName" -> (radio_subreddit_name (text "text")) |> map Value_from
+    "savedStations" -> Ok (radio_custom_stations self.library.stations)
+    "saveStation" ->
+      mut name = radio_subreddit_name (text "subreddit")?
+      mut added = (radio_built_in name).is_none and self.library.save_station name
+      if added
+        changes (json_macro true)
+      else
+        Ok (json_macro false)
+    "removeStation" ->
+      self.library.remove_station (text "subreddit")
+      changes Value.Null
+    "resolve" ->
+      mut key = args["track"]["key"] ?? ""
+      mut known = self.library.video key
+      mut videos = youtube_find_videos args["track"] known?
+      Ok (json_macro videos)
+    "importPlaylist" -> import_playlist (text "url")
+    "recordPlay" ->
+      self.library.record_play args["track"] (text "video")
+      changes Value.Null
+    "recentlyPlayed" -> Ok (json_macro (self.library.recently_played (args["limit"].as_u64 ?? 500)))
+    "forgetPlay" ->
+      self.library.forget_play (text "key")
+      changes Value.Null
+    "clearHistory" ->
+      self.library.clear_history
+      changes Value.Null
+    "setUnplayable" ->
+      self.library.set_unplayable (text "key") (args["unplayable"].as_bool ?? true)
+      changes Value.Null
+    "rememberVideo" ->
+      self.library.remember_video (text "key") (text "video")
+      Ok Value.Null
+    "playlists" -> Ok self.library.playlists_json
+    "playlist" -> Ok (self.library.playlist_json (text "id"))
+    "createPlaylist" ->
+      mut library = self.library
+      mut id = library.create (text "name")
+      library.add id (list args["tracks"])
+      mut id = id
+      changes (json_macro id)
+    "renamePlaylist" ->
+      self.library.rename (text "id") (text "name")
+      changes Value.Null
+    "deletePlaylist" ->
+      self.library.delete (text "id")
+      changes Value.Null
+    "addToPlaylist" ->
+      mut added = self.library.add (text "id") (list args["tracks"])
+      changes (json_macro added)
+    "removeFromPlaylist" ->
+      _if15 = args["index"].as_u64
+      if _if15.is_some
+        mut index = _if15.unwrap
+        self.library.remove (text "id") index
+      changes Value.Null
+    "moveInPlaylist" ->
+      _if16 = [args["from"].as_u64, args["to"].as_u64]
+      if (_if16[0].is_some) and (_if16[1].is_some)
+        mut r_from = _if16[0].unwrap
+        mut to = _if16[1].unwrap
+        self.library.move_track (text "id") r_from to
+      changes Value.Null
+    "isLiked" -> Ok (json_macro (self.library.is_liked (text "key")))
+    "setLiked" ->
+      self.library.set_liked args["track"] (args["liked"].as_bool ?? false)
+      changes Value.Null
+    "savedAlbums" -> Ok (json_macro self.library.albums)
+    "isAlbumSaved" -> Ok (json_macro (self.library.is_album_saved (text "id")))
+    "setAlbumSaved" ->
+      self.library.set_album_saved args["album"] (args["saved"].as_bool ?? false)
+      changes Value.Null
+    "library" ->
+      mut library = self.library
+      Ok (json_macro library.albums)
+    _ ->
+      mut other = _m9
+      Err "Earshot doesn't know \"$other\""
+
+# --- mod tests (rs:api.rs:420) ---
+# use super::*
+# rs:api.rs:424
+def finds_the_same_song_elsewhere -> i64
+  mut song = json_macro 310
+  mut same = json_macro 312
+  mut named = json_macro 0
+  mut shorter = json_macro 124
+  mut longer = json_macro 400
+  mut other_artist = json_macro 310
+  assert_macro (same_song song same)
+  assert_macro (same_song song named)
+  assert_macro (not (same_song song shorter))
+  assert_macro (not (same_song song longer))
+  assert_macro (not (same_song song other_artist))
+

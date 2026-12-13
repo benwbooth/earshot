@@ -1,0 +1,252 @@
+## Auto-ported from components.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import text
+
+## The building blocks every page uses, matching the Qt app's QML components
+## of the same names (Icon, IconButton, PillButton, Cover, AlbumCard,
+## TileCard, TrackRow, TrackList, SectionHeader, HorizontalShelf, StatusView).
+# use leptos::prelude::*
+# use serde_json::Value
+# use web_sys::MouseEvent
+# use crate::state::{MenuRequest,album_href,app,artist_href,duration,s}
+## One of the Qt app's icons (qml/icons), coloured by the text colour.
+# @attr [component ]
+# rs:components.rs:13
+def Icon name:Signal[String] size:i64 class:String -> IntoView
+  ui.leptos_view "{< span class = format ! (\"icon {class}\" ) aria - hidden = \"true\" style = move || format ! (\"--size:{size}px;--icon:url(/icons/{}.svg)\" , name .get () ) > < / span > }"
+
+## A round icon button with a tooltip; `active` marks it with an accent dot.
+# @attr [component ]
+# rs:components.rs:25
+def IconButton icon:Signal[String] size:i64 tip:Signal[String] active:Signal[bool] filled:bool disabled:Signal[bool] class:String on_click:Callback[MouseEvent] -> IntoView
+  mut width = rs_compat.if_else filled ((size * 2) + 8) (size + 16)
+  ui.leptos_view "{< button class = format ! (\"icon-button {class}\" ) class : filled = filled class : active = move || active .get () disabled = move || disabled .get () title = move || tip .get () aria - label = move || tip .get () style = format ! (\"--box:{width}px\" ) on : click = move | event : MouseEvent | { event .stop_propagation () ; on_click .run (event ) } > < Icon name = icon size = size / > < / button > }"
+
+## A pink play button. While the music it started (`ours`) is playing, or on
+## its way, it shows pause and says "Pause", and a click pauses or carries
+## on; otherwise a click runs `on_play`.
+# @attr [component ]
+# rs:components.rs:59
+def PlayButton ours:Signal[bool] tip:String size:i64 disabled:Signal[bool] class:String on_play:Callback[MouseEvent] -> IntoView
+  mut player = app.player
+  mut pause = Memo_new (fn (_) = ours.get and player.busy)
+  ui.leptos_view "{< IconButton size = size filled = true class = class disabled = disabled icon = Signal ::derive (move || if pause .get () { \"pause\" .to_owned () } else { \"play\" .to_owned () } ) tip = Signal ::derive (move || if pause .get () { \"Pause\" .to_owned () } else { tip .clone () } ) on_click = move | event : MouseEvent | { event .prevent_default () ; if ours .get_untracked () { player .toggle () } else { on_play .run (event ) } } / > }"
+
+# @attr [component ]
+# rs:components.rs:82
+def PillButton text:Signal[String] icon:Signal[String] primary:bool checked:Signal[bool] disabled:Signal[bool] rolling:Signal[bool] on_click:Callback[MouseEvent] -> IntoView
+  mut has_icon = fn () = not (icon.with String_is_empty)
+  mut icon_size = rs_compat.if_else primary 18 16
+  ui.leptos_view "{< button class = \"pill\" class : primary = primary class : checked = move || checked .get () class : rolling = move || rolling .get () disabled = move || disabled .get () on : click = move | event | on_click .run (event ) > { move || has_icon () .then (|| view ! { < Icon name = icon size = icon_size / > } ) } < span > { move || text .get () } < / span > < / button > }"
+
+# rs:components.rs:109
+def SWATCHES -> Array[Array[String]]
+  [["#ff5f7e", "#7a5cff"], ["#3db8ff", "#3ddc97"], ["#ff8a3d", "#ff5f7e"], ["#7a5cff", "#3db8ff"], ["#f5c542", "#ff8a3d"], ["#3ddc97", "#7a5cff"]]
+## The same gradient for the same seed as the Qt app's Cover.
+# rs:components.rs:119
+def swatch seed:String -> Array[String]
+  mut h: i64 = 0
+  for unit in seed.encode_utf16
+    h = (h.wrapping_mul 31).wrapping_add unit
+  SWATCHES[h % SWATCHES.length]
+
+## Artwork with rounded corners and a soft gradient while it loads (or when there is none).
+# @attr [component ]
+# rs:components.rs:129
+def Cover src:Signal[String] seed:Signal[String] radius:i64 round:bool placeholder:String class:String -> IntoView
+  mut failed = RwSignal_new false
+  Effect_new fn (_)
+    src.track
+    failed.set false
+  mut style = fn ()
+    mut seed = seed.get
+    mut source = src.get
+    _tup0 = swatch (rs_compat.if_else seed.is_empty source seed)
+    mut a = _tup0[0]
+    mut b = _tup0[1]
+    "--radius:" + (rs_compat.if_else round "50%" "${radius}px") + "; --a:$a; --b:$b"
+  ui.leptos_view "{< div class = format ! (\"cover {class}\" ) style = style > < Icon name = placeholder .to_owned () size = 0 class = \"placeholder\" / > < Show when = move || ! src .get () .is_empty () && ! failed .get () > < img src = move || src .get () alt = \"\" loading = \"lazy\" decoding = \"async\" on : error = move | _ | failed .set (true ) / > < / Show > < / div > }"
+
+## An album (or artist, or playlist) as a card: artwork, title and a line below.
+## In list view it's a row instead: small artwork with the text beside it.
+# @attr [component ]
+# rs:components.rs:161
+def AlbumCard title:String subtitle:String image:String seed:String href:String round:bool playable:bool placeholder:String on_play:Option[Callback[i64]] album_id:String -> IntoView
+  mut app = app
+  mut player = app.player
+  mut seed = rs_compat.if_else seed.is_empty title seed
+  mut playing_this = Memo_new (fn (_) = player.playing_album album_id)
+  ui.leptos_view "{< a class = \"album-card\" class : list = move || app .album_list .get () class : round = round class : playing = move || playing_this .get () href = href > < div class = \"art\" > < Cover src = image seed = seed radius = 10 round = round placeholder = placeholder / > { (playable && on_play .is_some () ) .then (|| { let on_play = on_play .unwrap () ; view ! { < PlayButton size = 20 class = \"card-play\" tip = \"Play\" ours = playing_this on_play = move | _ | on_play .run (() ) / > } } ) } < / div > < div class = \"text\" > < div class = \"title\" > { title } < / div > < div class = \"subtitle\" > { subtitle } < / div > < / div > < / a > }"
+
+## A coloured tile for a genre, era or radio station.
+# @attr [component ]
+# rs:components.rs:201
+def TileCard title:String subtitle:String image:String tint:String href:String height:i64 -> IntoView
+  mut has_image = not image.is_empty
+  mut seed = title
+  ui.leptos_view "{< a class = \"tile\" href = href style = format ! (\"--tint:{tint};--height:{height}px\" ) class : with - image = has_image > < div class = \"tile-text\" > < div class = \"title\" > { title } < / div > { (! subtitle .is_empty () ) .then (|| view ! { < div class = \"subtitle\" > { subtitle } < / div > } ) } < / div > { has_image .then (|| view ! { < Cover src = image seed = seed class = \"tile-art\" / > } ) } < / a > }"
+
+# @attr [component ]
+# rs:components.rs:223
+def SectionHeader title:Signal[String] action:String href:String -> IntoView
+  ui.leptos_view "{< div class = \"section-header\" > < h2 > { move || title .get () } < / h2 > { (! action .is_empty () ) .then (|| view ! { < a class = \"section-action\" href = href > { action } < / a > } ) } < / div > }"
+
+## Album covers across a phone (narrower than the desktop's 168 px).
+# rs:components.rs:237
+def PHONE_CARD -> f64
+  140.0
+## A responsive grid: as many columns as fit (`min` px per card). Album
+## shelves follow the list view setting; `rows` limits it to that many rows
+## of however many cards fit across.
+# @attr [component ]
+# rs:components.rs:243
+def Shelf min:i64 gap:i64 albums:bool rows:Option[i64] children:Children -> IntoView
+  # rs:components.rs:251
+  NEXT = rs_compat.atomic_new 0
+  mut app = app
+  mut id = "shelf-${NEXT.fetch_add 1 0}"
+  mut node = NodeRef_new
+  mut width = RwSignal_new 0.0
+  mut measure = fn ()
+    _if1 = node.get_untracked
+    if _if1.is_some
+      mut element = _if1.unwrap
+      width.set (element.client_width as f64)
+  if rows.is_some
+    Effect_new fn (_)
+      node.track
+      app.sidebar_width.track
+      request_animation_frame measure
+    mut resized = window_event_listener leptos_ev_resize (fn (_) = measure)
+    on_cleanup (fn () = resized.remove)
+  mut selector = id
+  mut hide_extra = fn ()
+    _opt2 = [rows, width.get]
+    if (_opt2[0].is_none)
+      return ""
+    mut rows = _opt2[0].unwrap
+    mut w = _opt2[1]
+    if w <= 0.0
+      return ""
+    mut phone = (crate_state_window.inner_width.ok.and_then (fn (v) = v.as_f64)) ?? 1200.0 <= 760.0
+    mut card = rs_compat.if_else (albums and app.album_list.get) 380.0 (rs_compat.if_else (albums and phone) PHONE_CARD (min as f64))
+    mut columns = ((w + (gap as f64)) / (card + (gap as f64))).floor.rs_compat.max_i64 1.0
+    "#$selector > :nth-child(n+${(columns * rows) + 1}) { display: none; }"
+  ui.leptos_view "{< style > { hide_extra } < / style > < div id = id node_ref = node class = \"shelf\" class : albums = albums class : list = move || albums && app .album_list .get () style = format ! (\"--min:{min}px;--gap:{gap}px\" ) > { children () } < / div > }"
+
+## Loading spinner, error with retry, or an empty-state message.
+# @attr [component ]
+# rs:components.rs:299
+def StatusView loading:Signal[bool] error:Signal[String] empty:Signal[String] empty_icon:String on_retry:Option[Callback[i64]] -> IntoView
+  mut shown = fn () = (loading.get or not error.get.is_empty) or not empty.get.is_empty
+  ui.leptos_view "{< Show when = shown > < div class = \"status\" > < Show when = move || loading .get () fallback = move || view ! { < Icon name = Signal ::derive (move || if error .get () .is_empty () { empty_icon .to_owned () } else { \"close\" .to_owned () } ) size = 40 class = \"faint\" / > < p > { move || if error .get () .is_empty () { empty .get () } else { error .get () } } < / p > { move || (! error .get () .is_empty () && on_retry .is_some () ) .then (|| { let retry = on_retry .unwrap () ; view ! { < PillButton text = \"Try again\" on_click = move | _ | retry .run (() ) / > } } ) } } > < div class = \"spinner\" > < / div > < / Show > < / div > < / Show > }"
+
+## Six bars that move with the music actually playing (see levels.rs), and
+## stay still when it can't be measured. They fade out while nothing plays.
+# @attr [component ]
+# rs:components.rs:328
+def Waveform small:bool -> IntoView
+  mut player = app.player
+  mut bars = ((0..crate_levels_BANDS) |> map (fn (band) = ui.leptos_view "{< i style = move || format ! (\"height:{:.0}%\" , 15.0 + 85.0 * player .levels .with (| l | l [band ] ) ) > < / i > }")).collect_view
+  ui.leptos_view "{< span class = \"waveform\" class : small = small class : still = move || ! player .playing () title = move || player .levels_note .get () > { bars } < / span > }"
+
+## Text that glides sideways when it's too long for its space.
+# @attr [component ]
+# rs:components.rs:342
+def Marquee text:Signal[String] class:String -> IntoView
+  ui.leptos_view "{< div class = format ! (\"marquee {class}\" ) title = move || text .get () > < span > { move || text .get () } < / span > < / div > }"
+
+## Where a song plays from (the site's name and logo), for every song row.
+## Catalogue songs (and Reddit's) play from YouTube.
+# rs:components.rs:352
+def source track:Value -> Array[String]
+  _m3 = track["service"]
+  match _m3
+    Some -> ["Bandcamp", "source-bandcamp"]
+    Some -> ["SoundCloud", "source-soundcloud"]
+    Some -> ["Mixcloud", "source-mixcloud"]
+    Some -> ["Internet Archive", "source-archive"]
+    Some -> ["Reddit", "source-reddit"]
+    _ -> ["YouTube", "source-youtube"]
+
+# rs:components.rs:363
+def opens_menu tracks:Array[Value] event:MouseEvent -> MenuRequest
+  MenuRequest_new tracks (event.client_x as f64) (event.client_y as f64)
+
+## One song in a list: number or cover, title, artist, album, length, like and more.
+# @attr [component ]
+# rs:components.rs:369
+def TrackRow track:Value number:i64 show_cover:bool show_album:bool show_number:bool show_played:bool on_play:Callback[i64] on_menu:Callback[MenuRequest] -> IntoView
+  mut app = app
+  mut player = app.player
+  mut key = s track "key"
+  mut key = key
+  mut is_current = Memo_new (fn (_) = player.current_key == key)
+  mut key = key
+  mut liked = Signal_derive (fn () = app.is_liked key)
+  mut service = StoredValue_new track["service"]
+  mut same_copy = fn () = player.current_untracked.is_some_and (fn (current) = service.with_value (fn (service) = current["service"] == service))
+  mut toggle_or_play = fn () = rs_compat.if_else (is_current.get_untracked and same_copy) player.toggle (on_play.run )
+  mut artist_id = s track "artistId"
+  mut album_id = s track "albumId"
+  mut by = s track "artist"
+  for extra in ["source", "tags"]
+    mut text = s track extra
+    if not text.is_empty
+      by = "$by  ·  $text"
+  mut length = ((track["duration"].as_f64 |> filter (fn (d) = d > 0.0)) |> map duration).unwrap_or_default
+  mut hover_track = track
+  mut like_track = track
+  mut menu_track = track
+  mut context_track = track
+  ui.leptos_view "{< div class = \"track-row\" class : current = move || is_current .get () on : click = move | event : MouseEvent | { let on_control = event .target () .and_then (| t | wasm_bindgen ::JsCast ::dyn_into ::< web_sys ::Element > (t ) .ok () ) .and_then (| e | e .closest (\"button, a, input\" ) .ok () .flatten () ) .is_some () ; if ! on_control { toggle_or_play () ; } } on : contextmenu = move | event : MouseEvent | { event .prevent_default () ; on_menu .run (opens_menu (vec ! [context_track .clone () ] , & event ) ) ; } on : mouseenter = move | _ | { let track = hover_track .clone () ; gloo_timers ::callback ::Timeout ::new (450 , move || player .look_ahead (& track ) ) .forget () ; } > { show_number .then (|| view ! { < button class = \"number\" on : click = move | _ | toggle_or_play () > < span class = \"n\" > { number } < / span > < Icon name = Signal ::derive (move || if is_current .get () && player .playing () { \"pause\" .to_owned () } else { \"play\" .to_owned () } ) size = 16 class = \"play-icon\" / > < Show when = move || is_current .get () && player .playing () > < Waveform small = true / > < / Show > < / button > } ) } { show_cover .then (|| { let cover = s (& track , \"cover\" ) ; let seed = key .clone () ; view ! { < button class = \"row-cover clickable\" on : click = move | _ | toggle_or_play () > < Cover src = cover seed = seed radius = 6 / > { (! show_number ) .then (|| view ! { < span class = \"cover-play\" > < Icon name = Signal ::derive (move || if is_current .get () && player .playing () { \"pause\" .to_owned () } else { \"play\" .to_owned () } ) size = 16 / > < / span > } ) } < / button > } } ) } < div class = \"row-text\" > < div class = \"row-title\" > { s (& track , \"title\" ) } < / div > < div class = \"row-by\" > { track [\"explicit\" ] .as_bool () .unwrap_or (false ) .then (|| view ! { < span class = \"explicit\" > \"E\" < / span > } ) } { let (name , logo ) = source (& track ) ; let page_track = track .clone () ; view ! { < button class = \"source\" aria - label = format ! (\"Open on {name}\" ) title = format ! (\"Open on {name}\" ) on : click = move | e : MouseEvent | { e .stop_propagation () ; player .open_song_page (page_track .clone () ) ; } on : dblclick = | e : MouseEvent | e .stop_propagation () > < Icon name = logo .to_owned () size = 14 / > < / button > } } { if artist_id .is_empty () { view ! { < span > { by } < / span > } .into_any () } else { view ! { < a href = artist_href (& artist_id ) on : click = | e : MouseEvent | e .stop_propagation () > { by } < / a > } .into_any () } } < / div > < / div > { show_album .then (|| { let album = s (& track , \"album\" ) ; if album_id .is_empty () { view ! { < div class = \"row-album\" > { album } < / div > } .into_any () } else { view ! { < a class = \"row-album\" href = album_href (& album_id ) > { album } < / a > } .into_any () } } ) } { show_played .then (|| view ! { < span class = \"row-played\" > { played_at (& track ) } < / span > } ) } < IconButton icon = Signal ::derive (move || if liked .get () { \"heart-filled\" .to_owned () } else { \"heart\" .to_owned () } ) size = 16 class = \"row-like\" active = Signal ::derive (move || false ) tip = Signal ::derive (move || if liked .get () { \"Remove from Liked songs\" .to_owned () } else { \"Add to Liked songs\" .to_owned () } ) on_click = move | _ | app .set_liked (& like_track , ! liked .get_untracked () ) / > < span class = \"row-time\" > { length } < / span > < IconButton icon = \"more\" size = 16 class = \"row-more\" tip = \"More\" on_click = move | event : MouseEvent | on_menu .run (opens_menu (vec ! [menu_track .clone () ] , & event ) ) / > < / div > }"
+
+## When a song from the history last played, in this computer's time:
+## 2026-11-08 21:35 (easy to read, and sorts as text).
+# rs:components.rs:507
+def played_at track:Value -> String
+  _opt4 = track["playedAt"].as_f64 |> filter (fn (ms) = ms > 0.0)
+  if _opt4.is_none
+    return ""
+  mut ms = _opt4.unwrap
+  mut date = js_sys_Date_new ms
+  "${date.get_full_year}-${date.get_month + 1}-${date.get_date} ${date.get_hours}:${date.get_minutes}"
+
+## A list of songs. A click on a song plays (or pauses) it, from that song on.
+# @attr [component ]
+# rs:components.rs:522
+def TrackList tracks:Signal[Array[Value]] context:Signal[String] show_cover:bool show_album:bool show_number:bool show_header:bool playlist_id:String limit:Option[i64] queue_mode:bool route:MaybeProp[String] history_mode:bool newest_first:Option[Signal[bool]] on_sort_played:Option[Callback[i64]] -> IntoView
+  mut show_played = newest_first.is_some
+  mut app = app
+  mut player = app.player
+  mut playlist_id = StoredValue_new playlist_id
+  mut shown = Memo_new (fn (_) = tracks.get |> filter (fn (t) = player.allowed t))
+  mut rows = fn ()
+    mut all = tracks.get
+    mut length = all.length
+    mut visible = (all.enumerate |> filter (fn (_, t) = player.allowed t)).take (limit ?? 9223372036854775807)
+    (visible.enumerate |> map fn (index, at, track)
+      mut number = rs_compat.if_else (not show_cover) ((track["trackNumber"].as_u64 |> map (fn (n) = n)) ?? index + 1) (index + 1)
+      mut on_play = Callback_new fn (_)
+        if queue_mode
+          player.jump at
+        else
+          player.play_tracks shown.get_untracked index context.get_untracked route.get_untracked
+      mut on_menu = Callback_new fn (request_in)
+        mut request = request_in
+        mut id = playlist_id.get_value
+        if not id.is_empty
+          request.playlist_id = id
+          request.playlist_index = at
+          request.playlist_length = length
+        if queue_mode
+          request.queue_index = at
+        request.history = history_mode
+        app.menu.set (Some request)
+      ui.leptos_view "{< TrackRow track = track number = number show_cover = show_cover show_album = show_album show_number = show_number show_played = show_played on_play = on_play on_menu = on_menu / > }").collect_view
+  ui.leptos_view "{< div class = \"track-list\" class : no - album = ! show_album > < Show when = move || show_header && ! shown .with (Vec ::is_empty ) > < div class = \"track-header\" > { show_number .then (|| view ! { < span class = \"number\" > \"#\" < / span > } ) } { show_cover .then (|| view ! { < span class = \"row-cover\" > < / span > } ) } < span class = \"row-text\" > \"TITLE\" < / span > { show_album .then (|| view ! { < span class = \"row-album\" > \"ALBUM\" < / span > } ) } { newest_first .map (| newest | view ! { < button class = \"row-played sort\" on : click = move | _ | if let Some (sort ) = on_sort_played { sort .run (() ) } title = move || if newest .get () { \"Newest first: click for oldest first\" } else { \"Oldest first: click for newest first\" } > { move || if newest .get () { \"PLAYED ↓\" } else { \"PLAYED ↑\" } } < / button > } ) } < span class = \"row-like\" > < / span > < span class = \"row-time\" > \"TIME\" < / span > < span class = \"row-more\" > < / span > < / div > < / Show > { rows } < / div > }"
+
