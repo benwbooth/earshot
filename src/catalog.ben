@@ -1,8 +1,9 @@
 ## Earshot Music Catalog, Live Multi-Source Providers (Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit) & JSON Parser (Pure BenLang)
 import env
+import ffi
 import fs
+import http_client
 import json
-import process
 import string
 
 struct Track
@@ -515,8 +516,26 @@ def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
   out
 
 def greeting_for_now -> String
-  raw = ((process.run_cmd "date" ["+%H"]) ?? "").trim
-  h = raw.to_i64 ?? 14
+  mut h: i64 = 14
+  unsafe
+    libc = ffi.dlopen ""
+    fn_time = ffi.dlsym libc "time"
+    fn_localtime_r = ffi.dlsym libc "localtime_r"
+    if fn_time != 0 and fn_localtime_r != 0
+      t_buf = ffi.alloc 8
+      tm_buf = ffi.alloc 64
+      if t_buf != 0 and tm_buf != 0
+        ffi.memset tm_buf 0 64
+        now = ffi.call1 fn_time t_buf
+        if now > 0
+          res = ffi.call2 fn_localtime_r t_buf tm_buf
+          if res != 0
+            ## struct tm on Linux x86_64: tm_sec(0), tm_min(4), tm_hour(8)
+            h = (ffi.read_i32 tm_buf 8) & 255
+      if t_buf != 0
+        ffi.free t_buf
+      if tm_buf != 0
+        ffi.free tm_buf
   if h < 5
     return "Up late?"
   elif h < 12
@@ -525,7 +544,7 @@ def greeting_for_now -> String
     return "Good afternoon"
   "Good evening"
 
-## ── Live HTTP JSON / RSS Fetchers via curl ───────────────────────────────────
+## ── Live HTTP JSON / RSS Fetchers via native libcurl FFI ─────────────────────
 
 def data_dir -> String
   ed = env.get "EARSHOT_DATA_DIR" ?? ""
@@ -539,10 +558,16 @@ def data_dir -> String
   "${base}/earshot"
 
 def curl_get url:String timeout_sec:i64=5 -> String
-  (process.run_cmd "curl" ["-sL", "--max-time", "$timeout_sec", "-A", "Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1", url]) ?? ""
+  r = http_client.http_get url ["User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1"] (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
 
 def curl_post_json url:String body:String timeout_sec:i64=5 -> String
-  (process.run_cmd "curl" ["-sL", "--max-time", "$timeout_sec", "-A", "Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1", "-H", "Content-Type: application/json", "-X", "POST", "-d", body, url]) ?? ""
+  r = http_client.http_post url body ["User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1", "Content-Type: application/json"] (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
 
 def url_encode s:String -> String
   mut out = ""

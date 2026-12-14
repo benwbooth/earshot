@@ -2,8 +2,6 @@
 import env
 import ffi
 import fs
-import http
-from http import HttpResponse
 import json
 import net
 import string
@@ -12,6 +10,55 @@ import catalog
 import library
 from catalog import Track, Album, Playlist
 from library import LibraryStore
+
+struct SrvHttpRequest
+  method: String
+  path: String
+  body: String
+
+struct SrvHttpResponse
+  status: i64
+  content_type: String
+  body: String
+
+def _srv_reason status:i64 -> String
+  if status == 200
+    return "OK"
+  if status == 201
+    return "Created"
+  if status == 204
+    return "No Content"
+  if status == 400
+    return "Bad Request"
+  if status == 401
+    return "Unauthorized"
+  if status == 404
+    return "Not Found"
+  if status == 500
+    return "Internal Server Error"
+  "OK"
+
+def _srv_format_response resp:SrvHttpResponse -> String
+  reason = _srv_reason resp.status
+  blen = resp.body.length
+  "HTTP/1.1 ${resp.status} $reason\r\nContent-Type: ${resp.content_type}\r\nContent-Length: $blen\r\nConnection: close\r\n\r\n${resp.body}"
+
+def _srv_parse_request raw:String -> SrvHttpRequest
+  parts = raw.split "\r\n\r\n"
+  head = parts[0]
+  mut body = ""
+  if parts.length > 1
+    body = parts[1]
+  lines = head.split "\r\n"
+  first = lines[0]
+  words = first.split " "
+  mut method = "GET"
+  mut path = "/"
+  if words.length >= 1
+    method = words[0]
+  if words.length >= 2
+    path = words[1]
+  SrvHttpRequest { method: method, path: path, body: body }
 
 def _bound_port fd:i64 -> i64
   unsafe
@@ -286,36 +333,36 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
   if raw.is_empty
     net.net_close cfd
     return ()
-  mut req = http.http_parse_request raw
+  mut req = _srv_parse_request raw
   if req.body.is_empty and (raw.to_lower.contains "content-length:") and not (raw.to_lower.contains "content-length: 0")
     more = net.net_read cfd 16384
     if not more.is_empty
       raw = raw + more
-      req = http.http_parse_request raw
+      req = _srv_parse_request raw
   mut path = req.path
   qsplit = path.split "?"
   path = qsplit[0]
 
-  mut resp = http.http_text 404 "Not Found"
+  mut resp = SrvHttpResponse { status: 404, content_type: "text/plain; charset=utf-8", body: "Not Found" }
   if path == "/" or path == "/index.html"
     idx_path = "${web_dir}/index.html"
     if fs.path_exists idx_path
       html = (fs.read_text idx_path) ?? "<h1>Earshot Web</h1>"
-      resp = http.http_html 200 html
+      resp = SrvHttpResponse { status: 200, content_type: "text/html; charset=utf-8", body: html }
     else
-      resp = http.http_html 200 "<!doctype html><html><body style=\"background:#0d0f14;color:#f2f3f7;font-family:sans-serif;padding:32px\"><h1>Earshot Web</h1><p>Native BenLang HTTP server running.</p></body></html>"
+      resp = SrvHttpResponse { status: 200, content_type: "text/html; charset=utf-8", body: "<!doctype html><html><body style=\"background:#0d0f14;color:#f2f3f7;font-family:sans-serif;padding:32px\"><h1>Earshot Web</h1><p>Native BenLang HTTP server running.</p></body></html>" }
   elif path == "/api/events"
-    resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: library\ndata: ready\n\n" }
+    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", body: "event: library\ndata: ready\n\n" }
   elif path == "/api/levels" or path == "/api/envelope"
     bands = audio.read_live_bands
     csv = audio.format_bands_csv bands
-    resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: levels\ndata: ${csv}\n\n" }
+    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", body: "event: levels\ndata: ${csv}\n\n" }
   elif path.starts_with "/api/"
     method = path[5:]
     out_json = _handle_api store method req.body
-    resp = http.http_json 200 out_json
+    resp = SrvHttpResponse { status: 200, content_type: "application/json; charset=utf-8", body: out_json }
 
-  _ = net.net_write cfd (http.http_format_response resp)
+  _ = net.net_write cfd (_srv_format_response resp)
   net.net_close cfd
 
 def run_server listen_addr:String -> i64

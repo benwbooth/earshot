@@ -1,5 +1,6 @@
 ## Earshot — Multi-Source Music Player (YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit Radio & Deezer)
 ## 100% pure BenLang + BenUI (Zero Python, Zero Rust, Zero stubs).
+import dbus
 import env
 import ffi
 import fs
@@ -38,30 +39,7 @@ def _print_help -> ()
   print "  EARSHOT_WEB_DIR       Directory containing static Web UI assets"
 
 def _has_tray -> bool
-  r = process.run_cmd "busctl" [
-    "--user", "call",
-    "org.kde.StatusNotifierWatcher",
-    "/StatusNotifierWatcher",
-    "org.freedesktop.DBus.Peer",
-    "Ping"
-  ]
-  if r.is_ok
-    return true
-  r2 = process.run_cmd "dbus-send" [
-    "--session", "--print-reply",
-    "--dest=org.kde.StatusNotifierWatcher",
-    "/StatusNotifierWatcher",
-    "org.freedesktop.DBus.Peer.Ping"
-  ]
-  if r2.is_ok
-    return true
-  r3 = process.run_cmd "gdbus" [
-    "call", "--session",
-    "--dest", "org.kde.StatusNotifierWatcher",
-    "--object-path", "/StatusNotifierWatcher",
-    "--method", "org.freedesktop.DBus.Peer.Ping"
-  ]
-  r3.is_ok
+  dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
 
 def _run_background_tray store:LibraryStore -> bool
   ## Returns true if tray was available and ran persistently; false if no tray (caller opens window after 3s like Main.qml:19-24).
@@ -72,10 +50,10 @@ def _run_background_tray store:LibraryStore -> bool
       return true
     ## Persistent tray daemon loop: stays alive while StatusNotifierWatcher is present
     while _has_tray
-      _ = process.run_sh "sleep 2"
+      process.sleep_ms 2000
     return true
   print "earshot: no system tray detected; waiting 3s before showing window"
-  _ = process.run_sh "sleep 3"
+  process.sleep_ms 3000
   false
 
 def _set_toast inout st:AppState msg:String -> ()

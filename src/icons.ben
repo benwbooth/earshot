@@ -2,7 +2,7 @@
 import env
 import ffi
 import fs
-import process
+import http_client
 import string
 import ui
 import ui_canvas
@@ -353,6 +353,127 @@ def _cover_cache_dir -> String
   _ = fs.mkdir_p d
   d
 
+## Decodes JPEG/PNG/GIF/BMP/SVG/TIFF via native `libgdk_pixbuf-2.0.so.0` (with `libcairo.so.2` PNG fallback),
+## center-crops to a square, scales to 256x256, and writes a P6 PPM file (zero external `magick`/`convert`).
+def _convert_image_to_ppm_native src_path:String ppm_path:String -> bool
+  mut ok = false
+  unsafe
+    ## 1. Primary path: libgdk_pixbuf-2.0.so.0
+    mut gpb = ffi.dlopen "libgdk_pixbuf-2.0.so.0"
+    if gpb == 0
+      gpb = ffi.dlopen "libgdk_pixbuf-2.0.so"
+    if gpb != 0
+      fn_load = ffi.dlsym gpb "gdk_pixbuf_new_from_file"
+      fn_w = ffi.dlsym gpb "gdk_pixbuf_get_width"
+      fn_h = ffi.dlsym gpb "gdk_pixbuf_get_height"
+      fn_ch = ffi.dlsym gpb "gdk_pixbuf_get_n_channels"
+      fn_rs = ffi.dlsym gpb "gdk_pixbuf_get_rowstride"
+      fn_px = ffi.dlsym gpb "gdk_pixbuf_get_pixels"
+      fn_sub = ffi.dlsym gpb "gdk_pixbuf_new_subpixbuf"
+      fn_scale = ffi.dlsym gpb "gdk_pixbuf_scale_simple"
+      mut fn_unref = ffi.dlsym gpb "g_object_unref"
+      if fn_unref == 0
+        gobj = ffi.dlopen "libgobject-2.0.so.0"
+        if gobj != 0
+          fn_unref = ffi.dlsym gobj "g_object_unref"
+      if fn_load != 0 and fn_w != 0 and fn_h != 0 and fn_ch != 0 and fn_rs != 0 and fn_px != 0 and fn_scale != 0
+        pb = ffi.call2 fn_load (ffi.cstr src_path) 0
+        if pb != 0
+          w = (ffi.call1 fn_w pb) & 4294967295
+          h = (ffi.call1 fn_h pb) & 4294967295
+          if w > 0 and h > 0
+            mut work = pb
+            mut sub: i64 = 0
+            if w != h and fn_sub != 0
+              mut side = w
+              if h < side
+                side = h
+              sx = (w - side) / 2
+              sy = (h - side) / 2
+              sub = ffi.call5 fn_sub pb sx sy side side
+              if sub != 0
+                work = sub
+            ## GDK_INTERP_BILINEAR = 2
+            scaled = ffi.call4 fn_scale work 256 256 2
+            if scaled != 0
+              nch = (ffi.call1 fn_ch scaled) & 4294967295
+              rs = (ffi.call1 fn_rs scaled) & 4294967295
+              px = ffi.call1 fn_px scaled
+              if px != 0 and (nch == 3 or nch == 4) and rs >= 256 * nch
+                rgb = ffi.alloc (256 * 256 * 3)
+                if rgb != 0
+                  mut y: i64 = 0
+                  while y < 256
+                    mut x: i64 = 0
+                    row_off = y * rs
+                    dst_row = y * 256 * 3
+                    while x < 256
+                      so = row_off + x * nch
+                      doff = dst_row + x * 3
+                      ffi.write_u8 rgb doff (ffi.read_u8 px so)
+                      ffi.write_u8 rgb (doff + 1) (ffi.read_u8 px (so + 1))
+                      ffi.write_u8 rgb (doff + 2) (ffi.read_u8 px (so + 2))
+                      x += 1
+                    y += 1
+                  ok = ffi.write_ppm ppm_path 256 256 rgb (256 * 256 * 3) 1 (256 * 3)
+                  ffi.free rgb
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref scaled
+            if sub != 0 and fn_unref != 0
+              _ = ffi.call1 fn_unref sub
+          if fn_unref != 0
+            _ = ffi.call1 fn_unref pb
+
+    ## 2. Fallback: libcairo.so.2 PNG loader
+    if not ok
+      mut lc = ffi.dlopen "libcairo.so.2"
+      if lc == 0
+        lc = ffi.dlopen "libcairo.so"
+      if lc != 0
+        fn_png = ffi.dlsym lc "cairo_image_surface_create_from_png"
+        fn_st = ffi.dlsym lc "cairo_surface_status"
+        fn_cw = ffi.dlsym lc "cairo_image_surface_get_width"
+        fn_ch2 = ffi.dlsym lc "cairo_image_surface_get_height"
+        fn_cs = ffi.dlsym lc "cairo_image_surface_get_stride"
+        fn_cd = ffi.dlsym lc "cairo_image_surface_get_data"
+        fn_cdest = ffi.dlsym lc "cairo_surface_destroy"
+        if fn_png != 0 and fn_st != 0 and fn_cw != 0 and fn_ch2 != 0 and fn_cs != 0 and fn_cd != 0 and fn_cdest != 0
+          surf = ffi.call1 fn_png (ffi.cstr src_path)
+          if surf != 0
+            st = (ffi.call1 fn_st surf) & 4294967295
+            if st == 0
+              w = (ffi.call1 fn_cw surf) & 4294967295
+              h = (ffi.call1 fn_ch2 surf) & 4294967295
+              stride = (ffi.call1 fn_cs surf) & 4294967295
+              data = ffi.call1 fn_cd surf
+              if w > 0 and h > 0 and data != 0 and stride >= w * 4
+                mut side = w
+                if h < side
+                  side = h
+                sx0 = (w - side) / 2
+                sy0 = (h - side) / 2
+                rgb = ffi.alloc (256 * 256 * 3)
+                if rgb != 0
+                  mut y: i64 = 0
+                  while y < 256
+                    sy = sy0 + (y * side) / 256
+                    mut x: i64 = 0
+                    dst_row = y * 256 * 3
+                    while x < 256
+                      sx = sx0 + (x * side) / 256
+                      ## Cairo ARGB32 on little-endian is B, G, R, A
+                      so = sy * stride + sx * 4
+                      doff = dst_row + x * 3
+                      ffi.write_u8 rgb doff (ffi.read_u8 data (so + 2))
+                      ffi.write_u8 rgb (doff + 1) (ffi.read_u8 data (so + 1))
+                      ffi.write_u8 rgb (doff + 2) (ffi.read_u8 data so)
+                      x += 1
+                    y += 1
+                  ok = ffi.write_ppm ppm_path 256 256 rgb (256 * 256 * 3) 1 (256 * 3)
+                  ffi.free rgb
+            _ = ffi.call1 fn_cdest surf
+  ok
+
 ## Fetches a remote cover image URL into a cached P6 PPM file (256x256) and returns its path, or "" on failure.
 def ensure_cover_ppm url:String -> String
   if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
@@ -366,12 +487,13 @@ def ensure_cover_ppm url:String -> String
   if fs.path_exists err_p
     return ""
   tmp_img = "${cdir}/c_${h}.img"
-  _ = process.run_cmd "curl" ["-sL", "--max-time", "2", "-o", tmp_img, url]
-  if fs.path_exists tmp_img
-    _ = process.run_sh "(magick '${tmp_img}' -resize 256x256^ -gravity center -extent 256x256 -depth 8 ppm:'${ppm_p}' 2>/dev/null || convert '${tmp_img}' -resize 256x256^ -gravity center -extent 256x256 -depth 8 ppm:'${ppm_p}' 2>/dev/null)"
+  status = http_client.http_download url tmp_img ["User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1"] 2000
+  if status >= 200 and status < 300 and (fs.path_exists tmp_img)
+    conv_ok = _convert_image_to_ppm_native tmp_img ppm_p
     _ = fs.remove_file tmp_img
-    if fs.path_exists ppm_p
+    if conv_ok and (fs.path_exists ppm_p)
       return ppm_p
+  _ = fs.remove_file tmp_img
   _ = fs.write_text err_p "1"
   ""
 

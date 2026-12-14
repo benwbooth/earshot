@@ -1,7 +1,8 @@
-## Earshot Audio Loudness (BS.1770 -16 LUFS), 6-Band Goertzel Spectrum & Real Audio Engine (VLC HTTP / PipeWire)
+## Earshot Audio Loudness (BS.1770 -16 LUFS), 6-Band Goertzel Spectrum & Native FFI Audio Engine (libmpv/libvlc + libavformat/libavcodec)
 import env
 import ffi
 import fs
+import http_client
 import json
 import math
 import process
@@ -185,7 +186,7 @@ def format_bands_csv bands:Array[i64] -> String
     parts.push "$b"
   parts.join ","
 
-## ── Real Audio Playback Engine (cvlc HTTP control + PipeWire/system audio) ───
+## ── Native FFI Audio Playback (libmpv.so.2 / libvlc.so.5) & PCM Decode (libavformat/libavcodec) ──
 
 struct WavAnalysis
   frames: Array[Array[i64]]
@@ -194,10 +195,13 @@ struct WavAnalysis
 
 struct AudioPlayer
   started: bool
-  port: i64
-  pid_file: String
+  backend: i64
+  lib_handle: i64
+  ctx: i64
+  vlc_player: i64
   current_url: String
   current_track_key: String
+  pending_analysis_url: String
   gain_db: f64
   bands: Array[i64]
   band_frames: Array[Array[i64]]
@@ -207,22 +211,40 @@ struct AudioPlayer
   last_muted: bool
   last_leveling: bool
 
-def _url_enc_param s:String -> String
-  mut out = ""
-  n = s.length
-  mut i: i64 = 0
-  while i < n
-    b = str_byte_at s i
-    is_unres = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 126
-    if is_unres
-      out += str_from_byte b
-    else
-      hi = (b / 16) % 16
-      lo = b % 16
-      hex = "0123456789ABCDEF"
-      out += "%${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
-    i += 1
-  out
+def _audio_sext32 v:i64 -> i64
+  u = v & 4294967295
+  if u >= 2147483648
+    return u - 4294967296
+  u
+
+def _audio_alloc_cstr s:String -> i64
+  mut ptr: i64 = 0
+  unsafe
+    ptr = ffi.alloc (s.length + 1)
+    if ptr != 0
+      mut i: i64 = 0
+      while i < s.length
+        ffi.write_u8 ptr i (str_byte_at s i)
+        i += 1
+      ffi.write_u8 ptr s.length 0
+  ptr
+
+def _open_any_lib names:Array[String] -> i64
+  unsafe
+    for nm in names
+      h = ffi.dlopen nm
+      if h != 0
+        return h
+  0
+
+def _parse_sec_str s:String -> i64
+  t = s.trim
+  if t.is_empty
+    return -1
+  parts = t.split "."
+  if parts.is_empty
+    return -1
+  parts[0].trim.to_i64 ?? -1
 
 def _db_to_linear_pct gain_db:f64 -> i64
   ## Approximate 10^(gain_db / 20) * 100 using math.exp(gain_db * ln(10) / 20)
@@ -236,18 +258,18 @@ def _db_to_linear_pct gain_db:f64 -> i64
     pct = 15
   pct
 
-def _vlc_volume_val vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
+def _effective_volume_pct vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
   if muted or vol_pct <= 0
     return 0
-  mut base = (vol_pct * 256) / 100
+  mut eff = vol_pct
   if leveling
     scale_pct = _db_to_linear_pct gain_db
-    base = (base * scale_pct) / 100
-  if base < 0
-    base = 0
-  if base > 320
-    base = 320
-  base
+    eff = (eff * scale_pct) / 100
+  if eff < 0
+    eff = 0
+  if eff > 150
+    eff = 150
+  eff
 
 def _levels_cache_dir -> String
   ed = env.get "EARSHOT_DATA_DIR" ?? ""
@@ -378,15 +400,190 @@ def analyze_wav_full wav_path:String -> WavAnalysis
 def analyze_wav_file wav_path:String -> Array[Array[i64]]
   (analyze_wav_full wav_path).frames
 
+## Native PCM decoder via `libavformat.so.62` + `libavcodec.so.62` + `libavutil.so.60` FFI.
+## Decodes MP3/AAC/M4A/OGG/Opus/FLAC/WAV/WebM to mono float samples for Goertzel 6-band + BS.1770 LUFS.
+def decode_audio_ffmpeg path:String -> WavAnalysis
+  mut frames: Array[Array[i64]] = []
+  mut all_samples: Array[f64] = []
+  mut sample_rate: i64 = 44100
+  unsafe
+    hfmt = ffi.dlopen "libavformat.so.62"
+    hcod = ffi.dlopen "libavcodec.so.62"
+    huti = ffi.dlopen "libavutil.so.60"
+    if hfmt != 0 and hcod != 0 and huti != 0
+      fn_open = ffi.dlsym hfmt "avformat_open_input"
+      fn_info = ffi.dlsym hfmt "avformat_find_stream_info"
+      fn_best = ffi.dlsym hfmt "av_find_best_stream"
+      fn_read = ffi.dlsym hfmt "av_read_frame"
+      fn_close = ffi.dlsym hfmt "avformat_close_input"
+      fn_alloc_ctx = ffi.dlsym hcod "avcodec_alloc_context3"
+      fn_p2c = ffi.dlsym hcod "avcodec_parameters_to_context"
+      fn_copen = ffi.dlsym hcod "avcodec_open2"
+      fn_send = ffi.dlsym hcod "avcodec_send_packet"
+      fn_recv = ffi.dlsym hcod "avcodec_receive_frame"
+      fn_cfree = ffi.dlsym hcod "avcodec_free_context"
+      fn_palloc = ffi.dlsym hcod "av_packet_alloc"
+      fn_punref = ffi.dlsym hcod "av_packet_unref"
+      fn_pfree = ffi.dlsym hcod "av_packet_free"
+      fn_falloc = ffi.dlsym huti "av_frame_alloc"
+      fn_funref = ffi.dlsym huti "av_frame_unref"
+      fn_ffree = ffi.dlsym huti "av_frame_free"
+      if fn_open != 0 and fn_info != 0 and fn_best != 0 and fn_read != 0 and fn_close != 0 and fn_alloc_ctx != 0 and fn_p2c != 0 and fn_copen != 0 and fn_send != 0 and fn_recv != 0 and fn_cfree != 0 and fn_palloc != 0 and fn_punref != 0 and fn_pfree != 0 and fn_falloc != 0 and fn_funref != 0 and fn_ffree != 0
+        fmt_slot = ffi.alloc 8
+        codec_slot = ffi.alloc 8
+        ctx_slot = ffi.alloc 8
+        pkt_slot = ffi.alloc 8
+        frm_slot = ffi.alloc 8
+        if fmt_slot != 0 and codec_slot != 0 and ctx_slot != 0 and pkt_slot != 0 and frm_slot != 0
+          ffi.write_i64 fmt_slot 0 0
+          ffi.write_i64 codec_slot 0 0
+          ffi.write_i64 ctx_slot 0 0
+          ffi.write_i64 pkt_slot 0 0
+          ffi.write_i64 frm_slot 0 0
+          rc_open = _audio_sext32 (ffi.call4 fn_open fmt_slot (ffi.cstr path) 0 0)
+          if rc_open >= 0
+            fmt_ctx = ffi.read_i64 fmt_slot 0
+            if fmt_ctx != 0
+              _ = ffi.call2 fn_info fmt_ctx 0
+              ## AVMEDIA_TYPE_AUDIO = 1
+              sidx = _audio_sext32 (ffi.call6 fn_best fmt_ctx 1 -1 -1 codec_slot 0)
+              codec = ffi.read_i64 codec_slot 0
+              if sidx >= 0 and codec != 0
+                ## FFmpeg 8 ABI (libavformat.so.62): AVFormatContext.streams=48, AVStream.codecpar=16
+                streams_arr = ffi.read_i64 fmt_ctx 48
+                if streams_arr != 0
+                  stream_ptr = ffi.read_i64 streams_arr (sidx * 8)
+                  codecpar = ffi.read_i64 stream_ptr 16
+                  dec_ctx = ffi.call1 fn_alloc_ctx codec
+                  if dec_ctx != 0 and codecpar != 0
+                    ffi.write_i64 ctx_slot 0 dec_ctx
+                    if _audio_sext32 (ffi.call2 fn_p2c dec_ctx codecpar) >= 0
+                      if _audio_sext32 (ffi.call3 fn_copen dec_ctx codec 0) >= 0
+                        pkt = ffi.call0 fn_palloc
+                        frm = ffi.call0 fn_falloc
+                        if pkt != 0 and frm != 0
+                          ffi.write_i64 pkt_slot 0 pkt
+                          ffi.write_i64 frm_slot 0 frm
+                          mut pkt_cnt: i64 = 0
+                          while pkt_cnt < 256 and all_samples.length < 65536
+                            rr = _audio_sext32 (ffi.call2 fn_read fmt_ctx pkt)
+                            if rr < 0
+                              break
+                            pkt_cnt += 1
+                            ## AVPacket.stream_index = 36
+                            p_sidx = _audio_sext32 (ffi.read_i32 pkt 36)
+                            if p_sidx == sidx
+                              if _audio_sext32 (ffi.call2 fn_send dec_ctx pkt) >= 0
+                                while _audio_sext32 (ffi.call2 fn_recv dec_ctx frm) == 0 and all_samples.length < 65536
+                                  ## AVFrame: data[0]=0, nb_samples=112, format=116, sample_rate=180, ch_layout.nb_channels=388
+                                  data0 = ffi.read_i64 frm 0
+                                  nb = _audio_sext32 (ffi.read_i32 frm 112)
+                                  fmt = _audio_sext32 (ffi.read_i32 frm 116)
+                                  sr = _audio_sext32 (ffi.read_i32 frm 180)
+                                  mut nch = _audio_sext32 (ffi.read_i32 frm 388)
+                                  if nch < 1
+                                    nch = 1
+                                  if sr > 0
+                                    sample_rate = sr
+                                  if data0 != 0 and nb > 0
+                                    mut i: i64 = 0
+                                    while i < nb and all_samples.length < 65536
+                                      if fmt == 8
+                                        ## AV_SAMPLE_FMT_FLTP (planar float32)
+                                        all_samples.push (ffi.read_f32 data0 (i * 4))
+                                      elif fmt == 3
+                                        ## AV_SAMPLE_FMT_FLT (interleaved float32)
+                                        all_samples.push (ffi.read_f32 data0 (i * nch * 4))
+                                      elif fmt == 6
+                                        ## AV_SAMPLE_FMT_S16P (planar int16)
+                                        lo = ffi.read_u8 data0 (i * 2)
+                                        hi = ffi.read_u8 data0 (i * 2 + 1)
+                                        mut v = lo + hi * 256
+                                        if v >= 32768
+                                          v = v - 65536
+                                        all_samples.push ((v * 1.0) / 32768.0)
+                                      elif fmt == 1
+                                        ## AV_SAMPLE_FMT_S16 (interleaved int16)
+                                        off = i * nch * 2
+                                        lo = ffi.read_u8 data0 off
+                                        hi = ffi.read_u8 data0 (off + 1)
+                                        mut v = lo + hi * 256
+                                        if v >= 32768
+                                          v = v - 65536
+                                        all_samples.push ((v * 1.0) / 32768.0)
+                                      elif fmt == 7
+                                        ## AV_SAMPLE_FMT_S32P
+                                        v = _audio_sext32 (ffi.read_i32 data0 (i * 4))
+                                        all_samples.push ((v * 1.0) / 2147483648.0)
+                                      elif fmt == 2
+                                        ## AV_SAMPLE_FMT_S32
+                                        v = _audio_sext32 (ffi.read_i32 data0 (i * nch * 4))
+                                        all_samples.push ((v * 1.0) / 2147483648.0)
+                                      elif fmt == 5
+                                        ## AV_SAMPLE_FMT_U8P
+                                        v = (ffi.read_u8 data0 i) - 128
+                                        all_samples.push ((v * 1.0) / 128.0)
+                                      elif fmt == 0
+                                        ## AV_SAMPLE_FMT_U8
+                                        v = (ffi.read_u8 data0 (i * nch)) - 128
+                                        all_samples.push ((v * 1.0) / 128.0)
+                                      i += 1
+                                  _ = ffi.call1 fn_funref frm
+                            _ = ffi.call1 fn_punref pkt
+                          _ = ffi.call1 fn_pfree pkt_slot
+                          _ = ffi.call1 fn_ffree frm_slot
+                    _ = ffi.call1 fn_cfree ctx_slot
+              _ = ffi.call1 fn_close fmt_slot
+        if fmt_slot != 0
+          ffi.free fmt_slot
+        if codec_slot != 0
+          ffi.free codec_slot
+        if ctx_slot != 0
+          ffi.free ctx_slot
+        if pkt_slot != 0
+          ffi.free pkt_slot
+        if frm_slot != 0
+          ffi.free frm_slot
+  if all_samples.length < 256
+    return WavAnalysis { frames: frames, lufs: -14.0, has_lufs: false }
+  mut hop = all_samples.length / 32
+  if hop < 256
+    hop = 256
+  mut off: i64 = 0
+  mut fi: i64 = 0
+  while off + 256 <= all_samples.length and fi < 32
+    mut win: Array[f64] = []
+    mut k: i64 = 0
+    while k < 256
+      win.push all_samples[off + k]
+      k += 1
+    frames.push (goertzel_6bands win sample_rate)
+    off += hop
+    fi += 1
+  mut lufs = -14.0
+  mut has_lufs = false
+  m = measure_lufs_samples all_samples sample_rate
+  if m > -69.5
+    lufs = m
+    has_lufs = true
+  WavAnalysis { frames: frames, lufs: lufs, has_lufs: has_lufs }
+
+def analyze_audio_file path:String -> WavAnalysis
+  wa = decode_audio_ffmpeg path
+  if not wa.frames.is_empty
+    return wa
+  analyze_wav_full path
+
 def player_new -> AudioPlayer
-  pid = time_unix_millis % 10000
-  port = 19100 + (pid % 800)
   AudioPlayer {
     started: false,
-    port: port,
-    pid_file: "/tmp/earshot_vlc_${port}.pid",
+    backend: 0,
+    lib_handle: 0,
+    ctx: 0,
+    vlc_player: 0,
     current_url: "",
     current_track_key: "",
+    pending_analysis_url: "",
     gain_db: -2.0,
     bands: [18, 28, 36, 30, 22, 16],
     band_frames: [],
@@ -397,27 +594,101 @@ def player_new -> AudioPlayer
     last_leveling: true
   }
 
-def _vlc_http_cmd port:i64 query:String -> String
-  url = "http://127.0.0.1:${port}/requests/status.json?${query}"
-  (process.run_cmd "curl" ["-sS", "--max-time", "1", "-u", ":earshot", url]) ?? ""
+def _mpv_set_prop h:i64 ctx:i64 name:String val:String -> ()
+  if h == 0 or ctx == 0
+    return ()
+  unsafe
+    fn_set = ffi.dlsym h "mpv_set_property_string"
+    if fn_set != 0
+      _ = ffi.call3 fn_set ctx (ffi.cstr name) (ffi.cstr val)
+
+def _mpv_get_prop h:i64 ctx:i64 name:String -> String
+  if h == 0 or ctx == 0
+    return ""
+  mut out = ""
+  unsafe
+    fn_get = ffi.dlsym h "mpv_get_property_string"
+    fn_free = ffi.dlsym h "mpv_free"
+    if fn_get != 0
+      p = ffi.call2 fn_get ctx (ffi.cstr name)
+      if p != 0
+        out = ffi.read_cstr p
+        if fn_free != 0
+          _ = ffi.call1 fn_free p
+  out
 
 def player_ensure_started inout p:AudioPlayer -> bool
   if p.started
     return true
-  mut aout_flag = ""
-  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
-    aout_flag = "--aout=dummy"
-  sh = "cvlc --intf http --http-host 127.0.0.1 --http-port ${p.port} --http-password earshot --no-video --no-sout-video ${aout_flag} >/dev/null 2>&1 & echo $! > '${p.pid_file}'"
-  _ = process.run_sh sh
-  ## Wait briefly for VLC HTTP interface to accept connections
-  mut tries: i64 = 0
-  while tries < 10
-    r = _vlc_http_cmd p.port "command=status"
-    if r.contains "\"state\""
-      p.started = true
-      return true
-    _ = process.run_sh "sleep 0.08"
-    tries += 1
+  dummy = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+  unsafe
+    ## 1. Primary native playback backend: libmpv.so.2
+    hm = _open_any_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
+    if hm != 0
+      libc = ffi.dlopen ""
+      fn_setloc = ffi.dlsym libc "setlocale"
+      if fn_setloc != 0
+        ## LC_NUMERIC = 1 on Linux glibc (required by libmpv)
+        _ = ffi.call2 fn_setloc 1 (ffi.cstr "C")
+      fn_create = ffi.dlsym hm "mpv_create"
+      fn_setopt = ffi.dlsym hm "mpv_set_option_string"
+      fn_init = ffi.dlsym hm "mpv_initialize"
+      fn_destroy = ffi.dlsym hm "mpv_terminate_destroy"
+      if fn_create != 0 and fn_init != 0
+        ctx = ffi.call0 fn_create
+        if ctx != 0
+          if fn_setopt != 0
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "video") (ffi.cstr "no")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "terminal") (ffi.cstr "no")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "ytdl") (ffi.cstr "no")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "keep-open") (ffi.cstr "no")
+            if dummy
+              _ = ffi.call3 fn_setopt ctx (ffi.cstr "ao") (ffi.cstr "null")
+          rc = _audio_sext32 (ffi.call1 fn_init ctx)
+          if rc == 0
+            p.started = true
+            p.backend = 1
+            p.lib_handle = hm
+            p.ctx = ctx
+            return true
+          elif fn_destroy != 0
+            _ = ffi.call1 fn_destroy ctx
+
+    ## 2. Fallback native playback backend: libvlc.so.5
+    hv = _open_any_lib ["libvlc.so.5", "libvlc.so"]
+    if hv != 0
+      fn_vnew = ffi.dlsym hv "libvlc_new"
+      fn_mpnew = ffi.dlsym hv "libvlc_media_player_new"
+      fn_vrel = ffi.dlsym hv "libvlc_release"
+      if fn_vnew != 0 and fn_mpnew != 0
+        argv = ffi.alloc 32
+        mut argc: i64 = 0
+        if argv != 0
+          p0 = _audio_alloc_cstr "--no-video"
+          ffi.write_i64 argv 0 p0
+          argc = 1
+          mut p1: i64 = 0
+          if dummy
+            p1 = _audio_alloc_cstr "--aout=dummy"
+            ffi.write_i64 argv 8 p1
+            argc = 2
+          inst = ffi.call2 fn_vnew argc argv
+          if p0 != 0
+            ffi.free p0
+          if p1 != 0
+            ffi.free p1
+          ffi.free argv
+          if inst != 0
+            mp = ffi.call1 fn_mpnew inst
+            if mp != 0
+              p.started = true
+              p.backend = 2
+              p.lib_handle = hv
+              p.ctx = inst
+              p.vlc_player = mp
+              return true
+            elif fn_vrel != 0
+              _ = ffi.call1 fn_vrel inst
   false
 
 def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -> ()
@@ -426,8 +697,25 @@ def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -
   p.last_leveling = leveling
   if not p.started
     return ()
-  v = _vlc_volume_val vol_pct muted leveling p.gain_db
-  _ = _vlc_http_cmd p.port "command=volume&val=${v}"
+  eff = _effective_volume_pct vol_pct muted leveling p.gain_db
+  if p.backend == 1
+    if muted or eff <= 0
+      _mpv_set_prop p.lib_handle p.ctx "mute" "yes"
+      _mpv_set_prop p.lib_handle p.ctx "volume" "0"
+    else
+      _mpv_set_prop p.lib_handle p.ctx "mute" "no"
+      _mpv_set_prop p.lib_handle p.ctx "volume" "$eff"
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      fn_mute = ffi.dlsym p.lib_handle "libvlc_audio_set_mute"
+      fn_vol = ffi.dlsym p.lib_handle "libvlc_audio_set_volume"
+      if fn_mute != 0
+        mut mv: i64 = 0
+        if muted or eff <= 0
+          mv = 1
+        _ = ffi.call2 fn_mute p.vlc_player mv
+      if fn_vol != 0
+        _ = ffi.call2 fn_vol p.vlc_player eff
 
 def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
   if url.is_empty
@@ -439,45 +727,94 @@ def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:b
   p.last_vol_pct = vol_pct
   p.last_muted = muted
   p.last_leveling = leveling
-  ## Reset per-track Goertzel & BS.1770 analysis so new track's WAV is loaded & measured
+  ## Reset per-track Goertzel & BS.1770 analysis so new track is decoded & measured on poll
   p.band_frames = []
   p.has_measured = false
   p.measured_lufs = -14.0
+  p.pending_analysis_url = url
   yt = (track_key.starts_with "yt:") or (url.contains "youtube.com") or (url.contains "youtu.be")
   p.gain_db = compute_gain_db yt p.measured_lufs p.has_measured
-  _ = _vlc_http_cmd p.port "command=pl_empty"
-  enc = _url_enc_param url
-  res = _vlc_http_cmd p.port "command=in_play&input=${enc}"
+  mut ok = false
+  if p.backend == 1
+    unsafe
+      fn_cmd = ffi.dlsym p.lib_handle "mpv_command"
+      if fn_cmd != 0
+        argv = ffi.alloc 32
+        if argv != 0
+          a0 = _audio_alloc_cstr "loadfile"
+          a1 = _audio_alloc_cstr url
+          a2 = _audio_alloc_cstr "replace"
+          ffi.write_i64 argv 0 a0
+          ffi.write_i64 argv 8 a1
+          ffi.write_i64 argv 16 a2
+          ffi.write_i64 argv 24 0
+          rc = _audio_sext32 (ffi.call2 fn_cmd p.ctx argv)
+          ok = (rc == 0)
+          if a0 != 0
+            ffi.free a0
+          if a1 != 0
+            ffi.free a1
+          if a2 != 0
+            ffi.free a2
+          ffi.free argv
+    _mpv_set_prop p.lib_handle p.ctx "pause" "no"
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      is_net = (url.starts_with "http://") or (url.starts_with "https://")
+      mut fn_mnew: i64 = 0
+      if is_net
+        fn_mnew = ffi.dlsym p.lib_handle "libvlc_media_new_location"
+      else
+        fn_mnew = ffi.dlsym p.lib_handle "libvlc_media_new_path"
+      fn_setm = ffi.dlsym p.lib_handle "libvlc_media_player_set_media"
+      fn_mrel = ffi.dlsym p.lib_handle "libvlc_media_release"
+      fn_play = ffi.dlsym p.lib_handle "libvlc_media_player_play"
+      if fn_mnew != 0 and fn_setm != 0 and fn_play != 0
+        m = ffi.call2 fn_mnew p.ctx (ffi.cstr url)
+        if m != 0
+          _ = ffi.call2 fn_setm p.vlc_player m
+          if fn_mrel != 0
+            _ = ffi.call1 fn_mrel m
+          rc = _audio_sext32 (ffi.call1 fn_play p.vlc_player)
+          ok = (rc == 0)
   player_set_volume p vol_pct muted leveling
-  ## Sample real PCM waveform frames & BS.1770 LUFS asynchronously via cvlc WAV transcode
-  wav_p = "/tmp/earshot_env_${p.port}.wav"
-  wav_tmp = "/tmp/earshot_env_${p.port}.tmp.wav"
-  wav_raw = "/tmp/earshot_env_${p.port}.raw"
-  _ = fs.remove_file wav_p
-  _ = fs.remove_file wav_tmp
-  _ = fs.remove_file wav_raw
-  if (url.starts_with "http://") or (url.starts_with "https://")
-    sample_sh = "(curl -sL --max-time 3 --range 0-131071 '${url}' -o '${wav_raw}' ; test -s '${wav_raw}' && cvlc -I dummy --no-video --play-and-exit --stop-time=6 '${wav_raw}' --sout '#transcode{acodec=s16l,channels=1,samplerate=16000}:std{access=file,mux=wav,dst=${wav_tmp}}' vlc://quit >/dev/null 2>&1 && test -s '${wav_tmp}' && mv '${wav_tmp}' '${wav_p}'; rm -f '${wav_raw}' '${wav_tmp}') &"
-    _ = process.run_sh sample_sh
-  elif fs.path_exists url
-    sample_sh = "(cvlc -I dummy --no-video --play-and-exit --stop-time=6 '${url}' --sout '#transcode{acodec=s16l,channels=1,samplerate=16000}:std{access=file,mux=wav,dst=${wav_tmp}}' vlc://quit >/dev/null 2>&1 && test -s '${wav_tmp}' && mv '${wav_tmp}' '${wav_p}'; rm -f '${wav_tmp}') &"
-    _ = process.run_sh sample_sh
-  res.contains "\"state\""
+  ok
 
 def player_pause inout p:AudioPlayer -> ()
   if not p.started
     return ()
-  _ = _vlc_http_cmd p.port "command=pl_forcepause"
+  if p.backend == 1
+    _mpv_set_prop p.lib_handle p.ctx "pause" "yes"
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      fn_sp = ffi.dlsym p.lib_handle "libvlc_media_player_set_pause"
+      if fn_sp != 0
+        _ = ffi.call2 fn_sp p.vlc_player 1
 
 def player_resume inout p:AudioPlayer -> ()
   if not p.started
     return ()
-  _ = _vlc_http_cmd p.port "command=pl_forceresume"
+  if p.backend == 1
+    _mpv_set_prop p.lib_handle p.ctx "pause" "no"
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      fn_sp = ffi.dlsym p.lib_handle "libvlc_media_player_set_pause"
+      if fn_sp != 0
+        _ = ffi.call2 fn_sp p.vlc_player 0
 
 def player_stop inout p:AudioPlayer -> ()
   if not p.started
     return ()
-  _ = _vlc_http_cmd p.port "command=pl_stop"
+  if p.backend == 1
+    unsafe
+      fn_cs = ffi.dlsym p.lib_handle "mpv_command_string"
+      if fn_cs != 0
+        _ = ffi.call2 fn_cs p.ctx (ffi.cstr "stop")
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_stop"
+      if fn_st != 0
+        _ = ffi.call1 fn_st p.vlc_player
 
 def player_seek inout p:AudioPlayer sec:i64 -> ()
   if not p.started
@@ -485,15 +822,30 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
   mut s = sec
   if s < 0
     s = 0
-  _ = _vlc_http_cmd p.port "command=seek&val=${s}"
+  if p.backend == 1
+    _mpv_set_prop p.lib_handle p.ctx "time-pos" "$s"
+  elif p.backend == 2 and p.vlc_player != 0
+    unsafe
+      fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_set_time"
+      if fn_st != 0
+        _ = ffi.call2 fn_st p.vlc_player (s * 1000)
 
 def player_step_bands inout p:AudioPlayer tick:i64 -> ()
   if not p.started
     return ()
-  ## Load newly decoded PCM envelope frames & BS.1770 LUFS if available
-  wav_p = "/tmp/earshot_env_${p.port}.wav"
-  if p.band_frames.is_empty and (fs.path_exists wav_p)
-    wa = analyze_wav_full wav_p
+  ## Decode pending track PCM via native libavformat/libavcodec (or direct WAV) & compute BS.1770 LUFS + Goertzel bands
+  if not p.pending_analysis_url.is_empty
+    url = p.pending_analysis_url
+    p.pending_analysis_url = ""
+    mut wa = WavAnalysis { frames: [], lufs: -14.0, has_lufs: false }
+    if (url.starts_with "http://") or (url.starts_with "https://")
+      tmp_raw = "/tmp/earshot_pcm_${time_unix_millis}.raw"
+      st = http_client.http_download url tmp_raw ["Range: bytes=0-131071", "User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1"] 2500
+      if (st == 200 or st == 206) and (fs.path_exists tmp_raw)
+        wa = analyze_audio_file tmp_raw
+      _ = fs.remove_file tmp_raw
+    elif fs.path_exists url
+      wa = analyze_audio_file url
     if not wa.frames.is_empty
       p.band_frames = wa.frames
     if wa.has_lufs
@@ -502,7 +854,6 @@ def player_step_bands inout p:AudioPlayer tick:i64 -> ()
       yt = (p.current_track_key.starts_with "yt:") or (p.current_url.contains "youtube.com") or (p.current_url.contains "youtu.be")
       p.gain_db = compute_gain_db yt p.measured_lufs true
       player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
-    _ = fs.remove_file wav_p
   if not p.band_frames.is_empty
     idx = tick % p.band_frames.length
     p.bands = p.band_frames[idx]
@@ -513,29 +864,61 @@ def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   if not p.started
     return [0, -1, -1]
   player_step_bands p tick
-  raw = _vlc_http_cmd p.port "command=status"
-  if raw.is_empty
-    return [0, -1, -1]
-  st_s = (json.get raw "state") ?? ""
-  mut is_pl: i64 = 0
-  if st_s == "playing"
-    is_pl = 1
-  t_sec = ((json.get raw "time") ?? "-1").trim.to_i64 ?? -1
-  l_sec = ((json.get raw "length") ?? "-1").trim.to_i64 ?? -1
-  [is_pl, t_sec, l_sec]
+  if p.backend == 1
+    idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
+    pause_s = _mpv_get_prop p.lib_handle p.ctx "pause"
+    mut is_pl: i64 = 0
+    if idle_s != "yes" and pause_s != "yes"
+      is_pl = 1
+    t_sec = _parse_sec_str (_mpv_get_prop p.lib_handle p.ctx "time-pos")
+    l_sec = _parse_sec_str (_mpv_get_prop p.lib_handle p.ctx "duration")
+    return [is_pl, t_sec, l_sec]
+  elif p.backend == 2 and p.vlc_player != 0
+    mut is_pl: i64 = 0
+    mut t_sec: i64 = -1
+    mut l_sec: i64 = -1
+    unsafe
+      fn_pl = ffi.dlsym p.lib_handle "libvlc_media_player_is_playing"
+      fn_gt = ffi.dlsym p.lib_handle "libvlc_media_player_get_time"
+      fn_gl = ffi.dlsym p.lib_handle "libvlc_media_player_get_length"
+      if fn_pl != 0
+        if _audio_sext32 (ffi.call1 fn_pl p.vlc_player) != 0
+          is_pl = 1
+      if fn_gt != 0
+        ms = ffi.call1 fn_gt p.vlc_player
+        if ms >= 0
+          t_sec = ms / 1000
+      if fn_gl != 0
+        ms = ffi.call1 fn_gl p.vlc_player
+        if ms >= 0
+          l_sec = ms / 1000
+    return [is_pl, t_sec, l_sec]
+  [0, -1, -1]
 
 def player_shutdown inout p:AudioPlayer -> ()
-  if p.started
-    _ = _vlc_http_cmd p.port "command=pl_stop"
-  if fs.path_exists p.pid_file
-    pid_s = ((fs.read_text p.pid_file) ?? "").trim
-    if not pid_s.is_empty
-      _ = process.run_sh "kill ${pid_s} 2>/dev/null || true"
-    _ = fs.remove_file p.pid_file
-  _ = fs.remove_file "/tmp/earshot_env_${p.port}.wav"
-  _ = fs.remove_file "/tmp/earshot_env_${p.port}.tmp.wav"
-  _ = fs.remove_file "/tmp/earshot_env_${p.port}.raw"
+  if p.backend == 1 and p.ctx != 0 and p.lib_handle != 0
+    unsafe
+      fn_destroy = ffi.dlsym p.lib_handle "mpv_terminate_destroy"
+      if fn_destroy != 0
+        _ = ffi.call1 fn_destroy p.ctx
+  elif p.backend == 2 and p.lib_handle != 0
+    unsafe
+      if p.vlc_player != 0
+        fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_stop"
+        fn_mpr = ffi.dlsym p.lib_handle "libvlc_media_player_release"
+        if fn_st != 0
+          _ = ffi.call1 fn_st p.vlc_player
+        if fn_mpr != 0
+          _ = ffi.call1 fn_mpr p.vlc_player
+      if p.ctx != 0
+        fn_vr = ffi.dlsym p.lib_handle "libvlc_release"
+        if fn_vr != 0
+          _ = ffi.call1 fn_vr p.ctx
+  p.ctx = 0
+  p.vlc_player = 0
+  p.backend = 0
   p.started = false
+  p.pending_analysis_url = ""
 
 def _put_u16_le buf:i64 off:i64 v:i64 -> ()
   unsafe
@@ -642,7 +1025,7 @@ def verify_audio -> String
   csv = format_bands_csv bands
   if not (csv.contains ",")
     return "format_bands_csv=$csv"
-  ## End-to-end cvlc WAV transcode + Goertzel 6-band + BS.1770 LUFS + track-switch reset check
+  ## End-to-end native libmpv/libvlc + libavformat/libavcodec decode + Goertzel 6-band + BS.1770 LUFS + track-switch reset check
   wa_path = "/tmp/earshot_verify_a.wav"
   wb_path = "/tmp/earshot_verify_b.wav"
   if not (_write_test_wav wa_path 440.0 0.6)
@@ -653,14 +1036,14 @@ def verify_audio -> String
   _ = player_play ap wa_path 0 true true "test:a"
   mut tries: i64 = 0
   while tries < 30 and (ap.band_frames.is_empty or not ap.has_measured)
-    _ = process.run_sh "sleep 0.1"
+    process.sleep_ms 20
     _ = player_poll ap tries
     tries += 1
   if ap.band_frames.is_empty
     player_shutdown ap
     _ = fs.remove_file wa_path
     _ = fs.remove_file wb_path
-    return "cvlc WAV decode produced no Goertzel band_frames"
+    return "native FFmpeg/WAV decode produced no Goertzel band_frames"
   if not ap.has_measured
     player_shutdown ap
     _ = fs.remove_file wa_path
@@ -688,7 +1071,7 @@ def verify_audio -> String
     return "player_play did not reset band_frames/has_measured on track switch"
   tries = 0
   while tries < 30 and (ap.band_frames.is_empty or not ap.has_measured)
-    _ = process.run_sh "sleep 0.1"
+    process.sleep_ms 20
     _ = player_poll ap tries
     tries += 1
   if not ap.has_measured or ap.measured_lufs >= lufs_a - 6.0
