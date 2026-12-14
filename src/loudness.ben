@@ -1,0 +1,160 @@
+## Ported from crates/core/src/loudness.rs via ben-port v2 (Rust -> BenLang)
+## Volume leveling: ITU-R BS.1770 (-16.0 LUFS target, -14.0 LUFS YouTube ceiling, gated blocks).
+import json
+import math
+import string
+
+def target_lufs -> f64 = -16.0
+def youtube_ceiling -> f64 = -14.0
+def measured_secs -> f64 = 240.0
+def ln10 -> f64 = 2.302585092994046
+
+def round_tenths x:f64 -> f64
+  mut scaled = x * 10.0
+  if scaled >= 0.0
+    scaled = scaled + 0.5
+  else
+    scaled = scaled - 0.5
+  mut iv: i64 = 0
+  mut pos = scaled
+  if pos < 0.0
+    pos = 0.0 - pos
+  while pos >= 1.0 and iv < 10000
+    pos = pos - 1.0
+    iv += 1
+  mut res = 0.0
+  mut k: i64 = 0
+  while k < iv
+    res = res + 0.1
+    k += 1
+  if scaled < 0.0
+    return 0.0 - res
+  res
+
+def log10 x:f64 -> f64
+  if x <= 0.0
+    return -100.0
+  (math.ln x) / ln10
+
+def is_youtube_id id:String -> bool
+  if id.length != 11
+    return false
+  mut i: i64 = 0
+  while i < 11
+    b = str_byte_at id i
+    is_ok = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95
+    if not is_ok
+      return false
+    i += 1
+  true
+
+## Computes BS.1770 gain in dB to bring a track to -16.0 LUFS, clamped to [-24.0, 12.0].
+def compute_gain_db youtube:bool lufs:f64 has_lufs:bool -> f64
+  ceil = youtube_ceiling
+  targ = target_lufs
+  mut heard = ceil
+  if has_lufs
+    if youtube and lufs > ceil
+      heard = ceil
+    else
+      heard = lufs
+  mut g = targ - heard
+  if g < -24.0
+    g = -24.0
+  elif g > 12.0
+    g = 12.0
+  round_tenths g
+
+## Measures integrated BS.1770-style gated loudness across 400ms blocks (100ms hop).
+def measure_lufs_samples samples:Array[f64] sample_rate:i64 -> f64
+  if samples.is_empty or sample_rate <= 0
+    return -70.0
+  win = (sample_rate * 4) / 10
+  mut hop = sample_rate / 10
+  if hop < 1
+    hop = 1
+  mut block_energies: Array[f64] = []
+  n = samples.length
+  if n < win
+    mut sum_sq = 0.0
+    mut i: i64 = 0
+    while i < n
+      s = samples[i]
+      sum_sq = sum_sq + s * s
+      i += 1
+    e = sum_sq / (n as f64)
+    if e <= 0.00000001
+      return -70.0
+    return round_tenths (-0.691 + 10.0 * (log10 e))
+  mut pos: i64 = 0
+  while pos + win <= n
+    mut sum_sq = 0.0
+    mut j: i64 = 0
+    while j < win
+      s = samples[pos + j]
+      sum_sq = sum_sq + s * s
+      j += 1
+    e = sum_sq / (win as f64)
+    lufs = -0.691 + 10.0 * (log10 e)
+    if lufs > -70.0
+      block_energies.push e
+    pos += hop
+  if block_energies.is_empty
+    return -70.0
+  mut sum_e = 0.0
+  for e in block_energies
+    sum_e = sum_e + e
+  mean_e = sum_e / (block_energies.length as f64)
+  rel_thresh = mean_e * 0.1
+  mut gated_sum = 0.0
+  mut gated_cnt: i64 = 0
+  for e in block_energies
+    if e >= rel_thresh
+      gated_sum = gated_sum + e
+      gated_cnt += 1
+  if gated_cnt == 0
+    return round_tenths (-0.691 + 10.0 * (log10 mean_e))
+  gated_mean = gated_sum / (gated_cnt as f64)
+  round_tenths (-0.691 + 10.0 * (log10 gated_mean))
+
+def level_json id:String has_lufs:bool lufs:f64 -> String
+  yt = is_youtube_id id
+  g = compute_gain_db yt lufs has_lufs
+  mut how = "estimated"
+  if has_lufs
+    if yt
+      how = "youtube"
+    else
+      how = "measured"
+  if has_lufs
+    return json.obj [
+      "\"gain\":$g",
+      "\"lufs\":${round_tenths lufs}",
+      json.kv "how" how
+    ]
+  json.obj [
+    "\"gain\":$g",
+    json.kv "how" how
+  ]
+
+def verify_loudness -> String
+  if not (is_youtube_id "jfKfPfyJRdk")
+    return "is_youtube_id valid failed"
+  if is_youtube_id "dz:123"
+    return "is_youtube_id invalid accepted"
+  g_yt = compute_gain_db true -8.0 true
+  if g_yt < -2.1 or g_yt > -1.9
+    return "compute_gain_db yt=$g_yt"
+  g_q = compute_gain_db false -20.0 true
+  if g_q < 3.9 or g_q > 4.1
+    return "compute_gain_db quiet=$g_q"
+  g_hi = compute_gain_db false -40.0 true
+  if g_hi > 12.1 or g_hi < 11.9
+    return "compute_gain_db clamp=$g_hi"
+  lj = level_json "jfKfPfyJRdk" true -10.0
+  if not (lj.contains "\"how\":\"youtube\"")
+    return "level_json=$lj"
+  lufs = measure_lufs_samples [0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, -0.5] 44100
+  if lufs <= -10.0 or lufs >= 0.0
+    return "measure_lufs_samples=$lufs"
+  "ok"

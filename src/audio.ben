@@ -1,4 +1,5 @@
-## Earshot Audio Loudness (BS.1770 -16 LUFS), 6-Band Goertzel Spectrum & Native FFI Audio Engine (libmpv/libvlc + libavformat/libavcodec)
+## Earshot Audio Engine — wires ben-port v2 loudness.ben (BS.1770 -16 LUFS) & speakers.ben (6-band Goertzel)
+## with native FFI playback (libmpv.so.2 / libvlc.so.5) & PCM decode (libavformat/libavcodec).
 import env
 import ffi
 import fs
@@ -7,177 +8,35 @@ import json
 import math
 import process
 import string
+import loudness
+import speakers
 
-def target_lufs -> f64 = -16.0
-def youtube_ceiling -> f64 = -14.0
-def ln10 -> f64 = 2.302585092994046
-def two_pi -> f64 = 6.283185307179586
+def target_lufs -> f64 = loudness.target_lufs
+def youtube_ceiling -> f64 = loudness.youtube_ceiling
+def ln10 -> f64 = loudness.ln10
+def two_pi -> f64 = speakers.two_pi
 
-def round_tenths x:f64 -> f64
-  mut scaled = x * 10.0
-  if scaled >= 0.0
-    scaled = scaled + 0.5
-  else
-    scaled = scaled - 0.5
-  mut iv: i64 = 0
-  ## Convert truncated tenths without libc dependency
-  mut pos = scaled
-  if pos < 0.0
-    pos = 0.0 - pos
-  while pos >= 1.0 and iv < 10000
-    pos = pos - 1.0
-    iv += 1
-  mut res = 0.0
-  mut k: i64 = 0
-  while k < iv
-    res = res + 0.1
-    k += 1
-  if scaled < 0.0
-    return 0.0 - res
-  res
-
-def log10 x:f64 -> f64
-  if x <= 0.0
-    return -100.0
-  (math.ln x) / ln10
-
-def is_youtube_id id:String -> bool
-  if id.length != 11
-    return false
-  mut i: i64 = 0
-  while i < 11
-    b = str_byte_at id i
-    is_ok = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95
-    if not is_ok
-      return false
-    i += 1
-  true
-
-## Computes BS.1770 gain in dB to bring a track to -16.0 LUFS, clamped to [-24.0, 12.0].
-def compute_gain_db youtube:bool lufs:f64 has_lufs:bool -> f64
-  ceil = youtube_ceiling
-  targ = target_lufs
-  mut heard = ceil
-  if has_lufs
-    if youtube and lufs > ceil
-      heard = ceil
-    else
-      heard = lufs
-  mut g = targ - heard
-  if g < -24.0
-    g = -24.0
-  elif g > 12.0
-    g = 12.0
-  round_tenths g
-
-## Measures integrated BS.1770-style gated loudness across 400ms blocks (100ms hop).
-def measure_lufs_samples samples:Array[f64] sample_rate:i64 -> f64
-  if samples.is_empty or sample_rate <= 0
-    return -70.0
-  win = (sample_rate * 4) / 10
-  mut hop = sample_rate / 10
-  if hop < 1
-    hop = 1
-  mut block_powers: Array[f64] = []
-  if samples.length < win
-    mut sum_sq = 0.0
-    for s in samples
-      sum_sq = sum_sq + s * s
-    p = sum_sq / (samples.length * 1.0)
-    if p > 0.0
-      block_powers.push p
-  else
-    mut start: i64 = 0
-    while start + win <= samples.length
-      mut sum_sq = 0.0
-      mut j = start
-      limit = start + win
-      while j < limit
-        s = samples[j]
-        sum_sq = sum_sq + s * s
-        j += 1
-      p = sum_sq / (win * 1.0)
-      ## -70 LUFS absolute gate: -0.691 + 10*log10(p) > -70 => p > 10^(-6.9309) ~= 1.17e-7
-      if p > 0.000000117
-        block_powers.push p
-      start += hop
-  if block_powers.is_empty
-    return -70.0
-  mut sum_abs = 0.0
-  for p in block_powers
-    sum_abs = sum_abs + p
-  mean_abs = sum_abs / (block_powers.length * 1.0)
-  ## Relative gate: -10 LU below mean_abs => p >= mean_abs * 0.1
-  rel_thresh = mean_abs * 0.1
-  mut sum_rel = 0.0
-  mut rel_cnt: i64 = 0
-  for p in block_powers
-    if p >= rel_thresh
-      sum_rel = sum_rel + p
-      rel_cnt += 1
-  if rel_cnt == 0
-    return -70.0
-  gated_mean = sum_rel / (rel_cnt * 1.0)
-  -0.691 + 10.0 * (log10 gated_mean)
+def round_tenths x:f64 -> f64 = loudness.round_tenths x
+def log10 x:f64 -> f64 = loudness.log10 x
+def is_youtube_id id:String -> bool = loudness.is_youtube_id id
+def compute_gain_db youtube:bool lufs:f64 has_lufs:bool -> f64 = loudness.compute_gain_db youtube lufs has_lufs
+def measure_lufs_samples samples:Array[f64] sample_rate:i64 -> f64 = loudness.measure_lufs_samples samples sample_rate
 
 def level_json id:String has_lufs:bool=false lufs:f64=-14.0 -> String
-  yt = is_youtube_id id
-  gain = compute_gain_db yt lufs has_lufs
-  raw = compute_gain_db false lufs has_lufs
-  mut how = "guessed"
-  if has_lufs
-    if yt
-      how = "youtube"
-    else
-      how = "measured"
-  mut lufs_val = "null"
-  if has_lufs
-    lufs_val = "${round_tenths lufs}"
-  json.obj [
-    "\"gain\":${gain}",
-    "\"raw\":${raw}",
-    "\"lufs\":${lufs_val}",
-    json.kv "how" how
-  ]
+  loudness.level_json id has_lufs lufs
 
-## Single-bin Goertzel magnitude for `freq` Hz over `samples`.
 def goertzel_mag samples:Array[f64] freq:f64 sample_rate:i64 -> f64
-  if samples.is_empty or sample_rate <= 0
-    return 0.0
-  n = samples.length * 1.0
-  w = (two_pi * freq) / (sample_rate * 1.0)
-  coeff = 2.0 * (math.cos w)
-  mut q0 = 0.0
-  mut q1 = 0.0
-  mut q2 = 0.0
-  for s in samples
-    q0 = coeff * q1 - q2 + s
-    q2 = q1
-    q1 = q0
-  mag2 = q1 * q1 + q2 * q2 - q1 * q2 * coeff
-  if mag2 <= 0.0
-    return 0.0
-  (math.sqrt_f64 mag2) / n
+  speakers.goertzel_magnitude samples freq (sample_rate as f64)
 
-## Computes 6-band spectrum levels (70, 180, 450, 1100, 2800, 7000 Hz) in 0..255.
+## Computes 6-band spectrum levels (70, 180, 450, 1100, 2800, 7000 Hz) in 0..255 via speakers.ben.
 def goertzel_6bands samples:Array[f64] sample_rate:i64 -> Array[i64]
-  centres = [70.0, 180.0, 450.0, 1100.0, 2800.0, 7000.0]
-  mut mags: Array[f64] = []
-  mut peak = 0.0001
-  for f in centres
-    m = goertzel_mag samples f sample_rate
-    mags.push m
-    if m > peak
-      peak = m
+  pcts = speakers.goertzel_6bands samples sample_rate
   mut out: Array[i64] = []
-  for m in mags
-    norm = (m / peak) * 255.0
-    mut iv: i64 = 0
-    mut rem = norm
-    while rem >= 1.0 and iv < 255
-      rem = rem - 1.0
-      iv += 1
-    out.push iv
+  for p in pcts
+    mut v = (p * 255) / 100
+    if v > 255
+      v = 255
+    out.push v
   out
 
 def format_bands_csv bands:Array[i64] -> String

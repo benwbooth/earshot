@@ -1,0 +1,71 @@
+## Ported from crates/core/src/random.rs via ben-port v2 (Rust -> BenLang)
+## A little randomness (for Random radio & shuffle) without external dependencies.
+import string
+
+struct Rng
+  state: i64
+
+def rng_seed seed:i64 -> Rng
+  mut s = seed
+  if s == 0
+    s = 7125472819123456789
+  Rng { state: s | 1 }
+
+def rng_new -> Rng
+  mut s = time_unix_millis
+  if s <= 0
+    s = 7125472819123456789
+  Rng { state: (s ^ 2654435761) | 1 }
+
+## A number below `limit` (xorshift64; plenty for picking songs).
+def below inout rng:Rng limit:i64 -> i64
+  if limit <= 0
+    return 0
+  mut x = rng.state
+  x = x ^ (x << 13)
+  x = x ^ ((x >> 7) & 576460752303423487)
+  x = x ^ (x << 17)
+  if x == 0
+    x = 7125472819123456789
+  rng.state = x
+  mut pos = x
+  if pos < 0
+    pos = 0 - pos
+  if pos < 0
+    pos = 0
+  pos % limit
+
+## Returns a Fisher-Yates shuffled permutation of indices 0..n.
+def shuffled_indices inout rng:Rng n:i64 -> Array[i64]
+  mut idx: Array[i64] = []
+  mut i: i64 = 0
+  while i < n
+    idx.push i
+    i += 1
+  mut k = n - 1
+  while k >= 1
+    j = below rng (k + 1)
+    tmp = idx[k]
+    idx[k] = idx[j]
+    idx[j] = tmp
+    k -= 1
+  idx
+
+def verify_random -> String
+  mut r = rng_seed 123456789
+  if (below r 1) != 0
+    return "below(1) != 0"
+  b10 = below r 10
+  if b10 < 0 or b10 >= 10
+    return "below(10) out of range"
+  perm = shuffled_indices r 50
+  if perm.length != 50
+    return "shuffled_indices len != 50"
+  mut sum: i64 = 0
+  for v in perm
+    if v < 0 or v >= 50
+      return "perm element out of range"
+    sum += v
+  if sum != 1225
+    return "perm sum mismatch: $sum"
+  "ok"

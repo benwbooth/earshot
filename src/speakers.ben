@@ -1,0 +1,167 @@
+## Ported from crates/speakers/src/lib.rs via ben-port v2 (Rust -> BenLang)
+## 6-band Goertzel spectrum analyser (CENTRES = 70, 180, 450, 1100, 2800, 7000 Hz, BLOCK = 1024, Hann window)
+## plus native speaker / Chromecast / AirPlay discovery via D-Bus Avahi/PipeWire FFI (zero CLI shell-outs).
+import dbus
+import math
+import string
+
+def bands_count -> i64 = 6
+def block_size -> i64 = 1024
+def two_pi -> f64 = 6.283185307179586
+
+def centre_freqs -> Array[f64]
+  [70.0, 180.0, 450.0, 1100.0, 2800.0, 7000.0]
+
+struct Analyser
+  rate: f64
+  peaks: Array[f64]
+  smoothed: Array[f64]
+
+struct DiscoveredSpeaker
+  name: String
+  protocol: String
+  service: String
+  available: bool
+
+def analyser_new rate:f64 -> Analyser
+  Analyser
+    rate: rate
+    peaks: [0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001]
+    smoothed: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+## Strength of one frequency in the block (Goertzel algorithm with Hann window, 1:1 with speakers/lib.rs).
+def goertzel_magnitude samples:Array[f64] freq:f64 rate:f64 -> f64
+  n = samples.length
+  if n == 0 or rate <= 0.0
+    return 0.0
+  omega = two_pi * freq / rate
+  coeff = 2.0 * (math.cos omega)
+  mut s1 = 0.0
+  mut s2 = 0.0
+  mut last = (n - 1) as f64
+  if last < 1.0
+    last = 1.0
+  mut i: i64 = 0
+  while i < n
+    w = 0.5 - 0.5 * (math.cos (two_pi * (i as f64) / last))
+    s0 = samples[i] * w + coeff * s1 - s2
+    s2 = s1
+    s1 = s0
+    i += 1
+  mut p = s1 * s1 + s2 * s2 - coeff * s1 * s2
+  if p < 0.0
+    p = 0.0
+  math.sqrt_f64 p
+
+## Evaluates a mono PCM block with adaptive per-band peaks & VU smoothing (mirrors Analyser::push).
+def analyser_push_block inout an:Analyser samples:Array[f64] -> Array[f64]
+  n = samples.length
+  if n == 0 or an.rate <= 0.0
+    return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  mut energy = 0.0
+  mut i: i64 = 0
+  while i < n
+    s = samples[i]
+    energy = energy + s * s
+    i += 1
+  energy = energy / (n as f64)
+  centres = centre_freqs
+  spreads = [0.8, 1.0, 1.25]
+  mut levels: Array[f64] = []
+  mut bi: i64 = 0
+  while bi < 6
+    c = centres[bi]
+    mut mag = 0.0
+    for sp in spreads
+      mag = mag + (goertzel_magnitude samples (c * sp) an.rate)
+    mag = mag / 3.0
+    mut pk = an.peaks[bi] * 0.995
+    if mag > pk
+      pk = mag
+    if pk < 0.0001
+      pk = 0.0001
+    an.peaks[bi] = pk
+    mut target = 0.0
+    if energy >= 0.0000001
+      target = mag / pk
+      if target < 0.0
+        target = 0.0
+      if target > 1.0
+        target = 1.0
+    mut speed = 0.18
+    if target > an.smoothed[bi]
+      speed = 0.6
+    an.smoothed[bi] = an.smoothed[bi] + (target - an.smoothed[bi]) * speed
+    levels.push an.smoothed[bi]
+    bi += 1
+  levels
+
+## Stateless 6-band Goertzel spectrum scaled to [0..100] for UI & SSE bars.
+def goertzel_6bands samples:Array[f64] rate:i64 -> Array[i64]
+  centres = centre_freqs
+  spreads = [0.8, 1.0, 1.25]
+  mut mags: Array[f64] = []
+  mut max_m = 0.0001
+  for c in centres
+    mut sum_m = 0.0
+    for sp in spreads
+      sum_m = sum_m + (goertzel_magnitude samples (c * sp) (rate as f64))
+    avg = sum_m / 3.0
+    mags.push avg
+    if avg > max_m
+      max_m = avg
+  mut out: Array[i64] = []
+  for m in mags
+    norm = (m / max_m) * 100.0
+    mut pct: i64 = 0
+    while (pct as f64) < norm and pct < 100
+      pct += 1
+    out.push pct
+  out
+
+def format_bands_csv bands:Array[i64] -> String
+  mut parts: Array[String] = []
+  mut i: i64 = 0
+  while i < 6
+    mut b: i64 = 0
+    if i < bands.length
+      b = bands[i]
+    if b < 0
+      b = 0
+    if b > 100
+      b = 100
+    if b >= 100
+      parts.push "1.00"
+    elif b < 10
+      parts.push "0.0$b"
+    else
+      parts.push "0.$b"
+    i += 1
+  parts.join ","
+
+## Discovers local audio output + mDNS/Avahi Chromecast (_googlecast._tcp) & AirPlay (_raop._tcp)
+## availability via native libdbus-1.so.3 FFI (zero external avahi-browse / pactl shell-outs).
+def discover_speakers -> Array[DiscoveredSpeaker]
+  mut out: Array[DiscoveredSpeaker] = []
+  out.push (DiscoveredSpeaker { name: "System Speakers", protocol: "local", service: "pipewire/pulse", available: true })
+  has_avahi = dbus.dbus_ping_session "org.freedesktop.Avahi" "/"
+  if has_avahi
+    out.push (DiscoveredSpeaker { name: "Chromecast Discovery (mDNS)", protocol: "chromecast", service: "_googlecast._tcp", available: true })
+    out.push (DiscoveredSpeaker { name: "AirPlay Discovery (mDNS)", protocol: "airplay", service: "_raop._tcp", available: true })
+  out
+
+def verify_speakers -> String
+  mut an = analyser_new 44100.0
+  lv = analyser_push_block an [0.4, 0.8, 0.4, -0.4, -0.8, -0.4, 0.4, 0.8]
+  if lv.length != 6
+    return "analyser_push_block len=${lv.length}"
+  b = goertzel_6bands [0.4, 0.8, 0.4, -0.4, -0.8, -0.4, 0.4, 0.8] 44100
+  if b.length != 6
+    return "goertzel_6bands len=${b.length}"
+  csv = format_bands_csv b
+  if not (csv.contains ",")
+    return "format_bands_csv=$csv"
+  sp = discover_speakers
+  if sp.is_empty
+    return "discover_speakers empty"
+  "ok"

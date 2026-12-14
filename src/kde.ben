@@ -1,0 +1,167 @@
+## Ported from src/kde.rs via ben-port v2 (Rust -> BenLang)
+## KDE Plasma Wayland window-position rule manager + D-Bus StatusNotifierWatcher tray probe
+## via std/dbus (libdbus-1.so.3 FFI — zero gdbus/busctl/qdbus shell-outs).
+import dbus
+import env
+import fs
+import string
+
+def rule_id -> String = "earshot-remember-window"
+
+def rules_file -> String
+  xdg = env.get "XDG_CONFIG_HOME" ?? ""
+  if not xdg.is_empty
+    return "${xdg}/kwinrulesrc"
+  home = env.get "HOME" ?? ""
+  if not home.is_empty
+    return "${home}/.config/kwinrulesrc"
+  ""
+
+def rule_group app_id:String -> String
+  "[${rule_id}]\nDescription=Earshot: remember where its window was\nEnabled=true\nmaximizehorizrule=4\nmaximizevertrule=4\npositionrule=4\ntitle=^(.+ — )?Earshot$\ntitlematch=3\ntypes=1\nwmclass=${app_id}\nwmclasscomplete=false\nwmclassmatch=1\n"
+
+def _strip_prefix s:String pfx:String -> String
+  if s.starts_with pfx
+    return s[pfx.length:s.length]
+  ""
+
+## Updates an older Earshot KWin rule (dropping size/sizerule, adding maximize rules).
+## Returns empty string if no update is needed.
+def updated_rule text:String -> String
+  mut out = ""
+  mut in_rule = false
+  mut changed = false
+  mut has_maximize = false
+  ## First pass: check whether maximizehorizrule= is already present inside [earshot-remember-window]
+  mut scan_in = false
+  for line in text.split "\n"
+    t = line.trim
+    if t.starts_with "["
+      scan_in = (t == "[${rule_id}]")
+    elif scan_in and t.starts_with "maximizehorizrule="
+      has_maximize = true
+  ## Second pass: rewrite rule section if needed
+  lines = text.split "\n"
+  mut li: i64 = 0
+  while li < lines.length
+    line = lines[li]
+    if li == lines.length - 1 and line.is_empty
+      break
+    t = line.trim
+    if t.starts_with "["
+      in_rule = (t == "[${rule_id}]")
+    elif in_rule
+      if t.starts_with "size=" or t.starts_with "sizerule="
+        changed = true
+        li += 1
+        continue
+      if t.starts_with "positionrule=" and not has_maximize
+        out += "maximizehorizrule=4\nmaximizevertrule=4\n"
+        changed = true
+    out += line
+    out += "\n"
+    li += 1
+  if not changed
+    return ""
+  out
+
+## Returns kwinrulesrc text with Earshot's rule added/updated, or empty string if already up to date.
+def with_rule text:String app_id:String -> String
+  for line in text.split "\n"
+    if line.trim == "[${rule_id}]"
+      return updated_rule text
+  mut count: i64 = 0
+  mut rules: Array[String] = []
+  mut reading = false
+  for line in text.split "\n"
+    t = line.trim
+    if t.starts_with "["
+      reading = (t == "[General]")
+    elif reading
+      if t.starts_with "count="
+        v = _strip_prefix t "count="
+        count = v.trim.to_i64 ?? 0
+      elif t.starts_with "rules="
+        v = _strip_prefix t "rules="
+        for r in v.split ","
+          rt = r.trim
+          if not rt.is_empty
+            rules.push rt
+  rules.push rule_id
+  mut new_count = count
+  if rules.length - 1 > new_count
+    new_count = rules.length - 1
+  new_count += 1
+  rules_csv = rules.join ","
+
+  mut out = ""
+  mut in_general = false
+  mut saw_general = false
+  mut wrote_rules = false
+  mut wrote_count = false
+  lines = text.split "\n"
+  mut li: i64 = 0
+  while li < lines.length
+    line = lines[li]
+    if li == lines.length - 1 and line.is_empty
+      break
+    t = line.trim
+    if t.starts_with "["
+      if in_general
+        if not wrote_count
+          out += "count=${new_count}\n"
+        if not wrote_rules
+          out += "rules=${rules_csv}\n"
+      in_general = (t == "[General]")
+      if in_general
+        saw_general = true
+      wrote_count = false
+      wrote_rules = false
+    elif in_general and t.starts_with "count="
+      out += "count=${new_count}\n"
+      wrote_count = true
+      li += 1
+      continue
+    elif in_general and t.starts_with "rules="
+      out += "rules=${rules_csv}\n"
+      wrote_rules = true
+      li += 1
+      continue
+    out += line
+    out += "\n"
+    li += 1
+  if in_general
+    if not wrote_count
+      out += "count=${new_count}\n"
+    if not wrote_rules
+      out += "rules=${rules_csv}\n"
+  if not saw_general
+    out = "[General]\ncount=${new_count}\nrules=${rules_csv}\n\n${out}"
+  if not out.is_empty and not (out.ends_with "\n\n")
+    out += "\n"
+  out += rule_group app_id
+  out
+
+## Native D-Bus StatusNotifierWatcher tray check via libdbus-1.so.3 FFI.
+def has_tray -> bool
+  dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
+
+def verify_kde -> String
+  t1 = with_rule "" "earshot"
+  if not (t1.starts_with "[General]\ncount=1\nrules=earshot-remember-window\n")
+    return "with_rule empty failed"
+  if not (t1.contains "[earshot-remember-window]\n") or not (t1.contains "wmclass=earshot\n")
+    return "with_rule group missing"
+  before = "[General]\ncount=1\nrules=abc\n\n[abc]\nDescription=Firefox\nwmclass=firefox\n"
+  t2 = with_rule before "earshot"
+  if not (t2.contains "[General]\ncount=2\nrules=abc,earshot-remember-window\n")
+    return "with_rule keep existing failed"
+  if not (with_rule t2 "earshot").is_empty
+    return "with_rule idempotency failed"
+  first = "[General]\ncount=2\nrules=almanac-main-window,earshot-remember-window\n\n[almanac-main-window]\nmaximizehorizrule=4\n\n[earshot-remember-window]\nDescription=Earshot\nEnabled=true\nposition=2954,0\npositionrule=4\nsize=1320,860\nsizerule=4\nwmclass=earshot\n"
+  t3 = with_rule first "earshot"
+  if t3.contains "size=" or not (t3.contains "maximizehorizrule=4\nmaximizevertrule=4\npositionrule=4\n")
+    return "updated_rule migration failed"
+  if not (with_rule t3 "earshot").is_empty
+    return "updated_rule idempotency failed"
+  "ok"

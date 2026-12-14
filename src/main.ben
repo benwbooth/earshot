@@ -9,6 +9,12 @@ import string
 import ui
 import theme
 import icons
+import kde
+import loudness
+import http_net
+import radio
+import random
+import speakers
 import audio
 import catalog
 import library
@@ -29,7 +35,7 @@ def _print_help -> ()
   print "  -V, --version         Print version information and exit"
   print "      --background      Start minimized to the system tray"
   print "      --server          Start the standalone HTTP web/API server"
-  print "      --screenshot PATH Render initial UI frame to a PPM file and exit"
+  print "      --screenshot PATH Render initial UI frame to a PNG (.png) or PPM file and exit"
   print "      --self-test       Run native core/audio/catalog/library verification"
   print "      --test-ui         Run headless interactive UI hit-test & dispatch verification"
   print ""
@@ -39,7 +45,7 @@ def _print_help -> ()
   print "  EARSHOT_WEB_DIR       Directory containing static Web UI assets"
 
 def _has_tray -> bool
-  dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
+  kde.has_tray
 
 def _run_background_tray store:LibraryStore -> bool
   ## Returns true if tray was available and ran persistently; false if no tray (caller opens window after 3s like Main.qml:19-24).
@@ -1021,6 +1027,30 @@ def _run_self_tests -> i64
   print "theme: $r_th"
   if r_th != "ok"
     fails += 1
+  r_rn = random.verify_random
+  print "random: $r_rn"
+  if r_rn != "ok"
+    fails += 1
+  r_nt = http_net.verify_net
+  print "http_net: $r_nt"
+  if r_nt != "ok"
+    fails += 1
+  r_ra = radio.verify_radio
+  print "radio: $r_ra"
+  if r_ra != "ok"
+    fails += 1
+  r_lo = loudness.verify_loudness
+  print "loudness: $r_lo"
+  if r_lo != "ok"
+    fails += 1
+  r_sp = speakers.verify_speakers
+  print "speakers: $r_sp"
+  if r_sp != "ok"
+    fails += 1
+  r_kd = kde.verify_kde
+  print "kde: $r_kd"
+  if r_kd != "ok"
+    fails += 1
   r_au = audio.verify_audio
   print "audio: $r_au"
   if r_au != "ok"
@@ -1301,7 +1331,10 @@ def main_run -> i64
     c = ui.canvas_new st.win_w st.win_h
     tree = ui_app.build_tree st
     ui_app.render_with_overlays c tree st ""
-    _ = ui.save_ppm c shot_arg
+    if shot_arg.ends_with ".png"
+      _ = ui.canvas_save_png c shot_arg
+    else
+      _ = ui.save_ppm c shot_arg
     return 0
 
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty

@@ -1,9 +1,13 @@
-## Earshot Music Catalog, Live Multi-Source Providers (Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit) & JSON Parser (Pure BenLang)
+## Earshot Music Catalog — wires ben-port v2 net.ben, radio.ben, random.ben
+## with live multi-source providers (Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit) via libcurl.so.4 FFI.
 import env
 import ffi
 import fs
 import http_client
 import json
+import http_net
+import radio
+import random
 import string
 
 struct Track
@@ -376,57 +380,10 @@ def all_genres -> Array[Genre]
   ]
 
 def all_radio_stations -> Array[RadioStation]
-  [
-    RadioStation { id: "listentothis", name: "r/listentothis", group_name: "Discover", about: "New and overlooked music" },
-    RadioStation { id: "Music", name: "r/Music", group_name: "Discover", about: "Everything people are sharing" },
-    RadioStation { id: "ifyoulikeblank", name: "r/ifyoulikeblank", group_name: "Discover", about: "Recommendations" },
-    RadioStation { id: "music_discovery", name: "r/music_discovery", group_name: "Discover", about: "Fresh finds" },
-    RadioStation { id: "under10k", name: "r/under10k", group_name: "Discover", about: "Artists with under 10k plays" },
-    RadioStation { id: "NewMusic", name: "r/NewMusic", group_name: "Discover", about: "Just released" },
-    RadioStation { id: "indieheads", name: "r/indieheads", group_name: "Rock", about: "Indie and alternative" },
-    RadioStation { id: "Rock", name: "r/Rock", group_name: "Rock", about: "Rock of all kinds" },
-    RadioStation { id: "classicrock", name: "r/classicrock", group_name: "Rock", about: "The greats" },
-    RadioStation { id: "postrock", name: "r/postrock", group_name: "Rock", about: "Crescendos" },
-    RadioStation { id: "shoegaze", name: "r/shoegaze", group_name: "Rock", about: "Walls of sound" },
-    RadioStation { id: "Punk", name: "r/Punk", group_name: "Rock", about: "Fast and loud" },
-    RadioStation { id: "Metal", name: "r/Metal", group_name: "Rock", about: "Heavy" },
-    RadioStation { id: "stonerrock", name: "r/stonerrock", group_name: "Rock", about: "Fuzz and riffs" },
-    RadioStation { id: "progrockmusic", name: "r/progrockmusic", group_name: "Rock", about: "Progressive rock" },
-    RadioStation { id: "electronicmusic", name: "r/electronicmusic", group_name: "Electronic", about: "Electronic of all kinds" },
-    RadioStation { id: "House", name: "r/House", group_name: "Electronic", about: "Four to the floor" },
-    RadioStation { id: "techno", name: "r/techno", group_name: "Electronic", about: "Warehouse hours" },
-    RadioStation { id: "DnB", name: "r/DnB", group_name: "Electronic", about: "Drum and bass" },
-    RadioStation { id: "ambientmusic", name: "r/ambientmusic", group_name: "Electronic", about: "Slow and spacious" },
-    RadioStation { id: "synthwave", name: "r/synthwave", group_name: "Electronic", about: "Neon nostalgia" },
-    RadioStation { id: "chillwave", name: "r/chillwave", group_name: "Electronic", about: "Hazy and warm" },
-    RadioStation { id: "outrun", name: "r/outrun", group_name: "Electronic", about: "Night drives" },
-    RadioStation { id: "hiphopheads", name: "r/hiphopheads", group_name: "Hip-hop & R&B", about: "Hip-hop" },
-    RadioStation { id: "rnb", name: "r/rnb", group_name: "Hip-hop & R&B", about: "Rhythm and blues" },
-    RadioStation { id: "trap", name: "r/trap", group_name: "Hip-hop & R&B", about: "Trap" },
-    RadioStation { id: "LofiHipHop", name: "r/LofiHipHop", group_name: "Hip-hop & R&B", about: "Beats to study to" },
-    RadioStation { id: "90sHipHop", name: "r/90sHipHop", group_name: "Hip-hop & R&B", about: "Golden era" },
-    RadioStation { id: "Jazz", name: "r/Jazz", group_name: "Soul & Jazz", about: "Jazz" },
-    RadioStation { id: "soulmusic", name: "r/soulmusic", group_name: "Soul & Jazz", about: "Soul" },
-    RadioStation { id: "funk", name: "r/funk", group_name: "Soul & Jazz", about: "Funk" },
-    RadioStation { id: "Blues", name: "r/Blues", group_name: "Soul & Jazz", about: "Blues" },
-    RadioStation { id: "NuJazz", name: "r/NuJazz", group_name: "Soul & Jazz", about: "Jazz meets electronics" },
-    RadioStation { id: "folk", name: "r/folk", group_name: "Folk & Country", about: "Folk" },
-    RadioStation { id: "indiefolk", name: "r/indiefolk", group_name: "Folk & Country", about: "Indie folk" },
-    RadioStation { id: "country", name: "r/country", group_name: "Folk & Country", about: "Country" },
-    RadioStation { id: "Bluegrass", name: "r/Bluegrass", group_name: "Folk & Country", about: "Bluegrass" },
-    RadioStation { id: "popheads", name: "r/popheads", group_name: "Pop", about: "Pop" },
-    RadioStation { id: "kpop", name: "r/kpop", group_name: "Pop", about: "K-pop" },
-    RadioStation { id: "indie_pop", name: "r/indie_pop", group_name: "Pop", about: "Indie pop" },
-    RadioStation { id: "Disco", name: "r/Disco", group_name: "Pop", about: "Disco" },
-    RadioStation { id: "WorldMusic", name: "r/WorldMusic", group_name: "World & more", about: "Sounds from everywhere" },
-    RadioStation { id: "reggae", name: "r/reggae", group_name: "World & more", about: "Reggae" },
-    RadioStation { id: "latinmusic", name: "r/latinmusic", group_name: "World & more", about: "Latin" },
-    RadioStation { id: "Afrobeat", name: "r/Afrobeat", group_name: "World & more", about: "Afrobeat" },
-    RadioStation { id: "classicalmusic", name: "r/classicalmusic", group_name: "World & more", about: "Classical" },
-    RadioStation { id: "VintageObscura", name: "r/VintageObscura", group_name: "World & more", about: "Rare and forgotten records" },
-    RadioStation { id: "70sMusic", name: "r/70sMusic", group_name: "World & more", about: "The seventies" },
-    RadioStation { id: "80sMusic", name: "r/80sMusic", group_name: "World & more", about: "The eighties" },
-  ]
+  mut out: Array[RadioStation] = []
+  for s in radio.built_in_stations
+    out.push (RadioStation { id: s.subreddit, name: "r/${s.subreddit}", group_name: s.group_name, about: s.about })
+  out
 
 def bandcamp_tags -> Array[String]
   ["electronic", "ambient", "indie", "hip-hop", "rock", "jazz", "metal", "folk", "experimental", "synthwave", "house", "techno"]
@@ -497,22 +454,11 @@ def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
   n = tracks.length
   if n <= 1
     return tracks
+  mut rng = random.rng_seed seed
+  perm = random.shuffled_indices rng n
   mut out: Array[Track] = []
-  for t in tracks
-    out.push t
-  mut s = seed
-  if s <= 0
-    s = 1337
-  mut i = n - 1
-  while i > 0
-    s = (s * 1103515245 + 12345) % 2147483647
-    if s < 0
-      s = 0 - s
-    j = s % (i + 1)
-    tmp = out[i]
-    out.set i out[j]
-    out.set j tmp
-    i -= 1
+  for idx in perm
+    out.push tracks[idx]
   out
 
 def greeting_for_now -> String
@@ -558,35 +504,13 @@ def data_dir -> String
   "${base}/earshot"
 
 def curl_get url:String timeout_sec:i64=5 -> String
-  r = http_client.http_get url ["User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1"] (timeout_sec * 1000)
-  if r.error.is_empty
-    return r.body
-  ""
+  http_net.get_text_as_browser url timeout_sec
 
 def curl_post_json url:String body:String timeout_sec:i64=5 -> String
-  r = http_client.http_post url body ["User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1", "Content-Type: application/json"] (timeout_sec * 1000)
-  if r.error.is_empty
-    return r.body
-  ""
+  http_net.post_json url body timeout_sec
 
 def url_encode s:String -> String
-  mut out = ""
-  n = s.length
-  mut i: i64 = 0
-  while i < n
-    b = str_byte_at s i
-    is_unres = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 126
-    if is_unres
-      out += str_from_byte b
-    elif b == 32
-      out += "%20"
-    else
-      hi = (b / 16) % 16
-      lo = b % 16
-      hex = "0123456789ABCDEF"
-      out += "%${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
-    i += 1
-  out
+  http_net.encode s
 
 ## ── Live Multi-Source Service Fetchers (YouTube, Bandcamp, SoundCloud, Mixcloud, Archive) ──
 

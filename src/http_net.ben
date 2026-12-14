@@ -1,0 +1,79 @@
+## Ported from crates/core/src/net.rs via ben-port v2 (Rust -> BenLang)
+## Native blocking HTTP helpers backed by std/http_client (libcurl.so.4 FFI — zero external curl CLI).
+import http_client
+import string
+
+def user_agent -> String = "linux:earshot:0.1.0 (desktop music player; https://github.com/benwbooth/earshot)"
+def browser_user_agent -> String = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
+
+def host url:String -> String
+  parts = url.split "://"
+  if parts.length >= 2
+    rest = parts[1]
+    segs = rest.split "/"
+    if not segs.is_empty
+      return segs[0]
+  url
+
+def get_text url:String timeout_sec:i64=6 -> String
+  r = http_client.http_get url ["User-Agent: ${user_agent}"] (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
+
+def get_text_as_browser url:String timeout_sec:i64=6 -> String
+  r = http_client.http_get url ["User-Agent: ${browser_user_agent}"] (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
+
+def post_json url:String body:String timeout_sec:i64=6 -> String
+  r = http_client.http_post url body ["User-Agent: ${browser_user_agent}", "Content-Type: application/json"] (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
+
+## Percent-encodes a query string component (RFC 3986 unreserved bytes pass through).
+def encode text:String -> String
+  mut out = ""
+  n = text.length
+  hex = "0123456789ABCDEF"
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at text i
+    is_unres = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 126
+    if is_unres
+      out += str_from_byte b
+    elif b == 32
+      out += "%20"
+    else
+      hi = (b / 16) % 16
+      lo = b % 16
+      out += "%${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
+    i += 1
+  out
+
+def _rep s:String a:String b:String -> String
+  (s.split a).join b
+
+## Decodes the handful of HTML entities that appear in feeds (mirrors net.rs::unescape_html).
+def unescape_html text:String -> String
+  mut out = _rep text "&amp;" "&"
+  out = _rep out "&lt;" "<"
+  out = _rep out "&gt;" ">"
+  out = _rep out "&quot;" "\""
+  out = _rep out "&#39;" "'"
+  out = _rep out "&apos;" "'"
+  out = _rep out "&#x27;" "'"
+  out = _rep out "&#x2F;" "/"
+  out = _rep out "&#47;" "/"
+  out
+
+def verify_net -> String
+  if (encode "a b&c") != "a%20b%26c"
+    return "encode failed"
+  if (unescape_html "A &amp; B &#39;C&#39;") != "A & B 'C'"
+    return "unescape_html failed"
+  if (host "https://api.deezer.com/chart/0") != "api.deezer.com"
+    return "host failed"
+  "ok"

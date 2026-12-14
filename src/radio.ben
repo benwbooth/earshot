@@ -1,0 +1,114 @@
+## Ported from crates/core/src/radio.rs via ben-port v2 (Rust -> BenLang)
+## Reddit radio: all 49 built-in music subreddit stations + subreddit name validator.
+import string
+
+struct StationDef
+  group_name: String
+  subreddit: String
+  about: String
+
+def built_in_stations -> Array[StationDef]
+  [
+    StationDef { group_name: "Discover", subreddit: "listentothis", about: "New and overlooked music" },
+    StationDef { group_name: "Discover", subreddit: "Music", about: "Everything people are sharing" },
+    StationDef { group_name: "Discover", subreddit: "ifyoulikeblank", about: "Recommendations" },
+    StationDef { group_name: "Discover", subreddit: "music_discovery", about: "Fresh finds" },
+    StationDef { group_name: "Discover", subreddit: "under10k", about: "Artists with under 10k plays" },
+    StationDef { group_name: "Discover", subreddit: "NewMusic", about: "Just released" },
+    StationDef { group_name: "Rock", subreddit: "indieheads", about: "Indie and alternative" },
+    StationDef { group_name: "Rock", subreddit: "Rock", about: "Rock of all kinds" },
+    StationDef { group_name: "Rock", subreddit: "classicrock", about: "The greats" },
+    StationDef { group_name: "Rock", subreddit: "postrock", about: "Crescendos" },
+    StationDef { group_name: "Rock", subreddit: "shoegaze", about: "Walls of sound" },
+    StationDef { group_name: "Rock", subreddit: "Punk", about: "Fast and loud" },
+    StationDef { group_name: "Rock", subreddit: "Metal", about: "Heavy" },
+    StationDef { group_name: "Rock", subreddit: "stonerrock", about: "Fuzz and riffs" },
+    StationDef { group_name: "Rock", subreddit: "progrockmusic", about: "Progressive rock" },
+    StationDef { group_name: "Electronic", subreddit: "electronicmusic", about: "Electronic of all kinds" },
+    StationDef { group_name: "Electronic", subreddit: "House", about: "Four to the floor" },
+    StationDef { group_name: "Electronic", subreddit: "techno", about: "Warehouse hours" },
+    StationDef { group_name: "Electronic", subreddit: "DnB", about: "Drum and bass" },
+    StationDef { group_name: "Electronic", subreddit: "ambientmusic", about: "Slow and spacious" },
+    StationDef { group_name: "Electronic", subreddit: "synthwave", about: "Neon nostalgia" },
+    StationDef { group_name: "Electronic", subreddit: "chillwave", about: "Hazy and warm" },
+    StationDef { group_name: "Electronic", subreddit: "outrun", about: "Night drives" },
+    StationDef { group_name: "Hip-hop & R&B", subreddit: "hiphopheads", about: "Hip-hop" },
+    StationDef { group_name: "Hip-hop & R&B", subreddit: "rnb", about: "Rhythm and blues" },
+    StationDef { group_name: "Hip-hop & R&B", subreddit: "trap", about: "Trap" },
+    StationDef { group_name: "Hip-hop & R&B", subreddit: "LofiHipHop", about: "Beats to study to" },
+    StationDef { group_name: "Hip-hop & R&B", subreddit: "90sHipHop", about: "Golden era" },
+    StationDef { group_name: "Soul & Jazz", subreddit: "Jazz", about: "Jazz" },
+    StationDef { group_name: "Soul & Jazz", subreddit: "soulmusic", about: "Soul" },
+    StationDef { group_name: "Soul & Jazz", subreddit: "funk", about: "Funk" },
+    StationDef { group_name: "Soul & Jazz", subreddit: "Blues", about: "Blues" },
+    StationDef { group_name: "Soul & Jazz", subreddit: "NuJazz", about: "Jazz meets electronics" },
+    StationDef { group_name: "Folk & Country", subreddit: "folk", about: "Folk" },
+    StationDef { group_name: "Folk & Country", subreddit: "indiefolk", about: "Indie folk" },
+    StationDef { group_name: "Folk & Country", subreddit: "country", about: "Country" },
+    StationDef { group_name: "Folk & Country", subreddit: "Bluegrass", about: "Bluegrass" },
+    StationDef { group_name: "Pop", subreddit: "popheads", about: "Pop" },
+    StationDef { group_name: "Pop", subreddit: "kpop", about: "K-pop" },
+    StationDef { group_name: "Pop", subreddit: "indie_pop", about: "Indie pop" },
+    StationDef { group_name: "Pop", subreddit: "Disco", about: "Disco" },
+    StationDef { group_name: "World & more", subreddit: "WorldMusic", about: "Sounds from everywhere" },
+    StationDef { group_name: "World & more", subreddit: "reggae", about: "Reggae" },
+    StationDef { group_name: "World & more", subreddit: "latinmusic", about: "Latin" },
+    StationDef { group_name: "World & more", subreddit: "Afrobeat", about: "Afrobeat" },
+    StationDef { group_name: "World & more", subreddit: "classicalmusic", about: "Classical" },
+    StationDef { group_name: "World & more", subreddit: "VintageObscura", about: "Rare and forgotten records" },
+    StationDef { group_name: "World & more", subreddit: "70sMusic", about: "The seventies" },
+    StationDef { group_name: "World & more", subreddit: "80sMusic", about: "The eighties" }
+  ]
+
+def built_in_case subreddit:String -> String
+  low = subreddit.to_lower
+  for s in built_in_stations
+    if s.subreddit.to_lower == low
+      return s.subreddit
+  ""
+
+## Extracts & validates a subreddit name from "r/name", "name", or a reddit.com URL.
+## Returns empty string if invalid (must be 2..21 ASCII alphanumeric or underscore chars).
+def subreddit_name text:String -> String
+  mut s = text.trim
+  if s.contains "/r/"
+    parts = s.split "/r/"
+    if parts.length >= 2
+      s = parts[1]
+  elif s.to_lower.starts_with "r/"
+    s = s[2:s.length]
+  segs1 = s.split "/"
+  if not segs1.is_empty
+    s = segs1[0]
+  segs2 = s.split "?"
+  if not segs2.is_empty
+    s = segs2[0]
+  segs3 = s.split "#"
+  if not segs3.is_empty
+    s = segs3[0]
+  s = s.trim
+  if s.length < 2 or s.length > 21
+    return ""
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    ok = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 95
+    if not ok
+      return ""
+    i += 1
+  canon = built_in_case s
+  if not canon.is_empty
+    return canon
+  s
+
+def verify_radio -> String
+  st = built_in_stations
+  if st.length != 49
+    return "built_in_stations count=${st.length}"
+  if (subreddit_name "r/lofihiphop") != "LofiHipHop"
+    return "subreddit_name canonicalization failed"
+  if (subreddit_name "https://www.reddit.com/r/vaporwave/hot/") != "vaporwave"
+    return "subreddit_name url failed"
+  if not (subreddit_name "bad name!").is_empty
+    return "subreddit_name accepted invalid"
+  "ok"
