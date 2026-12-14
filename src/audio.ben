@@ -187,16 +187,25 @@ def format_bands_csv bands:Array[i64] -> String
 
 ## ── Real Audio Playback Engine (cvlc HTTP control + PipeWire/system audio) ───
 
+struct WavAnalysis
+  frames: Array[Array[i64]]
+  lufs: f64
+  has_lufs: bool
+
 struct AudioPlayer
   started: bool
   port: i64
   pid_file: String
   current_url: String
+  current_track_key: String
   gain_db: f64
   bands: Array[i64]
   band_frames: Array[Array[i64]]
   measured_lufs: f64
   has_measured: bool
+  last_vol_pct: i64
+  last_muted: bool
+  last_leveling: bool
 
 def _url_enc_param s:String -> String
   mut out = ""
@@ -240,13 +249,16 @@ def _vlc_volume_val vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
     base = 320
   base
 
-def _levels_cache_path -> String
+def _levels_cache_dir -> String
   ed = env.get "EARSHOT_DATA_DIR" ?? ""
   mut base = ed
   if base.is_empty
     home = env.get "HOME" ?? "/tmp"
     base = "${home}/.local/share/earshot"
-  "${base}/live_levels.csv"
+  base
+
+def _levels_cache_path -> String
+  "${_levels_cache_dir}/live_levels.csv"
 
 def read_live_bands -> Array[i64]
   p = _levels_cache_path
@@ -263,12 +275,13 @@ def read_live_bands -> Array[i64]
 def _write_live_bands bands:Array[i64] -> ()
   if bands.length != 6
     return ()
+  _ = fs.mkdir_p _levels_cache_dir
   p = _levels_cache_path
   _ = fs.write_text p (format_bands_csv bands)
 
-## Reads 16-bit signed LE PCM samples from a WAV file (skipping 44-byte header)
-## and computes integrated LUFS + multi-frame 6-band Goertzel spectrum envelopes.
-def analyze_wav_file wav_path:String -> Array[Array[i64]]
+## Reads 16-bit signed LE PCM samples from a WAV file (locating the "data" chunk)
+## and computes integrated BS.1770 LUFS + multi-frame 6-band Goertzel spectrum envelopes.
+def analyze_wav_full wav_path:String -> WavAnalysis
   mut frames: Array[Array[i64]] = []
   mut buf: i64 = 0
   mut nbytes: i64 = 0
@@ -297,8 +310,27 @@ def analyze_wav_file wav_path:String -> Array[Array[i64]]
               ffi.free p
         _ = ffi.call1 fn_close fd
   if buf == 0 or nbytes <= 128
-    return frames
-  mut off: i64 = 44
+    return WavAnalysis { frames: frames, lufs: -14.0, has_lufs: false }
+  ## Locate PCM "data" chunk (fallback to standard 44-byte WAV header)
+  mut data_off: i64 = 44
+  mut scan: i64 = 12
+  mut scan_lim: i64 = nbytes - 8
+  if scan_lim > 512
+    scan_lim = 512
+  while scan < scan_lim
+    b0 = unsafe
+      ffi.read_u8 buf scan
+    b1 = unsafe
+      ffi.read_u8 buf (scan + 1)
+    b2 = unsafe
+      ffi.read_u8 buf (scan + 2)
+    b3 = unsafe
+      ffi.read_u8 buf (scan + 3)
+    if b0 == 100 and b1 == 97 and b2 == 116 and b3 == 97
+      data_off = scan + 8
+      break
+    scan += 1
+  mut off: i64 = data_off
   mut frame_idx: i64 = 0
   while off + 512 <= nbytes and frame_idx < 32
     mut samples: Array[f64] = []
@@ -316,9 +348,35 @@ def analyze_wav_file wav_path:String -> Array[Array[i64]]
     frames.push (goertzel_6bands samples 16000)
     off += 4096
     frame_idx += 1
+  ## Collect up to 64000 PCM samples (4s at 16 kHz) for BS.1770 integrated LUFS
+  mut all_samples: Array[f64] = []
+  mut pos: i64 = data_off
+  mut max_pos: i64 = data_off + 128000
+  if max_pos > nbytes - 1
+    max_pos = nbytes - 1
+  while pos < max_pos
+    lo = unsafe
+      ffi.read_u8 buf pos
+    hi = unsafe
+      ffi.read_u8 buf (pos + 1)
+    mut v = lo + hi * 256
+    if v >= 32768
+      v = v - 65536
+    all_samples.push ((v * 1.0) / 32768.0)
+    pos += 2
   unsafe
     ffi.free buf
-  frames
+  mut lufs = -14.0
+  mut has_lufs = false
+  if not all_samples.is_empty
+    m = measure_lufs_samples all_samples 16000
+    if m > -69.5
+      lufs = m
+      has_lufs = true
+  WavAnalysis { frames: frames, lufs: lufs, has_lufs: has_lufs }
+
+def analyze_wav_file wav_path:String -> Array[Array[i64]]
+  (analyze_wav_full wav_path).frames
 
 def player_new -> AudioPlayer
   pid = time_unix_millis % 10000
@@ -328,11 +386,15 @@ def player_new -> AudioPlayer
     port: port,
     pid_file: "/tmp/earshot_vlc_${port}.pid",
     current_url: "",
+    current_track_key: "",
     gain_db: -2.0,
     bands: [18, 28, 36, 30, 22, 16],
     band_frames: [],
     measured_lufs: -14.0,
-    has_measured: false
+    has_measured: false,
+    last_vol_pct: 80,
+    last_muted: false,
+    last_leveling: true
   }
 
 def _vlc_http_cmd port:i64 query:String -> String
@@ -359,6 +421,9 @@ def player_ensure_started inout p:AudioPlayer -> bool
   false
 
 def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -> ()
+  p.last_vol_pct = vol_pct
+  p.last_muted = muted
+  p.last_leveling = leveling
   if not p.started
     return ()
   v = _vlc_volume_val vol_pct muted leveling p.gain_db
@@ -370,19 +435,33 @@ def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:b
   if not (player_ensure_started p)
     return false
   p.current_url = url
+  p.current_track_key = track_key
+  p.last_vol_pct = vol_pct
+  p.last_muted = muted
+  p.last_leveling = leveling
+  ## Reset per-track Goertzel & BS.1770 analysis so new track's WAV is loaded & measured
+  p.band_frames = []
+  p.has_measured = false
+  p.measured_lufs = -14.0
   yt = (track_key.starts_with "yt:") or (url.contains "youtube.com") or (url.contains "youtu.be")
   p.gain_db = compute_gain_db yt p.measured_lufs p.has_measured
   _ = _vlc_http_cmd p.port "command=pl_empty"
   enc = _url_enc_param url
   res = _vlc_http_cmd p.port "command=in_play&input=${enc}"
   player_set_volume p vol_pct muted leveling
-  ## Sample real PCM waveform frames asynchronously via background WAV decode if direct HTTP audio
+  ## Sample real PCM waveform frames & BS.1770 LUFS asynchronously via cvlc WAV transcode
   wav_p = "/tmp/earshot_env_${p.port}.wav"
+  wav_tmp = "/tmp/earshot_env_${p.port}.tmp.wav"
+  wav_raw = "/tmp/earshot_env_${p.port}.raw"
   _ = fs.remove_file wav_p
+  _ = fs.remove_file wav_tmp
+  _ = fs.remove_file wav_raw
   if (url.starts_with "http://") or (url.starts_with "https://")
-    if (url.contains ".mp3") or (url.contains "dzcdn.net") or (url.contains "archive.org") or (url.contains "bcbits.com")
-      sample_sh = "(curl -sL --max-time 2 --range 0-98303 '${url}' -o '${wav_p}.raw' && sox '${wav_p}.raw' -r 16000 -c 1 -b 16 '${wav_p}' trim 0 6 2>/dev/null; rm -f '${wav_p}.raw') &"
-      _ = process.run_sh sample_sh
+    sample_sh = "(curl -sL --max-time 3 --range 0-131071 '${url}' -o '${wav_raw}' ; test -s '${wav_raw}' && cvlc -I dummy --no-video --play-and-exit --stop-time=6 '${wav_raw}' --sout '#transcode{acodec=s16l,channels=1,samplerate=16000}:std{access=file,mux=wav,dst=${wav_tmp}}' vlc://quit >/dev/null 2>&1 && test -s '${wav_tmp}' && mv '${wav_tmp}' '${wav_p}'; rm -f '${wav_raw}' '${wav_tmp}') &"
+    _ = process.run_sh sample_sh
+  elif fs.path_exists url
+    sample_sh = "(cvlc -I dummy --no-video --play-and-exit --stop-time=6 '${url}' --sout '#transcode{acodec=s16l,channels=1,samplerate=16000}:std{access=file,mux=wav,dst=${wav_tmp}}' vlc://quit >/dev/null 2>&1 && test -s '${wav_tmp}' && mv '${wav_tmp}' '${wav_p}'; rm -f '${wav_tmp}') &"
+    _ = process.run_sh sample_sh
   res.contains "\"state\""
 
 def player_pause inout p:AudioPlayer -> ()
@@ -408,21 +487,32 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
     s = 0
   _ = _vlc_http_cmd p.port "command=seek&val=${s}"
 
-def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
-  ## Returns [is_playing(0/1), time_sec, length_sec]
+def player_step_bands inout p:AudioPlayer tick:i64 -> ()
   if not p.started
-    return [0, -1, -1]
-  ## Load newly decoded PCM envelope frames if available
+    return ()
+  ## Load newly decoded PCM envelope frames & BS.1770 LUFS if available
   wav_p = "/tmp/earshot_env_${p.port}.wav"
   if p.band_frames.is_empty and (fs.path_exists wav_p)
-    frs = analyze_wav_file wav_p
-    if not frs.is_empty
-      p.band_frames = frs
+    wa = analyze_wav_full wav_p
+    if not wa.frames.is_empty
+      p.band_frames = wa.frames
+    if wa.has_lufs
+      p.measured_lufs = wa.lufs
+      p.has_measured = true
+      yt = (p.current_track_key.starts_with "yt:") or (p.current_url.contains "youtube.com") or (p.current_url.contains "youtu.be")
+      p.gain_db = compute_gain_db yt p.measured_lufs true
+      player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
     _ = fs.remove_file wav_p
   if not p.band_frames.is_empty
     idx = tick % p.band_frames.length
     p.bands = p.band_frames[idx]
     _write_live_bands p.bands
+
+def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
+  ## Returns [is_playing(0/1), time_sec, length_sec]
+  if not p.started
+    return [0, -1, -1]
+  player_step_bands p tick
   raw = _vlc_http_cmd p.port "command=status"
   if raw.is_empty
     return [0, -1, -1]
@@ -443,7 +533,88 @@ def player_shutdown inout p:AudioPlayer -> ()
       _ = process.run_sh "kill ${pid_s} 2>/dev/null || true"
     _ = fs.remove_file p.pid_file
   _ = fs.remove_file "/tmp/earshot_env_${p.port}.wav"
+  _ = fs.remove_file "/tmp/earshot_env_${p.port}.tmp.wav"
+  _ = fs.remove_file "/tmp/earshot_env_${p.port}.raw"
   p.started = false
+
+def _put_u16_le buf:i64 off:i64 v:i64 -> ()
+  unsafe
+    ffi.write_u8 buf off (v % 256)
+    ffi.write_u8 buf (off + 1) ((v / 256) % 256)
+
+def _put_u32_le buf:i64 off:i64 v:i64 -> ()
+  unsafe
+    ffi.write_u8 buf off (v % 256)
+    ffi.write_u8 buf (off + 1) ((v / 256) % 256)
+    ffi.write_u8 buf (off + 2) ((v / 65536) % 256)
+    ffi.write_u8 buf (off + 3) ((v / 16777216) % 256)
+
+def _write_test_wav path:String freq:f64 amp:f64 -> bool
+  nsamp: i64 = 16000
+  data_sz: i64 = nsamp * 2
+  total_sz: i64 = 44 + data_sz
+  mut ok = false
+  unsafe
+    buf = ffi.alloc total_sz
+    if buf != 0
+      ## "RIFF"
+      ffi.write_u8 buf 0 82
+      ffi.write_u8 buf 1 73
+      ffi.write_u8 buf 2 70
+      ffi.write_u8 buf 3 70
+      _put_u32_le buf 4 (36 + data_sz)
+      ## "WAVE"
+      ffi.write_u8 buf 8 87
+      ffi.write_u8 buf 9 65
+      ffi.write_u8 buf 10 86
+      ffi.write_u8 buf 11 69
+      ## "fmt "
+      ffi.write_u8 buf 12 102
+      ffi.write_u8 buf 13 109
+      ffi.write_u8 buf 14 116
+      ffi.write_u8 buf 15 32
+      _put_u32_le buf 16 16
+      _put_u16_le buf 20 1
+      _put_u16_le buf 22 1
+      _put_u32_le buf 24 16000
+      _put_u32_le buf 28 32000
+      _put_u16_le buf 32 2
+      _put_u16_le buf 34 16
+      ## "data"
+      ffi.write_u8 buf 36 100
+      ffi.write_u8 buf 37 97
+      ffi.write_u8 buf 38 116
+      ffi.write_u8 buf 39 97
+      _put_u32_le buf 40 data_sz
+      mut i: i64 = 0
+      while i < nsamp
+        ph = (two_pi * freq * (i * 1.0)) / 16000.0
+        sv = (math.sin ph) * amp * 32000.0
+        mut iv: i64 = 0
+        mut pos = sv
+        if pos < 0.0
+          pos = 0.0 - pos
+        while pos >= 1.0 and iv < 32767
+          pos = pos - 1.0
+          iv += 1
+        mut u16v = iv
+        if sv < 0.0
+          u16v = 65536 - iv
+        _put_u16_le buf (44 + i * 2) u16v
+        i += 1
+      h = ffi.dlopen ""
+      fn_open = ffi.dlsym h "open"
+      fn_write = ffi.dlsym h "write"
+      fn_close = ffi.dlsym h "close"
+      if fn_open != 0 and fn_write != 0 and fn_close != 0
+        ## O_WRONLY(1) | O_CREAT(64) | O_TRUNC(512) = 577, mode 0644 = 420
+        fd = ffi.call3 fn_open (ffi.cstr path) 577 420
+        if fd >= 0
+          wrote = ffi.call3 fn_write fd buf total_sz
+          _ = ffi.call1 fn_close fd
+          ok = (wrote == total_sz)
+      ffi.free buf
+  ok
 
 def verify_audio -> String
   if not (is_youtube_id "jfKfPfyJRdk")
@@ -471,4 +642,68 @@ def verify_audio -> String
   csv = format_bands_csv bands
   if not (csv.contains ",")
     return "format_bands_csv=$csv"
+  ## End-to-end cvlc WAV transcode + Goertzel 6-band + BS.1770 LUFS + track-switch reset check
+  wa_path = "/tmp/earshot_verify_a.wav"
+  wb_path = "/tmp/earshot_verify_b.wav"
+  if not (_write_test_wav wa_path 440.0 0.6)
+    return "write_test_wav A failed"
+  if not (_write_test_wav wb_path 1100.0 0.1)
+    return "write_test_wav B failed"
+  mut ap = player_new
+  _ = player_play ap wa_path 0 true true "test:a"
+  mut tries: i64 = 0
+  while tries < 30 and (ap.band_frames.is_empty or not ap.has_measured)
+    _ = process.run_sh "sleep 0.1"
+    _ = player_poll ap tries
+    tries += 1
+  if ap.band_frames.is_empty
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "cvlc WAV decode produced no Goertzel band_frames"
+  if not ap.has_measured
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "BS.1770 measured_lufs not updated from decoded PCM"
+  lufs_a = ap.measured_lufs
+  gain_a = ap.gain_db
+  if gain_a > -5.0 or gain_a < -15.0
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "unexpected gain_db for loud track A: gain=$gain_a lufs=$lufs_a"
+  live_b = read_live_bands
+  if live_b.length != 6 or (live_b[0] == 18 and live_b[1] == 28 and live_b[2] == 36 and live_b[3] == 30 and live_b[4] == 22 and live_b[5] == 16)
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "read_live_bands stuck at hardcoded fallback"
+  ## Track switch must reset band_frames and has_measured, then decode & measure track B
+  _ = player_play ap wb_path 0 true true "test:b"
+  if not ap.band_frames.is_empty or ap.has_measured
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "player_play did not reset band_frames/has_measured on track switch"
+  tries = 0
+  while tries < 30 and (ap.band_frames.is_empty or not ap.has_measured)
+    _ = process.run_sh "sleep 0.1"
+    _ = player_poll ap tries
+    tries += 1
+  if not ap.has_measured or ap.measured_lufs >= lufs_a - 6.0
+    lufs_b = ap.measured_lufs
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "track B LUFS did not re-measure quieter: lufs_a=$lufs_a lufs_b=$lufs_b"
+  if ap.gain_db <= gain_a
+    gain_b = ap.gain_db
+    player_shutdown ap
+    _ = fs.remove_file wa_path
+    _ = fs.remove_file wb_path
+    return "track B gain_db did not increase for quieter track: gain_a=$gain_a gain_b=$gain_b"
+  player_shutdown ap
+  _ = fs.remove_file wa_path
+  _ = fs.remove_file wb_path
   "ok"

@@ -38,13 +38,30 @@ def _print_help -> ()
   print "  EARSHOT_WEB_DIR       Directory containing static Web UI assets"
 
 def _has_tray -> bool
-  r = process.run_cmd "gdbus" [
+  r = process.run_cmd "busctl" [
+    "--user", "call",
+    "org.kde.StatusNotifierWatcher",
+    "/StatusNotifierWatcher",
+    "org.freedesktop.DBus.Peer",
+    "Ping"
+  ]
+  if r.is_ok
+    return true
+  r2 = process.run_cmd "dbus-send" [
+    "--session", "--print-reply",
+    "--dest=org.kde.StatusNotifierWatcher",
+    "/StatusNotifierWatcher",
+    "org.freedesktop.DBus.Peer.Ping"
+  ]
+  if r2.is_ok
+    return true
+  r3 = process.run_cmd "gdbus" [
     "call", "--session",
     "--dest", "org.kde.StatusNotifierWatcher",
     "--object-path", "/StatusNotifierWatcher",
     "--method", "org.freedesktop.DBus.Peer.Ping"
   ]
-  r.is_ok
+  r3.is_ok
 
 def _run_background_tray store:LibraryStore -> bool
   ## Returns true if tray was available and ran persistently; false if no tray (caller opens window after 3s like Main.qml:19-24).
@@ -312,12 +329,17 @@ def _run_search inout st:AppState store:LibraryStore query:String -> ()
     st.search_tracks = []
     st.search_albums = []
     st.search_artists = []
+    st.search_service_tracks = []
     return ()
   library.add_recent_search store q
   st.recent_searches = library.recent_searches store
   st.search_tracks = catalog.fetch_deezer_search q
   st.search_albums = catalog.fetch_deezer_search_albums q
   st.search_artists = catalog.fetch_deezer_search_artists q
+  if st.search_tab == "youtube" or st.search_tab == "bandcamp" or st.search_tab == "soundcloud" or st.search_tab == "mixcloud" or st.search_tab == "archive"
+    st.search_service_tracks = catalog.fetch_service_tracks st.search_tab q st.prefer_music
+  else
+    st.search_service_tracks = []
   _push_nav st "search" q
 
 def _open_album inout st:AppState aid:String -> ()
@@ -472,6 +494,7 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     st.search_tracks = []
     st.search_albums = []
     st.search_artists = []
+    st.search_service_tracks = []
     return false
   elif act.starts_with "search:pick:"
     q = act[12:]
@@ -1097,7 +1120,7 @@ def _run_interactive_ui_tests -> i64
   ui_app.render_with_overlays canvas tree st ""
   st.search_focused = false
   tree = ui_app.build_tree st
-  for tab_act in ["searchtab:songs", "searchtab:albums", "searchtab:artists", "searchtab:archive", "searchtab:all"]
+  for tab_act in ["searchtab:songs", "searchtab:albums", "searchtab:artists", "searchtab:archive"]
     pt = _hit_center tree tab_act
     if pt[0] < 0
       print "FAIL: missing search tab $tab_act"
@@ -1106,6 +1129,21 @@ def _run_interactive_ui_tests -> i64
       _ = _dispatch_action st store ap tree (ui.hit_test tree pt[0] pt[1]) pt[0] pt[1]
       tree = ui_app.build_tree st
       ui_app.render_with_overlays canvas tree st ""
+  ## Verify re-searching while on a service tab refreshes service results (no stale tracks)
+  mut prev_svc_key = ""
+  if not st.search_service_tracks.is_empty
+    prev_svc_key = st.search_service_tracks[0].key
+  _run_search st store "Beethoven"
+  if st.search_tab != "archive"
+    print "FAIL: search_tab unexpectedly changed on re-search"
+    fails += 1
+  if not prev_svc_key.is_empty and not st.search_service_tracks.is_empty and st.search_service_tracks[0].key == prev_svc_key
+    print "FAIL: stale search_service_tracks after re-search on archive tab"
+    fails += 1
+  tree = ui_app.build_tree st
+  _ = _dispatch_action st store ap tree "searchtab:all" 0 0
+  tree = ui_app.build_tree st
+  ui_app.render_with_overlays canvas tree st ""
 
   ## 4. Artist page + Album page + ArtViewer
   _open_artist st "27"
@@ -1330,6 +1368,8 @@ def main_run -> i64
         ## Timeout tick for live audio status polling + Goertzel waveform + playback progress
         if st.playing and st.has_current
           st.wave_tick += 1
+          audio.player_step_bands ap st.wave_tick
+          st.audio_bands = ap.bands
           tick_ms += 200
           if tick_ms >= 1000
             tick_ms = 0
