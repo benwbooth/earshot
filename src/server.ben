@@ -38,8 +38,8 @@ def find_web_dir -> String
   if not ew.is_empty
     return ew
   cands = [
-    "/home/ben/src/earshot-ben/out/web",
-    "/home/ben/src/earshot-ben/dist",
+    "/home/ben/src/earshot/out/web",
+    "/home/ben/src/earshot/dist",
     "out/web",
     "dist",
     "web",
@@ -47,7 +47,7 @@ def find_web_dir -> String
   for c in cands
     if fs.path_exists "${c}/index.html"
       return c
-  "/home/ben/src/earshot-ben/out/web"
+  "/home/ben/src/earshot/out/web"
 
 def _parse_listen addr:String -> Array[String]
   mut host = "127.0.0.1"
@@ -132,15 +132,34 @@ def _handle_api store:LibraryStore method:String body:String -> String
       library.add_custom_station store sub
       return json.obj [json.kv_bool "saved" true, json.kv "subreddit" sub.trim]
     return json.obj [json.kv_bool "saved" false]
+  elif method == "removeStation"
+    sub = (json.get body "subreddit") ?? ""
+    if not sub.trim.is_empty
+      library.remove_custom_station store sub
+    return json.obj [json.kv_bool "ok" true]
   elif method == "genre"
     gid = (json.get body "id") ?? "0"
     trs = catalog.fetch_deezer_chart gid
     albs = catalog.fetch_deezer_chart_albums gid
     return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
   elif method == "era"
-    trs = catalog.fetch_deezer_chart "0"
+    eid = (json.get body "id") ?? "2020s"
+    trs = catalog.fetch_era_tracks eid
     albs = catalog.fetch_deezer_chart_albums "0"
     return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
+  elif method == "artist"
+    aid = (json.get body "id") ?? "27"
+    ar = catalog.fetch_deezer_artist aid
+    top = catalog.fetch_deezer_artist_top aid
+    albs = catalog.fetch_deezer_artist_albums aid
+    return json.obj [
+      json.kv "id" ar.id,
+      json.kv "name" ar.name,
+      json.kv_int "fans" ar.fans,
+      json.kv_int "albumCount" ar.album_count,
+      "\"topTracks\":${_tracks_json top}",
+      "\"albums\":${_albums_json albs}"
+    ]
   elif method == "album"
     aid = (json.get body "id") ?? "6188201"
     trs = catalog.fetch_deezer_album_tracks aid
@@ -193,6 +212,22 @@ def _handle_api store:LibraryStore method:String body:String -> String
     pname = (json.get body "name") ?? "New Playlist"
     pid = library.create_playlist store pname []
     return json.obj [json.kv "id" pid, json.kv "name" pname]
+  elif method == "renamePlaylist"
+    pid = (json.get body "id") ?? ""
+    pname = (json.get body "name") ?? ""
+    library.rename_playlist store pid pname
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "deletePlaylist"
+    pid = (json.get body "id") ?? ""
+    library.delete_playlist store pid
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "clearHistory"
+    library.clear_history store
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "forgetPlay"
+    k = (json.get body "key") ?? ""
+    library.forget_play store k
+    return json.obj [json.kv_bool "ok" true]
   elif method == "isLiked"
     k = (json.get body "key") ?? ""
     return json.obj [json.kv_bool "liked" (library.is_liked store k)]

@@ -28,7 +28,7 @@ def _icon_cache -> i64
 
 def _resolve_earshot_svg name:String -> String
   cands = [
-    "/home/ben/src/earshot-ben/assets/icons/${name}.svg",
+    "/home/ben/src/earshot/assets/icons/${name}.svg",
     "assets/icons/${name}.svg",
     "/home/ben/src/earshot/qml/icons/${name}.svg",
   ]

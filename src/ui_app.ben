@@ -8,7 +8,7 @@ import icons
 import catalog
 import library
 from theme import EarshotTheme
-from catalog import Track, Album, Genre, Era, RadioStation, Mix, Playlist
+from catalog import Track, Album, Artist, Genre, Era, RadioStation, Mix, Playlist
 
 struct AppState
   page: String
@@ -18,14 +18,25 @@ struct AppState
   win_w: i64
   win_h: i64
   scroll_y: i64
+  greeting: String
   search_query: String
   search_focused: bool
+  search_tab: String
   album_list_mode: bool
   mini_mode: bool
   show_menu: bool
   modal: String
   modal_input: String
   toast_msg: String
+  toast_ticks: i64
+  ## Track context menu & ArtViewer state
+  track_menu_idx: i64
+  track_menu_x: i64
+  track_menu_y: i64
+  art_viewer_open: bool
+  art_viewer_title: String
+  art_viewer_sub: String
+  art_viewer_seed: String
   ## Player state
   current_track: Track
   has_current: bool
@@ -40,6 +51,7 @@ struct AppState
   leveling: bool
   hide_explicit: bool
   prefer_music: bool
+  now_playing_card: String
   play_context: String
   queue: Array[Track]
   queue_idx: i64
@@ -50,16 +62,24 @@ struct AppState
   trending_tracks: Array[Track]
   trending_albums: Array[Album]
   search_tracks: Array[Track]
+  search_albums: Array[Album]
+  search_artists: Array[Artist]
+  recent_searches: Array[String]
   chart_title: String
   chart_subtitle: String
   chart_tracks: Array[Track]
   chart_albums: Array[Album]
   selected_album: Album
   album_tracks: Array[Track]
+  selected_artist: Artist
+  artist_top_tracks: Array[Track]
+  artist_albums: Array[Album]
+  artist_show_all: bool
   selected_station: String
   station_tracks: Array[Track]
   service_tag: String
   service_tracks: Array[Track]
+  history_newest: bool
   playlists: Array[Playlist]
   saved_albums: Array[Album]
   history: Array[Track]
@@ -83,6 +103,12 @@ def _remaining_queue st:AppState -> String
   if rem > 0
     return "$rem"
   ""
+
+def _total_duration trs:Array[Track] -> i64
+  mut tot: i64 = 0
+  for t in trs
+    tot += t.duration
+  tot
 
 def _icon_btn icon_name:String action:String sz:i64=32 bg:Color=(ui.rgba 0 0 0 0) -> El
   ui.Row width=sz height=sz radius=(sz / 2) has_bg=true bg=bg action="ico:${icon_name}:${action}" children=[]
@@ -119,17 +145,27 @@ def _track_row idx:i64 t:Track is_cur:bool liked:bool th:EarshotTheme -> El
   mut heart_ico = "heart"
   if liked
     heart_ico = "heart-filled"
+  mut artist_act = ""
+  if not t.artist_id.is_empty
+    artist_act = "open:artist:${t.artist_id}"
+  mut album_act = ""
+  if not t.album_id.is_empty
+    album_act = "open:album:${t.album_id}"
+  mut sub_kids: Array[El] = []
+  if t.explicit
+    sub_kids.push (ui.Label text="E" size=10 bold=true fg=th.accent width=14 height=16 align=1)
+  sub_kids.push (ui.Label text=t.artist size=12 fg=th.text_muted height=16 flex=1 action=artist_act)
   ui.Row spacing=12 pad=8 height=54 radius=8 has_bg=true bg=row_bg action="play:idx:${idx}" children=[
     ui.Label text="${idx + 1}" size=12 mono=true fg=th.text_faint width=26 height=20 align=1,
     ui.Row width=38 height=38 radius=6 has_bg=true bg=th.surface_raised action="trcover:${idx}:${t.key}" children=[],
     ui.Column spacing=2 flex=1 children=[
       ui.Label text=t.title size=14 bold=true fg=title_fg height=20,
-      ui.Label text=t.artist size=12 fg=th.text_muted height=16
+      ui.Row spacing=4 height=16 children=sub_kids
     ],
-    ui.Label text=t.album size=12 fg=th.text_faint width=180 height=18,
+    ui.Label text=t.album size=12 fg=th.text_faint width=180 height=18 action=album_act,
     _icon_btn heart_ico "like:track:${idx}" 28 th.transparent,
     ui.Label text=dur size=12 mono=true fg=th.text_muted width=48 height=18 align=2,
-    _icon_btn "plus" "addpl:track:${idx}" 28 th.transparent
+    _icon_btn "more" "trackmenu:open:${idx}" 28 th.transparent
   ]
 
 def _album_card a:Album idx:i64 th:EarshotTheme -> El
@@ -140,6 +176,13 @@ def _album_card a:Album idx:i64 th:EarshotTheme -> El
     ui.Row height=118 radius=8 has_bg=true bg=th.surface_raised action="albcover:${a.id}" children=[],
     ui.Label text=a.title size=14 bold=true fg=th.text height=20,
     ui.Label text=sub size=12 fg=th.text_muted height=18
+  ]
+
+def _artist_card ar:Artist th:EarshotTheme -> El
+  ui.Card pad=12 spacing=8 flex=1 radius=12 bg=th.surface border=th.border action="open:artist:${ar.id}" children=[
+    ui.Row height=118 radius=59 has_bg=true bg=th.surface_raised action="artcover:${ar.id}" children=[],
+    ui.Label text=ar.name size=14 bold=true fg=th.text height=20 align=1,
+    ui.Label text="Artist" size=12 fg=th.text_muted height=18 align=1
   ]
 
 def _build_topbar st:AppState th:EarshotTheme -> El
@@ -222,10 +265,10 @@ def _build_sidebar st:AppState th:EarshotTheme -> El
     if not p.special
       user_pls.push p
   if user_pls.is_empty
-    items.push (ui.WrapLabel text="Make a playlist with +, or add songs from any list with +." size=12 fg=th.text_faint)
+    items.push (ui.WrapLabel text="Make a playlist with +, or add songs from any list with ···." size=12 fg=th.text_faint)
   else
     mut pi: i64 = 0
-    while pi < user_pls.length and pi < 8
+    while pi < user_pls.length and pi < 12
       p = user_pls[pi]
       mut cnt_s = ""
       if p.count > 0
@@ -321,7 +364,7 @@ def _page_home st:AppState th:EarshotTheme -> Array[El]
     ui.Row spacing=14 children=[
       ui.Column spacing=6 flex=1 children=[
         ui.Label text="MADE FOR YOU" size=12 bold=true fg=th.text_muted height=16,
-        ui.Label text="Good afternoon" size=34 bold=true fg=th.text height=42,
+        ui.Label text=st.greeting size=38 bold=true fg=th.text height=46,
         ui.WrapLabel text="Mixes of new songs like your favourites, new releases from your artists and albums you might like. Your listening history stays on this computer." size=13 fg=th.text_muted
       ],
       _pill_btn "Make new mixes" "action:refresh_mixes" false th
@@ -350,18 +393,21 @@ def _page_home st:AppState th:EarshotTheme -> Array[El]
     kids.push (ui.Row spacing=14 children=mrow)
     mi += m_cols
 
-  ## Selected Mix preview + actions
+  ## Selected Mix preview + subtitle + actions
   cur_mix = _find_mix st
-  if not cur_mix.tracks.is_empty
+  shown_mix = catalog.filter_explicit cur_mix.tracks st.hide_explicit
+  if not shown_mix.is_empty
     kids.push (ui.Row spacing=12 height=34 children=[
-      ui.Label text=cur_mix.title size=18 bold=true fg=th.text height=24 flex=1,
+      ui.Label text=cur_mix.title size=20 bold=true fg=th.text height=26 flex=1,
       _pill_btn "Play" "play:mix" true th,
       _pill_btn "Shuffle" "play:shuffle_mix" false th,
       _pill_btn "Save as playlist" "action:save_mix_pl" false th
     ])
+    if not cur_mix.subtitle.is_empty
+      kids.push (ui.WrapLabel text=cur_mix.subtitle size=13 fg=th.text_muted)
     mut ti: i64 = 0
-    while ti < cur_mix.tracks.length and ti < 4
-      t = cur_mix.tracks[ti]
+    while ti < shown_mix.length and ti < 12
+      t = shown_mix[ti]
       is_cur = st.has_current and st.current_track.key == t.key
       kids.push (_track_row ti t is_cur (_has_key st.liked_keys t.key) th)
       ti += 1
@@ -371,19 +417,25 @@ def _page_home st:AppState th:EarshotTheme -> Array[El]
   kids
 
 def _page_trending st:AppState th:EarshotTheme -> Array[El]
+  trs = catalog.filter_explicit st.trending_tracks st.hide_explicit
   mut kids: Array[El] = [
-    ui.Label text="Trending" size=34 bold=true fg=th.text height=42,
-    ui.Label text="What's popular right now: the top songs and albums." size=14 fg=th.text_muted height=22
+    ui.Row spacing=12 children=[
+      ui.Column spacing=4 flex=1 children=[
+        ui.Label text="Trending" size=34 bold=true fg=th.text height=42,
+        ui.Label text="What's popular right now: the top songs and albums." size=14 fg=th.text_muted height=22
+      ],
+      _pill_btn "Refresh" "action:refresh_trending" false th
+    ]
   ]
   ## Quick picks 3x2 grid
   q_cols = _grid_cols st.win_w 240 3
   mut qi: i64 = 0
-  while qi < 6 and qi < st.trending_tracks.length
+  while qi < 6 and qi < trs.length
     mut qrow: Array[El] = []
     mut ci: i64 = 0
-    while ci < q_cols and (qi + ci) < 6 and (qi + ci) < st.trending_tracks.length
+    while ci < q_cols and (qi + ci) < 6 and (qi + ci) < trs.length
       idx = qi + ci
-      t = st.trending_tracks[idx]
+      t = trs[idx]
       mut tfg = th.text
       if st.has_current and st.current_track.key == t.key
         tfg = th.accent
@@ -403,40 +455,124 @@ def _page_trending st:AppState th:EarshotTheme -> Array[El]
 
   kids.push (ui.Label text="Trending songs" size=20 bold=true fg=th.text height=28)
   mut ti: i64 = 0
-  while ti < st.trending_tracks.length and ti < 12
-    t = st.trending_tracks[ti]
+  while ti < trs.length and ti < 15
+    t = trs[ti]
     is_cur = st.has_current and st.current_track.key == t.key
     kids.push (_track_row ti t is_cur (_has_key st.liked_keys t.key) th)
     ti += 1
 
   kids.push (ui.Label text="Popular albums" size=20 bold=true fg=th.text height=28)
-  mut arow: Array[El] = []
-  mut ai: i64 = 0
-  while ai < 4 and ai < st.trending_albums.length
-    arow.push (_album_card st.trending_albums[ai] ai th)
-    ai += 1
-  if not arow.is_empty
-    kids.push (ui.Row spacing=14 children=arow)
+  if st.album_list_mode
+    for a in st.trending_albums
+      kids.push (ui.Row spacing=12 pad=10 height=56 radius=8 has_bg=true bg=th.surface action="open:album:${a.id}" children=[
+        ui.Row width=40 height=40 radius=6 has_bg=true bg=th.surface_raised action="albcover:${a.id}" children=[],
+        ui.Column spacing=2 flex=1 children=[
+          ui.Label text=a.title size=14 bold=true fg=th.text height=20,
+          ui.Label text="${a.artist} · ${a.year}" size=12 fg=th.text_muted height=16
+        ]
+      ])
+  else
+    mut arow: Array[El] = []
+    mut ai: i64 = 0
+    while ai < 4 and ai < st.trending_albums.length
+      arow.push (_album_card st.trending_albums[ai] ai th)
+      ai += 1
+    if not arow.is_empty
+      kids.push (ui.Row spacing=14 children=arow)
   kids
+
+def _search_tab_btn id:String label:String active_tab:String th:EarshotTheme -> El
+  is_sel = id == active_tab
+  mut bg = th.surface_raised
+  mut fg = th.text_muted
+  if is_sel
+    bg = th.accent
+    fg = th.white
+  ui.Button text=label height=28 pad=12 radius=14 size=12 bold=is_sel has_bg=true bg=bg has_fg=true fg=fg action="searchtab:${id}"
 
 def _page_search st:AppState th:EarshotTheme -> Array[El]
   mut kids: Array[El] = [
     ui.Label text="Search" size=34 bold=true fg=th.text height=42
   ]
   if st.search_query.trim.is_empty
-    kids.push (ui.Label text="Search Deezer catalog, YouTube, Bandcamp, SoundCloud, Mixcloud & Internet Archive." size=14 fg=th.text_muted height=22)
+    kids.push (ui.Label text="Search for any song, album or artist across Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud & Internet Archive." size=14 fg=th.text_muted height=22)
     for b in _browse_sections st th
       kids.push b
   else
-    kids.push (ui.Label text="Results for \"${st.search_query}\"" size=16 fg=th.text_muted height=22)
-    if st.search_tracks.is_empty
-      kids.push (ui.Label text="No tracks found. Press Enter or type another query." size=14 fg=th.text_faint height=24)
-    else
-      mut i: i64 = 0
-      for t in st.search_tracks
+    kids.push (ui.Flow spacing=8 children=[
+      _search_tab_btn "all" "All" st.search_tab th,
+      _search_tab_btn "songs" "Songs" st.search_tab th,
+      _search_tab_btn "albums" "Albums" st.search_tab th,
+      _search_tab_btn "artists" "Artists" st.search_tab th,
+      _search_tab_btn "youtube" "YouTube" st.search_tab th,
+      _search_tab_btn "bandcamp" "Bandcamp" st.search_tab th,
+      _search_tab_btn "soundcloud" "SoundCloud" st.search_tab th,
+      _search_tab_btn "mixcloud" "Mixcloud" st.search_tab th,
+      _search_tab_btn "archive" "Internet Archive" st.search_tab th
+    ])
+    kids.push (ui.Label text="Results for \"${st.search_query}\"" size=15 fg=th.text_muted height=22)
+
+    trs = catalog.filter_explicit st.search_tracks st.hide_explicit
+    if st.search_tab == "all" or st.search_tab == "songs"
+      if not trs.is_empty
+        kids.push (ui.Label text="Songs" size=18 bold=true fg=th.text height=24)
+        mut i: i64 = 0
+        mut lim: i64 = 25
+        if st.search_tab == "all"
+          lim = 6
+        while i < trs.length and i < lim
+          t = trs[i]
+          is_cur = st.has_current and st.current_track.key == t.key
+          kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
+          i += 1
+
+    if (st.search_tab == "all" or st.search_tab == "albums") and not st.search_albums.is_empty
+      kids.push (ui.Label text="Albums" size=18 bold=true fg=th.text height=24)
+      cols = _grid_cols st.win_w 190 4
+      mut ai: i64 = 0
+      mut alim = st.search_albums.length
+      if st.search_tab == "all" and alim > cols
+        alim = cols
+      while ai < alim
+        mut arow: Array[El] = []
+        mut ci: i64 = 0
+        while ci < cols and (ai + ci) < alim
+          arow.push (_album_card st.search_albums[ai + ci] (ai + ci) th)
+          ci += 1
+        while ci < cols
+          arow.push (ui.Spacer flex=1)
+          ci += 1
+        kids.push (ui.Row spacing=14 children=arow)
+        ai += cols
+
+    if (st.search_tab == "all" or st.search_tab == "artists") and not st.search_artists.is_empty
+      kids.push (ui.Label text="Artists" size=18 bold=true fg=th.text height=24)
+      cols = _grid_cols st.win_w 190 4
+      mut ari: i64 = 0
+      mut arlim = st.search_artists.length
+      if st.search_tab == "all" and arlim > cols
+        arlim = cols
+      while ari < arlim
+        mut arrow: Array[El] = []
+        mut ci: i64 = 0
+        while ci < cols and (ari + ci) < arlim
+          arrow.push (_artist_card st.search_artists[ari + ci] th)
+          ci += 1
+        while ci < cols
+          arrow.push (ui.Spacer flex=1)
+          ci += 1
+        kids.push (ui.Row spacing=14 children=arrow)
+        ari += cols
+
+    if st.search_tab == "youtube" or st.search_tab == "bandcamp" or st.search_tab == "soundcloud" or st.search_tab == "mixcloud" or st.search_tab == "archive"
+      svtrs = catalog.filter_explicit (catalog.service_sample_tracks st.search_tab st.search_query) st.hide_explicit
+      mut si: i64 = 0
+      for t in svtrs
         is_cur = st.has_current and st.current_track.key == t.key
-        kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
-        i += 1
+        kids.push (_track_row si t is_cur (_has_key st.liked_keys t.key) th)
+        si += 1
+    elif trs.is_empty and st.search_albums.is_empty and st.search_artists.is_empty
+      kids.push (ui.Label text="Nothing found for \"${st.search_query}\". Press Enter or try another query." size=14 fg=th.text_faint height=24)
   kids
 
 def _page_radio st:AppState th:EarshotTheme -> Array[El]
@@ -444,38 +580,52 @@ def _page_radio st:AppState th:EarshotTheme -> Array[El]
     ui.Row spacing=12 children=[
       ui.Column spacing=4 flex=1 children=[
         ui.Label text="Reddit radio" size=34 bold=true fg=th.text height=42,
-        ui.Label text="Curated music subreddits played in order — plus your own stations." size=14 fg=th.text_muted height=22
+        ui.Label text="Songs shared by people in music communities on Reddit — plus your own stations." size=14 fg=th.text_muted height=22
       ],
       _pill_btn "+ Add subreddit" "modal:add_station" true th
     ]
   ]
   if not st.selected_station.is_empty
-    kids.push (ui.Row spacing=12 height=34 children=[
-      ui.Label text="r/${st.selected_station}" size=22 bold=true fg=th.accent height=28 flex=1,
-      _pill_btn "Play station" "play:station" true th,
+    stracks = catalog.filter_explicit st.station_tracks st.hide_explicit
+    kids.push (ui.Row spacing=10 height=34 children=[
+      ui.Label text="r/${st.selected_station} (${stracks.length} songs)" size=20 bold=true fg=th.accent height=28 flex=1,
+      _pill_btn "Play" "play:station" true th,
+      _pill_btn "Shuffle" "play:shuffle_station" false th,
+      _pill_btn "Refresh" "action:refresh_station" false th,
+      _pill_btn "Save as playlist" "action:save_station_pl" false th,
       _pill_btn "All stations" "nav:radio_clear" false th
     ])
     mut ti: i64 = 0
-    for t in st.station_tracks
+    for t in stracks
       is_cur = st.has_current and st.current_track.key == t.key
       kids.push (_track_row ti t is_cur (_has_key st.liked_keys t.key) th)
       ti += 1
 
+  g_cols = _grid_cols st.win_w 210 3
   if not st.custom_stations.is_empty
-    kids.push (ui.Label text="Your stations" size=18 bold=true fg=th.text height=26)
-    mut crow: Array[El] = []
-    mut ci: i64 = 0
-    for sub in st.custom_stations
-      crow.push (ui.Card pad=12 spacing=4 height=78 flex=1 radius=10 bg=th.surface border=th.border action="radio:${ci}:${sub}" children=[
-        ui.Label text="r/$sub" size=16 bold=true fg=th.white height=22,
-        ui.Label text="Added by you" size=12 fg=th.text_muted height=16
-      ])
-      ci += 1
-    kids.push (ui.Row spacing=12 children=crow)
+    kids.push (ui.Label text="YOUR STATIONS" size=12 bold=true fg=th.text_faint height=20)
+    mut ci_base: i64 = 0
+    while ci_base < st.custom_stations.length
+      mut crow: Array[El] = []
+      mut ci: i64 = 0
+      while ci < g_cols and (ci_base + ci) < st.custom_stations.length
+        sub = st.custom_stations[ci_base + ci]
+        crow.push (ui.Card pad=12 spacing=4 height=78 flex=1 radius=10 bg=th.surface border=th.border action="radio:${ci_base + ci}:${sub}" children=[
+          ui.Row spacing=6 height=24 children=[
+            ui.Label text="r/$sub" size=15 bold=true fg=th.white height=22 flex=1,
+            _icon_btn "close" "radio:remove:${sub}" 22 th.transparent
+          ],
+          ui.Label text="Added by you" size=12 fg=th.text_muted height=16
+        ])
+        ci += 1
+      while ci < g_cols
+        crow.push (ui.Spacer flex=1)
+        ci += 1
+      kids.push (ui.Row spacing=12 children=crow)
+      ci_base += g_cols
 
   groups = ["Discover", "Rock", "Electronic", "Hip-hop & R&B", "Soul & Jazz", "Folk & Country", "Pop", "World & more"]
   all_sts = catalog.all_radio_stations
-  g_cols = _grid_cols st.win_w 210 3
   for grp in groups
     kids.push (ui.Label text=grp size=18 bold=true fg=th.text height=26)
     mut gsts: Array[RadioStation] = []
@@ -519,7 +669,7 @@ def _page_service st:AppState svc:String th:EarshotTheme -> Array[El]
   tags = catalog.service_tags svc
   mut tag_chips: Array[El] = []
   mut ti: i64 = 0
-  while ti < tags.length and ti < 8
+  while ti < tags.length and ti < 10
     tg = tags[ti]
     mut tbg = th.surface_raised
     mut tfg = th.text_muted
@@ -529,34 +679,38 @@ def _page_service st:AppState svc:String th:EarshotTheme -> Array[El]
     tag_chips.push (ui.Button text=tg height=28 pad=12 radius=14 size=12 bold=(tg == st.service_tag) has_bg=true bg=tbg has_fg=true fg=tfg action="svctag:${svc}:${tg}")
     ti += 1
 
+  trs = catalog.filter_explicit st.service_tracks st.hide_explicit
   mut kids: Array[El] = [
     ui.Label text=title size=34 bold=true fg=th.text height=42,
     ui.Label text=sub size=14 fg=th.text_muted height=22,
     ui.Flow spacing=8 children=tag_chips,
     ui.Row spacing=12 height=34 children=[
       ui.Label text="Featured in ${st.service_tag}" size=18 bold=true fg=th.text height=24 flex=1,
-      _pill_btn "Play all" "play:service" true th
+      _pill_btn "Play all" "play:service" true th,
+      _pill_btn "Shuffle" "play:shuffle_service" false th
     ]
   ]
   mut i: i64 = 0
-  for t in st.service_tracks
+  for t in trs
     is_cur = st.has_current and st.current_track.key == t.key
     kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
     i += 1
   kids
 
 def _page_chart st:AppState th:EarshotTheme -> Array[El]
+  trs = catalog.filter_explicit st.chart_tracks st.hide_explicit
   mut kids: Array[El] = [
     ui.Row spacing=12 children=[
       ui.Column spacing=4 flex=1 children=[
         ui.Label text=st.chart_title size=34 bold=true fg=th.text height=42,
         ui.Label text=st.chart_subtitle size=14 fg=th.text_muted height=22
       ],
-      _pill_btn "Play chart" "play:chart" true th
+      _pill_btn "Play chart" "play:chart" true th,
+      _pill_btn "Shuffle" "play:shuffle_chart" false th
     ]
   ]
   mut i: i64 = 0
-  for t in st.chart_tracks
+  for t in trs
     is_cur = st.has_current and st.current_track.key == t.key
     kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
     i += 1
@@ -564,49 +718,224 @@ def _page_chart st:AppState th:EarshotTheme -> Array[El]
 
 def _page_album st:AppState th:EarshotTheme -> Array[El]
   a = st.selected_album
+  trs = catalog.filter_explicit st.album_tracks st.hide_explicit
+  tot_dur = _total_duration trs
   is_saved = _is_album_saved st.saved_albums a.id
   mut save_lbl = "Save album"
   if is_saved
     save_lbl = "Saved"
+  mut art_act = ""
+  if not a.artist_id.is_empty
+    art_act = "open:artist:${a.artist_id}"
+  mut meta = "${trs.length} songs"
+  if tot_dur > 0
+    meta = "${meta} · ${theme.format_long_duration tot_dur}"
+  if not a.year.is_empty
+    meta = "${a.year} · ${meta}"
   mut kids: Array[El] = [
     ui.Row spacing=20 children=[
-      ui.Row width=140 height=140 radius=12 has_bg=true bg=th.surface_raised action="albcover:${a.id}" children=[],
+      ui.Row width=164 height=164 radius=12 has_bg=true bg=th.surface_raised action="art:album:${a.id}" children=[],
       ui.Column spacing=8 flex=1 children=[
         ui.Label text="ALBUM" size=11 bold=true fg=th.text_faint height=16,
-        ui.Label text=a.title size=28 bold=true fg=th.text height=34,
-        ui.Label text="${a.artist} · ${a.year}" size=15 fg=th.text_muted height=22,
+        ui.Label text=a.title size=30 bold=true fg=th.text height=38,
+        ui.Row spacing=8 height=22 children=[
+          ui.Label text=a.artist size=15 bold=true fg=th.accent height=22 action=art_act,
+          ui.Label text="· ${meta}" size=14 fg=th.text_muted height=22 flex=1
+        ],
         ui.Row spacing=10 height=36 children=[
           _pill_btn "Play album" "play:album" true th,
+          _pill_btn "Shuffle" "play:shuffle_album" false th,
           _pill_btn save_lbl "action:toggle_save_album" false th
         ]
       ]
     ]
   ]
   mut i: i64 = 0
-  for t in st.album_tracks
+  for t in trs
     is_cur = st.has_current and st.current_track.key == t.key
     kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
     i += 1
   kids
 
-def _page_track_list title:String sub:String trs:Array[Track] st:AppState th:EarshotTheme -> Array[El]
+def _page_artist st:AppState th:EarshotTheme -> Array[El]
+  ar = st.selected_artist
+  trs = catalog.filter_explicit st.artist_top_tracks st.hide_explicit
+  mut stats = "${ar.album_count} releases"
+  if ar.fans > 0
+    stats = "${ar.fans} fans · ${stats}"
   mut kids: Array[El] = [
-    ui.Row spacing=12 children=[
-      ui.Column spacing=4 flex=1 children=[
-        ui.Label text=title size=34 bold=true fg=th.text height=42,
-        ui.Label text=sub size=14 fg=th.text_muted height=22
-      ],
-      _pill_btn "Play" "play:curlist" true th
+    ui.Row spacing=20 children=[
+      ui.Row width=148 height=148 radius=74 has_bg=true bg=th.surface_raised action="artcover:${ar.id}" children=[],
+      ui.Column spacing=8 flex=1 children=[
+        ui.Label text="ARTIST" size=11 bold=true fg=th.text_faint height=16,
+        ui.Label text=ar.name size=34 bold=true fg=th.text height=42,
+        ui.Label text=stats size=14 fg=th.text_muted height=22,
+        ui.Row spacing=10 height=36 children=[
+          _pill_btn "Play top songs" "play:artist" true th,
+          _pill_btn "Shuffle" "play:shuffle_artist" false th
+        ]
+      ]
+    ],
+    ui.Label text="Popular" size=20 bold=true fg=th.text height=28
+  ]
+  mut lim: i64 = 5
+  if st.artist_show_all
+    lim = trs.length
+  mut i: i64 = 0
+  while i < trs.length and i < lim
+    t = trs[i]
+    is_cur = st.has_current and st.current_track.key == t.key
+    kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
+    i += 1
+  if trs.length > 5
+    mut more_lbl = "See more"
+    if st.artist_show_all
+      more_lbl = "Show less"
+    kids.push (_pill_btn more_lbl "action:artist_toggle_more" false th)
+
+  if not st.artist_albums.is_empty
+    kids.push (ui.Label text="Discography" size=20 bold=true fg=th.text height=28)
+    cols = _grid_cols st.win_w 190 4
+    mut ai: i64 = 0
+    while ai < st.artist_albums.length
+      mut arow: Array[El] = []
+      mut ci: i64 = 0
+      while ci < cols and (ai + ci) < st.artist_albums.length
+        arow.push (_album_card st.artist_albums[ai + ci] (ai + ci) th)
+        ci += 1
+      while ci < cols
+        arow.push (ui.Spacer flex=1)
+        ci += 1
+      kids.push (ui.Row spacing=14 children=arow)
+      ai += cols
+  kids
+
+def _page_playlist st:AppState th:EarshotTheme -> Array[El]
+  mut pl_name = "Liked songs"
+  mut pl_special = true
+  mut pl_tracks: Array[Track] = []
+  for p in st.playlists
+    if p.id == st.page_arg
+      pl_name = p.name
+      pl_special = p.special
+      pl_tracks = p.tracks
+      break
+  trs = catalog.filter_explicit pl_tracks st.hide_explicit
+  tot_dur = _total_duration trs
+  mut sub = "${trs.length} song(s)"
+  if tot_dur > 0
+    sub = "${sub} · ${theme.format_long_duration tot_dur}"
+
+  mut act_row: Array[El] = [
+    _pill_btn "Play" "play:curlist" true th,
+    _pill_btn "Shuffle" "play:shuffle_curlist" false th
+  ]
+  if not pl_special
+    act_row.push (_pill_btn "Rename" "modal:rename_playlist" false th)
+    act_row.push (_pill_btn "Delete" "modal:delete_playlist" false th)
+
+  mut cover_act = "plcover:${st.page_arg}"
+  if pl_special
+    cover_act = "plcover:liked"
+  mut kids: Array[El] = [
+    ui.Row spacing=20 children=[
+      ui.Row width=148 height=148 radius=12 has_bg=true bg=th.surface_raised action=cover_act children=[],
+      ui.Column spacing=8 flex=1 children=[
+        ui.Label text="PLAYLIST" size=11 bold=true fg=th.text_faint height=16,
+        ui.Label text=pl_name size=32 bold=true fg=th.text height=40,
+        ui.Label text=sub size=14 fg=th.text_muted height=22,
+        ui.Row spacing=10 height=36 children=act_row
+      ]
     ]
   ]
   if trs.is_empty
+    mut empty_msg = "This playlist is empty. Click ··· on any song to add it here."
+    if pl_special
+      empty_msg = "Songs you like show up here. Press the heart next to any song."
     kids.push (ui.Card pad=20 spacing=8 radius=12 bg=th.surface border=th.border children=[
       ui.Label text="Nothing here yet" size=16 bold=true fg=th.text height=22,
-      ui.Label text="Play songs or tap the heart icon on any track to fill your library." size=13 fg=th.text_muted height=20
+      ui.Label text=empty_msg size=13 fg=th.text_muted height=20
     ])
   else
     mut i: i64 = 0
     for t in trs
+      is_cur = st.has_current and st.current_track.key == t.key
+      kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
+      i += 1
+  kids
+
+def _page_queue st:AppState th:EarshotTheme -> Array[El]
+  mut header_btns: Array[El] = []
+  if not st.queue.is_empty
+    header_btns.push (_pill_btn "Save as playlist" "action:save_queue_pl" false th)
+  if st.queue_idx + 1 < st.queue.length
+    header_btns.push (_pill_btn "Clear upcoming" "action:clear_upcoming" false th)
+
+  mut hrow: Array[El] = [
+    ui.Column spacing=4 flex=1 children=[
+      ui.Label text="Queue" size=34 bold=true fg=th.text height=42,
+      ui.Label text="${st.queue.length} track(s) in queue" size=14 fg=th.text_muted height=22
+    ]
+  ]
+  for hb in header_btns
+    hrow.push hb
+  mut kids: Array[El] = [ui.Row spacing=10 children=hrow]
+
+  if st.queue.is_empty
+    kids.push (ui.Card pad=20 spacing=8 radius=12 bg=th.surface border=th.border children=[
+      ui.Label text="Nothing queued" size=16 bold=true fg=th.text height=22,
+      ui.Label text="Play an album, a chart or a radio station and its songs line up here." size=13 fg=th.text_muted height=20
+    ])
+  else
+    if st.has_current
+      mut np_title = "Now playing"
+      if not st.play_context.is_empty
+        np_title = "Now playing · from ${st.play_context}"
+      kids.push (ui.Label text=np_title size=18 bold=true fg=th.text height=26)
+      kids.push (_track_row st.queue_idx st.current_track true (_has_key st.liked_keys st.current_track.key) th)
+    if st.queue_idx + 1 < st.queue.length
+      kids.push (ui.Label text="Up next" size=18 bold=true fg=th.text height=26)
+      mut qi = st.queue_idx + 1
+      while qi < st.queue.length
+        t = st.queue[qi]
+        kids.push (_track_row qi t false (_has_key st.liked_keys t.key) th)
+        qi += 1
+  kids
+
+def _page_history st:AppState th:EarshotTheme -> Array[El]
+  mut raw_hist = catalog.filter_explicit st.history st.hide_explicit
+  mut ordered: Array[Track] = raw_hist
+  if not st.history_newest
+    mut rev: Array[Track] = []
+    mut k = raw_hist.length - 1
+    while k >= 0
+      rev.push raw_hist[k]
+      k -= 1
+    ordered = rev
+  mut sort_lbl = "Newest first"
+  if not st.history_newest
+    sort_lbl = "Oldest first"
+
+  mut kids: Array[El] = [
+    ui.Row spacing=10 children=[
+      ui.Column spacing=4 flex=1 children=[
+        ui.Label text="History" size=34 bold=true fg=th.text height=42,
+        ui.Label text="${ordered.length} recently played song(s) (kept locally in earshot.db)" size=14 fg=th.text_muted height=22
+      ],
+      _pill_btn "Play" "play:curlist" true th,
+      _pill_btn "Shuffle" "play:shuffle_curlist" false th,
+      _pill_btn sort_lbl "action:toggle_history_sort" false th,
+      _pill_btn "Clear history" "modal:clear_history" false th
+    ]
+  ]
+  if ordered.is_empty
+    kids.push (ui.Card pad=20 spacing=8 radius=12 bg=th.surface border=th.border children=[
+      ui.Label text="Nothing here yet" size=16 bold=true fg=th.text height=22,
+      ui.Label text="Songs you listen to show up here, newest first." size=13 fg=th.text_muted height=20
+    ])
+  else
+    mut i: i64 = 0
+    for t in ordered
       is_cur = st.has_current and st.current_track.key == t.key
       kids.push (_track_row i t is_cur (_has_key st.liked_keys t.key) th)
       i += 1
@@ -665,21 +994,16 @@ def _build_main_scroll st:AppState th:EarshotTheme -> El
     content = _page_chart st th
   elif st.page == "album"
     content = _page_album st th
+  elif st.page == "artist"
+    content = _page_artist st th
   elif st.page == "albums"
     content = _page_albums st th
   elif st.page == "queue"
-    content = _page_track_list "Queue" "${st.queue.length} track(s) in queue" st.queue st th
+    content = _page_queue st th
   elif st.page == "history"
-    content = _page_track_list "History" "Recently played songs (kept locally in earshot.db)" st.history st th
+    content = _page_history st th
   elif st.page == "playlist"
-    mut pl_name = "Liked songs"
-    mut pl_tracks: Array[Track] = []
-    for p in st.playlists
-      if p.id == st.page_arg
-        pl_name = p.name
-        pl_tracks = p.tracks
-        break
-    content = _page_track_list pl_name "${pl_tracks.length} song(s)" pl_tracks st th
+    content = _page_playlist st th
   else
     content = _page_home st th
 
@@ -691,9 +1015,12 @@ def _build_player_bar st:AppState th:EarshotTheme -> El
   mut ctx = ""
   mut dur: i64 = 0
   mut liked = false
+  mut artist_act = ""
   if st.has_current
     title = st.current_track.title
     artist = st.current_track.artist
+    if not st.current_track.artist_id.is_empty
+      artist_act = "open:artist:${st.current_track.artist_id}"
     if not st.play_context.is_empty
       ctx = "From ${st.play_context}"
     dur = st.current_track.duration
@@ -726,13 +1053,16 @@ def _build_player_bar st:AppState th:EarshotTheme -> El
   mut rad_bg = th.transparent
   if st.radio_mode
     rad_bg = th.surface_raised
+  mut q_bg = th.transparent
+  if st.page == "queue"
+    q_bg = th.surface_raised
 
   mut song_cols: Array[El] = [
-    ui.Label text=title size=14 bold=true fg=th.text height=20,
-    ui.Label text=artist size=12 fg=th.text_muted height=16
+    ui.Label text=title size=14 bold=true fg=th.text height=20 action="player:open_source",
+    ui.Label text=artist size=12 fg=th.text_muted height=16 action=artist_act
   ]
   if not ctx.is_empty
-    song_cols.push (ui.Label text=ctx size=11 fg=th.text_faint height=14)
+    song_cols.push (ui.Label text=ctx size=11 fg=th.text_faint height=14 action="player:open_source")
 
   mut left_w: i64 = 370
   mut right_w: i64 = 220
@@ -770,7 +1100,7 @@ def _build_player_bar st:AppState th:EarshotTheme -> El
     ui.Row spacing=6 pad=12 width=right_w height=92 children=[
       ui.Spacer flex=1,
       _icon_btn "mini" "player:mini" 30 th.transparent,
-      _icon_btn "queue" "nav:queue" 30 th.transparent,
+      _icon_btn "queue" "player:toggle_queue" 30 q_bg,
       _icon_btn vol_ico "player:mute" 30 th.transparent,
       ui.Row width=74 height=18 action="player:volume" children=[]
     ]
@@ -799,7 +1129,7 @@ def _build_menu st:AppState th:EarshotTheme -> El
   ui.Popup x=mx y=54 width=268 dismiss_action="menu:close" children=[
     ui.Card pad=6 spacing=2 width=268 radius=12 bg=glass_bg border=glass_rim action="menu:panel" children=[
       ui.Column spacing=2 children=[
-        _glass_menu_item "New Playlist…" "modal:new_playlist" false false th,
+        _glass_menu_item "New Playlist… (Ctrl+N)" "modal:new_playlist" false false th,
         _glass_menu_item "Import a Playlist…" "modal:import" false false th,
         _glass_menu_item "Add Reddit Station…" "modal:add_station" false false th,
         ui.Divider,
@@ -807,14 +1137,103 @@ def _build_menu st:AppState th:EarshotTheme -> El
         _glass_menu_item "Hide Explicit Songs" "opt:explicit" st.hide_explicit true th,
         _glass_menu_item "Prefer Music in YouTube" "opt:prefer_music" st.prefer_music true th,
         ui.Divider,
-        _glass_menu_item "Shuffle" "player:shuffle" st.shuffle true th,
-        _glass_menu_item rep_lbl "player:repeat" (st.repeat_mode > 0) true th,
+        _glass_menu_item "Shuffle (Ctrl+S)" "player:shuffle" st.shuffle true th,
+        _glass_menu_item "${rep_lbl} (Ctrl+R)" "player:repeat" (st.repeat_mode > 0) true th,
         _glass_menu_item "Random Radio" "player:radio" st.radio_mode true th,
         _glass_menu_item "Show Albums as a List" "action:toggle_album_list" st.album_list_mode true th,
-        _glass_menu_item "Mini Player" "player:mini" st.mini_mode true th,
+        _glass_menu_item "Mini Player (Ctrl+M)" "player:mini" st.mini_mode true th,
+        _glass_menu_item "Clear Recent Searches" "action:clear_recent_searches" false false th,
         ui.Divider,
         _glass_menu_item "About Earshot" "modal:about" false false th,
-        _glass_menu_item "Quit Earshot" "window:close" false false th
+        _glass_menu_item "Quit Earshot (Ctrl+Q)" "window:close" false false th
+      ]
+    ]
+  ]
+
+def _build_track_menu st:AppState th:EarshotTheme -> El
+  mut mx = st.track_menu_x - 210
+  if mx < 16
+    mx = 16
+  if mx + 240 > st.win_w
+    mx = st.win_w - 252
+  mut my = st.track_menu_y
+  if my + 260 > st.win_h - 92
+    my = st.win_h - 360
+  if my < 60
+    my = 60
+
+  idx = st.track_menu_idx
+  mut items: Array[El] = [
+    _glass_menu_item "Play next" "tm:play_next:${idx}" false false th,
+    _glass_menu_item "Add to queue" "tm:enqueue:${idx}" false false th,
+    _glass_menu_item "Toggle Liked songs" "tm:like:${idx}" false false th,
+    ui.Divider,
+    _glass_menu_item "New playlist with song…" "tm:new_pl:${idx}" false false th
+  ]
+  for p in st.playlists
+    if not p.special
+      items.push (_glass_menu_item "Add to ${p.name}" "tm:addpl:${p.id}:${idx}" false false th)
+  items.push ui.Divider
+  items.push (_glass_menu_item "Go to album" "tm:album:${idx}" false false th)
+  items.push (_glass_menu_item "Go to artist" "tm:artist:${idx}" false false th)
+  if st.page == "playlist" and st.page_arg != "liked"
+    items.push ui.Divider
+    items.push (_glass_menu_item "Move up" "tm:move_up:${idx}" false false th)
+    items.push (_glass_menu_item "Move down" "tm:move_down:${idx}" false false th)
+    items.push (_glass_menu_item "Remove from playlist" "tm:rm_pl:${idx}" false false th)
+  elif st.page == "queue"
+    items.push ui.Divider
+    items.push (_glass_menu_item "Remove from queue" "tm:rm_q:${idx}" false false th)
+  elif st.page == "history"
+    items.push ui.Divider
+    items.push (_glass_menu_item "Remove from History" "tm:rm_hist:${idx}" false false th)
+
+  glass_bg = ui.rgba 22 24 32 242
+  glass_rim = ui.rgba 255 255 255 48
+  ui.Popup x=mx y=my width=240 dismiss_action="trackmenu:close" children=[
+    ui.Card pad=6 spacing=2 width=240 radius=12 bg=glass_bg border=glass_rim action="menu:panel" children=[
+      ui.Column spacing=2 children=items
+    ]
+  ]
+
+def _build_recent_searches st:AppState th:EarshotTheme -> El
+  mut search_w: i64 = 420
+  if st.win_w < 1050
+    search_w = 340
+  mut rows: Array[El] = [
+    ui.Row spacing=8 pad=6 height=26 children=[
+      ui.Label text="RECENT SEARCHES" size=11 bold=true fg=th.text_faint height=16 flex=1,
+      ui.Button text="Clear all" height=22 pad=8 radius=11 size=11 has_bg=true bg=th.transparent has_fg=true fg=th.text_muted action="action:clear_recent_searches"
+    ]
+  ]
+  mut ri: i64 = 0
+  while ri < st.recent_searches.length and ri < 8
+    q = st.recent_searches[ri]
+    rows.push (ui.Row spacing=8 pad=6 height=32 radius=7 has_bg=true bg=th.transparent action="search:pick:${q}" children=[
+      ui.Label text=q size=13 fg=th.text height=18 flex=1,
+      _icon_btn "close" "search:rm:${q}" 20 th.transparent
+    ])
+    ri += 1
+  glass_bg = ui.rgba 24 27 36 244
+  glass_rim = ui.rgba 255 255 255 42
+  ui.Popup x=336 y=54 width=search_w dismiss_action="search:blur" children=[
+    ui.Card pad=6 spacing=2 width=search_w radius=12 bg=glass_bg border=glass_rim action="menu:panel" children=[
+      ui.Column spacing=2 children=rows
+    ]
+  ]
+
+def _build_art_viewer st:AppState th:EarshotTheme -> El
+  glass_bg = ui.rgba 20 22 30 245
+  glass_rim = ui.rgba 255 255 255 48
+  ui.Sheet children=[
+    ui.Card pad=20 spacing=12 width=440 radius=16 bg=glass_bg border=glass_rim children=[
+      ui.Row width=400 height=400 radius=12 has_bg=true bg=th.surface_raised action="artviewer:cover" children=[],
+      ui.Label text=st.art_viewer_title size=18 bold=true fg=th.text height=24 align=1,
+      ui.Label text=st.art_viewer_sub size=13 fg=th.text_muted height=18 align=1,
+      ui.Row spacing=8 height=34 children=[
+        ui.Spacer flex=1,
+        _pill_btn "Close" "artviewer:close" true th,
+        ui.Spacer flex=1
       ]
     ]
   ]
@@ -839,6 +1258,31 @@ def _build_modal st:AppState th:EarshotTheme -> El
         ]
       ]
     ]
+  elif st.modal == "delete_playlist"
+    return ui.Sheet children=[
+      ui.Card pad=22 spacing=14 width=400 radius=14 bg=glass_bg border=glass_rim children=[
+        ui.Label text="Delete playlist?" size=18 bold=true fg=th.text height=24,
+        ui.WrapLabel text="This playlist and its track list will be removed from your library." size=13 fg=th.text_muted,
+        ui.Row spacing=10 height=34 children=[
+          ui.Spacer flex=1,
+          _pill_btn "Cancel" "modal:close" false th,
+          _pill_btn "Delete" "modal:confirm_delete_pl" true th
+        ]
+      ]
+    ]
+  elif st.modal == "clear_history"
+    return ui.Sheet children=[
+      ui.Card pad=22 spacing=14 width=400 radius=14 bg=glass_bg border=glass_rim children=[
+        ui.Label text="Clear history?" size=18 bold=true fg=th.text height=24,
+        ui.WrapLabel text="Every song you've listened to will be forgotten." size=13 fg=th.text_muted,
+        ui.Row spacing=10 height=34 children=[
+          ui.Spacer flex=1,
+          _pill_btn "Cancel" "modal:close" false th,
+          _pill_btn "Clear" "modal:confirm_clear_history" true th
+        ]
+      ]
+    ]
+
   mut title = "New playlist"
   mut msg = "Enter a name for your new playlist."
   mut ph = "Playlist name"
@@ -853,6 +1297,11 @@ def _build_modal st:AppState th:EarshotTheme -> El
     msg = "Type a subreddit name like r/vaporwave or shoegaze."
     ph = "r/..."
     accept_lbl = "Add"
+  elif st.modal == "rename_playlist"
+    title = "Rename playlist"
+    msg = "Enter a new name for this playlist."
+    ph = "Playlist name"
+    accept_lbl = "Rename"
   ui.Sheet children=[
     ui.Card pad=22 spacing=12 width=420 radius=14 bg=glass_bg border=glass_rim children=[
       ui.Label text=title size=18 bold=true fg=th.text height=24,
@@ -869,35 +1318,43 @@ def _build_modal st:AppState th:EarshotTheme -> El
 def _build_mini st:AppState th:EarshotTheme -> El
   mut title = "Nothing playing"
   mut artist = "Earshot mini player"
+  mut dur: i64 = 0
   if st.has_current
     title = st.current_track.title
     artist = st.current_track.artist
+    dur = st.current_track.duration
   mut play_ico = "play"
   if st.playing
     play_ico = "pause"
+  pos_str = theme.format_duration st.position_sec
+  mut dur_str = "-:--"
+  if dur > 0
+    dur_str = theme.format_duration dur
   ui.Column flex=1 has_bg=true bg=th.bg children=[
-    ui.Row pad=12 spacing=10 height=44 has_bg=true bg=th.sidebar action="window:drag" children=[
-      ui.Row width=24 height=24 action="brand:logo" children=[],
+    ui.Row pad=12 spacing=10 height=42 has_bg=true bg=th.sidebar action="window:drag" children=[
+      ui.Row width=22 height=22 action="brand:logo" children=[],
       ui.Label text="Earshot Mini" size=14 bold=true fg=th.text height=20 flex=1,
-      _icon_btn "expand" "player:mini" 28 th.surface,
+      _icon_btn "expand" "player:mini" 26 th.surface,
       ui.ChromeButtons
     ],
-    ui.Column pad=20 spacing=16 flex=1 children=[
-      ui.Row spacing=16 height=96 children=[
-        ui.Row width=96 height=96 radius=10 action="player:cover" children=[],
-        ui.Column spacing=4 flex=1 children=[
-          ui.Label text=title size=18 bold=true fg=th.text height=24,
-          ui.Label text=artist size=14 fg=th.text_muted height=20,
-          ui.Label text="From ${st.play_context}" size=12 fg=th.text_faint height=18
+    ui.Column pad=16 spacing=10 flex=1 children=[
+      ui.Row spacing=14 height=84 children=[
+        ui.Row width=84 height=84 radius=10 action="player:cover" children=[],
+        ui.Column spacing=3 flex=1 children=[
+          ui.Label text=title size=16 bold=true fg=th.text height=22,
+          ui.Label text=artist size=13 fg=th.text_muted height=18,
+          ui.Label text="From ${st.play_context}" size=11 fg=th.text_faint height=16
         ]
       ],
-      ui.Row spacing=16 height=48 children=[
+      ui.Row spacing=14 height=42 children=[
         ui.Spacer flex=1,
-        _icon_btn "previous" "player:prev" 36 th.surface,
-        ui.Row width=44 height=44 radius=22 has_bg=true bg=th.white action="ico:${play_ico}:player:toggle" children=[],
-        _icon_btn "next" "player:next" 36 th.surface,
-        ui.Spacer flex=1
-      ]
+        _icon_btn "previous" "player:prev" 34 th.surface,
+        ui.Row width=40 height=40 radius=20 has_bg=true bg=th.white action="ico:${play_ico}:player:toggle" children=[],
+        _icon_btn "next" "player:next" 34 th.surface,
+        ui.Spacer flex=1,
+        ui.Label text="${pos_str} / ${dur_str}" size=11 mono=true fg=th.text_faint width=90 height=16 align=2
+      ],
+      ui.Row height=14 action="player:seek" children=[]
     ]
   ]
 
@@ -914,8 +1371,14 @@ def build_tree st:AppState -> UiTree
     ],
     _build_player_bar st th
   ]
+  if st.search_focused and not st.recent_searches.is_empty and not st.show_menu and st.modal.is_empty and st.track_menu_idx < 0
+    root_kids.push (_build_recent_searches st th)
   if st.show_menu
     root_kids.push (_build_menu st th)
+  if st.track_menu_idx >= 0
+    root_kids.push (_build_track_menu st th)
+  if st.art_viewer_open
+    root_kids.push (_build_art_viewer st th)
   if not st.modal.is_empty
     root_kids.push (_build_modal st th)
 
@@ -943,7 +1406,9 @@ def _draw_era_overlay c:i64 n:UiNode hovered:String th:EarshotTheme -> ()
     c1 = theme.scale_color base 40 100
   r = n.rect
   icons.draw_h_gradient_rect c r.x r.y r.w r.h 10 c0 c1
-  ui.ui_draw_text c (r.x + 14) (r.y + 14) eid 17 true 255 255 255 255
+  max_w = r.w - 28
+  t_el = ui.ui_elide_text eid 17 true max_w false
+  ui.ui_draw_text c (r.x + 14) (r.y + 14) t_el 17 true 255 255 255 255
   ui.ui_draw_text c (r.x + 14) (r.y + 42) "Greatest hits" 12 false 220 222 232 210
 
 def _draw_genre_overlay c:i64 n:UiNode hovered:String srect:Rect -> ()
@@ -962,7 +1427,10 @@ def _draw_genre_overlay c:i64 n:UiNode hovered:String srect:Rect -> ()
   r = n.rect
   icons.draw_h_gradient_rect c r.x r.y r.w r.h 10 c0 c1
   icons.draw_tilted_badge c r.x r.y r.w r.h 10 gname srect.x srect.y srect.w srect.h
-  ui.ui_draw_text c (r.x + 14) (r.y + 16) gname 16 true 255 255 255 255
+  max_w = r.w - 86
+  if max_w > 24
+    g_el = ui.ui_elide_text gname 16 true max_w false
+    ui.ui_draw_text c (r.x + 14) (r.y + 16) g_el 16 true 255 255 255 255
 
 def _draw_radio_overlay c:i64 n:UiNode hovered:String -> ()
   rest = n.action[6:]
@@ -979,13 +1447,16 @@ def _draw_radio_overlay c:i64 n:UiNode hovered:String -> ()
     c1 = theme.scale_color base 35 100
   r = n.rect
   icons.draw_h_gradient_rect c r.x r.y r.w r.h 10 c0 c1
-  ui.ui_draw_text c (r.x + 14) (r.y + 14) "r/$sub" 16 true 255 255 255 255
+  max_w = r.w - 44
+  t_el = ui.ui_elide_text "r/$sub" 16 true max_w false
+  ui.ui_draw_text c (r.x + 14) (r.y + 14) t_el 16 true 255 255 255 255
   mut about = "Music community"
   for rs in catalog.all_radio_stations
     if rs.id == sub
       about = rs.about
       break
-  ui.ui_draw_text c (r.x + 14) (r.y + 42) about 12 false 220 222 232 210
+  a_el = ui.ui_elide_text about 12 false (r.w - 28) false
+  ui.ui_draw_text c (r.x + 14) (r.y + 42) a_el 12 false 220 222 232 210
 
 def _draw_mix_overlay c:i64 n:UiNode st:AppState hovered:String srect:Rect -> ()
   rest = n.action[4:]
@@ -1012,8 +1483,11 @@ def _draw_mix_overlay c:i64 n:UiNode st:AppState hovered:String srect:Rect -> ()
       title = m.title
       cnt_s = "${m.tracks.length} songs"
       break
-  ui.ui_draw_text c (r.x + 14) (r.y + 16) title 16 true 255 255 255 255
-  ui.ui_draw_text c (r.x + 14) (r.y + 44) cnt_s 12 false 225 228 238 220
+  max_w = r.w - 86
+  if max_w > 24
+    t_el = ui.ui_elide_text title 16 true max_w false
+    ui.ui_draw_text c (r.x + 14) (r.y + 16) t_el 16 true 255 255 255 255
+    ui.ui_draw_text c (r.x + 14) (r.y + 44) cnt_s 12 false 225 228 238 220
 
 def _nav_icon_for act:String -> String
   if act == "nav:home"
@@ -1087,6 +1561,30 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
     elif n.kind == "center"
       sheet_id = n.id
 
+  ## Subtle top gradient wash inside the scroll viewport (matching ForYouPage/RadioPage/AlbumPage/PlaylistPage)
+  if has_scroll and st.scroll_y < 260
+    ui.ui_clip_set c srect.x srect.y srect.w srect.h
+    mut wash_col = th.accent2
+    mut wash_a: i64 = 0
+    if st.page == "home"
+      wash_col = th.accent2
+      wash_a = 48
+    elif st.page == "radio"
+      wash_col = ui.rgb 255 69 0
+      wash_a = 38
+    elif st.page == "playlist"
+      if st.page_arg == "liked"
+        wash_col = th.accent
+      else
+        wash_col = ui.rgb 61 184 255
+      wash_a = 42
+    elif st.page == "album" or st.page == "artist"
+      wash_col = th.accent2
+      wash_a = 42
+    if wash_a > 0
+      icons.draw_v_wash c srect.x (srect.y - st.scroll_y) srect.w 240 wash_col wash_a
+    ui.ui_clip_clear c
+
   ## Draw non-scroll chrome/bar overlays first
   for n in tree.nodes
     r = n.rect
@@ -1100,7 +1598,8 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
       if st.search_focused
         tw = ui.ui_measure_text st.search_query 14
         cx = r.x + 38 + tw + 2
-        ui.ui_fill_rect c cx (r.y + 10) 2 (r.h - 20) 1 th.accent.r th.accent.g th.accent.b 255
+        if cx < r.x + r.w - 30
+          ui.ui_fill_rect c cx (r.y + 10) 2 (r.h - 20) 1 th.accent.r th.accent.g th.accent.b 255
     elif n.action == "brand:logo"
       _ = icons.draw_svg c "earshot-app" r.x r.y r.w th.white true
     elif n.action.starts_with "nav:"
@@ -1113,7 +1612,7 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
           ic_col = th.text
         _ = icons.draw_svg c ico (r.x + 12) (r.y + (r.h - 18) / 2) 18 ic_col false
     elif n.action.starts_with "ico:"
-      if (n.action.contains ":track:") and has_scroll
+      if ((n.action.contains ":track:") or (n.action.contains "trackmenu:open:") or (n.action.contains "radio:remove:")) and has_scroll
         continue
       rest = n.action[4:]
       parts = rest.split ":"
@@ -1172,7 +1671,8 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
       elif n.action.starts_with "genre:"
         _draw_genre_overlay c n hovered srect
       elif n.action.starts_with "radio:"
-        _draw_radio_overlay c n hovered
+        if not (n.action.starts_with "radio:remove:")
+          _draw_radio_overlay c n hovered
       elif n.action.starts_with "mix:"
         _draw_mix_overlay c n st hovered srect
       elif n.action.starts_with "trcover:"
@@ -1181,9 +1681,16 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         if parts.length >= 3
           seed = parts[2]
         icons.draw_cover c r.x r.y r.w r.h 6 seed "music"
-      elif n.action.starts_with "albcover:"
+      elif n.action.starts_with "albcover:" or n.action.starts_with "art:album:"
         icons.draw_cover c r.x r.y r.w r.h 8 n.action "album"
-      elif (n.action.starts_with "ico:") and (n.action.contains ":track:")
+      elif n.action.starts_with "artcover:"
+        icons.draw_cover c r.x r.y r.w r.h (r.w / 2) n.action "user"
+      elif n.action.starts_with "plcover:"
+        mut pico = "playlist"
+        if n.action == "plcover:liked"
+          pico = "heart-filled"
+        icons.draw_cover c r.x r.y r.w r.h 12 n.action pico
+      elif (n.action.starts_with "ico:") and ((n.action.contains ":track:") or (n.action.contains "trackmenu:open:") or (n.action.contains "radio:remove:"))
         rest = n.action[4:]
         parts = rest.split ":"
         if parts.length >= 1
@@ -1200,6 +1707,21 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
   if not st.mini_mode
     ui.ui_draw_line c 0 55 st.win_w 55 th.border.r th.border.g th.border.b 255
     ui.ui_draw_line c 0 (st.win_h - 92) st.win_w (st.win_h - 92) th.border.r th.border.g th.border.b 255
+
+  ## Toast notification banner above PlayerBar
+  if not st.toast_msg.is_empty and not st.mini_mode
+    tw = ui.ui_measure_text st.toast_msg 13
+    mut bw = tw + 36
+    if bw > st.win_w - 48
+      bw = st.win_w - 48
+    bh = 38
+    bx = (st.win_w - bw) / 2
+    by = st.win_h - 142
+    ui.ui_fill_shadow c bx by bw bh 10 10 90
+    ui.ui_fill_rect c bx by bw bh 10 th.surface_raised.r th.surface_raised.g th.surface_raised.b 245
+    ui.ui_stroke_rect c bx by bw bh 10 th.border.r th.border.g th.border.b 255
+    t_el = ui.ui_elide_text st.toast_msg 13 false (bw - 24) false
+    ui.ui_draw_text c (bx + 18) (by + 11) t_el 13 false th.text.r th.text.g th.text.b 255
 
   ## Re-render top popup/sheet layers cleanly over any clipped overlays
   if popup_id >= 0
@@ -1226,9 +1748,12 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
           break
   if sheet_id >= 0
     ui.ui_render_node c tree sheet_id
-    ## Draw brand logo inside About modal if visible
     for n in tree.nodes
       if n.id > sheet_id and n.action == "brand:logo"
         rr = n.rect
         if rr.w > 0 and rr.h > 0
           _ = icons.draw_svg c "earshot-app" rr.x rr.y rr.w th.white true
+      elif n.id > sheet_id and n.action == "artviewer:cover"
+        rr = n.rect
+        if rr.w > 0 and rr.h > 0
+          icons.draw_cover c rr.x rr.y rr.w rr.h 12 st.art_viewer_seed "music"

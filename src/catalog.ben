@@ -26,6 +26,12 @@ struct Album
   track_count: i64
   service: String
 
+struct Artist
+  id: String
+  name: String
+  fans: i64
+  album_count: i64
+
 struct Genre
   id: String
   name: String
@@ -413,6 +419,59 @@ def default_albums -> Array[Album]
     Album { id: "103248", title: "Mezzanine", artist: "Massive Attack", artist_id: "741", year: "1998", track_count: 11, service: "deezer" },
   ]
 
+def default_artists -> Array[Artist]
+  [
+    Artist { id: "27", name: "Daft Punk", fans: 4820000, album_count: 14 },
+    Artist { id: "1694", name: "M83", fans: 1290000, album_count: 12 },
+    Artist { id: "399", name: "Radiohead", fans: 5410000, album_count: 16 },
+    Artist { id: "741", name: "Massive Attack", fans: 1950000, album_count: 10 },
+    Artist { id: "294", name: "Aphex Twin", fans: 1120000, album_count: 18 },
+    Artist { id: "548", name: "Boards of Canada", fans: 890000, album_count: 9 },
+    Artist { id: "14552", name: "Warrington-Runcorn New Town Development Plan", fans: 42000, album_count: 6 },
+  ]
+
+def filter_explicit tracks:Array[Track] hide_explicit:bool -> Array[Track]
+  if not hide_explicit
+    return tracks
+  mut out: Array[Track] = []
+  for t in tracks
+    if not t.explicit
+      out.push t
+  out
+
+def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
+  n = tracks.length
+  if n <= 1
+    return tracks
+  mut out: Array[Track] = []
+  for t in tracks
+    out.push t
+  mut s = seed
+  if s <= 0
+    s = 1337
+  mut i = n - 1
+  while i > 0
+    s = (s * 1103515245 + 12345) % 2147483647
+    if s < 0
+      s = 0 - s
+    j = s % (i + 1)
+    tmp = out[i]
+    out.set i out[j]
+    out.set j tmp
+    i -= 1
+  out
+
+def greeting_for_now -> String
+  raw = ((process.run_cmd "date" ["+%H"]) ?? "").trim
+  h = raw.to_i64 ?? 14
+  if h < 5
+    return "Up late?"
+  elif h < 12
+    return "Good morning"
+  elif h < 18
+    return "Good afternoon"
+  "Good evening"
+
 def default_mixes -> Array[Mix]
   tr = default_tracks
   [
@@ -579,6 +638,112 @@ def fetch_deezer_search query:String -> Array[Track]
     if not t.title.is_empty
       out.push t
   out
+
+def fetch_deezer_search_albums query:String -> Array[Album]
+  if query.trim.is_empty
+    return []
+  q = url_encode query.trim
+  raw = curl_get "https://api.deezer.com/search/album?q=${q}&limit=16" 4
+  if raw.is_empty
+    mut out: Array[Album] = []
+    lq = query.trim.to_lower
+    for a in default_albums
+      if (a.title.to_lower.contains lq) or (a.artist.to_lower.contains lq)
+        out.push a
+    return out
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Album] = []
+  for item in split_json_array arr
+    a = deezer_album_from_json item
+    if not a.title.is_empty
+      out.push a
+  out
+
+def fetch_deezer_search_artists query:String -> Array[Artist]
+  if query.trim.is_empty
+    return []
+  q = url_encode query.trim
+  raw = curl_get "https://api.deezer.com/search/artist?q=${q}&limit=12" 4
+  if raw.is_empty
+    mut out: Array[Artist] = []
+    lq = query.trim.to_lower
+    for ar in default_artists
+      if ar.name.to_lower.contains lq
+        out.push ar
+    return out
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Artist] = []
+  for item in split_json_array arr
+    aid = jstr item "id"
+    aname = jstr item "name"
+    fans = jint item "nb_fan"
+    albs = jint item "nb_album"
+    if not aname.is_empty
+      out.push (Artist { id: aid, name: aname, fans: fans, album_count: albs })
+  out
+
+def fetch_deezer_artist artist_id:String -> Artist
+  raw = curl_get "https://api.deezer.com/artist/${artist_id}" 4
+  if not raw.is_empty
+    aname = jstr raw "name"
+    if not aname.is_empty
+      return Artist { id: artist_id, name: aname, fans: jint raw "nb_fan", album_count: jint raw "nb_album" }
+  for ar in default_artists
+    if ar.id == artist_id
+      return ar
+  Artist { id: artist_id, name: "Artist #${artist_id}", fans: 0, album_count: 0 }
+
+def fetch_deezer_artist_top artist_id:String -> Array[Track]
+  raw = curl_get "https://api.deezer.com/artist/${artist_id}/top?limit=25" 4
+  if not raw.is_empty
+    arr = extract_json_block raw "data" 91 93
+    mut out: Array[Track] = []
+    for item in split_json_array arr
+      t = deezer_track_from_json item
+      if not t.title.is_empty
+        out.push t
+    if not out.is_empty
+      return out
+  mut matched: Array[Track] = []
+  for t in default_tracks
+    if t.artist_id == artist_id
+      matched.push t
+  if not matched.is_empty
+    return matched
+  default_tracks
+
+def fetch_deezer_artist_albums artist_id:String -> Array[Album]
+  raw = curl_get "https://api.deezer.com/artist/${artist_id}/albums?limit=20" 4
+  if not raw.is_empty
+    arr = extract_json_block raw "data" 91 93
+    mut out: Array[Album] = []
+    for item in split_json_array arr
+      a = deezer_album_from_json item
+      if not a.title.is_empty
+        out.push a
+    if not out.is_empty
+      return out
+  mut matched: Array[Album] = []
+  for a in default_albums
+    if a.artist_id == artist_id
+      matched.push a
+  if not matched.is_empty
+    return matched
+  default_albums
+
+def fetch_era_tracks era_id:String -> Array[Track]
+  q = url_encode "${era_id} hits"
+  raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
+  if not raw.is_empty
+    arr = extract_json_block raw "data" 91 93
+    mut out: Array[Track] = []
+    for item in split_json_array arr
+      t = deezer_track_from_json item
+      if not t.title.is_empty
+        out.push t
+    if not out.is_empty
+      return out
+  shuffle_tracks default_tracks (era_id.length * 97 + 13)
 
 def fetch_deezer_album_tracks album_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=50" 4

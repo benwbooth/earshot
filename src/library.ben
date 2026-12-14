@@ -21,6 +21,7 @@ def _ensure_schema db:Db -> ()
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, played_at INTEGER NOT NULL, entry TEXT NOT NULL);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS unplayable (key TEXT PRIMARY KEY, at INTEGER NOT NULL);"
   _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS stations (subreddit TEXT PRIMARY KEY COLLATE NOCASE, added INTEGER NOT NULL);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS recent_searches (query TEXT PRIMARY KEY COLLATE NOCASE, used_at INTEGER NOT NULL);"
   ## Seed Liked Songs special playlist if absent
   rows = sqlite.query db "SELECT id FROM playlists WHERE id = 'liked';"
   if rows.is_empty
@@ -117,6 +118,59 @@ def add_to_playlist store:LibraryStore pid:String t:Track -> ()
     pos = rows[0][0].to_i64 ?? 0
   _ = sqlite.exec store.db "INSERT OR REPLACE INTO playlist_tracks (playlist, position, key, track) VALUES (${sqlite.sql_quote pid}, ${pos}, ${sqlite.sql_quote t.key}, ${sqlite.sql_quote (catalog.track_to_json t)});"
 
+def rename_playlist store:LibraryStore pid:String new_name:String -> ()
+  if not (sqlite.is_open store.db) or pid.is_empty or pid == "liked" or new_name.trim.is_empty
+    return ()
+  _ = sqlite.exec store.db "UPDATE playlists SET name = ${sqlite.sql_quote new_name.trim} WHERE id = ${sqlite.sql_quote pid};"
+
+def delete_playlist store:LibraryStore pid:String -> ()
+  if not (sqlite.is_open store.db) or pid.is_empty or pid == "liked"
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid};"
+  _ = sqlite.exec store.db "DELETE FROM playlists WHERE id = ${sqlite.sql_quote pid};"
+
+def _rewrite_playlist_tracks store:LibraryStore pid:String trs:Array[Track] -> ()
+  _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid};"
+  mut i: i64 = 0
+  for t in trs
+    _ = sqlite.exec store.db "INSERT INTO playlist_tracks (playlist, position, key, track) VALUES (${sqlite.sql_quote pid}, ${i}, ${sqlite.sql_quote t.key}, ${sqlite.sql_quote (catalog.track_to_json t)});"
+    i += 1
+
+def remove_from_playlist store:LibraryStore pid:String idx:i64 -> ()
+  if not (sqlite.is_open store.db) or pid.is_empty or idx < 0
+    return ()
+  pls = playlists store
+  for p in pls
+    if p.id == pid
+      if idx >= p.tracks.length
+        return ()
+      mut kept: Array[Track] = []
+      mut i: i64 = 0
+      for t in p.tracks
+        if i != idx
+          kept.push t
+        i += 1
+      _rewrite_playlist_tracks store pid kept
+      return ()
+
+def move_in_playlist store:LibraryStore pid:String from_idx:i64 to_idx:i64 -> ()
+  if not (sqlite.is_open store.db) or pid.is_empty or from_idx == to_idx
+    return ()
+  pls = playlists store
+  for p in pls
+    if p.id == pid
+      n = p.tracks.length
+      if from_idx < 0 or from_idx >= n or to_idx < 0 or to_idx >= n
+        return ()
+      mut arr: Array[Track] = []
+      for t in p.tracks
+        arr.push t
+      tmp = arr[from_idx]
+      arr.set from_idx arr[to_idx]
+      arr.set to_idx tmp
+      _rewrite_playlist_tracks store pid arr
+      return ()
+
 def saved_albums store:LibraryStore -> Array[Album]
   mut out: Array[Album] = []
   if not (sqlite.is_open store.db)
@@ -163,6 +217,16 @@ def history_tracks store:LibraryStore limit:i64=50 -> Array[Track]
         out.push t
   out
 
+def clear_history store:LibraryStore -> ()
+  if not (sqlite.is_open store.db)
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM history;"
+
+def forget_play store:LibraryStore key:String -> ()
+  if not (sqlite.is_open store.db) or key.is_empty
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM history WHERE key = ${sqlite.sql_quote key};"
+
 def custom_stations store:LibraryStore -> Array[String]
   mut out: Array[String] = []
   if not (sqlite.is_open store.db)
@@ -178,6 +242,37 @@ def add_custom_station store:LibraryStore sub:String -> ()
     return ()
   now = time_unix_millis
   _ = sqlite.exec store.db "INSERT OR IGNORE INTO stations (subreddit, added) VALUES (${sqlite.sql_quote sub.trim}, ${now});"
+
+def remove_custom_station store:LibraryStore sub:String -> ()
+  if not (sqlite.is_open store.db) or sub.trim.is_empty
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM stations WHERE subreddit = ${sqlite.sql_quote sub.trim} COLLATE NOCASE;"
+
+def recent_searches store:LibraryStore -> Array[String]
+  mut out: Array[String] = []
+  if not (sqlite.is_open store.db)
+    return out
+  rows = sqlite.query store.db "SELECT query FROM recent_searches ORDER BY used_at DESC LIMIT 12;"
+  for r in rows
+    if r.length >= 1
+      out.push r[0]
+  out
+
+def add_recent_search store:LibraryStore q:String -> ()
+  if not (sqlite.is_open store.db) or q.trim.length < 2
+    return ()
+  now = time_unix_millis
+  _ = sqlite.exec store.db "INSERT OR REPLACE INTO recent_searches (query, used_at) VALUES (${sqlite.sql_quote q.trim}, ${now});"
+
+def remove_recent_search store:LibraryStore q:String -> ()
+  if not (sqlite.is_open store.db) or q.trim.is_empty
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM recent_searches WHERE query = ${sqlite.sql_quote q.trim} COLLATE NOCASE;"
+
+def clear_recent_searches store:LibraryStore -> ()
+  if not (sqlite.is_open store.db)
+    return ()
+  _ = sqlite.exec store.db "DELETE FROM recent_searches;"
 
 def verify_library_sqlite -> String
   tdir = "/tmp/earshot_ben_unit_lib"
@@ -215,6 +310,27 @@ def verify_library_sqlite -> String
   if (custom_stations st).is_empty
     sqlite.close st.db
     return "custom_stations empty"
+  remove_custom_station st "vaporwave"
+  if not (custom_stations st).is_empty
+    sqlite.close st.db
+    return "remove_custom_station failed"
+  rename_playlist st pid "Renamed Mix"
+  t2 = catalog.default_tracks[1]
+  add_to_playlist st pid t2
+  move_in_playlist st pid 0 1
+  remove_from_playlist st pid 0
+  delete_playlist st pid
+  add_recent_search st "Daft Punk"
+  if (recent_searches st).is_empty
+    sqlite.close st.db
+    return "recent_searches empty"
+  remove_recent_search st "Daft Punk"
+  clear_recent_searches st
+  forget_play st t.key
+  clear_history st
+  if not (history_tracks st 10).is_empty
+    sqlite.close st.db
+    return "clear_history failed"
   sqlite.close st.db
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"
