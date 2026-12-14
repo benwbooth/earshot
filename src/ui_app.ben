@@ -37,6 +37,7 @@ struct AppState
   art_viewer_title: String
   art_viewer_sub: String
   art_viewer_seed: String
+  art_viewer_cover: String
   ## Player state
   current_track: Track
   has_current: bool
@@ -56,6 +57,7 @@ struct AppState
   queue: Array[Track]
   queue_idx: i64
   wave_tick: i64
+  audio_bands: Array[i64]
   ## Dynamic page data
   selected_mix_id: String
   mixes: Array[Mix]
@@ -64,6 +66,7 @@ struct AppState
   search_tracks: Array[Track]
   search_albums: Array[Album]
   search_artists: Array[Artist]
+  search_service_tracks: Array[Track]
   recent_searches: Array[String]
   chart_title: String
   chart_subtitle: String
@@ -565,12 +568,15 @@ def _page_search st:AppState th:EarshotTheme -> Array[El]
         ari += cols
 
     if st.search_tab == "youtube" or st.search_tab == "bandcamp" or st.search_tab == "soundcloud" or st.search_tab == "mixcloud" or st.search_tab == "archive"
-      svtrs = catalog.filter_explicit (catalog.service_sample_tracks st.search_tab st.search_query) st.hide_explicit
-      mut si: i64 = 0
-      for t in svtrs
-        is_cur = st.has_current and st.current_track.key == t.key
-        kids.push (_track_row si t is_cur (_has_key st.liked_keys t.key) th)
-        si += 1
+      svtrs = catalog.filter_explicit st.search_service_tracks st.hide_explicit
+      if svtrs.is_empty
+        kids.push (ui.Label text="No results from ${st.search_tab} for \"${st.search_query}\"." size=14 fg=th.text_faint height=24)
+      else
+        mut si: i64 = 0
+        for t in svtrs
+          is_cur = st.has_current and st.current_track.key == t.key
+          kids.push (_track_row si t is_cur (_has_key st.liked_keys t.key) th)
+          si += 1
     elif trs.is_empty and st.search_albums.is_empty and st.search_artists.is_empty
       kids.push (ui.Label text="Nothing found for \"${st.search_query}\". Press Enter or try another query." size=14 fg=th.text_faint height=24)
   kids
@@ -1151,17 +1157,6 @@ def _build_menu st:AppState th:EarshotTheme -> El
   ]
 
 def _build_track_menu st:AppState th:EarshotTheme -> El
-  mut mx = st.track_menu_x - 210
-  if mx < 16
-    mx = 16
-  if mx + 240 > st.win_w
-    mx = st.win_w - 252
-  mut my = st.track_menu_y
-  if my + 260 > st.win_h - 92
-    my = st.win_h - 360
-  if my < 60
-    my = 60
-
   idx = st.track_menu_idx
   mut items: Array[El] = [
     _glass_menu_item "Play next" "tm:play_next:${idx}" false false th,
@@ -1170,23 +1165,49 @@ def _build_track_menu st:AppState th:EarshotTheme -> El
     ui.Divider,
     _glass_menu_item "New playlist with song…" "tm:new_pl:${idx}" false false th
   ]
+  mut n_rows: i64 = 4
+  mut n_divs: i64 = 1
+  mut pl_added: i64 = 0
   for p in st.playlists
-    if not p.special
+    if not p.special and pl_added < 5
       items.push (_glass_menu_item "Add to ${p.name}" "tm:addpl:${p.id}:${idx}" false false th)
+      n_rows += 1
+      pl_added += 1
   items.push ui.Divider
+  n_divs += 1
   items.push (_glass_menu_item "Go to album" "tm:album:${idx}" false false th)
   items.push (_glass_menu_item "Go to artist" "tm:artist:${idx}" false false th)
+  n_rows += 2
   if st.page == "playlist" and st.page_arg != "liked"
     items.push ui.Divider
+    n_divs += 1
     items.push (_glass_menu_item "Move up" "tm:move_up:${idx}" false false th)
     items.push (_glass_menu_item "Move down" "tm:move_down:${idx}" false false th)
     items.push (_glass_menu_item "Remove from playlist" "tm:rm_pl:${idx}" false false th)
+    n_rows += 3
   elif st.page == "queue"
     items.push ui.Divider
+    n_divs += 1
     items.push (_glass_menu_item "Remove from queue" "tm:rm_q:${idx}" false false th)
+    n_rows += 1
   elif st.page == "history"
     items.push ui.Divider
+    n_divs += 1
     items.push (_glass_menu_item "Remove from History" "tm:rm_hist:${idx}" false false th)
+    n_rows += 1
+
+  menu_h = n_rows * 32 + n_divs * 10 + 18
+  mut mx = st.track_menu_x - 210
+  if mx < 16
+    mx = 16
+  if mx + 240 > st.win_w
+    mx = st.win_w - 252
+  mut my = st.track_menu_y
+  max_y = st.win_h - 92 - menu_h - 8
+  if my > max_y
+    my = max_y
+  if my < 58
+    my = 58
 
   glass_bg = ui.rgba 22 24 32 242
   glass_rim = ui.rgba 255 255 255 48
@@ -1432,7 +1453,7 @@ def _draw_genre_overlay c:i64 n:UiNode hovered:String srect:Rect -> ()
     g_el = ui.ui_elide_text gname 16 true max_w false
     ui.ui_draw_text c (r.x + 14) (r.y + 16) g_el 16 true 255 255 255 255
 
-def _draw_radio_overlay c:i64 n:UiNode hovered:String -> ()
+def _draw_radio_overlay c:i64 n:UiNode st:AppState hovered:String -> ()
   rest = n.action[6:]
   parts = rest.split ":"
   if parts.length < 2
@@ -1451,12 +1472,83 @@ def _draw_radio_overlay c:i64 n:UiNode hovered:String -> ()
   t_el = ui.ui_elide_text "r/$sub" 16 true max_w false
   ui.ui_draw_text c (r.x + 14) (r.y + 14) t_el 16 true 255 255 255 255
   mut about = "Music community"
+  mut found_builtin = false
   for rs in catalog.all_radio_stations
     if rs.id == sub
       about = rs.about
+      found_builtin = true
       break
+  if not found_builtin
+    for cs in st.custom_stations
+      if cs.to_lower == sub.to_lower
+        about = "Added by you"
+        break
   a_el = ui.ui_elide_text about 12 false (r.w - 28) false
   ui.ui_draw_text c (r.x + 14) (r.y + 42) a_el 12 false 220 222 232 210
+
+def _find_track_cover st:AppState key:String -> String
+  if st.has_current and st.current_track.key == key and not st.current_track.cover.is_empty
+    return st.current_track.cover
+  for t in st.trending_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.search_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.search_service_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.service_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.chart_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.album_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.artist_top_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.station_tracks
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.queue
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for t in st.history
+    if t.key == key and not t.cover.is_empty
+      return t.cover
+  for m in st.mixes
+    for t in m.tracks
+      if t.key == key and not t.cover.is_empty
+        return t.cover
+  ""
+
+def _find_album_cover st:AppState aid:String -> String
+  if st.selected_album.id == aid and not st.selected_album.cover.is_empty
+    return st.selected_album.cover
+  for a in st.trending_albums
+    if a.id == aid and not a.cover.is_empty
+      return a.cover
+  for a in st.saved_albums
+    if a.id == aid and not a.cover.is_empty
+      return a.cover
+  for a in st.search_albums
+    if a.id == aid and not a.cover.is_empty
+      return a.cover
+  for a in st.artist_albums
+    if a.id == aid and not a.cover.is_empty
+      return a.cover
+  ""
+
+def _find_artist_cover st:AppState arid:String -> String
+  if st.selected_artist.id == arid and not st.selected_artist.cover.is_empty
+    return st.selected_artist.cover
+  for ar in st.search_artists
+    if ar.id == arid and not ar.cover.is_empty
+      return ar.cover
+  ""
 
 def _draw_mix_overlay c:i64 n:UiNode st:AppState hovered:String srect:Rect -> ()
   rest = n.action[4:]
@@ -1641,11 +1733,13 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         _ = icons.draw_svg c iname ix iy isz ic_col false
     elif n.action == "player:cover"
       mut seed = "earshot-default"
+      mut curl = ""
       if st.has_current
         seed = st.current_track.key
-      icons.draw_cover c r.x r.y r.w r.h 0 seed "music"
+        curl = st.current_track.cover
+      icons.draw_cover_url c r.x r.y r.w r.h 0 curl seed "music"
     elif n.action == "player:waveform"
-      icons.draw_waveform c r.x r.y r.w r.h st.playing st.wave_tick th
+      icons.draw_waveform c r.x r.y r.w r.h st.playing st.audio_bands th
     elif n.action == "player:seek"
       mut pct: i64 = 0
       if st.has_current and st.current_track.duration > 0
@@ -1657,7 +1751,7 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         vpct = 0
       icons.draw_slider c r.x r.y r.w r.h vpct (hovered == "player:volume") th
 
-  ## Draw scrolled content overlays clipped strictly inside srect
+  ## Draw scrolled content overlays clipped strictly inside srect (cards & covers first, icons on top)
   if has_scroll
     ui.ui_clip_set c srect.x srect.y srect.w srect.h
     for n in tree.nodes
@@ -1672,25 +1766,41 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         _draw_genre_overlay c n hovered srect
       elif n.action.starts_with "radio:"
         if not (n.action.starts_with "radio:remove:")
-          _draw_radio_overlay c n hovered
+          _draw_radio_overlay c n st hovered
       elif n.action.starts_with "mix:"
         _draw_mix_overlay c n st hovered srect
       elif n.action.starts_with "trcover:"
         parts = n.action.split ":"
         mut seed = n.action
         if parts.length >= 3
-          seed = parts[2]
-        icons.draw_cover c r.x r.y r.w r.h 6 seed "music"
-      elif n.action.starts_with "albcover:" or n.action.starts_with "art:album:"
-        icons.draw_cover c r.x r.y r.w r.h 8 n.action "album"
+          seed = n.action[(8 + parts[1].length + 1):]
+        curl = _find_track_cover st seed
+        icons.draw_cover_url c r.x r.y r.w r.h 6 curl seed "music"
+      elif n.action.starts_with "albcover:"
+        aid = n.action[9:]
+        curl = _find_album_cover st aid
+        icons.draw_cover_url c r.x r.y r.w r.h 8 curl n.action "album"
+      elif n.action.starts_with "art:album:"
+        aid = n.action[10:]
+        curl = _find_album_cover st aid
+        icons.draw_cover_url c r.x r.y r.w r.h 12 curl n.action "album"
       elif n.action.starts_with "artcover:"
-        icons.draw_cover c r.x r.y r.w r.h (r.w / 2) n.action "user"
+        arid = n.action[9:]
+        curl = _find_artist_cover st arid
+        icons.draw_cover_url c r.x r.y r.w r.h (r.w / 2) curl n.action "user"
       elif n.action.starts_with "plcover:"
         mut pico = "playlist"
         if n.action == "plcover:liked"
           pico = "heart-filled"
         icons.draw_cover c r.x r.y r.w r.h 12 n.action pico
-      elif (n.action.starts_with "ico:") and ((n.action.contains ":track:") or (n.action.contains "trackmenu:open:") or (n.action.contains "radio:remove:"))
+    ## Second scrolled pass: draw icons on top of card gradients (heart, more, radio remove close)
+    for n in tree.nodes
+      r = n.rect
+      if r.w <= 0 or r.h <= 0
+        continue
+      if r.y + r.h < srect.y or r.y > srect.y + srect.h
+        continue
+      if (n.action.starts_with "ico:") and ((n.action.contains ":track:") or (n.action.contains "trackmenu:open:") or (n.action.contains "radio:remove:"))
         rest = n.action[4:]
         parts = rest.split ":"
         if parts.length >= 1
@@ -1739,6 +1849,19 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
         if pr.w > 0 and pr.h > 0
           ui.ui_fill_rect c (pr.x + 12) (pr.y + 1) (pr.w - 24) 1 0 255 255 255 48
         break
+    ## Draw icons inside popup (e.g. close '×' buttons in Recent Searches) on top of repainted popup card
+    for n in tree.nodes
+      if n.id > popup_id and (n.action.starts_with "ico:")
+        rr = n.rect
+        if rr.w > 0 and rr.h > 0
+          rest = n.action[4:]
+          parts = rest.split ":"
+          if parts.length >= 1
+            iname = parts[0]
+            mut ic_col = th.text_muted
+            if hovered == n.action
+              ic_col = th.text
+            _ = icons.draw_svg c iname (rr.x + (rr.w - 13) / 2) (rr.y + (rr.h - 13) / 2) 13 ic_col false
     if not hovered.is_empty
       for n in tree.nodes
         if n.id > popup_id and n.action == hovered and n.action != "menu:panel"
@@ -1756,4 +1879,4 @@ def render_with_overlays c:i64 tree:UiTree st:AppState hovered:String -> ()
       elif n.id > sheet_id and n.action == "artviewer:cover"
         rr = n.rect
         if rr.w > 0 and rr.h > 0
-          icons.draw_cover c rr.x rr.y rr.w rr.h 12 st.art_viewer_seed "music"
+          icons.draw_cover_url c rr.x rr.y rr.w rr.h 12 st.art_viewer_cover st.art_viewer_seed "music"

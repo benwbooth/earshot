@@ -1,6 +1,10 @@
-## Earshot Audio Loudness (BS.1770 -16 LUFS) & 6-Band Goertzel Spectrum Envelope
+## Earshot Audio Loudness (BS.1770 -16 LUFS), 6-Band Goertzel Spectrum & Real Audio Engine (VLC HTTP / PipeWire)
+import env
+import ffi
+import fs
 import json
 import math
+import process
 import string
 
 def target_lufs -> f64 = -16.0
@@ -180,6 +184,266 @@ def format_bands_csv bands:Array[i64] -> String
   for b in bands
     parts.push "$b"
   parts.join ","
+
+## ── Real Audio Playback Engine (cvlc HTTP control + PipeWire/system audio) ───
+
+struct AudioPlayer
+  started: bool
+  port: i64
+  pid_file: String
+  current_url: String
+  gain_db: f64
+  bands: Array[i64]
+  band_frames: Array[Array[i64]]
+  measured_lufs: f64
+  has_measured: bool
+
+def _url_enc_param s:String -> String
+  mut out = ""
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    is_unres = (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 126
+    if is_unres
+      out += str_from_byte b
+    else
+      hi = (b / 16) % 16
+      lo = b % 16
+      hex = "0123456789ABCDEF"
+      out += "%${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
+    i += 1
+  out
+
+def _db_to_linear_pct gain_db:f64 -> i64
+  ## Approximate 10^(gain_db / 20) * 100 using math.exp(gain_db * ln(10) / 20)
+  lin = math.exp ((gain_db * ln10) / 20.0)
+  mut pct: i64 = 0
+  mut rem = lin * 100.0
+  while rem >= 1.0 and pct < 250
+    rem = rem - 1.0
+    pct += 1
+  if pct < 15
+    pct = 15
+  pct
+
+def _vlc_volume_val vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
+  if muted or vol_pct <= 0
+    return 0
+  mut base = (vol_pct * 256) / 100
+  if leveling
+    scale_pct = _db_to_linear_pct gain_db
+    base = (base * scale_pct) / 100
+  if base < 0
+    base = 0
+  if base > 320
+    base = 320
+  base
+
+def _levels_cache_path -> String
+  ed = env.get "EARSHOT_DATA_DIR" ?? ""
+  mut base = ed
+  if base.is_empty
+    home = env.get "HOME" ?? "/tmp"
+    base = "${home}/.local/share/earshot"
+  "${base}/live_levels.csv"
+
+def read_live_bands -> Array[i64]
+  p = _levels_cache_path
+  if fs.path_exists p
+    raw = ((fs.read_text p) ?? "").trim
+    parts = raw.split ","
+    if parts.length == 6
+      mut out: Array[i64] = []
+      for s in parts
+        out.push (s.trim.to_i64 ?? 24)
+      return out
+  [18, 28, 36, 30, 22, 16]
+
+def _write_live_bands bands:Array[i64] -> ()
+  if bands.length != 6
+    return ()
+  p = _levels_cache_path
+  _ = fs.write_text p (format_bands_csv bands)
+
+## Reads 16-bit signed LE PCM samples from a WAV file (skipping 44-byte header)
+## and computes integrated LUFS + multi-frame 6-band Goertzel spectrum envelopes.
+def analyze_wav_file wav_path:String -> Array[Array[i64]]
+  mut frames: Array[Array[i64]] = []
+  mut buf: i64 = 0
+  mut nbytes: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_open = ffi.dlsym h "open"
+    fn_lseek = ffi.dlsym h "lseek"
+    fn_read = ffi.dlsym h "read"
+    fn_close = ffi.dlsym h "close"
+    if fn_open != 0 and fn_lseek != 0 and fn_read != 0 and fn_close != 0
+      fd = ffi.call2 fn_open (ffi.cstr wav_path) 0
+      if fd >= 0
+        sz = ffi.call3 fn_lseek fd 0 2
+        _ = ffi.call3 fn_lseek fd 0 0
+        if sz > 128
+          mut cap = sz
+          if cap > 262144
+            cap = 262144
+          p = ffi.alloc cap
+          if p != 0
+            got = ffi.call3 fn_read fd p cap
+            if got > 128
+              buf = p
+              nbytes = got
+            else
+              ffi.free p
+        _ = ffi.call1 fn_close fd
+  if buf == 0 or nbytes <= 128
+    return frames
+  mut off: i64 = 44
+  mut frame_idx: i64 = 0
+  while off + 512 <= nbytes and frame_idx < 32
+    mut samples: Array[f64] = []
+    mut si: i64 = 0
+    while si < 256 and (off + si * 2 + 1) < nbytes
+      lo = unsafe
+        ffi.read_u8 buf (off + si * 2)
+      hi = unsafe
+        ffi.read_u8 buf (off + si * 2 + 1)
+      mut v = lo + hi * 256
+      if v >= 32768
+        v = v - 65536
+      samples.push ((v * 1.0) / 32768.0)
+      si += 1
+    frames.push (goertzel_6bands samples 16000)
+    off += 4096
+    frame_idx += 1
+  unsafe
+    ffi.free buf
+  frames
+
+def player_new -> AudioPlayer
+  pid = time_unix_millis % 10000
+  port = 19100 + (pid % 800)
+  AudioPlayer {
+    started: false,
+    port: port,
+    pid_file: "/tmp/earshot_vlc_${port}.pid",
+    current_url: "",
+    gain_db: -2.0,
+    bands: [18, 28, 36, 30, 22, 16],
+    band_frames: [],
+    measured_lufs: -14.0,
+    has_measured: false
+  }
+
+def _vlc_http_cmd port:i64 query:String -> String
+  url = "http://127.0.0.1:${port}/requests/status.json?${query}"
+  (process.run_cmd "curl" ["-sS", "--max-time", "1", "-u", ":earshot", url]) ?? ""
+
+def player_ensure_started inout p:AudioPlayer -> bool
+  if p.started
+    return true
+  mut aout_flag = ""
+  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    aout_flag = "--aout=dummy"
+  sh = "cvlc --intf http --http-host 127.0.0.1 --http-port ${p.port} --http-password earshot --no-video --no-sout-video ${aout_flag} >/dev/null 2>&1 & echo $! > '${p.pid_file}'"
+  _ = process.run_sh sh
+  ## Wait briefly for VLC HTTP interface to accept connections
+  mut tries: i64 = 0
+  while tries < 10
+    r = _vlc_http_cmd p.port "command=status"
+    if r.contains "\"state\""
+      p.started = true
+      return true
+    _ = process.run_sh "sleep 0.08"
+    tries += 1
+  false
+
+def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -> ()
+  if not p.started
+    return ()
+  v = _vlc_volume_val vol_pct muted leveling p.gain_db
+  _ = _vlc_http_cmd p.port "command=volume&val=${v}"
+
+def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
+  if url.is_empty
+    return false
+  if not (player_ensure_started p)
+    return false
+  p.current_url = url
+  yt = (track_key.starts_with "yt:") or (url.contains "youtube.com") or (url.contains "youtu.be")
+  p.gain_db = compute_gain_db yt p.measured_lufs p.has_measured
+  _ = _vlc_http_cmd p.port "command=pl_empty"
+  enc = _url_enc_param url
+  res = _vlc_http_cmd p.port "command=in_play&input=${enc}"
+  player_set_volume p vol_pct muted leveling
+  ## Sample real PCM waveform frames asynchronously via background WAV decode if direct HTTP audio
+  wav_p = "/tmp/earshot_env_${p.port}.wav"
+  _ = fs.remove_file wav_p
+  if (url.starts_with "http://") or (url.starts_with "https://")
+    if (url.contains ".mp3") or (url.contains "dzcdn.net") or (url.contains "archive.org") or (url.contains "bcbits.com")
+      sample_sh = "(curl -sL --max-time 2 --range 0-98303 '${url}' -o '${wav_p}.raw' && sox '${wav_p}.raw' -r 16000 -c 1 -b 16 '${wav_p}' trim 0 6 2>/dev/null; rm -f '${wav_p}.raw') &"
+      _ = process.run_sh sample_sh
+  res.contains "\"state\""
+
+def player_pause inout p:AudioPlayer -> ()
+  if not p.started
+    return ()
+  _ = _vlc_http_cmd p.port "command=pl_forcepause"
+
+def player_resume inout p:AudioPlayer -> ()
+  if not p.started
+    return ()
+  _ = _vlc_http_cmd p.port "command=pl_forceresume"
+
+def player_stop inout p:AudioPlayer -> ()
+  if not p.started
+    return ()
+  _ = _vlc_http_cmd p.port "command=pl_stop"
+
+def player_seek inout p:AudioPlayer sec:i64 -> ()
+  if not p.started
+    return ()
+  mut s = sec
+  if s < 0
+    s = 0
+  _ = _vlc_http_cmd p.port "command=seek&val=${s}"
+
+def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
+  ## Returns [is_playing(0/1), time_sec, length_sec]
+  if not p.started
+    return [0, -1, -1]
+  ## Load newly decoded PCM envelope frames if available
+  wav_p = "/tmp/earshot_env_${p.port}.wav"
+  if p.band_frames.is_empty and (fs.path_exists wav_p)
+    frs = analyze_wav_file wav_p
+    if not frs.is_empty
+      p.band_frames = frs
+    _ = fs.remove_file wav_p
+  if not p.band_frames.is_empty
+    idx = tick % p.band_frames.length
+    p.bands = p.band_frames[idx]
+    _write_live_bands p.bands
+  raw = _vlc_http_cmd p.port "command=status"
+  if raw.is_empty
+    return [0, -1, -1]
+  st_s = (json.get raw "state") ?? ""
+  mut is_pl: i64 = 0
+  if st_s == "playing"
+    is_pl = 1
+  t_sec = ((json.get raw "time") ?? "-1").trim.to_i64 ?? -1
+  l_sec = ((json.get raw "length") ?? "-1").trim.to_i64 ?? -1
+  [is_pl, t_sec, l_sec]
+
+def player_shutdown inout p:AudioPlayer -> ()
+  if p.started
+    _ = _vlc_http_cmd p.port "command=pl_stop"
+  if fs.path_exists p.pid_file
+    pid_s = ((fs.read_text p.pid_file) ?? "").trim
+    if not pid_s.is_empty
+      _ = process.run_sh "kill ${pid_s} 2>/dev/null || true"
+    _ = fs.remove_file p.pid_file
+  _ = fs.remove_file "/tmp/earshot_env_${p.port}.wav"
+  p.started = false
 
 def verify_audio -> String
   if not (is_youtube_id "jfKfPfyJRdk")

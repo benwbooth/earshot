@@ -74,8 +74,8 @@ def _albums_json albums:Array[Album] -> String
 
 def _handle_api store:LibraryStore method:String body:String -> String
   if method == "home"
-    tracks = catalog.default_tracks
-    albums = catalog.default_albums
+    tracks = catalog.fetch_deezer_chart "0"
+    albums = catalog.fetch_deezer_chart_albums "0"
     mut eras_j: Array[String] = []
     for e in catalog.all_eras
       eras_j.push (json.obj [json.kv "id" e.id, json.kv "name" e.name])
@@ -170,20 +170,28 @@ def _handle_api store:LibraryStore method:String body:String -> String
     return json.obj ["\"tracks\":${_tracks_json trs}"]
   elif method == "searchBandcamp"
     q = (json.get body "query") ?? "electronic"
-    trs = catalog.service_sample_tracks "bandcamp" q
+    trs = catalog.fetch_bandcamp_tracks q
     return json.obj ["\"tracks\":${_tracks_json trs}"]
   elif method == "searchSoundcloud"
     q = (json.get body "query") ?? "electronic"
-    trs = catalog.service_sample_tracks "soundcloud" q
+    trs = catalog.fetch_soundcloud_tracks q
     return json.obj ["\"tracks\":${_tracks_json trs}"]
   elif method == "searchMixcloud"
     q = (json.get body "query") ?? "ambient"
-    trs = catalog.service_sample_tracks "mixcloud" q
+    trs = catalog.fetch_mixcloud_tracks q
     return json.obj ["\"tracks\":${_tracks_json trs}"]
   elif method == "searchArchive"
     q = (json.get body "query") ?? "live"
-    trs = catalog.service_sample_tracks "archive" q
+    trs = catalog.fetch_archive_tracks q
     return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "importPlaylist"
+    url = (json.get body "url") ?? ""
+    imp = catalog.import_playlist_url url
+    return json.obj [
+      json.kv "title" imp.title,
+      json.kv "subtitle" imp.subtitle,
+      "\"tracks\":${_tracks_json imp.tracks}"
+    ]
   elif method == "playlists"
     pls = library.playlists store
     mut pj: Array[String] = []
@@ -266,7 +274,7 @@ def _handle_api store:LibraryStore method:String body:String -> String
   elif method == "browse"
     svc = (json.get body "service") ?? "bandcamp"
     tag = (json.get body "tag") ?? "electronic"
-    trs = catalog.service_sample_tracks svc tag
+    trs = catalog.fetch_service_tracks svc tag true
     return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]"]
   elif method == "loudness"
     id = (json.get body "id") ?? ""
@@ -274,11 +282,16 @@ def _handle_api store:LibraryStore method:String body:String -> String
   json.obj [json.kv "status" "ok", json.kv "method" method]
 
 def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
-  raw = net.net_read cfd 16384
+  mut raw = net.net_read cfd 16384
   if raw.is_empty
     net.net_close cfd
     return ()
-  req = http.http_parse_request raw
+  mut req = http.http_parse_request raw
+  if req.body.is_empty and (raw.to_lower.contains "content-length:") and not (raw.to_lower.contains "content-length: 0")
+    more = net.net_read cfd 16384
+    if not more.is_empty
+      raw = raw + more
+      req = http.http_parse_request raw
   mut path = req.path
   qsplit = path.split "?"
   path = qsplit[0]
@@ -294,7 +307,7 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
   elif path == "/api/events"
     resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: library\ndata: ready\n\n" }
   elif path == "/api/levels" or path == "/api/envelope"
-    bands = audio.goertzel_6bands [0.25, 0.5, -0.25, -0.5, 0.3, 0.6, -0.3, -0.6] 44100
+    bands = audio.read_live_bands
     csv = audio.format_bands_csv bands
     resp = HttpResponse { status: 200, content_type: "text/event-stream", body: "event: levels\ndata: ${csv}\n\n" }
   elif path.starts_with "/api/"

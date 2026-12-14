@@ -1,6 +1,8 @@
-## Pure-BenLang Earshot SVG Icon & Custom Canvas Painter
+## Pure-BenLang Earshot SVG Icon, Real Cover Art Cache & Custom Canvas Painter
+import env
 import ffi
 import fs
+import process
 import string
 import ui
 import ui_canvas
@@ -345,22 +347,61 @@ def draw_tilted_badge c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String cx0:
   else
     ui.ui_clip_clear c
 
-## Draws a 6-band audio spectrum waveform in the PlayerBar (like Waveform.qml).
-def draw_waveform c:i64 lx:i64 ly:i64 lw:i64 lh:i64 playing:bool tick:i64 th:EarshotTheme -> ()
+def _cover_cache_dir -> String
+  home = env.get "HOME" ?? "/tmp"
+  d = "${home}/.cache/earshot/covers"
+  _ = fs.mkdir_p d
+  d
+
+## Fetches a remote cover image URL into a cached P6 PPM file (256x256) and returns its path, or "" on failure.
+def ensure_cover_ppm url:String -> String
+  if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
+    return ""
+  h = theme.str_hash url
+  cdir = _cover_cache_dir
+  ppm_p = "${cdir}/c_${h}.ppm"
+  if fs.path_exists ppm_p
+    return ppm_p
+  err_p = "${cdir}/c_${h}.err"
+  if fs.path_exists err_p
+    return ""
+  tmp_img = "${cdir}/c_${h}.img"
+  _ = process.run_cmd "curl" ["-sL", "--max-time", "2", "-o", tmp_img, url]
+  if fs.path_exists tmp_img
+    _ = process.run_sh "(magick '${tmp_img}' -resize 256x256^ -gravity center -extent 256x256 -depth 8 ppm:'${ppm_p}' 2>/dev/null || convert '${tmp_img}' -resize 256x256^ -gravity center -extent 256x256 -depth 8 ppm:'${ppm_p}' 2>/dev/null)"
+    _ = fs.remove_file tmp_img
+    if fs.path_exists ppm_p
+      return ppm_p
+  _ = fs.write_text err_p "1"
+  ""
+
+## Draws real cached cover artwork from `url` if available, falling back to deterministic 2-stop gradient + icon.
+def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String icon_name:String="music" -> ()
+  if lw <= 0 or lh <= 0
+    return ()
+  ppm = ensure_cover_ppm url
+  if not ppm.is_empty
+    ui.ui_draw_image c ppm lx ly lw lh
+    return ()
+  draw_cover c lx ly lw lh rad seed icon_name
+
+## Draws a 6-band audio spectrum waveform in the PlayerBar driven by live Goertzel bands.
+def draw_waveform c:i64 lx:i64 ly:i64 lw:i64 lh:i64 playing:bool bands:Array[i64] th:EarshotTheme -> ()
   bar_w = 5
   gap = 3
   mut i: i64 = 0
   while i < 6
     bx = lx + i * (bar_w + gap)
-    mut pct: i64 = 16
-    if playing
-      phase = (tick * 3 + i * 19) % 100
-      mut tri = phase
-      if tri > 50
-        tri = 100 - tri
-      pct = 24 + (tri * 72) / 50
-    else
-      pct = 18 + ((i * 11) % 24)
+    mut val: i64 = 24
+    if i < bands.length
+      val = bands[i]
+    if val < 10
+      val = 10
+    if val > 255
+      val = 255
+    mut pct = (val * 92) / 255
+    if not playing
+      pct = 16 + (val * 22) / 255
     mut bh = (lh * pct) / 100
     if bh < 6
       bh = 6
