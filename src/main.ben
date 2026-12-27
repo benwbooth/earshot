@@ -4,9 +4,12 @@ import dbus
 import env
 import ffi
 import fs
+import json
+import net
 import process
 import string
 import ui
+import wayland
 import theme
 import icons
 import kde
@@ -18,6 +21,7 @@ import speakers
 import audio
 import catalog
 import library
+import foryou
 import server
 import ui_app
 from catalog import Track, Album, Artist, Mix, Playlist
@@ -38,6 +42,7 @@ def _print_help -> ()
   print "      --screenshot PATH Render initial UI frame to a PNG (.png) or PPM file and exit"
   print "      --self-test       Run native core/audio/catalog/library verification"
   print "      --test-ui         Run headless interactive UI hit-test & dispatch verification"
+  print "      --test-server     Verify HTTP server & Web UI static/API routes"
   print ""
   print "Environment:"
   print "  EARSHOT_LISTEN        Bind HTTP server on host:port (e.g. 127.0.0.1:8790 or 127.0.0.1:0)"
@@ -75,24 +80,22 @@ def _reload_library inout st:AppState store:LibraryStore -> ()
   st.recent_searches = library.recent_searches store
 
 def _init_state store:LibraryStore -> AppState
-  mixes = catalog.load_cached_foryou
-  def_tracks = catalog.default_tracks
-  mut def_queue: Array[Track] = def_tracks
-  if mixes.length > 0 and not mixes[0].tracks.is_empty
-    def_queue = mixes[0].tracks
-  mut cur_track = def_queue[0]
-  mut cur_ctx = "Daily Mix 3"
-  if mixes.length > 0
-    cur_ctx = mixes[0].title
-
+  fy = catalog.load_cached_foryou_data
+  genres = catalog.fetch_deezer_genres
   pls = library.playlists store
   liked = library.liked_keys store
   salbs = library.saved_albums store
   hist = library.history_tracks store 50
   csts = library.custom_stations store
   rsearches = library.recent_searches store
-  if hist.length > 0
-    cur_track = hist[0]
+
+  mut sel_mix_id = "discover-weekly"
+  if fy.mixes.length > 0
+    sel_mix_id = fy.mixes[0].id
+
+  empty_track = Track { key: "", title: "", artist: "", artist_id: "", album: "", album_id: "", duration: 0, explicit: false, service: "", page_url: "", cover: "", stream_url: "" }
+  empty_album = Album { id: "", title: "", artist: "", artist_id: "", year: "", track_count: 0, service: "", cover: "" }
+  empty_artist = Artist { id: "", name: "", fans: 0, album_count: 0, cover: "" }
 
   AppState
     page: "home"
@@ -121,11 +124,11 @@ def _init_state store:LibraryStore -> AppState
     art_viewer_sub: ""
     art_viewer_seed: ""
     art_viewer_cover: ""
-    current_track: cur_track
-    has_current: true
+    current_track: empty_track
+    has_current: false
     playing: false
     loading: false
-    position_sec: 82
+    position_sec: 0
     volume_pct: 78
     muted: false
     shuffle: false
@@ -135,15 +138,21 @@ def _init_state store:LibraryStore -> AppState
     hide_explicit: false
     prefer_music: true
     now_playing_card: "background"
-    play_context: cur_ctx
-    queue: def_queue
-    queue_idx: 0
+    play_context: ""
+    queue: []
+    queue_idx: -1
     wave_tick: 1
     audio_bands: audio.read_live_bands
-    selected_mix_id: "discover-weekly"
-    mixes: mixes
-    trending_tracks: def_tracks
-    trending_albums: catalog.default_albums
+    foryou_need_more: fy.need_more
+    selected_mix_id: sel_mix_id
+    mixes: fy.mixes
+    radar_albums: fy.radar
+    radar_subtitle: fy.radar_subtitle
+    rec_albums: fy.rec_albums
+    rec_albums_subtitle: fy.rec_albums_subtitle
+    genres: genres
+    trending_tracks: []
+    trending_albums: []
     search_tracks: []
     search_albums: []
     search_artists: []
@@ -151,18 +160,19 @@ def _init_state store:LibraryStore -> AppState
     recent_searches: rsearches
     chart_title: "Top Hits"
     chart_subtitle: "Most popular right now"
-    chart_tracks: def_tracks
-    chart_albums: catalog.default_albums
-    selected_album: catalog.default_albums[0]
-    album_tracks: def_tracks
-    selected_artist: catalog.default_artists[0]
-    artist_top_tracks: def_tracks
-    artist_albums: catalog.default_albums
+    chart_tracks: []
+    chart_albums: []
+    selected_album: empty_album
+    album_tracks: []
+    selected_artist: empty_artist
+    artist_top_tracks: []
+    artist_albums: []
     artist_show_all: false
     selected_station: ""
     station_tracks: []
     service_tag: "electronic"
     service_tracks: []
+    service_sections: []
     history_newest: true
     playlists: pls
     saved_albums: salbs
@@ -202,8 +212,10 @@ def _start_current_audio inout st:AppState inout ap:AudioPlayer -> ()
   if not st.has_current
     return ()
   surl = catalog.resolve_stream_url st.current_track
+  mut ok_p = false
   if not surl.is_empty
-    _ = audio.player_play ap surl st.volume_pct st.muted st.leveling st.current_track.key
+    ok_p = audio.player_play ap surl st.volume_pct st.muted st.leveling st.current_track.key
+  _ = fs.write_text "/tmp/earshot_audio.log" "key=${st.current_track.key} title=${st.current_track.title} surl_len=${surl.length} surl_head=${surl[0:90]} started=${ap.started} backend=${ap.backend} ctx=${ap.ctx} ok=${ok_p}\n"
 
 def _play_list inout st:AppState store:LibraryStore inout ap:AudioPlayer raw_trs:Array[Track] idx:i64 ctx:String -> ()
   trs = catalog.filter_explicit raw_trs st.hide_explicit
@@ -695,6 +707,18 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     _push_nav st "search" ""
     st.search_focused = true
   elif act == "nav:trending"
+    if st.trending_tracks.is_empty or st.trending_albums.is_empty
+      cp = catalog.service_cache_path "trending" "0"
+      ap_c = catalog.service_cache_path "trending_albums" "0"
+      cached = catalog.load_tracks_cache cp
+      cached_a = catalog.load_albums_cache ap_c
+      if not cached.is_empty
+        st.trending_tracks = cached
+      if not cached_a.is_empty
+        st.trending_albums = cached_a
+      if st.trending_tracks.is_empty or st.trending_albums.is_empty
+        _ = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-svc", "trending", "0"]
+        _set_toast st "Loading Trending…"
     _push_nav st "trending" ""
   elif act == "nav:radio"
     _push_nav st "radio" ""
@@ -703,7 +727,15 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     st.station_tracks = []
   elif act == "nav:bandcamp"
     st.service_tag = "electronic"
-    st.service_tracks = catalog.fetch_service_tracks "bandcamp" "electronic" st.prefer_music
+    st.service_sections = []
+    cp = catalog.service_cache_path "bandcamp" "electronic"
+    cached = catalog.load_tracks_cache cp
+    if not cached.is_empty
+      st.service_tracks = cached
+    else
+      st.service_tracks = []
+      _ = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-svc", "bandcamp", "electronic"]
+      _set_toast st "Loading Bandcamp…"
     _push_nav st "bandcamp" ""
   elif act.starts_with "nav:svc:"
     svc = act[8:]
@@ -712,7 +744,16 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     if tags.length > 0
       first_tag = tags[0]
     st.service_tag = first_tag
-    st.service_tracks = catalog.fetch_service_tracks svc first_tag st.prefer_music
+    cp = catalog.service_cache_path svc first_tag
+    cached = catalog.load_tracks_cache cp
+    if not cached.is_empty
+      st.service_tracks = cached
+      st.service_sections = [catalog.FeaturedSection { id: "trending", title: first_tag, subtitle: "Cached ${svc} tracks.", albums: [], tracks: cached }]
+    else
+      st.service_tracks = []
+      st.service_sections = []
+      _ = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-svc", svc, first_tag]
+      _set_toast st "Loading ${svc}…"
     _push_nav st "service" svc
   elif act == "nav:queue"
     _push_nav st "queue" ""
@@ -774,6 +815,10 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     st.artist_show_all = not st.artist_show_all
   elif act == "action:toggle_album_list"
     st.album_list_mode = not st.album_list_mode
+    if st.album_list_mode
+      _set_toast st "Albums: List view"
+    else
+      _set_toast st "Albums: Grid view"
   elif act == "action:toggle_save_album"
     saved_now = library.toggle_save_album store st.selected_album
     _reload_library st store
@@ -782,12 +827,18 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     else
       _set_toast st "Removed from your albums"
   elif act == "action:refresh_mixes"
-    mut fresh: Array[Mix] = []
-    seed = time_unix_millis % 100000 + st.wave_tick + 3
-    for m in st.mixes
-      fresh.push (Mix { id: m.id, title: m.title, subtitle: m.subtitle, tint_idx: m.tint_idx, tracks: catalog.shuffle_tracks m.tracks (seed + m.tint_idx * 17) })
-    st.mixes = fresh
-    _set_toast st "Fresh mixes ready"
+    fy = foryou.build_or_load store true
+    st.foryou_need_more = fy.need_more
+    st.mixes = fy.mixes
+    st.radar_albums = fy.radar
+    st.radar_subtitle = fy.radar_subtitle
+    st.rec_albums = fy.rec_albums
+    st.rec_albums_subtitle = fy.rec_albums_subtitle
+    if not fy.mixes.is_empty
+      st.selected_mix_id = fy.mixes[0].id
+      _set_toast st "Fresh mixes ready"
+    else
+      _set_toast st "Play or like a song first to build mixes"
   elif act == "action:refresh_trending"
     st.trending_tracks = catalog.fetch_deezer_chart "0"
     st.trending_albums = catalog.fetch_deezer_chart_albums "0"
@@ -852,34 +903,90 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
     idx = act[14:].to_i64 ?? 0
     _play_list st store ap st.trending_tracks idx "Trending now"
   elif act == "play:mix"
-    trs = _active_page_tracks st
-    _play_list st store ap trs 0 st.selected_mix_id
+    if st.has_current and (st.play_context == st.selected_mix_id or st.play_context == "home")
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      trs = _active_page_tracks st
+      _play_list st store ap trs 0 st.selected_mix_id
   elif act == "play:shuffle_mix"
     trs = _active_page_tracks st
     _play_shuffled st store ap trs st.selected_mix_id
   elif act == "play:station"
-    _play_list st store ap st.station_tracks 0 "r/${st.selected_station}"
+    if st.has_current and st.play_context == "r/${st.selected_station}"
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      _play_list st store ap st.station_tracks 0 "r/${st.selected_station}"
   elif act == "play:shuffle_station"
     _play_shuffled st store ap st.station_tracks "r/${st.selected_station}"
   elif act == "play:service"
-    _play_list st store ap st.service_tracks 0 st.service_tag
+    if st.has_current and st.play_context == st.service_tag
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      _play_list st store ap st.service_tracks 0 st.service_tag
   elif act == "play:shuffle_service"
     _play_shuffled st store ap st.service_tracks st.service_tag
   elif act == "play:chart"
-    _play_list st store ap st.chart_tracks 0 st.chart_title
+    if st.has_current and st.play_context == st.chart_title
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      _play_list st store ap st.chart_tracks 0 st.chart_title
   elif act == "play:shuffle_chart"
     _play_shuffled st store ap st.chart_tracks st.chart_title
   elif act == "play:album"
-    _play_list st store ap st.album_tracks 0 st.selected_album.title
+    if st.has_current and st.play_context == st.selected_album.title
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      _play_list st store ap st.album_tracks 0 st.selected_album.title
   elif act == "play:shuffle_album"
     _play_shuffled st store ap st.album_tracks st.selected_album.title
   elif act == "play:artist"
-    _play_list st store ap st.artist_top_tracks 0 st.selected_artist.name
+    if st.has_current and st.play_context == st.selected_artist.name
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      _play_list st store ap st.artist_top_tracks 0 st.selected_artist.name
   elif act == "play:shuffle_artist"
     _play_shuffled st store ap st.artist_top_tracks st.selected_artist.name
   elif act == "play:curlist"
-    trs = _active_page_tracks st
-    _play_list st store ap trs 0 st.page
+    if st.has_current and st.play_context == st.page
+      if st.playing
+        audio.player_pause ap
+        st.playing = false
+      else
+        audio.player_resume ap
+        st.playing = true
+    else
+      trs = _active_page_tracks st
+      _play_list st store ap trs 0 st.page
   elif act == "play:shuffle_curlist"
     trs = _active_page_tracks st
     _play_shuffled st store ap trs st.page
@@ -941,7 +1048,11 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
       st.playing = true
       _start_current_audio st ap
     elif st.radio_mode
-      extra = catalog.shuffle_tracks catalog.default_tracks (time_unix_millis % 100000 + st.wave_tick + 11)
+      mut extra: Array[Track] = []
+      if st.has_current and not st.current_track.artist_id.is_empty
+        extra = catalog.fetch_deezer_artist_top st.current_track.artist_id
+      if extra.is_empty
+        extra = catalog.fetch_deezer_chart "0"
       for et in extra
         st.queue.push et
       if st.queue_idx + 1 < st.queue.length
@@ -951,6 +1062,9 @@ def _dispatch_action inout st:AppState store:LibraryStore inout ap:AudioPlayer t
         st.playing = true
         _start_current_audio st ap
         _set_toast st "Random radio added ${extra.length} songs"
+      else
+        st.playing = false
+        audio.player_stop ap
     else
       st.playing = false
       audio.player_stop ap
@@ -1063,6 +1177,10 @@ def _run_self_tests -> i64
   print "library: $r_li"
   if r_li != "ok"
     fails += 1
+  r_fy = foryou.verify_foryou
+  print "foryou: $r_fy"
+  if r_fy != "ok"
+    fails += 1
   if fails > 0
     return 1
   0
@@ -1103,6 +1221,8 @@ def _run_interactive_ui_tests -> i64
 
   ## 2. Cover art click handlers (trcover:, albcover:, artcover:) must NOT be swallowed
   _ = _dispatch_action st store ap tree "nav:trending" 0 0
+  if st.trending_albums.is_empty
+    st.trending_albums = catalog.fetch_deezer_chart_albums "0"
   tree = ui_app.build_tree st
   mut cov_act = ""
   for n in tree.nodes
@@ -1168,6 +1288,7 @@ def _run_interactive_ui_tests -> i64
   if st.saved_albums.is_empty
     print "FAIL: toggle_save_album failed"
     fails += 1
+  _ = _dispatch_action st store ap tree "play:idx:0" 0 0
   _ = _dispatch_action st store ap tree "player:cover" 0 0
   if not st.art_viewer_open
     print "FAIL: art_viewer_open failed"
@@ -1274,12 +1395,139 @@ def _run_interactive_ui_tests -> i64
   print "ui_interactive: ok (all pages, cover clicks, TrackMenu bounds, live services, import rejection, audio engine, modals, mini-player verified)"
   0
 
+def _session_key st:AppState -> String
+  "${st.page}|${st.page_arg}|${st.sidebar_w}|${st.search_query}|${st.search_tab}|${st.album_list_mode}|${st.mini_mode}|${st.service_tag}|${st.history_newest}|${st.volume_pct}|${st.muted}|${st.shuffle}|${st.repeat_mode}|${st.has_current}|${st.current_track.key}|${st.playing}"
+
+def _save_session st:AppState -> ()
+  mut o = json.empty_obj
+  o.set "page" (json.from_str st.page)
+  o.set "page_arg" (json.from_str st.page_arg)
+  o.set "sidebar_w" (json.from_i64 st.sidebar_w)
+  o.set "scroll_y" (json.from_i64 st.scroll_y)
+  o.set "search_query" (json.from_str st.search_query)
+  o.set "search_tab" (json.from_str st.search_tab)
+  o.set "album_list_mode" (json.from_bool st.album_list_mode)
+  o.set "mini_mode" (json.from_bool st.mini_mode)
+  o.set "service_tag" (json.from_str st.service_tag)
+  o.set "history_newest" (json.from_bool st.history_newest)
+  o.set "volume_pct" (json.from_i64 st.volume_pct)
+  o.set "muted" (json.from_bool st.muted)
+  o.set "shuffle" (json.from_bool st.shuffle)
+  o.set "repeat_mode" (json.from_i64 st.repeat_mode)
+  o.set "play_context" (json.from_str st.play_context)
+  o.set "has_current" (json.from_bool st.has_current)
+  o.set "playing" (json.from_bool st.playing)
+  o.set "position_sec" (json.from_i64 st.position_sec)
+  if st.has_current
+    mut tr = json.empty_obj
+    tr.set "key" (json.from_str st.current_track.key)
+    tr.set "title" (json.from_str st.current_track.title)
+    tr.set "artist" (json.from_str st.current_track.artist)
+    tr.set "artist_id" (json.from_str st.current_track.artist_id)
+    tr.set "album" (json.from_str st.current_track.album)
+    tr.set "album_id" (json.from_str st.current_track.album_id)
+    tr.set "duration" (json.from_i64 st.current_track.duration)
+    tr.set "explicit" (json.from_bool st.current_track.explicit)
+    tr.set "service" (json.from_str st.current_track.service)
+    tr.set "page_url" (json.from_str st.current_track.page_url)
+    tr.set "cover" (json.from_str st.current_track.cover)
+    tr.set "stream_url" (json.from_str st.current_track.stream_url)
+    o.set "track" tr
+  _ = ui.session_save "earshot" (json.stringify o)
+
+def _restore_session inout st:AppState store:LibraryStore -> ()
+  raw = ui.session_load "earshot"
+  if raw.is_empty
+    return ()
+  j = (json.try_parse raw) ?? json.null_val
+  if not j.is_object
+    return ()
+  if j.has "sidebar_w" and (j.get "sidebar_w").is_number
+    sw = (j.get "sidebar_w").to_i64
+    if sw >= 170 and sw <= 400
+      st.sidebar_w = sw
+  if j.has "search_query" and (j.get "search_query").is_string
+    st.search_query = (j.get "search_query").to_str
+  if j.has "search_tab" and (j.get "search_tab").is_string
+    stb = (j.get "search_tab").to_str
+    if not stb.is_empty
+      st.search_tab = stb
+  if j.has "album_list_mode" and (j.get "album_list_mode").is_bool
+    st.album_list_mode = (j.get "album_list_mode").is_truthy
+  if j.has "mini_mode" and (j.get "mini_mode").is_bool
+    st.mini_mode = (j.get "mini_mode").is_truthy
+  if j.has "service_tag" and (j.get "service_tag").is_string
+    st.service_tag = (j.get "service_tag").to_str
+  if j.has "history_newest" and (j.get "history_newest").is_bool
+    st.history_newest = (j.get "history_newest").is_truthy
+  if j.has "volume_pct" and (j.get "volume_pct").is_number
+    vp = (j.get "volume_pct").to_i64
+    if vp >= 0 and vp <= 100
+      st.volume_pct = vp
+  if j.has "muted" and (j.get "muted").is_bool
+    st.muted = (j.get "muted").is_truthy
+  if j.has "shuffle" and (j.get "shuffle").is_bool
+    st.shuffle = (j.get "shuffle").is_truthy
+  if j.has "repeat_mode" and (j.get "repeat_mode").is_number
+    rm = (j.get "repeat_mode").to_i64
+    if rm >= 0 and rm <= 2
+      st.repeat_mode = rm
+  if j.has "play_context" and (j.get "play_context").is_string
+    st.play_context = (j.get "play_context").to_str
+  mut saved_page = ""
+  mut saved_arg = ""
+  if j.has "page" and (j.get "page").is_string
+    saved_page = (j.get "page").to_str
+  if j.has "page_arg" and (j.get "page_arg").is_string
+    saved_arg = (j.get "page_arg").to_str
+  if saved_page == "search" and not st.search_query.is_empty
+    _run_search st store st.search_query
+  elif saved_page == "album" and not saved_arg.is_empty
+    _open_album st saved_arg
+  elif saved_page == "artist" and not saved_arg.is_empty
+    _open_artist st saved_arg
+  elif saved_page == "home" or saved_page == "search" or saved_page == "trending" or saved_page == "radio" or saved_page == "bandcamp" or saved_page == "service" or saved_page == "queue" or saved_page == "albums" or saved_page == "history" or saved_page == "playlist"
+    st.page = saved_page
+    st.page_arg = saved_arg
+  if j.has "scroll_y" and (j.get "scroll_y").is_number
+    sy = (j.get "scroll_y").to_i64
+    if sy >= 0
+      st.scroll_y = sy
+  if j.has "has_current" and (j.get "has_current").is_bool and (j.get "has_current").is_truthy and j.has "track" and (j.get "track").is_object
+    tj = j.get "track"
+    t_title = (tj.get "title").to_str
+    if not t_title.is_empty
+      tr = catalog.Track {
+        key: (tj.get "key").to_str,
+        title: t_title,
+        artist: (tj.get "artist").to_str,
+        artist_id: (tj.get "artist_id").to_str,
+        album: (tj.get "album").to_str,
+        album_id: (tj.get "album_id").to_str,
+        duration: (tj.get "duration").to_i64,
+        explicit: (tj.get "explicit").is_truthy,
+        service: (tj.get "service").to_str,
+        page_url: (tj.get "page_url").to_str,
+        cover: (tj.get "cover").to_str,
+        stream_url: (tj.get "stream_url").to_str
+      }
+      st.current_track = tr
+      st.has_current = true
+      st.queue = [tr]
+      st.queue_idx = 0
+      st.playing = false
+      if j.has "position_sec" and (j.get "position_sec").is_number
+        ps = (j.get "position_sec").to_i64
+        if ps >= 0
+          st.position_sec = ps
+
 def main_run -> i64
   args = cli_args
   mut bg_flag = false
   mut srv_flag = false
   mut self_test_flag = false
   mut test_ui_flag = false
+  mut test_srv_flag = false
   mut shot_arg = ""
 
   mut ai: i64 = 1
@@ -1299,6 +1547,46 @@ def main_run -> i64
       self_test_flag = true
     elif a == "--test-ui"
       test_ui_flag = true
+    elif a == "--test-server"
+      test_srv_flag = true
+    elif a == "--fetch-covers"
+      icons.fetch_all_pending_covers
+      return 0
+    elif a == "--fetch-svc"
+      if ai + 2 < args.length
+        f_svc = args[ai + 1]
+        f_tag = args[ai + 2]
+        cp = catalog.service_cache_path f_svc f_tag
+        mut trs: Array[Track] = []
+        if f_svc == "trending"
+          trs = catalog.fetch_deezer_chart f_tag
+          albs = catalog.fetch_deezer_chart_albums f_tag
+          if not albs.is_empty
+            catalog.save_albums_cache (catalog.service_cache_path "trending_albums" f_tag) albs
+        else
+          trs = catalog.fetch_service_tracks f_svc f_tag true
+        if not trs.is_empty
+          catalog.save_tracks_cache cp trs
+      return 0
+    elif a == "--play-test"
+      if ai + 1 < args.length
+        pt_key = args[ai + 1]
+        tr = Track { key: pt_key, title: "Test", artist: "Test", artist_id: "", album: "", album_id: "", duration: 240, explicit: false, service: "youtube", page_url: "", cover: "", stream_url: "" }
+        surl = catalog.resolve_stream_url tr
+        print "PLAY_TEST key=$pt_key surl_len=${surl.length} surl_head=${surl[0:80]}"
+        mut ap_t = audio.player_new
+        ok_p = audio.player_play ap_t surl 70 false true pt_key
+        print "PLAY_TEST started=${ap_t.started} backend=${ap_t.backend} ctx=${ap_t.ctx} ok=$ok_p"
+        mut pi: i64 = 0
+        while pi < 16
+          process.sleep_ms 250
+          pr = audio.player_poll ap_t pi
+          audio.player_step_bands ap_t pi
+          if pi == 4 or pi == 10 or pi == 15
+            print "PLAY_TEST t=${pi} active=${pr[0]} pos=${pr[1]} dur=${pr[2]} bands=${ap_t.bands[0]},${ap_t.bands[1]},${ap_t.bands[2]}"
+          pi += 1
+        audio.player_shutdown ap_t
+      return 0
     elif a == "--screenshot"
       if ai + 1 < args.length
         shot_arg = args[ai + 1]
@@ -1309,9 +1597,16 @@ def main_run -> i64
     return _run_self_tests
   if test_ui_flag
     return _run_interactive_ui_tests
+  if test_srv_flag
+    res = server.verify_server
+    print res
+    if res.starts_with "server_test: ok"
+      return 0
+    return 1
 
   listen_env = env.get "EARSHOT_LISTEN" ?? ""
-  if srv_flag or not listen_env.is_empty
+  is_srv_bin = args.length > 0 and ((args[0] == "earshot-server") or (args[0].ends_with "/earshot-server"))
+  if srv_flag or is_srv_bin or not listen_env.is_empty
     mut addr = listen_env
     if addr.is_empty
       addr = "127.0.0.1:8790"
@@ -1324,6 +1619,8 @@ def main_run -> i64
 
   mut st = _init_state store
   mut ap = audio.player_new
+  if shot_arg.is_empty
+    _restore_session st store
   if not (env.get "EARSHOT_OPEN_MENU" ?? "").is_empty
     st.show_menu = true
 
@@ -1340,6 +1637,8 @@ def main_run -> i64
   is_shot = not (env.get "BENUI_SCREENSHOT" ?? "").is_empty
   mut quit = false
 
+  ## Single-instance raise-or-run is owned by the BenUI runtime (`ui.window_open_app`):
+  ## a second launch raises this window and arrives here as `ui.EV_INSTANCE`.
   if ui.window_open_app "Earshot" "earshot" true
     init_w = ui.window_width
     init_h = ui.window_height
@@ -1348,57 +1647,129 @@ def main_run -> i64
       st.win_h = init_h
     canvas = ui.canvas_new st.win_w st.win_h
     mut dirty = true
+    mut tree_dirty = true
     mut hovered = ""
-    mut tree = ui_app.build_tree st
-    mut tick_ms: i64 = 0
+    mut last_cursor_shape: i64 = 1
+    mut tree = ui.ui_tree_new_pooled ui.hearth_dark
+    mut last_wave_ms: i64 = time_unix_millis
+    mut last_poll_ms: i64 = time_unix_millis
     mut drag_mode = ""
     mut sb_grab_off: i64 = 0
+    mut last_covers_rev = icons.covers_rev_str
+    mut bg_poll_ms: i64 = 0
+    mut last_saved_key = _session_key st
+    mut last_media_save_ms: i64 = time_unix_millis
 
     while not quit
-      if dirty
-        tree = ui_app.build_tree st
-        if not st.mini_mode
-          st.scroll_y = ui.ui_scroll_value tree
+      if st.playing and st.has_current
+        now_ms = time_unix_millis
+        if now_ms - last_wave_ms >= 16
+          last_wave_ms = now_ms
+          st.wave_tick += 1
+          audio.player_step_bands ap st.wave_tick
+          st.audio_bands = ap.bands
+          dirty = true
+        if now_ms - last_poll_ms >= 1000
+          last_poll_ms = now_ms
+          poll = audio.player_poll ap st.wave_tick
+          st.audio_bands = ap.bands
+          if poll[1] >= 0
+            st.position_sec = poll[1]
+          else
+            st.position_sec += 1
+          if poll[2] > 0 and st.current_track.duration <= 0
+            st.current_track.duration = poll[2]
+          if st.current_track.duration > 0 and st.position_sec >= st.current_track.duration
+            if st.repeat_mode == 2
+              st.position_sec = 0
+              audio.player_seek ap 0
+            else
+              _ = _dispatch_action st store ap tree "player:next" 0 0
+          tree_dirty = true
+          dirty = true
+        if now_ms - last_media_save_ms >= 5000
+          last_media_save_ms = now_ms
+          _save_session st
+
+      if dirty and ((not wayland.frame_pending) or is_shot)
+        ui.repaint_begin_frame
+        if tree_dirty
+          ui_app.build_tree_into tree st
+          if not st.mini_mode
+            st.scroll_y = ui.ui_scroll_value tree
+          tree_dirty = false
         ui_app.render_with_overlays canvas tree st hovered
         _ = ui.window_present canvas
         dirty = false
 
       mut ev: i64 = -1
+      mut step_ms: i64 = 150
       if is_shot
         ev = ui.window_wait_event
+      elif dirty and wayland.frame_pending
+        ## Waiting for compositor VSync wl_callback.done (ev == 8); fallback 16ms safety
+        step_ms = 16
+        ev = ui.window_wait_event_timeout 16
+      elif st.playing and st.has_current
+        step_ms = 16
+        ev = ui.window_wait_event_timeout 16
       else
-        ev = ui.window_wait_event_timeout 200
+        ev = ui.window_wait_event_timeout 150
 
-      if ev == 0
+      if ev == ui.EV_INSTANCE
+        ## Second launch: leave mini mode; the runtime already raised the window
+        st.mini_mode = false
+        tree_dirty = true
+        dirty = true
+      elif ev == 8
+        ## VSync frame callback arrived — loop head will immediately present if dirty
+        bg_poll_ms += 0
+      elif ev == 0
+        bg_poll_ms += step_ms
+        if bg_poll_ms >= 250
+          bg_poll_ms = 0
+          icons.start_cover_worker
+          cur_rev = icons.covers_rev_str
+          if cur_rev != last_covers_rev
+            last_covers_rev = cur_rev
+            icons.invalidate_cover_cache
+            dirty = true
+        if st.page == "trending" and (st.trending_tracks.is_empty or st.trending_albums.is_empty)
+          cp = catalog.service_cache_path "trending" "0"
+          ap_c = catalog.service_cache_path "trending_albums" "0"
+          loaded = catalog.load_tracks_cache cp
+          loaded_a = catalog.load_albums_cache ap_c
+          mut changed = false
+          if st.trending_tracks.is_empty and not loaded.is_empty
+            st.trending_tracks = loaded
+            changed = true
+          if st.trending_albums.is_empty and not loaded_a.is_empty
+            st.trending_albums = loaded_a
+            changed = true
+          if changed
+            st.toast_msg = ""
+            tree_dirty = true
+            dirty = true
+        elif (st.page == "service" or st.page == "bandcamp") and st.service_tracks.is_empty
+          mut cur_svc = st.page_arg
+          if st.page == "bandcamp"
+            cur_svc = "bandcamp"
+          cp = catalog.service_cache_path cur_svc st.service_tag
+          loaded = catalog.load_tracks_cache cp
+          if not loaded.is_empty
+            st.service_tracks = loaded
+            if st.page == "service"
+              st.service_sections = [catalog.FeaturedSection { id: "trending", title: st.service_tag, subtitle: "Loaded ${cur_svc} tracks.", albums: [], tracks: loaded }]
+            st.toast_msg = ""
+            tree_dirty = true
+            dirty = true
         ## Toast auto-dismiss timer
         if st.toast_ticks > 0
           st.toast_ticks -= 1
           if st.toast_ticks == 0
             st.toast_msg = ""
+            tree_dirty = true
             dirty = true
-        ## Timeout tick for live audio status polling + Goertzel waveform + playback progress
-        if st.playing and st.has_current
-          st.wave_tick += 1
-          audio.player_step_bands ap st.wave_tick
-          st.audio_bands = ap.bands
-          tick_ms += 200
-          if tick_ms >= 1000
-            tick_ms = 0
-            poll = audio.player_poll ap st.wave_tick
-            st.audio_bands = ap.bands
-            if poll[1] >= 0
-              st.position_sec = poll[1]
-            else
-              st.position_sec += 1
-            if poll[2] > 0 and st.current_track.duration <= 0
-              st.current_track.duration = poll[2]
-            if st.current_track.duration > 0 and st.position_sec >= st.current_track.duration
-              if st.repeat_mode == 2
-                st.position_sec = 0
-                audio.player_seek ap 0
-              else
-                _ = _dispatch_action st store ap tree "player:next" 0 0
-          dirty = true
       elif ev < 0
         quit = true
       elif ev == 1
@@ -1406,11 +1777,15 @@ def main_run -> i64
         my = ui.mouse_y
         drag_mode = ""
         sid = _scroll_node_id tree
-        if sid >= 0 and ui.ui_scrollbar_hit tree sid mx my
+        if (not st.mini_mode) and mx >= st.sidebar_w - 5 and mx <= st.sidebar_w + 5 and my > 56 and my < st.win_h - 92
+          drag_mode = "sidebar"
+          dirty = true
+        elif sid >= 0 and ui.ui_scrollbar_hit tree sid mx my
           drag_mode = "scrollbar"
           sb_grab_off = ui.ui_scrollbar_thumb_offset tree sid my
           ui.ui_set_scrollbar_dragging true
-          st.scroll_y = ui.ui_scrollbar_y_for_mouse tree sid my sb_grab_off
+          nsy = ui.ui_scrollbar_y_for_mouse tree sid my sb_grab_off
+          st.scroll_y = ui.ui_scroll_shift_tree tree sid nsy
           dirty = true
         else
           act = ui.hit_test tree mx my
@@ -1423,7 +1798,12 @@ def main_run -> i64
             quit = true
           if st.mini_mode != was_mini
             ui.canvas_resize canvas st.win_w st.win_h
+          tree_dirty = true
           dirty = true
+          cur_key = _session_key st
+          if cur_key != last_saved_key
+            last_saved_key = cur_key
+            _save_session st
       elif ev == 2
         nw = ui.window_width
         nh = ui.window_height
@@ -1431,11 +1811,17 @@ def main_run -> i64
           st.win_w = nw
           st.win_h = nh
           ui.canvas_resize canvas st.win_w st.win_h
+          tree_dirty = true
           dirty = true
       elif ev == 3
-        st.scroll_y += ui.ui_scroll_dy
-        if st.scroll_y < 0
-          st.scroll_y = 0
+        sid = _scroll_node_id tree
+        if sid >= 0
+          st.scroll_y = ui.ui_scroll_shift_tree tree sid (st.scroll_y + ui.ui_scroll_dy)
+        else
+          st.scroll_y += ui.ui_scroll_dy
+          if st.scroll_y < 0
+            st.scroll_y = 0
+          tree_dirty = true
         dirty = true
       elif ev == 4
         kc = ui.key_code
@@ -1449,89 +1835,133 @@ def main_run -> i64
           st.art_viewer_open = false
           st.modal = ""
           st.search_focused = false
+          tree_dirty = true
           dirty = true
         elif ctrl and (ch == "q" or ch == "Q")
           quit = true
         elif ctrl and (ch == "f" or ch == "F" or ch == "l" or ch == "L")
           st.search_focused = true
+          tree_dirty = true
           dirty = true
         elif ctrl and (ch == "m" or ch == "M")
           was_mini = st.mini_mode
           _ = _dispatch_action st store ap tree "player:mini" 0 0
           if st.mini_mode != was_mini
             ui.canvas_resize canvas st.win_w st.win_h
+          tree_dirty = true
           dirty = true
+          cur_key = _session_key st
+          if cur_key != last_saved_key
+            last_saved_key = cur_key
+            _save_session st
         elif ctrl and (ch == "n" or ch == "N")
           _ = _dispatch_action st store ap tree "modal:new_playlist" 0 0
+          tree_dirty = true
           dirty = true
         elif ctrl and (ch == "s" or ch == "S")
           _ = _dispatch_action st store ap tree "player:shuffle" 0 0
+          tree_dirty = true
           dirty = true
         elif ctrl and (ch == "r" or ch == "R")
           _ = _dispatch_action st store ap tree "player:repeat" 0 0
+          tree_dirty = true
           dirty = true
         elif ctrl and ch == ","
           _ = _dispatch_action st store ap tree "menu:toggle" 0 0
+          tree_dirty = true
           dirty = true
         elif ctrl and kc == 106
           _ = _dispatch_action st store ap tree "player:next" 0 0
+          tree_dirty = true
           dirty = true
         elif ctrl and kc == 105
           _ = _dispatch_action st store ap tree "player:prev" 0 0
+          tree_dirty = true
           dirty = true
         elif alt and kc == 105
           _ = _dispatch_action st store ap tree "nav:back" 0 0
+          tree_dirty = true
           dirty = true
         elif not st.modal.is_empty and st.modal != "about" and st.modal != "delete_playlist" and st.modal != "clear_history"
           if kc == 28
             _ = _dispatch_action st store ap tree "modal:submit" 0 0
           else
             st.modal_input = ui.key_edit st.modal_input kc ch
+          tree_dirty = true
           dirty = true
         elif st.search_focused
           if kc == 28
             _run_search st store st.search_query
           else
             st.search_query = ui.key_edit st.search_query kc ch
+          tree_dirty = true
           dirty = true
         elif kc == 57
           _ = _dispatch_action st store ap tree "player:toggle" 0 0
+          tree_dirty = true
           dirty = true
         elif ch == "m" or ch == "M"
           _ = _dispatch_action st store ap tree "player:mute" 0 0
+          tree_dirty = true
           dirty = true
         elif ch == "n" or ch == "N"
           _ = _dispatch_action st store ap tree "player:next" 0 0
+          tree_dirty = true
           dirty = true
         elif ch == "p" or ch == "P"
           _ = _dispatch_action st store ap tree "player:prev" 0 0
+          tree_dirty = true
           dirty = true
         elif ch == "/"
           st.search_focused = true
+          tree_dirty = true
           dirty = true
+        cur_key = _session_key st
+        if cur_key != last_saved_key
+          last_saved_key = cur_key
+          _save_session st
       elif ev == 5
         mx = ui.mouse_x
         my = ui.mouse_y
         if ui.mouse_down and not drag_mode.is_empty
-          if drag_mode == "scrollbar"
+          if drag_mode == "sidebar"
+            mut nw_sb = mx
+            if nw_sb < 170
+              nw_sb = 170
+            if nw_sb > 400
+              nw_sb = 400
+            if nw_sb != st.sidebar_w
+              st.sidebar_w = nw_sb
+              tree_dirty = true
+              dirty = true
+          elif drag_mode == "scrollbar"
             sid = _scroll_node_id tree
             if sid >= 0
-              st.scroll_y = ui.ui_scrollbar_y_for_mouse tree sid my sb_grab_off
+              nsy = ui.ui_scrollbar_y_for_mouse tree sid my sb_grab_off
+              st.scroll_y = ui.ui_scroll_shift_tree tree sid nsy
               dirty = true
           elif drag_mode == "seek"
             _apply_seek st ap tree mx
+            tree_dirty = true
             dirty = true
           elif drag_mode == "volume"
             _apply_volume st ap tree mx
+            tree_dirty = true
             dirty = true
         else
           if not drag_mode.is_empty
             drag_mode = ""
             ui.ui_set_scrollbar_dragging false
+          on_sb_edge = (not st.mini_mode) and mx >= st.sidebar_w - 5 and mx <= st.sidebar_w + 5 and my > 56 and my < st.win_h - 92
+          want_shape = if on_sb_edge then 26 else 1
+          if want_shape != last_cursor_shape
+            last_cursor_shape = want_shape
+            wayland.set_cursor_shape want_shape
           nhov = ui.hit_test tree mx my
           if nhov != hovered
             hovered = nhov
             dirty = true
+    _save_session st
     audio.player_shutdown ap
   else
     print "earshot-ben: ready (${st.playlists.length} playlist(s), ${st.trending_tracks.length} tracks)"
