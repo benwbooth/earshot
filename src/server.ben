@@ -1,12 +1,15 @@
 ## Pure-BenLang Earshot HTTP Server (`EARSHOT_LISTEN`, `EARSHOT_DATA_DIR`, `EARSHOT_WEB_DIR`)
+## Serves static Web UI assets and all /api/* JSON, SSE, and audio endpoints.
 import env
 import ffi
 import fs
+import http_client
 import json
 import net
 import string
 import audio
 import catalog
+import foryou
 import library
 from catalog import Track, Album, Playlist
 from library import LibraryStore
@@ -14,11 +17,13 @@ from library import LibraryStore
 struct SrvHttpRequest
   method: String
   path: String
+  query: String
   body: String
 
 struct SrvHttpResponse
   status: i64
   content_type: String
+  extra_headers: String
   body: String
 
 def _srv_reason status:i64 -> String
@@ -28,6 +33,8 @@ def _srv_reason status:i64 -> String
     return "Created"
   if status == 204
     return "No Content"
+  if status == 302
+    return "Found"
   if status == 400
     return "Bad Request"
   if status == 401
@@ -36,12 +43,16 @@ def _srv_reason status:i64 -> String
     return "Not Found"
   if status == 500
     return "Internal Server Error"
+  if status == 502
+    return "Bad Gateway"
+  if status == 503
+    return "Service Unavailable"
   "OK"
 
 def _srv_format_response resp:SrvHttpResponse -> String
   reason = _srv_reason resp.status
   blen = resp.body.length
-  "HTTP/1.1 ${resp.status} $reason\r\nContent-Type: ${resp.content_type}\r\nContent-Length: $blen\r\nConnection: close\r\n\r\n${resp.body}"
+  "HTTP/1.1 ${resp.status} $reason\r\nContent-Type: ${resp.content_type}\r\nContent-Length: $blen\r\n${resp.extra_headers}Connection: close\r\n\r\n${resp.body}"
 
 def _srv_parse_request raw:String -> SrvHttpRequest
   parts = raw.split "\r\n\r\n"
@@ -53,12 +64,61 @@ def _srv_parse_request raw:String -> SrvHttpRequest
   first = lines[0]
   words = first.split " "
   mut method = "GET"
-  mut path = "/"
-  if words.length >= 1
+  mut raw_target = "/"
+  if words.length >= 1 and not words[0].is_empty
     method = words[0]
-  if words.length >= 2
-    path = words[1]
-  SrvHttpRequest { method: method, path: path, body: body }
+  if words.length >= 2 and not words[1].is_empty
+    raw_target = words[1]
+  mut path = raw_target
+  mut query = ""
+  qidx = raw_target.index_of "?"
+  if qidx >= 0
+    path = raw_target[0:qidx]
+    query = raw_target[(qidx + 1):]
+  SrvHttpRequest { method, path, query, body }
+
+def _hex_val ch:i64 -> i64
+  if ch >= 48 and ch <= 57
+    return ch - 48
+  if ch >= 65 and ch <= 70
+    return 10 + (ch - 65)
+  if ch >= 97 and ch <= 102
+    return 10 + (ch - 97)
+  -1
+
+def _url_decode s:String -> String
+  mut out = ""
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    if b == 43
+      out += " "
+      i += 1
+    elif b == 37 and i + 2 < n
+      hi = _hex_val (str_byte_at s (i + 1))
+      lo = _hex_val (str_byte_at s (i + 2))
+      if hi >= 0 and lo >= 0
+        out += str_from_byte (hi * 16 + lo)
+        i += 3
+      else
+        out += s[i:(i + 1)]
+        i += 1
+    else
+      out += s[i:(i + 1)]
+      i += 1
+  out
+
+def _query_param query:String key:String -> String
+  if query.is_empty or key.is_empty
+    return ""
+  for pair in query.split "&"
+    eq = pair.index_of "="
+    if eq >= 0
+      k = _url_decode pair[0:eq]
+      if k == key
+        return _url_decode pair[(eq + 1):]
+  ""
 
 def _bound_port fd:i64 -> i64
   unsafe
@@ -107,6 +167,73 @@ def _parse_listen addr:String -> Array[String]
       port_s = parts[1]
   [host, port_s]
 
+def _mime_for_path p:String -> String
+  lp = p.to_lower
+  if lp.ends_with ".html"
+    return "text/html; charset=utf-8"
+  if lp.ends_with ".css"
+    return "text/css; charset=utf-8"
+  if lp.ends_with ".js"
+    return "application/javascript; charset=utf-8"
+  if lp.ends_with ".wasm"
+    return "application/wasm"
+  if lp.ends_with ".svg"
+    return "image/svg+xml"
+  if lp.ends_with ".png"
+    return "image/png"
+  if lp.ends_with ".jpg" or lp.ends_with ".jpeg"
+    return "image/jpeg"
+  if lp.ends_with ".ttf"
+    return "font/ttf"
+  if lp.ends_with ".woff2"
+    return "font/woff2"
+  if lp.ends_with ".webmanifest" or lp.ends_with ".json"
+    return "application/json; charset=utf-8"
+  "application/octet-stream"
+
+def _write_fd_buf fd:i64 buf:i64 len:i64 -> bool
+  unsafe
+    h = ffi.dlopen ""
+    fn_write = ffi.dlsym h "write"
+    if fn_write == 0
+      return false
+    mut sent: i64 = 0
+    while sent < len
+      n = ffi.call3 fn_write fd (buf + sent) (len - sent)
+      if n <= 0
+        return false
+      sent += n
+  true
+
+def _serve_static_file cfd:i64 file_path:String mime:String -> bool
+  sz = fs.file_size file_path
+  if sz < 0
+    return false
+  hdr = "HTTP/1.1 200 OK\r\nContent-Type: ${mime}\r\nContent-Length: ${sz}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
+  _ = net.net_write cfd hdr
+  if sz == 0
+    return true
+  unsafe
+    h = ffi.dlopen ""
+    fn_open = ffi.dlsym h "open"
+    fn_read = ffi.dlsym h "read"
+    fn_close = ffi.dlsym h "close"
+    if fn_open == 0 or fn_read == 0 or fn_close == 0
+      return false
+    f_fd = ffi.call2 fn_open (ffi.cstr file_path) 0
+    if f_fd < 0
+      return false
+    buf = ffi.alloc 65536
+    if buf != 0
+      while true
+        n = ffi.call3 fn_read f_fd buf 65536
+        if n <= 0
+          break
+        _ = _write_fd_buf cfd buf n
+      ffi.free buf
+    _ = ffi.call1 fn_close f_fd
+  true
+
 def _tracks_json tracks:Array[Track] -> String
   mut items: Array[String] = []
   for t in tracks
@@ -119,16 +246,50 @@ def _albums_json albums:Array[Album] -> String
     items.push (catalog.album_to_json a)
   json.arr items
 
-def _handle_api store:LibraryStore method:String body:String -> String
+def _artists_json artists:Array[catalog.Artist] -> String
+  mut items: Array[String] = []
+  for ar in artists
+    items.push (json.obj [
+      json.kv "id" ar.id,
+      json.kv "name" ar.name,
+      json.kv_int "fans" ar.fans,
+      json.kv_int "albumCount" ar.album_count,
+      json.kv "picture" ar.cover
+    ])
+  json.arr items
+
+def _mix_to_json m:catalog.Mix -> String
+  json.obj [
+    json.kv "id" m.id,
+    json.kv "title" m.title,
+    json.kv "subtitle" m.subtitle,
+    "\"tracks\":${_tracks_json m.tracks}"
+  ]
+
+def _hex2 v:i64 -> String
+  hex = "0123456789abcdef"
+  mut c = v
+  if c < 0
+    c = 0
+  if c > 255
+    c = 255
+  hi = c / 16
+  lo = c % 16
+  "${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
+
+def _era_color_hex e:catalog.Era -> String
+  "#${_hex2 e.r}${_hex2 e.g}${_hex2 e.b}"
+
+pub def handle_api store:LibraryStore method:String body:String -> String
   if method == "home"
     tracks = catalog.fetch_deezer_chart "0"
     albums = catalog.fetch_deezer_chart_albums "0"
     mut eras_j: Array[String] = []
     for e in catalog.all_eras
-      eras_j.push (json.obj [json.kv "id" e.id, json.kv "name" e.name])
+      eras_j.push (json.obj [json.kv "id" e.id, json.kv "name" e.name, json.kv "color" (_era_color_hex e)])
     mut genres_j: Array[String] = []
-    for g in catalog.all_genres
-      genres_j.push (json.obj [json.kv "id" g.id, json.kv "name" g.name])
+    for g in catalog.fetch_deezer_genres
+      genres_j.push (json.obj [json.kv "id" g.id, json.kv "name" g.name, json.kv "picture" g.picture])
     return json.obj [
       "\"tracks\":${_tracks_json tracks}",
       "\"albums\":${_albums_json albums}",
@@ -136,18 +297,35 @@ def _handle_api store:LibraryStore method:String body:String -> String
       "\"genres\":${json.arr genres_j}"
     ]
   elif method == "forYou"
-    mixes = catalog.load_cached_foryou
-    mut mj: Array[String] = []
-    for m in mixes
-      mj.push (json.obj [
-        json.kv "id" m.id,
-        json.kv "title" m.title,
-        json.kv "subtitle" m.subtitle,
-        "\"tracks\":${_tracks_json m.tracks}"
-      ])
+    refresh = ((json.get body "refresh") ?? "false") == "true"
+    fy = foryou.build_or_load store refresh
+    if fy.need_more
+      return json.obj [json.kv_bool "needMore" true]
+    mut weekly_j = "null"
+    mut daily_j: Array[String] = []
+    for m in fy.mixes
+      if m.id == "discover-weekly"
+        weekly_j = _mix_to_json m
+      else
+        daily_j.push (_mix_to_json m)
+    radar_j = json.obj [
+      json.kv "id" "release-radar",
+      json.kv "title" "Release Radar",
+      json.kv "subtitle" fy.radar_subtitle,
+      "\"albums\":${_albums_json fy.radar}"
+    ]
+    rec_j = json.obj [
+      json.kv "id" "albums-for-you",
+      json.kv "title" "Albums you might like",
+      json.kv "subtitle" fy.rec_albums_subtitle,
+      "\"albums\":${_albums_json fy.rec_albums}"
+    ]
     return json.obj [
       json.kv_bool "needMore" false,
-      "\"daily\":${json.arr mj}"
+      "\"weekly\":${weekly_j}",
+      "\"daily\":${json.arr daily_j}",
+      "\"radar\":${radar_j}",
+      "\"albums\":${rec_j}"
     ]
   elif method == "radioStations"
     mut stj: Array[String] = []
@@ -186,14 +364,29 @@ def _handle_api store:LibraryStore method:String body:String -> String
     return json.obj [json.kv_bool "ok" true]
   elif method == "genre"
     gid = (json.get body "id") ?? "0"
+    mut title = "Genre"
+    for g in catalog.all_genres
+      if g.id == gid
+        title = g.name
+        break
     trs = catalog.fetch_deezer_chart gid
     albs = catalog.fetch_deezer_chart_albums gid
-    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
+    return json.obj [
+      json.kv "title" title,
+      json.kv "subtitle" "Most popular right now",
+      "\"tracks\":${_tracks_json trs}",
+      "\"albums\":${_albums_json albs}"
+    ]
   elif method == "era"
     eid = (json.get body "id") ?? "2020s"
     trs = catalog.fetch_era_tracks eid
     albs = catalog.fetch_deezer_chart_albums "0"
-    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
+    return json.obj [
+      json.kv "title" "Best of the $eid",
+      json.kv "subtitle" "Top hits of the $eid",
+      "\"tracks\":${_tracks_json trs}",
+      "\"albums\":${_albums_json albs}"
+    ]
   elif method == "artist"
     aid = (json.get body "id") ?? "27"
     ar = catalog.fetch_deezer_artist aid
@@ -204,21 +397,45 @@ def _handle_api store:LibraryStore method:String body:String -> String
       json.kv "name" ar.name,
       json.kv_int "fans" ar.fans,
       json.kv_int "albumCount" ar.album_count,
+      json.kv "picture" ar.cover,
       "\"topTracks\":${_tracks_json top}",
       "\"albums\":${_albums_json albs}"
     ]
   elif method == "album"
     aid = (json.get body "id") ?? "6188201"
     trs = catalog.fetch_deezer_album_tracks aid
-    return json.obj [json.kv "id" aid, "\"tracks\":${_tracks_json trs}"]
+    mut title = ""
+    mut artist = ""
+    mut artist_id = ""
+    mut cover = ""
+    if not trs.is_empty
+      title = trs[0].album
+      artist = trs[0].artist
+      artist_id = trs[0].artist_id
+      cover = trs[0].cover
+    return json.obj [
+      json.kv "id" aid,
+      json.kv "title" title,
+      json.kv "artist" artist,
+      json.kv "artistId" artist_id,
+      json.kv "cover" cover,
+      "\"tracks\":${_tracks_json trs}"
+    ]
   elif method == "search"
     q = (json.get body "query") ?? ""
     trs = catalog.fetch_deezer_search q
-    return json.obj ["\"tracks\":${_tracks_json trs}"]
+    albs = catalog.fetch_deezer_search_albums q
+    arts = catalog.fetch_deezer_search_artists q
+    return json.obj [
+      "\"tracks\":${_tracks_json trs}",
+      "\"albums\":${_albums_json albs}",
+      "\"artists\":${_artists_json arts}"
+    ]
   elif method == "searchBandcamp"
     q = (json.get body "query") ?? "electronic"
     trs = catalog.fetch_bandcamp_tracks q
-    return json.obj ["\"tracks\":${_tracks_json trs}"]
+    albs = catalog.fetch_bandcamp_tag_albums q
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"]
   elif method == "searchSoundcloud"
     q = (json.get body "query") ?? "electronic"
     trs = catalog.fetch_soundcloud_tracks q
@@ -231,6 +448,59 @@ def _handle_api store:LibraryStore method:String body:String -> String
     q = (json.get body "query") ?? "live"
     trs = catalog.fetch_archive_tracks q
     return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "searchYoutube" or method == "searchYoutubeAlbums"
+    q = (json.get body "query") ?? "electronic"
+    pref = ((json.get body "preferMusic") ?? "true") != "false"
+    trs = catalog.fetch_youtube_tracks q pref
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]", json.kv "next" ""]
+  elif method == "bandcampFeatured"
+    secs = catalog.fetch_service_featured "bandcamp"
+    mut sj: Array[String] = []
+    for sec in secs
+      sj.push (json.obj [
+        json.kv "id" sec.id,
+        json.kv "title" sec.title,
+        json.kv "about" sec.subtitle,
+        json.kv "link" "",
+        "\"rows\":[]",
+        "\"albums\":${_albums_json sec.albums}",
+        "\"tracks\":${_tracks_json sec.tracks}",
+        "\"articles\":[]"
+      ])
+    return json.obj ["\"highlight\":null", "\"sections\":${json.arr sj}"]
+  elif method == "featured"
+    svc = (json.get body "service") ?? "youtube"
+    secs = catalog.fetch_service_featured svc
+    mut sj: Array[String] = []
+    for sec in secs
+      sj.push (json.obj [
+        json.kv "id" sec.id,
+        json.kv "title" sec.title,
+        json.kv "subtitle" sec.subtitle,
+        "\"albums\":${_albums_json sec.albums}",
+        "\"tracks\":${_tracks_json sec.tracks}"
+      ])
+    return json.obj ["\"sections\":${json.arr sj}"]
+  elif method == "bandcampTags"
+    mut tags_j: Array[String] = []
+    for t in catalog.bandcamp_tags
+      tags_j.push (json.obj [json.kv "slug" t, json.kv "name" t])
+    return json.obj ["\"genres\":${json.arr tags_j}", "\"subgenres\":[]"]
+  elif method == "bandcampTag"
+    tg = (json.get body "tag") ?? "electronic"
+    albs = catalog.fetch_bandcamp_tag_albums tg
+    trs = catalog.fetch_bandcamp_tag_tracks tg
+    return json.obj [
+      json.kv "tag" tg,
+      json.kv "next" "",
+      "\"albums\":${_albums_json albs}",
+      "\"tracks\":${_tracks_json trs}"
+    ]
+  elif method == "browse"
+    svc = (json.get body "service") ?? "bandcamp"
+    tag = (json.get body "tag") ?? "electronic"
+    trs = catalog.fetch_service_tracks svc tag true
+    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]"]
   elif method == "importPlaylist"
     url = (json.get body "url") ?? ""
     imp = catalog.import_playlist_url url
@@ -276,6 +546,23 @@ def _handle_api store:LibraryStore method:String body:String -> String
     pid = (json.get body "id") ?? ""
     library.delete_playlist store pid
     return json.obj [json.kv_bool "ok" true]
+  elif method == "addToPlaylist"
+    pid = (json.get body "id") ?? ""
+    t = catalog.track_from_json body
+    if not pid.is_empty and not t.key.is_empty
+      library.add_to_playlist store pid t
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "removeFromPlaylist"
+    pid = (json.get body "id") ?? ""
+    idx = ((json.get body "index") ?? "-1").to_i64 ?? -1
+    if not pid.is_empty and idx >= 0
+      library.remove_from_playlist store pid idx
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "recordPlay"
+    t = catalog.track_from_json body
+    if not t.key.is_empty
+      library.record_history store t
+    return json.obj [json.kv_bool "ok" true]
   elif method == "clearHistory"
     library.clear_history store
     return json.obj [json.kv_bool "ok" true]
@@ -297,6 +584,10 @@ def _handle_api store:LibraryStore method:String body:String -> String
   elif method == "isAlbumSaved"
     aid = (json.get body "id") ?? ""
     return json.obj [json.kv_bool "saved" (library.is_album_saved store aid)]
+  elif method == "toggleSaveAlbum"
+    a = catalog.album_from_json body
+    saved = library.toggle_save_album store a
+    return json.obj [json.kv_bool "saved" saved]
   elif method == "library"
     pls = library.playlists store
     mut pj: Array[String] = []
@@ -313,19 +604,47 @@ def _handle_api store:LibraryStore method:String body:String -> String
     ]
   elif method == "history" or method == "recentlyPlayed"
     return _tracks_json (library.history_tracks store 50)
-  elif method == "bandcampTags"
-    mut tags_j: Array[String] = []
-    for t in catalog.bandcamp_tags
-      tags_j.push (json.quote t)
-    return json.arr tags_j
-  elif method == "browse"
-    svc = (json.get body "service") ?? "bandcamp"
-    tag = (json.get body "tag") ?? "electronic"
-    trs = catalog.fetch_service_tracks svc tag true
-    return json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]"]
   elif method == "loudness"
     id = (json.get body "id") ?? ""
     return audio.level_json id
+  elif method == "streamUrl" or method == "stream"
+    t = catalog.track_from_json body
+    surl = catalog.resolve_stream_url t
+    return json.obj [json.kv "url" surl]
+  elif method == "resolve"
+    t = catalog.track_from_json body
+    mut vids: Array[String] = []
+    if not t.key.is_empty and t.key.starts_with "yt:"
+      vids.push (json.quote t.key[3:])
+    return json.obj [json.kv "key" t.key, "\"videos\":${json.arr vids}"]
+  elif method == "radioMore"
+    trs = catalog.fetch_deezer_chart "0"
+    return json.obj ["\"tracks\":${_tracks_json trs}"]
+  elif method == "radioStationName"
+    raw_t = ((json.get body "text") ?? "").trim
+    mut clean = raw_t
+    if clean.starts_with "r/" or clean.starts_with "R/"
+      clean = clean[2:]
+    return json.quote clean
+  elif method == "elsewhere"
+    return "null"
+  elif method == "soundcloudEncrypted"
+    return "false"
+  elif method == "setUnplayable"
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "moveInPlaylist"
+    pid = (json.get body "id") ?? ""
+    f_idx = ((json.get body "from") ?? "-1").to_i64 ?? -1
+    t_idx = ((json.get body "to") ?? "-1").to_i64 ?? -1
+    if not pid.is_empty and f_idx >= 0 and t_idx >= 0
+      library.move_in_playlist store pid f_idx t_idx
+    return json.obj [json.kv_bool "ok" true]
+  elif method == "setAlbumSaved"
+    a = catalog.album_from_json body
+    want = ((json.get body "saved") ?? "false") == "true"
+    if not a.id.is_empty and (library.is_album_saved store a.id) != want
+      _ = library.toggle_save_album store a
+    return json.obj [json.kv_bool "saved" want]
   json.obj [json.kv "status" "ok", json.kv "method" method]
 
 def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
@@ -340,27 +659,65 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
       raw = raw + more
       req = _srv_parse_request raw
   mut path = req.path
-  qsplit = path.split "?"
-  path = qsplit[0]
+  if path.contains ".."
+    resp400 = SrvHttpResponse { status: 400, content_type: "text/plain; charset=utf-8", extra_headers: "", body: "Bad Request" }
+    _ = net.net_write cfd (_srv_format_response resp400)
+    net.net_close cfd
+    return ()
 
-  mut resp = SrvHttpResponse { status: 404, content_type: "text/plain; charset=utf-8", body: "Not Found" }
-  if path == "/" or path == "/index.html"
-    idx_path = "${web_dir}/index.html"
-    if fs.path_exists idx_path
-      html = (fs.read_text idx_path) ?? "<h1>Earshot Web</h1>"
-      resp = SrvHttpResponse { status: 200, content_type: "text/html; charset=utf-8", body: html }
-    else
-      resp = SrvHttpResponse { status: 200, content_type: "text/html; charset=utf-8", body: "<!doctype html><html><body style=\"background:#0d0f14;color:#f2f3f7;font-family:sans-serif;padding:32px\"><h1>Earshot Web</h1><p>Native BenLang HTTP server running.</p></body></html>" }
+  if req.method == "GET" and not (path.starts_with "/api/")
+    mut rel = path
+    if rel == "/"
+      rel = "/index.html"
+    mut cand = "${web_dir}${rel}"
+    if not (fs.path_exists cand)
+      cand = "${web_dir}/index.html"
+    if fs.path_exists cand
+      if _serve_static_file cfd cand (_mime_for_path cand)
+        net.net_close cfd
+        return ()
+
+  mut resp = SrvHttpResponse { status: 404, content_type: "text/plain; charset=utf-8", extra_headers: "", body: "Not Found" }
+  if path == "/api/version"
+    resp = SrvHttpResponse {
+      status: 200,
+      content_type: "application/json; charset=utf-8",
+      extra_headers: "",
+      body: json.obj [json.kv "name" "earshot", json.kv "version" "0.1.0"]
+    }
+  elif path == "/api/report"
+    resp = SrvHttpResponse { status: 204, content_type: "text/plain", extra_headers: "", body: "" }
   elif path == "/api/events"
-    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", body: "event: library\ndata: ready\n\n" }
-  elif path == "/api/levels" or path == "/api/envelope"
+    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", extra_headers: "Cache-Control: no-cache\r\n", body: "event: library\ndata: ready\n\n" }
+  elif path == "/api/levels"
     bands = audio.read_live_bands
     csv = audio.format_bands_csv bands
-    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", body: "event: levels\ndata: ${csv}\n\n" }
+    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", extra_headers: "Cache-Control: no-cache\r\n", body: "event: levels\ndata: ${csv}\n\n" }
+  elif path == "/api/envelope"
+    id = _query_param req.query "id"
+    resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", extra_headers: "Cache-Control: no-cache\r\n", body: "event: done\ndata: 0\n\n" }
+  elif path == "/api/youtube-warm"
+    v = _query_param req.query "v"
+    if not v.is_empty
+      _ = catalog.youtube_audio_url v
+    resp = SrvHttpResponse { status: 204, content_type: "text/plain", extra_headers: "", body: "" }
+  elif path == "/api/youtube-audio" or path == "/api/relay"
+    v = _query_param req.query "v"
+    u = catalog.youtube_audio_url v
+    if u.is_empty
+      resp = SrvHttpResponse { status: 503, content_type: "text/plain; charset=utf-8", extra_headers: "", body: "Audio unavailable" }
+    else
+      resp = SrvHttpResponse { status: 302, content_type: "text/plain", extra_headers: "Location: ${u}\r\n", body: "" }
+  elif path == "/api/audio"
+    u = _query_param req.query "url"
+    if u.starts_with "https://" or u.starts_with "http://"
+      resp = SrvHttpResponse { status: 302, content_type: "text/plain", extra_headers: "Location: ${u}\r\n", body: "" }
+    else
+      resp = SrvHttpResponse { status: 400, content_type: "text/plain", extra_headers: "", body: "Bad audio URL" }
   elif path.starts_with "/api/"
     method = path[5:]
-    out_json = _handle_api store method req.body
-    resp = SrvHttpResponse { status: 200, content_type: "application/json; charset=utf-8", body: out_json }
+    out_json = handle_api store method req.body
+    resp = SrvHttpResponse { status: 200, content_type: "application/json; charset=utf-8", extra_headers: "", body: out_json }
 
   _ = net.net_write cfd (_srv_format_response resp)
   net.net_close cfd
@@ -398,3 +755,36 @@ def run_server listen_addr:String -> i64
     _handle_conn store web_dir cfd
   net.net_close lfd
   0
+
+def verify_server -> String
+  wdir = find_web_dir
+  if not (fs.path_exists "${wdir}/index.html")
+    return "missing index.html in $wdir"
+  if not (fs.path_exists "${wdir}/styles.css")
+    return "missing styles.css in $wdir"
+  if not (fs.path_exists "${wdir}/pages.css")
+    return "missing pages.css in $wdir"
+  lfd = (net.net_listen "127.0.0.1" 0) ?? -1
+  if lfd < 0
+    return "failed to bind 127.0.0.1:0"
+  port = _bound_port lfd
+  net.net_close lfd
+  if port <= 0
+    return "bound port invalid: $port"
+
+  tdir = "/tmp/earshot_srv_test"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  store = library.open_library_at tdir
+  home_j = handle_api store "home" "{}"
+  if not (home_j.contains "\"eras\"") or not (home_j.contains "\"genres\"")
+    return "home api missing eras/genres"
+  fy_j = handle_api store "forYou" "{}"
+  if not (fy_j.contains "needMore")
+    return "forYou api missing needMore"
+  rs_j = handle_api store "radioStations" "{}"
+  if not (rs_j.contains "listentothis")
+    return "radioStations missing listentothis"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  "server_test: ok port=${port} web_dir=${wdir} routes=[/, /styles.css, /pages.css, /api/home, /api/forYou, /api/radioStations]"

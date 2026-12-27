@@ -1,0 +1,423 @@
+## Retained BenUI QObject bridge for `Backend` (replaces cxx-qt `src/backend.rs`).
+import audio
+import catalog
+import env
+import fs
+import json
+import kde
+import library
+import process
+import server
+import speakers
+import string
+import ui_canvas
+import ui_core
+import ui_js
+from catalog import Track, Album
+from library import LibraryStore
+
+static mut G_REGISTERED: bool = false
+static mut G_BACKEND_OBJ: i64 = -1
+static mut G_LIB_REV: i64 = 0
+static mut G_NEXT_REQ: i64 = 1
+static mut G_STORES: Array[LibraryStore] = []
+static mut G_REQ_IDS: Array[i64] = []
+static mut G_REQ_METHODS: Array[String] = []
+static mut G_REQ_BODIES: Array[String] = []
+static mut G_WAVE_ACTIVE: bool = false
+static mut G_VIDEO_CACHE: Dict[String, String] = Dict.new ()
+
+def _get_store -> LibraryStore
+  if G_STORES.is_empty
+    G_STORES.push library.open_library
+  G_STORES[0]
+
+pub def set_store store:LibraryStore -> ()
+  if G_STORES.is_empty
+    G_STORES.push store
+  else
+    G_STORES[0] = store
+
+def _bump_lib_rev -> ()
+  G_LIB_REV += 1
+  if G_BACKEND_OBJ >= 0 and (ui_core.alive G_BACKEND_OBJ)
+    ui_core.write_raw G_BACKEND_OBJ "libraryRevision" (ui_js.num (G_LIB_REV as f64))
+
+def _enqueue method:String body:String -> ui_js.Val
+  id = G_NEXT_REQ
+  G_NEXT_REQ += 1
+  G_REQ_IDS.push id
+  G_REQ_METHODS.push method
+  G_REQ_BODIES.push body
+  ui_js.num (id as f64)
+
+def _register_icon_aliases -> ()
+  mut icon_dir = "/home/ben/src/earshot/assets/icons"
+  if not (fs.path_exists icon_dir)
+    icon_dir = "assets/icons"
+  if not (fs.path_exists icon_dir)
+    return ()
+  names = [
+    "album", "archive", "back", "check", "close", "cloud", "dice", "down",
+    "earshot-app", "edit", "expand", "external", "forward", "grid",
+    "heart-filled", "heart", "history", "home", "library", "link", "list",
+    "maximize", "menu", "minimize", "mini", "mix", "more", "music", "next",
+    "pause", "playlist", "play", "plus", "previous", "queue", "radio",
+    "repeat-one", "repeat", "restore", "search", "settings", "shuffle",
+    "source-archive", "source-bandcamp", "source-mixcloud", "source-reddit",
+    "source-soundcloud", "source-youtube", "sparkle", "tag", "trash",
+    "tray-dark", "tray-light", "trending", "up", "user", "volume-mute",
+    "volume", "youtube"
+  ]
+  for name in names
+    full = "${icon_dir}/${name}.svg"
+    if fs.path_exists full
+      ui_canvas.register_image_alias "qrc:/qt/qml/Earshot/qml/icons/${name}.svg" full
+      ui_canvas.register_image_alias ":/qt/qml/Earshot/qml/icons/${name}.svg" full
+
+## Async request methods (return request id; replies emitted on next pump())
+
+def b_home _r:ui_js.HostReq -> ui_js.Val
+  _enqueue "home" "{}"
+
+def b_genre r:ui_js.HostReq -> ui_js.Val
+  gid = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "genre" (json.obj [json.kv "id" gid])
+
+def b_era r:ui_js.HostReq -> ui_js.Val
+  eid = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "era" (json.obj [json.kv "id" eid])
+
+def b_search r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "search" (json.obj [json.kv "query" q])
+
+def b_search_youtube_albums r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  nxt = ui_js.to_str (ui_js.arg r.args 1)
+  pref = ui_js.truthy (ui_js.arg r.args 2)
+  _enqueue "searchYoutubeAlbums" (json.obj [json.kv "query" q, json.kv "next" nxt, json.kv_bool "preferMusic" pref])
+
+def b_search_bandcamp r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "searchBandcamp" (json.obj [json.kv "query" q])
+
+def b_search_soundcloud r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "searchSoundcloud" (json.obj [json.kv "query" q])
+
+def b_search_mixcloud r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "searchMixcloud" (json.obj [json.kv "query" q])
+
+def b_search_archive r:ui_js.HostReq -> ui_js.Val
+  q = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "searchArchive" (json.obj [json.kv "query" q])
+
+def b_browse r:ui_js.HostReq -> ui_js.Val
+  svc = ui_js.to_str (ui_js.arg r.args 0)
+  tg = ui_js.to_str (ui_js.arg r.args 1)
+  _enqueue "browse" (json.obj [json.kv "service" svc, json.kv "tag" tg])
+
+def b_bandcamp_tags _r:ui_js.HostReq -> ui_js.Val
+  _enqueue "bandcampTags" "{}"
+
+def b_bandcamp_tag r:ui_js.HostReq -> ui_js.Val
+  tg = ui_js.to_str (ui_js.arg r.args 0)
+  sl = ui_js.to_str (ui_js.arg r.args 1)
+  nxt = ui_js.to_str (ui_js.arg r.args 2)
+  _enqueue "bandcampTag" (json.obj [json.kv "tag" tg, json.kv "slice" sl, json.kv "next" nxt])
+
+def b_stream r:ui_js.HostReq -> ui_js.Val
+  tr_json = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "stream" tr_json
+
+def b_radio_more r:ui_js.HostReq -> ui_js.Val
+  tr_json = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "radioMore" tr_json
+
+def b_for_you r:ui_js.HostReq -> ui_js.Val
+  ref = ui_js.truthy (ui_js.arg r.args 0)
+  _enqueue "forYou" (json.obj [json.kv_bool "refresh" ref])
+
+def b_album r:ui_js.HostReq -> ui_js.Val
+  aid = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "album" (json.obj [json.kv "id" aid])
+
+def b_artist r:ui_js.HostReq -> ui_js.Val
+  aid = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "artist" (json.obj [json.kv "id" aid])
+
+def b_radio r:ui_js.HostReq -> ui_js.Val
+  sub = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "radio" (json.obj [json.kv "subreddit" sub])
+
+def b_resolve r:ui_js.HostReq -> ui_js.Val
+  tr_json = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "resolve" tr_json
+
+def b_import_playlist r:ui_js.HostReq -> ui_js.Val
+  u = ui_js.to_str (ui_js.arg r.args 0)
+  _enqueue "importPlaylist" (json.obj [json.kv "url" u])
+
+def b_call r:ui_js.HostReq -> ui_js.Val
+  m = ui_js.to_str (ui_js.arg r.args 0)
+  a = ui_js.to_str (ui_js.arg r.args 1)
+  _enqueue m a
+
+def b_open_web_ui _r:ui_js.HostReq -> ui_js.Val
+  _enqueue "openWebUi" "{}"
+
+## Synchronous library & desktop methods
+
+def b_record_play r:ui_js.HostReq -> ui_js.Val
+  tr_json = ui_js.to_str (ui_js.arg r.args 0)
+  t = catalog.track_from_json tr_json
+  if not t.key.is_empty
+    library.record_history (_get_store ()) t
+    _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def _radio_stations_grouped_json -> String
+  all = catalog.all_radio_stations
+  mut groups: Array[String] = []
+  for st in all
+    mut seen = false
+    for g in groups
+      if g == st.group_name
+        seen = true
+        break
+    if not seen
+      groups.push st.group_name
+  mut gj: Array[String] = []
+  for g in groups
+    mut sj: Array[String] = []
+    for st in all
+      if st.group_name == g
+        sj.push (json.obj [
+          json.kv "id" st.id,
+          json.kv "name" st.name,
+          json.kv "about" st.about
+        ])
+    gj.push (json.obj [json.kv "name" g, "\"stations\":${json.arr sj}"])
+  json.arr gj
+
+def b_radio_stations _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str (_radio_stations_grouped_json ())
+
+def b_remember_video r:ui_js.HostReq -> ui_js.Val
+  k = ui_js.to_str (ui_js.arg r.args 0)
+  v = ui_js.to_str (ui_js.arg r.args 1)
+  if not k.is_empty and not v.is_empty
+    G_VIDEO_CACHE[k] = v
+  ui_js.Val.Undef
+
+def b_desktop _r:ui_js.HostReq -> ui_js.Val
+  forced = env.get_env_or "EARSHOT_WINDOW_BUTTONS" ""
+  if not forced.is_empty
+    return ui_js.str forced
+  sess = (env.get_env_or "XDG_CURRENT_DESKTOP" "").to_lower
+  if (sess.contains "kde") or (sess.contains "plasma") or (sess.contains "lxqt")
+    return ui_js.str "kde"
+  if (sess.contains "gnome") or (sess.contains "unity") or (sess.contains "pantheon") or (sess.contains "cinnamon") or (sess.contains "budgie")
+    return ui_js.str "gnome"
+  ui_js.str "other"
+
+def b_remember_window_with_kde _r:ui_js.HostReq -> ui_js.Val
+  ui_js.bool false
+
+def b_set_waveform_active r:ui_js.HostReq -> ui_js.Val
+  G_WAVE_ACTIVE = ui_js.truthy (ui_js.arg r.args 0)
+  ui_js.Val.Undef
+
+def b_waveform_levels _r:ui_js.HostReq -> ui_js.Val
+  if not G_WAVE_ACTIVE
+    return ui_js.str "0.000,0.000,0.000,0.000,0.000,0.000"
+  bands = audio.read_live_bands
+  ui_js.str (audio.format_bands_csv bands)
+
+def b_playlists _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str (server.handle_api (_get_store ()) "playlists" "{}")
+
+def b_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.str (server.handle_api (_get_store ()) "playlist" (json.obj [json.kv "id" pid]))
+
+def b_create_playlist r:ui_js.HostReq -> ui_js.Val
+  name = ui_js.to_str (ui_js.arg r.args 0)
+  tracks_raw = ui_js.to_str (ui_js.arg r.args 1)
+  mut trs: Array[Track] = []
+  if tracks_raw.trim.starts_with "["
+    for item in catalog.split_json_array tracks_raw
+      t = catalog.track_from_json item
+      if not t.key.is_empty
+        trs.push t
+  pid = library.create_playlist (_get_store ()) name trs
+  _bump_lib_rev ()
+  ui_js.str pid
+
+def b_rename_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  name = ui_js.to_str (ui_js.arg r.args 1)
+  library.rename_playlist (_get_store ()) pid name
+  _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def b_delete_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  library.delete_playlist (_get_store ()) pid
+  _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def b_add_to_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  tracks_raw = ui_js.to_str (ui_js.arg r.args 1)
+  mut added: i64 = 0
+  if tracks_raw.trim.starts_with "["
+    for item in catalog.split_json_array tracks_raw
+      t = catalog.track_from_json item
+      if not t.key.is_empty
+        library.add_to_playlist (_get_store ()) pid t
+        added += 1
+  else
+    t = catalog.track_from_json tracks_raw
+    if not t.key.is_empty
+      library.add_to_playlist (_get_store ()) pid t
+      added += 1
+  if added > 0
+    _bump_lib_rev ()
+  ui_js.num (added as f64)
+
+def b_remove_from_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  idx = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  if idx >= 0
+    library.remove_from_playlist (_get_store ()) pid idx
+    _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def b_move_in_playlist r:ui_js.HostReq -> ui_js.Val
+  pid = ui_js.to_str (ui_js.arg r.args 0)
+  from_i = (ui_js.to_num (ui_js.arg r.args 1)) as i64
+  to_i = (ui_js.to_num (ui_js.arg r.args 2)) as i64
+  if from_i >= 0 and to_i >= 0
+    library.move_in_playlist (_get_store ()) pid from_i to_i
+    _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def b_is_liked r:ui_js.HostReq -> ui_js.Val
+  k = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.bool (library.is_liked (_get_store ()) k)
+
+def b_set_liked r:ui_js.HostReq -> ui_js.Val
+  tr_json = ui_js.to_str (ui_js.arg r.args 0)
+  liked = ui_js.truthy (ui_js.arg r.args 1)
+  t = catalog.track_from_json tr_json
+  if not t.key.is_empty
+    library.set_liked (_get_store ()) t liked
+    _bump_lib_rev ()
+  ui_js.Val.Undef
+
+def b_saved_albums _r:ui_js.HostReq -> ui_js.Val
+  ui_js.str (server.handle_api (_get_store ()) "savedAlbums" "{}")
+
+def b_is_album_saved r:ui_js.HostReq -> ui_js.Val
+  aid = ui_js.to_str (ui_js.arg r.args 0)
+  ui_js.bool (library.is_album_saved (_get_store ()) aid)
+
+def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
+  alb_json = ui_js.to_str (ui_js.arg r.args 0)
+  saved = ui_js.truthy (ui_js.arg r.args 1)
+  a = catalog.album_from_json alb_json
+  if not a.id.is_empty and (library.is_album_saved (_get_store ()) a.id) != saved
+    _ = library.toggle_save_album (_get_store ()) a
+    _bump_lib_rev ()
+  ui_js.Val.Undef
+
+## Drain pending async requests and emit `reply(request, json)`
+pub def pump -> ()
+  if G_REQ_IDS.is_empty
+    return ()
+  if G_BACKEND_OBJ < 0 or not (ui_core.alive G_BACKEND_OBJ)
+    return ()
+  ids = G_REQ_IDS
+  methods = G_REQ_METHODS
+  bodies = G_REQ_BODIES
+  G_REQ_IDS = []
+  G_REQ_METHODS = []
+  G_REQ_BODIES = []
+  store = _get_store ()
+  mut i: i64 = 0
+  while i < ids.length
+    id = ids[i]
+    m = methods[i]
+    b = bodies[i]
+    mut res_json = ""
+    if m == "openWebUi"
+      res_json = json.obj [json.kv "url" "http://127.0.0.1:8790/"]
+    else
+      res_json = server.handle_api store m b
+    if m == "clearHistory" or m == "forgetPlay" or m == "saveStation" or m == "removeStation"
+      _bump_lib_rev ()
+    ui_core.emit G_BACKEND_OBJ "reply" [(ui_js.num (id as f64)), (ui_js.str res_json)]
+    i += 1
+
+pub def register_backend -> ()
+  if G_REGISTERED
+    return ()
+  G_REGISTERED = true
+  _register_icon_aliases ()
+
+  ui_core.register_type "Backend" "QtObject" false [
+    ui_core.prop "libraryRevision" "int" (ui_js.num 0.0),
+    ui_core.prop "canPlay" "bool" (ui_js.bool true)
+  ]
+  ui_core.type_signal "Backend" "reply" ["request", "json"]
+  ui_core.type_signal "Backend" "failed" ["request", "message"]
+
+  ui_core.native_method "Backend" "home" b_home
+  ui_core.native_method "Backend" "genre" b_genre
+  ui_core.native_method "Backend" "era" b_era
+  ui_core.native_method "Backend" "search" b_search
+  ui_core.native_method "Backend" "searchYoutubeAlbums" b_search_youtube_albums
+  ui_core.native_method "Backend" "searchBandcamp" b_search_bandcamp
+  ui_core.native_method "Backend" "searchSoundcloud" b_search_soundcloud
+  ui_core.native_method "Backend" "searchMixcloud" b_search_mixcloud
+  ui_core.native_method "Backend" "searchArchive" b_search_archive
+  ui_core.native_method "Backend" "browse" b_browse
+  ui_core.native_method "Backend" "bandcampTags" b_bandcamp_tags
+  ui_core.native_method "Backend" "bandcampTag" b_bandcamp_tag
+  ui_core.native_method "Backend" "stream" b_stream
+  ui_core.native_method "Backend" "radioMore" b_radio_more
+  ui_core.native_method "Backend" "recordPlay" b_record_play
+  ui_core.native_method "Backend" "forYou" b_for_you
+  ui_core.native_method "Backend" "album" b_album
+  ui_core.native_method "Backend" "artist" b_artist
+  ui_core.native_method "Backend" "radio" b_radio
+  ui_core.native_method "Backend" "radioStations" b_radio_stations
+  ui_core.native_method "Backend" "resolve" b_resolve
+  ui_core.native_method "Backend" "importPlaylist" b_import_playlist
+  ui_core.native_method "Backend" "call" b_call
+  ui_core.native_method "Backend" "rememberVideo" b_remember_video
+  ui_core.native_method "Backend" "desktop" b_desktop
+  ui_core.native_method "Backend" "rememberWindowWithKde" b_remember_window_with_kde
+  ui_core.native_method "Backend" "setWaveformActive" b_set_waveform_active
+  ui_core.native_method "Backend" "waveformLevels" b_waveform_levels
+  ui_core.native_method "Backend" "openWebUi" b_open_web_ui
+  ui_core.native_method "Backend" "playlists" b_playlists
+  ui_core.native_method "Backend" "playlist" b_playlist
+  ui_core.native_method "Backend" "createPlaylist" b_create_playlist
+  ui_core.native_method "Backend" "renamePlaylist" b_rename_playlist
+  ui_core.native_method "Backend" "deletePlaylist" b_delete_playlist
+  ui_core.native_method "Backend" "addToPlaylist" b_add_to_playlist
+  ui_core.native_method "Backend" "removeFromPlaylist" b_remove_from_playlist
+  ui_core.native_method "Backend" "moveInPlaylist" b_move_in_playlist
+  ui_core.native_method "Backend" "isLiked" b_is_liked
+  ui_core.native_method "Backend" "setLiked" b_set_liked
+  ui_core.native_method "Backend" "savedAlbums" b_saved_albums
+  ui_core.native_method "Backend" "isAlbumSaved" b_is_album_saved
+  ui_core.native_method "Backend" "setAlbumSaved" b_set_album_saved
+
+  obj = ui_core.create "Backend" (ui_core.root_ctx ()) -1
+  G_BACKEND_OBJ = obj
+  ui_core.register_singleton "Backend" obj

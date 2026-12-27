@@ -45,6 +45,23 @@ struct Genre
   id: String
   name: String
   tint_idx: i64
+  picture: String
+
+struct FeaturedSection
+  id: String
+  title: String
+  subtitle: String
+  albums: Array[Album]
+  tracks: Array[Track]
+
+struct ForYouData
+  need_more: bool
+  mixes: Array[Mix]
+  radar: Array[Album]
+  radar_subtitle: String
+  rec_albums: Array[Album]
+  rec_albums_subtitle: String
+  generated_day: i64
 
 struct Era
   id: String
@@ -350,33 +367,33 @@ def all_eras -> Array[Era]
 
 def all_genres -> Array[Genre]
   [
-    Genre { id: "132", name: "Pop", tint_idx: 0 },
-    Genre { id: "116", name: "Rap/Hip Hop", tint_idx: 1 },
-    Genre { id: "122", name: "Reggaeton", tint_idx: 2 },
-    Genre { id: "152", name: "Rock", tint_idx: 3 },
-    Genre { id: "113", name: "Dance", tint_idx: 4 },
-    Genre { id: "165", name: "R&B", tint_idx: 5 },
-    Genre { id: "85", name: "Alternative", tint_idx: 6 },
-    Genre { id: "186", name: "Christian", tint_idx: 0 },
-    Genre { id: "106", name: "Electro", tint_idx: 1 },
-    Genre { id: "466", name: "Folk", tint_idx: 2 },
-    Genre { id: "144", name: "Reggae", tint_idx: 3 },
-    Genre { id: "129", name: "Jazz", tint_idx: 4 },
-    Genre { id: "84", name: "Country", tint_idx: 5 },
-    Genre { id: "67", name: "Salsa", tint_idx: 6 },
-    Genre { id: "65", name: "Traditional Mexicano", tint_idx: 0 },
-    Genre { id: "98", name: "Classical", tint_idx: 1 },
-    Genre { id: "173", name: "Films/Games", tint_idx: 2 },
-    Genre { id: "464", name: "Metal", tint_idx: 3 },
-    Genre { id: "169", name: "Soul & Funk", tint_idx: 4 },
-    Genre { id: "2", name: "African Music", tint_idx: 5 },
-    Genre { id: "16", name: "Asian Music", tint_idx: 6 },
-    Genre { id: "153", name: "Blues", tint_idx: 0 },
-    Genre { id: "75", name: "Brazilian Music", tint_idx: 1 },
-    Genre { id: "71", name: "Cumbia", tint_idx: 2 },
-    Genre { id: "81", name: "Indian Music", tint_idx: 3 },
-    Genre { id: "95", name: "Kids", tint_idx: 4 },
-    Genre { id: "197", name: "Latin Music", tint_idx: 5 },
+    Genre { id: "132", name: "Pop", tint_idx: 0, picture: "" },
+    Genre { id: "116", name: "Rap/Hip Hop", tint_idx: 1, picture: "" },
+    Genre { id: "122", name: "Reggaeton", tint_idx: 2, picture: "" },
+    Genre { id: "152", name: "Rock", tint_idx: 3, picture: "" },
+    Genre { id: "113", name: "Dance", tint_idx: 4, picture: "" },
+    Genre { id: "165", name: "R&B", tint_idx: 5, picture: "" },
+    Genre { id: "85", name: "Alternative", tint_idx: 6, picture: "" },
+    Genre { id: "186", name: "Christian", tint_idx: 0, picture: "" },
+    Genre { id: "106", name: "Electro", tint_idx: 1, picture: "" },
+    Genre { id: "466", name: "Folk", tint_idx: 2, picture: "" },
+    Genre { id: "144", name: "Reggae", tint_idx: 3, picture: "" },
+    Genre { id: "129", name: "Jazz", tint_idx: 4, picture: "" },
+    Genre { id: "84", name: "Country", tint_idx: 5, picture: "" },
+    Genre { id: "67", name: "Salsa", tint_idx: 6, picture: "" },
+    Genre { id: "65", name: "Traditional Mexicano", tint_idx: 0, picture: "" },
+    Genre { id: "98", name: "Classical", tint_idx: 1, picture: "" },
+    Genre { id: "173", name: "Films/Games", tint_idx: 2, picture: "" },
+    Genre { id: "464", name: "Metal", tint_idx: 3, picture: "" },
+    Genre { id: "169", name: "Soul & Funk", tint_idx: 4, picture: "" },
+    Genre { id: "2", name: "African Music", tint_idx: 5, picture: "" },
+    Genre { id: "16", name: "Asian Music", tint_idx: 6, picture: "" },
+    Genre { id: "153", name: "Blues", tint_idx: 0, picture: "" },
+    Genre { id: "75", name: "Brazilian Music", tint_idx: 1, picture: "" },
+    Genre { id: "71", name: "Cumbia", tint_idx: 2, picture: "" },
+    Genre { id: "81", name: "Indian Music", tint_idx: 3, picture: "" },
+    Genre { id: "95", name: "Kids", tint_idx: 4, picture: "" },
+    Genre { id: "197", name: "Latin Music", tint_idx: 5, picture: "" },
   ]
 
 def all_radio_stations -> Array[RadioStation]
@@ -514,6 +531,21 @@ def url_encode s:String -> String
 
 ## ── Live Multi-Source Service Fetchers (YouTube, Bandcamp, SoundCloud, Mixcloud, Archive) ──
 
+def _yt_runs_text obj:String -> String
+  if obj.is_empty
+    return ""
+  s = jstr obj "simpleText"
+  if not s.is_empty
+    return s
+  runs = extract_json_block obj "runs" 91 93
+  if not runs.is_empty
+    parts = split_json_array runs
+    if not parts.is_empty
+      t = jstr parts[0] "text"
+      if not t.is_empty
+        return t
+  jstr obj "text"
+
 def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
   mut q = query.trim
   if q.is_empty
@@ -535,18 +567,16 @@ def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
     vid = jstr c "videoId"
     if vid.length == 11
       t_obj = extract_json_block c "title" 123 125
-      mut title = jstr t_obj "text"
-      if title.is_empty
-        title = jstr t_obj "simpleText"
+      title = _yt_runs_text t_obj
       o_obj = extract_json_block c "ownerText" 123 125
-      mut artist = jstr o_obj "text"
+      mut artist = _yt_runs_text o_obj
       if artist.is_empty
         lb = extract_json_block c "longBylineText" 123 125
-        artist = jstr lb "text"
+        artist = _yt_runs_text lb
       if artist.is_empty
         artist = "YouTube"
       l_obj = extract_json_block c "lengthText" 123 125
-      dur = _parse_dur_text (jstr l_obj "simpleText")
+      dur = _parse_dur_text (_yt_runs_text l_obj)
       if not title.is_empty
         out.push (Track {
           key: "yt:$vid",
@@ -769,6 +799,94 @@ def fetch_archive_tracks query:String -> Array[Track]
       })
   out
 
+def service_cache_path svc:String tag:String -> String
+  home = env.get "HOME" ?? "/tmp"
+  cdir = "${home}/.cache/earshot"
+  _ = fs.mkdir_p cdir
+  "${cdir}/svc_${svc}_${theme.str_hash tag}.json"
+
+def save_tracks_cache path:String tracks:Array[Track] -> ()
+  mut objs: Array[String] = []
+  for t in tracks
+    objs.push (json.obj [
+      json.kv "k" t.key,
+      json.kv "t" t.title,
+      json.kv "a" t.artist,
+      json.kv "al" t.album,
+      json.kv_int "d" t.duration,
+      json.kv "s" t.service,
+      json.kv "u" t.page_url,
+      json.kv "c" t.cover
+    ])
+  tmp = "${path}.tmp"
+  _ = fs.write_text tmp (json.arr objs)
+  _ = fs.rename tmp path
+  ()
+
+def load_tracks_cache path:String -> Array[Track]
+  mut out: Array[Track] = []
+  raw = (fs.read_text path) ?? ""
+  if raw.trim.is_empty
+    return out
+  for obj in split_json_array raw
+    k = jstr obj "k"
+    t = jstr obj "t"
+    if not k.is_empty and not t.is_empty
+      out.push (Track {
+        key: k,
+        title: t,
+        artist: jstr obj "a",
+        artist_id: "",
+        album: jstr obj "al",
+        album_id: k,
+        duration: jint obj "d",
+        explicit: false,
+        service: jstr obj "s",
+        page_url: jstr obj "u",
+        cover: jstr obj "c",
+        stream_url: ""
+      })
+  out
+
+def save_albums_cache path:String albums:Array[Album] -> ()
+  mut objs: Array[String] = []
+  for a in albums
+    objs.push (json.obj [
+      json.kv "id" a.id,
+      json.kv "t" a.title,
+      json.kv "a" a.artist,
+      json.kv "aid" a.artist_id,
+      json.kv "y" a.year,
+      json.kv_int "tc" a.track_count,
+      json.kv "s" a.service,
+      json.kv "c" a.cover
+    ])
+  tmp = "${path}.tmp"
+  _ = fs.write_text tmp (json.arr objs)
+  _ = fs.rename tmp path
+  ()
+
+def load_albums_cache path:String -> Array[Album]
+  mut out: Array[Album] = []
+  raw = (fs.read_text path) ?? ""
+  if raw.trim.is_empty
+    return out
+  for obj in split_json_array raw
+    id = jstr obj "id"
+    t = jstr obj "t"
+    if not id.is_empty and not t.is_empty
+      out.push (Album {
+        id: id,
+        title: t,
+        artist: jstr obj "a",
+        artist_id: jstr obj "aid",
+        year: jstr obj "y",
+        track_count: jint obj "tc",
+        service: jstr obj "s",
+        cover: jstr obj "c"
+      })
+  out
+
 def fetch_service_tracks svc:String query:String prefer_music:bool=true -> Array[Track]
   if svc == "youtube"
     return fetch_youtube_tracks query prefer_music
@@ -784,13 +902,92 @@ def fetch_service_tracks svc:String query:String prefer_music:bool=true -> Array
 
 ## ── Real Stream URL Resolution & Real Playlist URL Import ────────────────────
 
+def today_local_day -> i64
+  mut gmtoff: i64 = -28800
+  unsafe
+    libc = ffi.dlopen ""
+    fn_time = ffi.dlsym libc "time"
+    fn_localtime_r = ffi.dlsym libc "localtime_r"
+    if fn_time != 0 and fn_localtime_r != 0
+      t_buf = ffi.alloc 8
+      tm_buf = ffi.alloc 64
+      if t_buf != 0 and tm_buf != 0
+        ffi.memset tm_buf 0 64
+        now = ffi.call1 fn_time t_buf
+        if now > 0
+          res = ffi.call2 fn_localtime_r t_buf tm_buf
+          if res != 0
+            ## struct tm on Linux x86_64: tm_gmtoff is at offset 40 (i64)
+            gmtoff = ffi.read_i64 tm_buf 40
+      if t_buf != 0
+        ffi.free t_buf
+      if tm_buf != 0
+        ffi.free tm_buf
+  secs = time_unix_secs + gmtoff
+  secs / 86400
+
+def youtube_audio_url video_id:String -> String
+  if video_id.length != 11
+    return ""
+  ## 100% native Innertube audio resolution (1:1 with crates/core/src/youtube.rs, zero Python / zero yt-dlp):
+  ## Try ANDROID_VR first (full-length direct AAC itag=140); if YouTube returns LOGIN_REQUIRED, fall back to IOS
+  ## with &range=0-1048575 so libmpv gets HTTP 200 instead of 403.
+  clients = [
+    ("{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.62.27\",\"hl\":\"en\",\"gl\":\"US\",\"androidSdkVersion\":32,\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"osName\":\"Android\",\"osVersion\":\"12L\"}", false),
+    ("{\"clientName\":\"IOS\",\"clientVersion\":\"20.10.4\",\"hl\":\"en\",\"gl\":\"US\",\"deviceMake\":\"Apple\",\"deviceModel\":\"iPhone16,2\",\"osName\":\"iPhone\",\"osVersion\":\"18.3.2.22D82\"}", true)
+  ]
+  for pair in clients
+    cl = pair.0
+    need_range = pair.1
+    body = "{\"videoId\":\"${video_id}\",\"contentCheckOk\":true,\"racyCheckOk\":true,\"context\":{\"client\":${cl}}}"
+    raw = curl_post_json "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" body 6
+    if not raw.is_empty
+      if let Ok(root) = json.try_parse raw
+        ps_st = ((root.get "playabilityStatus").get "status").to_str
+        if ps_st == "OK"
+          af = (root.get "streamingData").get "adaptiveFormats"
+          mut chosen = ""
+          mut fallback_url = ""
+          for fmt in af.items
+            itag = (fmt.get "itag").to_i64
+            u = ((fmt.get "url").to_str).replace "\\u0026" "&"
+            mime = (fmt.get "mimeType").to_str
+            if not u.is_empty
+              if itag == 140
+                chosen = u
+                break
+              if fallback_url.is_empty and ((mime.starts_with "audio/mp4") or (mime.starts_with "audio/webm"))
+                fallback_url = u
+          if chosen.is_empty
+            chosen = fallback_url
+          if not chosen.is_empty
+            if need_range
+              return "${chosen}&range=0-1048575"
+            return chosen
+  ""
+
 def resolve_stream_url t:Track -> String
   if not t.stream_url.is_empty
-    return t.stream_url
-  if t.key.starts_with "dz:"
+    return ((t.stream_url.replace "\\u0026" "&").replace "\\/" "/").replace "&amp;" "&"
+  if t.key.starts_with "yt:"
+    vid = t.key[3:]
+    u = youtube_audio_url vid
+    if not u.is_empty
+      return u
+    if vid.length == 11
+      return "https://www.youtube.com/watch?v=${vid}"
+  elif t.key.starts_with "dz:"
     tid = t.key[3:]
+    ## Search YouTube for the full track first, falling back to Deezer preview
+    q = "${t.artist} ${t.title}".trim
+    if not q.is_empty
+      yts = fetch_youtube_tracks q true
+      if not yts.is_empty
+        u = youtube_audio_url yts[0].key[3:]
+        if not u.is_empty
+          return u
     raw = curl_get "https://api.deezer.com/track/${tid}" 4
-    prev = jstr raw "preview"
+    prev = ((jstr raw "preview").replace "\\/" "/").replace "\\u0026" "&"
     if not prev.is_empty
       return prev
   elif t.key.starts_with "ia:"
@@ -811,12 +1008,20 @@ def resolve_stream_url t:Track -> String
       if parts.length > 1
         s = (parts[1].split "&quot;")[0]
         if s.starts_with "https://"
-          return s.replace "&amp;" "&"
+          return (s.replace "&amp;" "&").replace "\\/" "/"
       parts2 = html.split "\"mp3-128\":\""
       if parts2.length > 1
         s = (parts2[1].split "\"")[0]
         if s.starts_with "https://"
-          return s
+          return (s.replace "&amp;" "&").replace "\\/" "/"
+  ## Fallback for SoundCloud, Mixcloud, Reddit, or unresolved Bandcamp: resolve full audio via YouTube Innertube
+  q_fb = "${t.artist} ${t.title}".trim
+  if not q_fb.is_empty
+    yts = fetch_youtube_tracks q_fb true
+    if not yts.is_empty
+      u = youtube_audio_url yts[0].key[3:]
+      if not u.is_empty
+        return u
   if not t.page_url.is_empty
     return t.page_url
   ""
@@ -1058,13 +1263,23 @@ def import_playlist_url url:String -> Mix
 
 ## ── For You, Deezer & Reddit Fetchers ────────────────────────────────────────
 
-def load_cached_foryou -> Array[Mix]
+def _parse_album_array arr_raw:String -> Array[Album]
+  mut out: Array[Album] = []
+  for item in split_json_array arr_raw
+    a = album_from_json item
+    if not a.title.is_empty
+      out.push a
+  out
+
+def load_cached_foryou_data -> ForYouData
   fy_path = "${data_dir}/for-you.json"
   if not (fs.path_exists fy_path)
-    return default_mixes
+    return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: 0 }
   raw = (fs.read_text fy_path) ?? ""
-  if raw.length < 40
-    return default_mixes
+  if raw.length < 40 or (jbool raw "needMore")
+    return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: 0 }
+  gen_ms = jint raw "generated"
+  gen_day = if (gen_ms > 0) then (gen_ms / 86400000) else 0
   mut mixes: Array[Mix] = []
   w_raw = extract_json_block raw "weekly" 123 125
   if not w_raw.is_empty
@@ -1093,14 +1308,121 @@ def load_cached_foryou -> Array[Mix]
     if not dtracks.is_empty
       mixes.push (Mix { id: did, title: dtitle, subtitle: dsub, tint_idx: (di * 2) % 6, tracks: dtracks })
     di += 1
-  if mixes.is_empty
-    return default_mixes
-  mixes
+  r_raw = extract_json_block raw "radar" 123 125
+  mut radar_albs: Array[Album] = []
+  mut radar_sub = "New releases from artists you listen to."
+  if not r_raw.is_empty
+    rs = jstr r_raw "subtitle"
+    if not rs.is_empty
+      radar_sub = rs
+    radar_albs = _parse_album_array (extract_json_block r_raw "albums" 91 93)
+  rec_raw = extract_json_block raw "albums" 123 125
+  mut rec_albs: Array[Album] = []
+  mut rec_sub = "Albums by artists you've been listening to and similar ones."
+  if not rec_raw.is_empty
+    rcs = jstr rec_raw "subtitle"
+    if not rcs.is_empty
+      rec_sub = rcs
+    rec_albs = _parse_album_array (extract_json_block rec_raw "albums" 91 93)
+  if mixes.is_empty and radar_albs.is_empty and rec_albs.is_empty
+    return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: gen_day }
+  ForYouData { need_more: false, mixes, radar: radar_albs, radar_subtitle: radar_sub, rec_albums: rec_albs, rec_albums_subtitle: rec_sub, generated_day: gen_day }
+
+def load_cached_foryou -> Array[Mix]
+  load_cached_foryou_data.mixes
+
+def fetch_deezer_genres -> Array[Genre]
+  raw = curl_get "https://api.deezer.com/genre" 4
+  if raw.is_empty
+    return all_genres
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Genre] = []
+  mut idx: i64 = 0
+  for item in split_json_array arr
+    gid = jstr item "id"
+    gname = jstr item "name"
+    mut pic = jstr item "picture_medium"
+    if pic.is_empty
+      pic = jstr item "picture"
+    if gid != "0" and not gid.is_empty and not gname.is_empty
+      out.push (Genre { id: gid, name: gname, tint_idx: idx % 7, picture: pic })
+      idx += 1
+  if out.is_empty
+    return all_genres
+  out
+
+def fetch_bandcamp_tag_albums tag:String -> Array[Album]
+  slug = tag.trim.to_lower.replace " " "-"
+  body = json.obj [
+    json.kv "search_text" (tag.trim),
+    json.kv "search_filter" "a",
+    json.kv_bool "full_page" true
+  ]
+  raw = curl_post_json "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic" body 6
+  mut out: Array[Album] = []
+  if raw.is_empty
+    return out
+  auto_obj = extract_json_block raw "auto" 123 125
+  arr = extract_json_block auto_obj "results" 91 93
+  for item in split_json_array arr
+    if out.length >= 24
+      break
+    name = jstr item "name"
+    mut artist = jstr item "band_name"
+    if artist.is_empty
+      artist = "Bandcamp"
+    url_p = jstr item "item_url_path"
+    art_id = jint item "art_id"
+    mut cov = ""
+    if art_id > 0
+      cov = "https://f4.bcbits.com/img/a${_pad10 art_id}_2.jpg"
+    if not name.is_empty and not url_p.is_empty
+      out.push (Album { id: "bc:$url_p", title: name, artist, artist_id: "", year: "", track_count: 0, service: "bandcamp", cover: cov })
+  out
+
+def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
+  fetch_bandcamp_tracks (tag.trim.replace "-" " ")
+
+def fetch_service_featured svc:String -> Array[FeaturedSection]
+  if svc == "youtube"
+    t1 = fetch_youtube_tracks "electronic music" true
+    mut secs: Array[FeaturedSection] = []
+    if not t1.is_empty
+      secs.push (FeaturedSection { id: "trending", title: "Trending", subtitle: "The songs taking off on YouTube Music right now.", albums: [], tracks: t1 })
+    return secs
+  elif svc == "soundcloud"
+    t1 = fetch_soundcloud_tracks "electronic"
+    t2 = fetch_soundcloud_tracks "ambient"
+    mut secs: Array[FeaturedSection] = []
+    if not t1.is_empty
+      secs.push (FeaturedSection { id: "trending", title: "Popular on SoundCloud", subtitle: "Electronic & independent tracks.", albums: [], tracks: t1 })
+    if not t2.is_empty
+      secs.push (FeaturedSection { id: "ambient", title: "Ambient & chill", subtitle: "Atmospheric tracks on SoundCloud.", albums: [], tracks: t2 })
+    return secs
+  elif svc == "mixcloud"
+    t1 = fetch_mixcloud_tracks "deep house"
+    t2 = fetch_mixcloud_tracks "ambient"
+    mut secs: Array[FeaturedSection] = []
+    if not t1.is_empty
+      secs.push (FeaturedSection { id: "popular", title: "Popular shows", subtitle: "DJ sets and radio shows on Mixcloud.", albums: [], tracks: t1 })
+    if not t2.is_empty
+      secs.push (FeaturedSection { id: "ambient", title: "Ambient selections", subtitle: "Long-form ambient mixes.", albums: [], tracks: t2 })
+    return secs
+  elif svc == "archive"
+    t1 = fetch_archive_tracks "live concert"
+    t2 = fetch_archive_tracks "jazz"
+    mut secs: Array[FeaturedSection] = []
+    if not t1.is_empty
+      secs.push (FeaturedSection { id: "concerts", title: "Live Music Archive", subtitle: "Concerts and recordings from the Internet Archive.", albums: [], tracks: t1 })
+    if not t2.is_empty
+      secs.push (FeaturedSection { id: "jazz", title: "Historic Jazz & 78s", subtitle: "Digitized recordings from the Archive.", albums: [], tracks: t2 })
+    return secs
+  []
 
 def fetch_deezer_chart genre_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=25" 4
   if raw.is_empty
-    return default_tracks
+    return []
   tr_obj = extract_json_block raw "tracks" 123 125
   arr = extract_json_block tr_obj "data" 91 93
   mut out: Array[Track] = []
@@ -1108,14 +1430,12 @@ def fetch_deezer_chart genre_id:String -> Array[Track]
     t = deezer_track_from_json item
     if not t.title.is_empty
       out.push t
-  if out.is_empty
-    return default_tracks
   out
 
 def fetch_deezer_chart_albums genre_id:String -> Array[Album]
   raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=16" 4
   if raw.is_empty
-    return default_albums
+    return []
   alb_obj = extract_json_block raw "albums" 123 125
   arr = extract_json_block alb_obj "data" 91 93
   mut out: Array[Album] = []
@@ -1123,8 +1443,6 @@ def fetch_deezer_chart_albums genre_id:String -> Array[Album]
     a = deezer_album_from_json item
     if not a.title.is_empty
       out.push a
-  if out.is_empty
-    return default_albums
   out
 
 def fetch_deezer_search query:String -> Array[Track]
@@ -1133,12 +1451,7 @@ def fetch_deezer_search query:String -> Array[Track]
   q = url_encode query.trim
   raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
   if raw.is_empty
-    mut out: Array[Track] = []
-    lq = query.trim.to_lower
-    for t in default_tracks
-      if (t.title.to_lower.contains lq) or (t.artist.to_lower.contains lq) or (t.album.to_lower.contains lq)
-        out.push t
-    return out
+    return []
   arr = extract_json_block raw "data" 91 93
   mut out: Array[Track] = []
   for item in split_json_array arr
@@ -1153,12 +1466,7 @@ def fetch_deezer_search_albums query:String -> Array[Album]
   q = url_encode query.trim
   raw = curl_get "https://api.deezer.com/search/album?q=${q}&limit=16" 4
   if raw.is_empty
-    mut out: Array[Album] = []
-    lq = query.trim.to_lower
-    for a in default_albums
-      if (a.title.to_lower.contains lq) or (a.artist.to_lower.contains lq)
-        out.push a
-    return out
+    return []
   arr = extract_json_block raw "data" 91 93
   mut out: Array[Album] = []
   for item in split_json_array arr
@@ -1173,12 +1481,7 @@ def fetch_deezer_search_artists query:String -> Array[Artist]
   q = url_encode query.trim
   raw = curl_get "https://api.deezer.com/search/artist?q=${q}&limit=12" 4
   if raw.is_empty
-    mut out: Array[Artist] = []
-    lq = query.trim.to_lower
-    for ar in default_artists
-      if ar.name.to_lower.contains lq
-        out.push ar
-    return out
+    return []
   arr = extract_json_block raw "data" 91 93
   mut out: Array[Artist] = []
   for item in split_json_array arr
@@ -1202,75 +1505,55 @@ def fetch_deezer_artist artist_id:String -> Artist
       if cov.is_empty
         cov = jstr raw "picture_big"
       return Artist { id: artist_id, name: aname, fans: jint raw "nb_fan", album_count: jint raw "nb_album", cover: cov }
-  for ar in default_artists
-    if ar.id == artist_id
-      return ar
   Artist { id: artist_id, name: "Artist #${artist_id}", fans: 0, album_count: 0, cover: "" }
 
 def fetch_deezer_artist_top artist_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/artist/${artist_id}/top?limit=25" 4
-  if not raw.is_empty
-    arr = extract_json_block raw "data" 91 93
-    mut out: Array[Track] = []
-    for item in split_json_array arr
-      t = deezer_track_from_json item
-      if not t.title.is_empty
-        out.push t
-    if not out.is_empty
-      return out
-  mut matched: Array[Track] = []
-  for t in default_tracks
-    if t.artist_id == artist_id
-      matched.push t
-  if not matched.is_empty
-    return matched
-  default_tracks
-
-def fetch_deezer_artist_albums artist_id:String -> Array[Album]
-  raw = curl_get "https://api.deezer.com/artist/${artist_id}/albums?limit=20" 4
-  if not raw.is_empty
-    arr = extract_json_block raw "data" 91 93
-    mut out: Array[Album] = []
-    for item in split_json_array arr
-      a = deezer_album_from_json item
-      if not a.title.is_empty
-        out.push a
-    if not out.is_empty
-      return out
-  mut matched: Array[Album] = []
-  for a in default_albums
-    if a.artist_id == artist_id
-      matched.push a
-  if not matched.is_empty
-    return matched
-  default_albums
-
-def fetch_era_tracks era_id:String -> Array[Track]
-  q = url_encode "${era_id} hits"
-  raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
-  if not raw.is_empty
-    arr = extract_json_block raw "data" 91 93
-    mut out: Array[Track] = []
-    for item in split_json_array arr
-      t = deezer_track_from_json item
-      if not t.title.is_empty
-        out.push t
-    if not out.is_empty
-      return out
-  shuffle_tracks default_tracks (era_id.length * 97 + 13)
-
-def fetch_deezer_album_tracks album_id:String -> Array[Track]
-  raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=50" 4
   if raw.is_empty
-    return default_tracks
+    return []
   arr = extract_json_block raw "data" 91 93
   mut out: Array[Track] = []
   for item in split_json_array arr
     t = deezer_track_from_json item
     if not t.title.is_empty
       out.push t
-  if out.is_empty
-    return default_tracks
+  out
+
+def fetch_deezer_artist_albums artist_id:String -> Array[Album]
+  raw = curl_get "https://api.deezer.com/artist/${artist_id}/albums?limit=20" 4
+  if raw.is_empty
+    return []
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Album] = []
+  for item in split_json_array arr
+    a = deezer_album_from_json item
+    if not a.title.is_empty
+      out.push a
+  out
+
+def fetch_era_tracks era_id:String -> Array[Track]
+  q = url_encode "${era_id} hits"
+  raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
+  if raw.is_empty
+    return []
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Track] = []
+  for item in split_json_array arr
+    t = deezer_track_from_json item
+    if not t.title.is_empty
+      out.push t
+  out
+
+def fetch_deezer_album_tracks album_id:String -> Array[Track]
+  raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=50" 4
+  if raw.is_empty
+    return []
+  arr = extract_json_block raw "data" 91 93
+  mut out: Array[Track] = []
+  for item in split_json_array arr
+    t = deezer_track_from_json item
+    if not t.title.is_empty
+      out.push t
   out
 
 def fetch_reddit_station sub:String -> Array[Track]
@@ -1310,7 +1593,7 @@ def fetch_reddit_station sub:String -> Array[Track]
           artist_id: "",
           album: "r/$sub",
           album_id: sub,
-          duration: 215 + (idx * 17) % 140,
+          duration: 0,
           explicit: false,
           service: "youtube",
           page_url: "https://www.reddit.com/r/$sub",

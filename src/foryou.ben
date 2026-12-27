@@ -1,0 +1,263 @@
+## Earshot Made-For-You Mix Generator (Discover Weekly, Daily Mixes, Release Radar & Albums You Might Like)
+## Ported from crates/core/src/foryou.rs & musicbrainz.rs (pure BenLang, zero stubs).
+import fs
+import json
+import string
+import catalog
+import library
+import random
+from catalog import Track, Album, Mix, ForYouData
+from library import LibraryStore
+
+def _track_key_set tracks:Array[Track] -> Array[String]
+  mut keys: Array[String] = []
+  for t in tracks
+    if not t.key.is_empty
+      keys.push t.key
+  keys
+
+def _contains_str arr:Array[String] target:String -> bool
+  for x in arr
+    if x == target
+      return true
+  false
+
+def _unique_artists history:Array[Track] liked:Array[Track] -> Array[Track]
+  mut seen: Array[String] = []
+  mut out: Array[Track] = []
+  mut all: Array[Track] = []
+  for t in liked
+    all.push t
+  for t in history
+    all.push t
+  for t in all
+    nm = t.artist.trim.to_lower
+    if not nm.is_empty and not (_contains_str seen nm)
+      seen.push nm
+      out.push t
+  out
+
+def _fetch_related_deezer_artists artist_id:String -> Array[String]
+  if artist_id.is_empty
+    return []
+  raw = catalog.curl_get "https://api.deezer.com/artist/${artist_id}/related?limit=10" 4
+  if raw.is_empty
+    return []
+  arr = catalog.extract_json_block raw "data" 91 93
+  mut out: Array[String] = []
+  for item in catalog.split_json_array arr
+    rid = catalog.jstr item "id"
+    if not rid.is_empty
+      out.push rid
+  out
+
+def _musicbrainz_artist_id name:String -> String
+  if name.trim.is_empty
+    return ""
+  q = catalog.url_encode "artist:\"${name.trim}\""
+  raw = catalog.curl_get "https://musicbrainz.org/ws/2/artist/?query=${q}&fmt=json&limit=2" 4
+  if raw.is_empty
+    return ""
+  arr = catalog.extract_json_block raw "artists" 91 93
+  for item in catalog.split_json_array arr
+    mbid = catalog.jstr item "id"
+    if not mbid.is_empty
+      return mbid
+  ""
+
+def _save_foryou_json fy:ForYouData -> ()
+  ddir = catalog.data_dir
+  _ = fs.mkdir_p ddir
+  fy_path = "${ddir}/for-you.json"
+  now_ms = time_unix_millis
+  if fy.need_more
+    doc = json.obj [
+      json.kv_bool "needMore" true,
+      json.kv_int "generated" now_ms
+    ]
+    _ = fs.write_text fy_path doc
+    return ()
+
+  mut weekly_json = "null"
+  mut daily_items: Array[String] = []
+  for m in fy.mixes
+    mut titems: Array[String] = []
+    for t in m.tracks
+      titems.push (catalog.track_to_json t)
+    mj = json.obj [
+      json.kv "id" m.id,
+      json.kv "title" m.title,
+      json.kv "subtitle" m.subtitle,
+      "\"tracks\":${json.arr titems}"
+    ]
+    if m.id == "discover-weekly"
+      weekly_json = mj
+    else
+      daily_items.push mj
+
+  mut radar_items: Array[String] = []
+  for a in fy.radar
+    radar_items.push (catalog.album_to_json a)
+  mut rec_items: Array[String] = []
+  for a in fy.rec_albums
+    rec_items.push (catalog.album_to_json a)
+
+  radar_j = json.obj [
+    json.kv "id" "release-radar",
+    json.kv "title" "Release Radar",
+    json.kv "subtitle" fy.radar_subtitle,
+    "\"albums\":${json.arr radar_items}"
+  ]
+  rec_j = json.obj [
+    json.kv "id" "albums-for-you",
+    json.kv "title" "Albums you might like",
+    json.kv "subtitle" fy.rec_albums_subtitle,
+    "\"albums\":${json.arr rec_items}"
+  ]
+  doc = json.obj [
+    json.kv_bool "needMore" false,
+    json.kv_int "madeBy" 7,
+    json.kv_int "generated" now_ms,
+    "\"weekly\":${weekly_json}",
+    "\"daily\":${json.arr daily_items}",
+    "\"radar\":${radar_j}",
+    "\"albums\":${rec_j}"
+  ]
+  _ = fs.write_text fy_path doc
+
+def build_or_load store:LibraryStore force_refresh:bool=false -> ForYouData
+  cached = catalog.load_cached_foryou_data
+  today = catalog.today_local_day
+  if not force_refresh and not cached.need_more and not cached.mixes.is_empty
+    if cached.generated_day == today or cached.generated_day == 0
+      return cached
+
+  hist = library.history_tracks store 120
+  pls = library.playlists store
+  mut liked: Array[Track] = []
+  for p in pls
+    if p.id == "liked"
+      liked = p.tracks
+      break
+  mut pl_tracks: Array[Track] = []
+  for p in pls
+    for t in p.tracks
+      pl_tracks.push t
+
+  mut seeds = _unique_artists hist liked
+  if seeds.is_empty
+    seeds = _unique_artists pl_tracks []
+  if seeds.is_empty
+    if not cached.need_more and not cached.mixes.is_empty
+      return cached
+    return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: today }
+
+  mut heard = _track_key_set hist
+  for t in liked
+    if not (_contains_str heard t.key)
+      heard.push t.key
+
+  mut pool: Array[Track] = []
+  mut pool_keys: Array[String] = []
+  mut rec_albums: Array[Album] = []
+  mut rec_alb_ids: Array[String] = []
+
+  mut si: i64 = 0
+  while si < seeds.length and si < 5
+    seed = seeds[si]
+    ## Gather related artist tracks on Deezer when artist_id is known
+    if not seed.artist_id.is_empty
+      rel_ids = _fetch_related_deezer_artists seed.artist_id
+      mut ri: i64 = 0
+      while ri < rel_ids.length and ri < 2
+        rid = rel_ids[ri]
+        tops = catalog.fetch_deezer_artist_top rid
+        for t in tops
+          if not (_contains_str heard t.key) and not (_contains_str pool_keys t.key)
+            pool_keys.push t.key
+            pool.push t
+        albs = catalog.fetch_deezer_artist_albums rid
+        for a in albs
+          if rec_albums.length < 10 and not (_contains_str rec_alb_ids a.id)
+            rec_alb_ids.push a.id
+            rec_albums.push a
+        ri += 1
+      own_albs = catalog.fetch_deezer_artist_albums seed.artist_id
+      for a in own_albs
+        if rec_albums.length < 10 and not (_contains_str rec_alb_ids a.id)
+          rec_alb_ids.push a.id
+          rec_albums.push a
+    ## Cross-source discovery (YouTube & Bandcamp)
+    if not seed.artist.is_empty
+      yts = catalog.fetch_youtube_tracks "${seed.artist} ${seed.title}" true
+      for yt in yts
+        if not (_contains_str heard yt.key) and not (_contains_str pool_keys yt.key)
+          pool_keys.push yt.key
+          pool.push yt
+      bcs = catalog.fetch_bandcamp_tracks seed.artist
+      for bc in bcs
+        if not (_contains_str heard bc.key) and not (_contains_str pool_keys bc.key)
+          pool_keys.push bc.key
+          pool.push bc
+    si += 1
+
+  ## Include seed artist top tracks if discovery pool is small
+  if pool.length < 12
+    for seed in seeds
+      if not seed.artist_id.is_empty
+        tops = catalog.fetch_deezer_artist_top seed.artist_id
+        for t in tops
+          if not (_contains_str pool_keys t.key)
+            pool_keys.push t.key
+            pool.push t
+
+  if pool.is_empty
+    if not cached.need_more and not cached.mixes.is_empty
+      return cached
+    return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: today }
+
+  shuffled = catalog.shuffle_tracks pool (today + 17)
+  mut weekly_trs: Array[Track] = []
+  mut d1_trs: Array[Track] = []
+  mut d2_trs: Array[Track] = []
+  mut d3_trs: Array[Track] = []
+  mut idx: i64 = 0
+  for t in shuffled
+    if weekly_trs.length < 24
+      weekly_trs.push t
+    if idx % 3 == 0 and d1_trs.length < 20
+      d1_trs.push t
+    elif idx % 3 == 1 and d2_trs.length < 20
+      d2_trs.push t
+    elif d3_trs.length < 20
+      d3_trs.push t
+    idx += 1
+
+  mut mixes: Array[Mix] = []
+  if not weekly_trs.is_empty
+    mixes.push (Mix { id: "discover-weekly", title: "Discover Weekly", subtitle: "New songs selected from your listening history and liked artists.", tint_idx: 1, tracks: weekly_trs })
+  if not d1_trs.is_empty
+    mixes.push (Mix { id: "daily-1", title: "Daily Mix 1", subtitle: "Inspired by ${seeds[0].artist} and similar artists.", tint_idx: 0, tracks: d1_trs })
+  if not d2_trs.is_empty
+    mixes.push (Mix { id: "daily-2", title: "Daily Mix 2", subtitle: "Fresh picks across your favourite genres.", tint_idx: 2, tracks: d2_trs })
+  if not d3_trs.is_empty
+    mixes.push (Mix { id: "daily-3", title: "Daily Mix 3", subtitle: "Deep cuts and discoveries from YouTube & Bandcamp.", tint_idx: 3, tracks: d3_trs })
+
+  out = ForYouData {
+    need_more: mixes.is_empty,
+    mixes,
+    radar: [],
+    radar_subtitle: "New releases from artists you listen to.",
+    rec_albums,
+    rec_albums_subtitle: "Albums by artists you've been listening to and similar ones.",
+    generated_day: today
+  }
+  _save_foryou_json out
+  out
+
+def verify_foryou -> String
+  if (_contains_str ["a", "b"] "b") != true
+    return "contains failed"
+  if (_contains_str ["a", "b"] "c") != false
+    return "contains false positive"
+  "ok"

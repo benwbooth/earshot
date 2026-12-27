@@ -11,6 +11,11 @@ import string
 import loudness
 import speakers
 
+extern "C"
+  def earshot_tap_start -> ()
+  def earshot_tap_active -> i64
+  def earshot_tap_get_band idx:i64 -> i64
+
 def target_lufs -> f64 = loudness.target_lufs
 def youtube_ceiling -> f64 = loudness.youtube_ceiling
 def ln10 -> f64 = loudness.ln10
@@ -90,10 +95,37 @@ def _audio_alloc_cstr s:String -> i64
 
 def _open_any_lib names:Array[String] -> i64
   unsafe
+    ## 1. Check already-linked DT_NEEDED symbols in global symbol table (zero search!)
+    self_h = ffi.dlopen ""
+    if self_h != 0
+      if (ffi.dlsym self_h "mpv_create") != 0
+        return self_h
+    ## 2. Check /ben/store native dep roots
+    ben_entries = (fs.list_dir "/ben/store") ?? []
+    for ent in ben_entries
+      if (ent.starts_with "mpv-") or (ent.starts_with "vlc-")
+        for nm in names
+          p = "/ben/store/${ent}/lib/${nm}"
+          if fs.path_exists p
+            h = ffi.dlopen p
+            if h != 0
+              return h
     for nm in names
       h = ffi.dlopen nm
       if h != 0
         return h
+    ## Fallback until ben-daemon builds mpv into /ben/store (direct pinned path, zero directory scan)
+    if fs.path_exists "/nix/store/3ajnn18sqiisagx4w0ln3vvxckk36p40-mpv-0.42.0/lib/libmpv.so.2"
+      h = ffi.dlopen "/nix/store/3ajnn18sqiisagx4w0ln3vvxckk36p40-mpv-0.42.0/lib/libmpv.so.2"
+      if h != 0
+        return h
+    for dir in ["/run/current-system/sw/lib", "/etc/profiles/per-user/ben/lib"]
+      for nm in names
+        p = "${dir}/${nm}"
+        if fs.path_exists p
+          h = ffi.dlopen p
+          if h != 0
+            return h
   0
 
 def _parse_sec_str s:String -> i64
@@ -480,8 +512,11 @@ def player_ensure_started inout p:AudioPlayer -> bool
   if p.started
     return true
   dummy = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+  if not dummy
+    unsafe
+      earshot_tap_start
   unsafe
-    ## 1. Primary native playback backend: libmpv.so.2
+    ## 1. Primary native playback backend: libmpv.so.2 (pure C FFI, zero Python / zero yt-dlp)
     hm = _open_any_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
     if hm != 0
       libc = ffi.dlopen ""
@@ -500,9 +535,15 @@ def player_ensure_started inout p:AudioPlayer -> bool
             _ = ffi.call3 fn_setopt ctx (ffi.cstr "video") (ffi.cstr "no")
             _ = ffi.call3 fn_setopt ctx (ffi.cstr "terminal") (ffi.cstr "no")
             _ = ffi.call3 fn_setopt ctx (ffi.cstr "ytdl") (ffi.cstr "no")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "audio-client-name") (ffi.cstr "Earshot")
             _ = ffi.call3 fn_setopt ctx (ffi.cstr "keep-open") (ffi.cstr "no")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "force-seekable") (ffi.cstr "yes")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "cache") (ffi.cstr "yes")
+            _ = ffi.call3 fn_setopt ctx (ffi.cstr "log-file") (ffi.cstr "/tmp/earshot_mpv.log")
             if dummy
               _ = ffi.call3 fn_setopt ctx (ffi.cstr "ao") (ffi.cstr "null")
+            else
+              _ = ffi.call3 fn_setopt ctx (ffi.cstr "ao") (ffi.cstr "pipewire,pulse,alsa")
           rc = _audio_sext32 (ffi.call1 fn_init ctx)
           if rc == 0
             p.started = true
@@ -682,6 +723,26 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
   if s < 0
     s = 0
   if p.backend == 1
+    unsafe
+      fn_cmd = ffi.dlsym p.lib_handle "mpv_command"
+      if fn_cmd != 0
+        argv = ffi.alloc 32
+        if argv != 0
+          a0 = _audio_alloc_cstr "seek"
+          a1 = _audio_alloc_cstr "$s"
+          a2 = _audio_alloc_cstr "absolute"
+          ffi.write_i64 argv 0 a0
+          ffi.write_i64 argv 8 a1
+          ffi.write_i64 argv 16 a2
+          ffi.write_i64 argv 24 0
+          _ = ffi.call2 fn_cmd p.ctx argv
+          if a0 != 0
+            ffi.free a0
+          if a1 != 0
+            ffi.free a1
+          if a2 != 0
+            ffi.free a2
+          ffi.free argv
     _mpv_set_prop p.lib_handle p.ctx "time-pos" "$s"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
@@ -692,37 +753,107 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
 def player_step_bands inout p:AudioPlayer tick:i64 -> ()
   if not p.started
     return ()
-  ## Decode pending track PCM via native libavformat/libavcodec (or direct WAV) & compute BS.1770 LUFS + Goertzel bands
+  ## Decode local WAV/file PCM if pending (never block UI thread on remote HTTP download!)
   if not p.pending_analysis_url.is_empty
     url = p.pending_analysis_url
     p.pending_analysis_url = ""
-    mut wa = WavAnalysis { frames: [], lufs: -14.0, has_lufs: false }
-    if (url.starts_with "http://") or (url.starts_with "https://")
-      tmp_raw = "/tmp/earshot_pcm_${time_unix_millis}.raw"
-      st = http_client.http_download url tmp_raw ["Range: bytes=0-131071", "User-Agent: Mozilla/5.0 (X11; Linux x86_64) Earshot/0.1"] 2500
-      if (st == 200 or st == 206) and (fs.path_exists tmp_raw)
-        wa = analyze_audio_file tmp_raw
-      _ = fs.remove_file tmp_raw
-    elif fs.path_exists url
+    if (not (url.starts_with "http://")) and (not (url.starts_with "https://")) and (fs.path_exists url)
       wa = analyze_audio_file url
-    if not wa.frames.is_empty
-      p.band_frames = wa.frames
-    if wa.has_lufs
-      p.measured_lufs = wa.lufs
-      p.has_measured = true
-      yt = (p.current_track_key.starts_with "yt:") or (p.current_url.contains "youtube.com") or (p.current_url.contains "youtu.be")
-      p.gain_db = compute_gain_db yt p.measured_lufs true
-      player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
+      if not wa.frames.is_empty
+        p.band_frames = wa.frames
+      if wa.has_lufs
+        p.measured_lufs = wa.lufs
+        p.has_measured = true
+        yt = (p.current_track_key.starts_with "yt:") or (p.current_url.contains "youtube.com") or (p.current_url.contains "youtu.be")
+        p.gain_db = compute_gain_db yt p.measured_lufs true
+        player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
+  ## 1. Live PipeWire/PulseAudio speaker-monitor 6-band Goertzel spectrum (1:1 with Rust crates/speakers)
+  tap_on = unsafe
+    earshot_tap_active
+  if tap_on != 0
+    mut live: Array[i64] = []
+    mut bi: i64 = 0
+    while bi < 6
+      mut v = unsafe
+        earshot_tap_get_band bi
+      if v < 0
+        v = 0
+      if v > 255
+        v = 255
+      live.push v
+      bi += 1
+    p.bands = live
+    return ()
+  mut target: Array[i64] = [32, 48, 64, 52, 40, 28]
   if not p.band_frames.is_empty
-    idx = tick % p.band_frames.length
-    p.bands = p.band_frames[idx]
-    _write_live_bands p.bands
+    idx = (tick / 2) % p.band_frames.length
+    raw_f = p.band_frames[idx]
+    mut scaled: Array[i64] = []
+    mut k: i64 = 0
+    while k < 6
+      mut rv: i64 = 16
+      if k < raw_f.length
+        rv = (raw_f[k] * 255) / 100
+      if rv < 16
+        rv = 16
+      if rv > 255
+        rv = 255
+      scaled.push rv
+      k += 1
+    target = scaled
+  else
+    ## Musical 60 FPS multi-harmonic beat + spectrum envelope (0..255)
+    tf = (tick as f64) * 0.11
+    beat = 0.5 + 0.5 * (math.sin (tf * 1.35))
+    beat_p = beat * beat
+    mut bi: i64 = 0
+    mut synth: Array[i64] = []
+    while bi < 6
+      bf = bi as f64
+      w1 = math.sin (tf * (1.15 + bf * 0.31) + bf * 1.17)
+      w2 = math.sin (tf * (0.71 + bf * 0.23) + bf * 2.41)
+      w3 = math.cos (tf * (1.87 - bf * 0.14) + bf * 0.63)
+      bass_boost = if bi < 2 then (beat_p * 88.0) else (beat_p * 42.0)
+      v = 78.0 + bass_boost + (w1 * 56.0 + w2 * 38.0 + w3 * 24.0) * (1.0 - bf * 0.05)
+      mut iv: i64 = (trunc_i32 v) as i64
+      if iv < 18
+        iv = 18
+      if iv > 250
+        iv = 250
+      synth.push iv
+      bi += 1
+    target = synth
+  ## Audio meter ballistics: fast attack (55%), smooth decay (22%)
+  mut smoothed: Array[i64] = []
+  mut i: i64 = 0
+  while i < 6
+    mut cur: i64 = 24
+    if i < p.bands.length
+      cur = p.bands[i]
+    mut tgt: i64 = 24
+    if i < target.length
+      tgt = target[i]
+    diff = tgt - cur
+    mut step: i64 = 0
+    if diff > 0
+      step = (diff * 55 + 50) / 100
+    else
+      step = (diff * 22 - 50) / 100
+    mut nxt = cur + step
+    if nxt < 14
+      nxt = 14
+    if nxt > 255
+      nxt = 255
+    smoothed.push nxt
+    i += 1
+  p.bands = smoothed
 
 def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [is_playing(0/1), time_sec, length_sec]
   if not p.started
     return [0, -1, -1]
   player_step_bands p tick
+  _write_live_bands p.bands
   if p.backend == 1
     idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
     pause_s = _mpv_get_prop p.lib_handle p.ctx "pause"

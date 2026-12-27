@@ -1,0 +1,41 @@
+{
+  "name": "earshot",
+  "qt": {
+    "cmd": ["/run/current-system/sw/bin/earshot"],
+    "env": {}
+  },
+  "ben": {
+    "cmd": ["~/.local/bin/earshot"],
+    "env": {}
+  },
+  "env": {
+    "XDG_CONFIG_HOME": "{fresh}/cfg",
+    "XDG_DATA_HOME": "{fresh}/data",
+    "XDG_CACHE_HOME": "{fresh}/cache",
+    "XDG_STATE_HOME": "{fresh}/state",
+    "XDG_RUNTIME_DIR": "{fresh}/run",
+    "EARSHOT_DATA_DIR": "{fresh}/data/earshot"
+  },
+  "fresh": {"mkdir": ["cfg", "data", "data/earshot", "cache", "state", "run"]},
+  "start_ms": 2500,
+  "settle_ms": 600,
+  "timeout_s": 90,
+  "seeds": [
+    ["click Search"],
+    ["click Trending"],
+    ["click Reddit radio"],
+    ["click Bandcamp"],
+    ["click Queue"],
+    ["click Albums"],
+    ["click Liked songs"],
+    ["click History"]
+  ],
+  "skip_labels": [
+    "Quit",
+    "Quit Earshot",
+    "Open web version",
+    "Import playlist"
+  ],
+  "max_pixel_pct": 15.0,
+  "out": ".uioracle"
+}
