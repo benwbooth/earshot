@@ -67,17 +67,17 @@ Flickable {
                 }
                 Icon {
                     anchors.centerIn: parent
-                    visible: page.special || !page.playlist || page.playlist.covers.length === 0
+                    visible: page.special || !page.playlist || !page.playlist.covers || page.playlist.covers.length === 0
                     name: page.special ? "heart-filled" : "playlist"
                     size: 72
                     color: "#ffffff"
                 }
                 Grid {
                     anchors.fill: parent
-                    visible: !page.special && !!page.playlist && page.playlist.covers.length > 0
-                    columns: page.playlist && page.playlist.covers.length >= 4 ? 2 : 1
+                    visible: !page.special && !!page.playlist && !!page.playlist.covers && page.playlist.covers.length > 0
+                    columns: page.playlist && page.playlist.covers && page.playlist.covers.length >= 4 ? 2 : 1
                     Repeater {
-                        model: page.playlist ? (page.playlist.covers.length >= 4 ? page.playlist.covers : page.playlist.covers.slice(0, 1)) : []
+                        model: page.playlist && page.playlist.covers ? (page.playlist.covers.length >= 4 ? page.playlist.covers : page.playlist.covers.slice(0, 1)) : []
                         delegate: Cover {
                             required property var modelData
                             width: parent.columns === 2 ? 116 : 232

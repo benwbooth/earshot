@@ -122,6 +122,7 @@ ApplicationWindow {
             close.accepted = false
             window.hide()
             if (!trayHint.shown) {
+            if (typeof tray.showMessage === "function")
                 tray.showMessage("Earshot is still playing", "It's in the system tray. Right-click the headphones icon to quit.", Platform.SystemTrayIcon.Information, 4000)
                 trayHint.shown = true
             }
@@ -177,6 +178,7 @@ ApplicationWindow {
         if (!Api.desktopNotices)
             toast.show(message)
         else if (tray.available && tray.supportsMessages)
+        if (typeof tray.showMessage === "function")
             tray.showMessage("Earshot", message, Platform.SystemTrayIcon.NoIcon, 4000)
         else
             nowPlaying.notify(message)
@@ -249,7 +251,8 @@ ApplicationWindow {
         if (page === "home" || page === "search" || page === "radio" || page === "bandcamp" || page === "service" || page === "foryou" || page === "trending" || page === "albums" || page === "queue" || page === "history" || (page === "playlist" && top && top.pageName === "playlist"))
         {
             pendingViews = []
-            stack.replace(null, component, { args: args })
+            stack.clear()
+            stack.push(component, { args: args })
         } else
             stack.push(component, { args: args })
     }
@@ -312,10 +315,9 @@ ApplicationWindow {
             return
         }
         pendingViews = pages
-        const items = []
+        stack.clear()
         for (const p of pages)
-            items.push(window.pages[p.page], { args: p.args || {} })
-        stack.replace(null, items)
+            stack.push(window.pages[p.page], { args: p.args || {} })
         viewRestored = true
     }
 

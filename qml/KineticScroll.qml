@@ -110,7 +110,8 @@ WheelHandler {
     onWheel: event => {
         if (event.modifiers & Qt.ControlModifier)
             return
-        view.cancelFlick()
+        if (typeof view.cancelFlick === "function")
+            view.cancelFlick()
         if (event.pixelDelta.y !== 0)
             touchpadMove(-event.pixelDelta.y, Date.now())
         else if (event.angleDelta.y !== 0)

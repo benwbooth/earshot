@@ -138,7 +138,7 @@ Flickable {
 
         Layout.fillWidth: true
         spacing: 16
-        visible: shown && (!found || failure !== "" || found.albums.length + found.tracks.length + tags.length > 0)
+        visible: shown && (!found || failure !== "" || ((found.albums ? found.albums.length : 0) + (found.tracks ? found.tracks.length : 0) + (tags ? tags.length : 0)) > 0)
 
         SectionHeader {
             title: "On " + service.name
@@ -162,7 +162,7 @@ Flickable {
         TagChips { tags: service.tags.slice(0, service.full ? 12 : 6) }
         HorizontalShelf {
             id: serviceShelf
-            visible: !!service.found && service.found.albums.length > 0
+            visible: !!service.found && !!service.found.albums && service.found.albums.length > 0
             maxRows: service.full ? -1 : 1
             Repeater {
                 model: serviceShelf.take(service.found ? service.found.albums : [])
@@ -180,7 +180,7 @@ Flickable {
             }
         }
         TrackList {
-            visible: !!service.found && service.found.tracks.length > 0
+            visible: !!service.found && !!service.found.tracks && service.found.tracks.length > 0
             Layout.fillWidth: true
             tracks: service.found ? service.found.tracks : []
             limit: service.full ? -1 : 5
@@ -392,7 +392,7 @@ Flickable {
 
         // Top result + songs
         RowLayout {
-            visible: page.tab === "all" && page.results && page.results.tracks.length > 0
+            visible: page.tab === "all" && !!page.results && !!page.results.tracks && page.results.tracks.length > 0
             Layout.fillWidth: true
             spacing: 24
 
@@ -497,7 +497,7 @@ Flickable {
         YoutubeAlbums { host: page; visible: !page.youtubeFirst }
 
         SectionHeader {
-            visible: (page.tab === "all" || page.tab === "albums") && page.results && page.results.albums.length > 0
+            visible: (page.tab === "all" || page.tab === "albums") && !!page.results && !!page.results.albums && page.results.albums.length > 0
             title: page.tab === "albums" ? "Albums in the catalogue" : "Albums"
             action: page.tab === "all" ? "SEE ALL" : ""
             onActionClicked: page.tab = "albums"
@@ -523,7 +523,7 @@ Flickable {
         }
 
         SectionHeader {
-            visible: page.tab === "all" && page.results && page.results.artists.length > 0
+            visible: page.tab === "all" && !!page.results && !!page.results.artists && page.results.artists.length > 0
             title: "Artists"
             action: "SEE ALL"
             onActionClicked: page.tab = "artists"

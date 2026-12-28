@@ -205,7 +205,8 @@ def _q_hdl_17 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.band (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "modifiers") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ControlModifier"))
     return ui_js.Val.Undef
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "view") "cancelFlick" [])
+  if ui_js.truthy (ui_js.seq (ui_js.typeof (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "cancelFlick")) (ui_js.str "function"))
+    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "view") "cancelFlick" [])
   if ui_js.truthy (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "y") (ui_js.num 0.0))
     _ = (_q_env_call _q_ctx _q_scope _q_env "touchpadMove" [(ui_js.neg (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "pixelDelta") "y")), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" [])])
   else
