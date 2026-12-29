@@ -781,7 +781,116 @@ def main_run -> i64
   else
     record tr "Titlebar drag (ChromeTitleArea down + move + up)" false "ChromeTitleArea not found"
 
-  ## ── 8. Window Close ──────────────────────────────────────────────────────
+  ## ── 8. Populated Discover Weekly Layout & Wrapping Regression Check ───────
+  fy_td_res = fs.mkdtemp "earshot_fy_"
+  match fy_td_res
+    Ok(ftd) ->
+      _ = fs.mkdir_p "$ftd/data/earshot"
+      mut seed_tracks: Array[String] = []
+      mut sti: i64 = 0
+      while sti < 12
+        title_s = if sti == 0 then "Electronic Politics - S203 - Special Episode featuring Warrington-Runcorn New Town Development Plan" else "Discover Weekly Track ${sti + 1}"
+        artist_s = if sti == 0 then "Oxide Radio" else "Artist ${sti + 1}"
+        dur_i = 180 + sti * 17
+        seed_tracks.push (json.obj [
+          json.kv "key" "yt:seed_dw_$sti",
+          json.kv "title" title_s,
+          json.kv "artist" artist_s,
+          json.kv "artistId" "",
+          json.kv "album" "Seed Album",
+          json.kv "albumId" "",
+          json.kv_int "duration" dur_i,
+          json.kv_bool "explicit" false,
+          json.kv "service" "youtube",
+          json.kv "pageUrl" "",
+          json.kv "cover" "https://example.invalid/cover_$sti.jpg",
+          json.kv "streamUrl" ""
+        ])
+        sti += 1
+      wk_obj = json.obj [
+        json.kv "id" "discover-weekly",
+        json.kv "title" "Discover Weekly",
+        json.kv "subtitle" "Songs and artists you haven't heard, branching out from the ones you've been playing, from every source. New every Monday.",
+        "\"tracks\":${json.arr seed_tracks}"
+      ]
+      fy_doc = json.obj [
+        json.kv_bool "needMore" false,
+        json.kv_int "generated" 0,
+        "\"weekly\":$wk_obj",
+        "\"daily\":[]",
+        "\"radar\":{\"id\":\"release-radar\",\"title\":\"Release Radar\",\"subtitle\":\"\",\"albums\":[]}",
+        "\"albums\":{\"id\":\"albums-for-you\",\"title\":\"Albums you might like\",\"subtitle\":\"\",\"albums\":[]}"
+      ]
+      _ = fs.write_text "$ftd/data/earshot/for-you.json" fy_doc
+      fy_probe_lines: Array[String] = [
+        "wait 700",
+        "paint",
+        "dump dw_populated",
+        "quit"
+      ]
+      r_dw = run_probe binary fy_probe_lines ftd "pass_dw" 45
+      new_js_dw = filter_new_js r_dw.js_errors baseline_js
+      w_dw_opt = load_dump "${r_dw.out_dir}/dw_populated.json"
+      mut row_ys: Array[f64] = []
+      mut row_hs: Array[f64] = []
+      mut page_right = 1320.0
+      mut max_overflow = 0.0
+      mut cover_vis_ok: i64 = 0
+      if let Some(wdw) = w_dw_opt
+        dw_root = wdw.g "root"
+        if dw_root.is_object
+          for tn in (walk_tree dw_root)
+            t = tn.node.s "t"
+            if t == "ForYouPage"
+              page_right = (tn.node.f "x") + (tn.node.f "w")
+            if t == "TrackRow" and (tn.path.contains "ForYouPage")
+              rx = tn.node.f "x"
+              ry = tn.node.f "y"
+              rw = tn.node.f "w"
+              rh = tn.node.f "h"
+              if rw > 10.0 and rh > 1.0
+                row_ys.push ry
+                row_hs.push rh
+                ov = (rx + rw) - page_right
+                if ov > max_overflow
+                  max_overflow = ov
+                for sub in (walk_tree tn.node)
+                  st = sub.node.s "t"
+                  if st == "Text"
+                    tov = ((sub.node.f "x") + (sub.node.f "w")) - page_right
+                    if tov > max_overflow
+                      max_overflow = tov
+                  if st == "Cover"
+                    ## Verify either placeholder Rectangle or MultiEffect is visibly rendered inside Cover
+                    for ck in (sub.node.arr "c")
+                      ct = ck.s "t"
+                      if (ct == "Rectangle" or ct == "MultiEffect") and (ck.f "w") >= 30.0 and (ck.f "h") >= 30.0 and (node_op ck) > 0.05
+                        cover_vis_ok += 1
+                        break
+      mut min_dy = 99999.0
+      mut max_dy = 0.0
+      mut max_rh = 0.0
+      mut ri: i64 = 0
+      while ri < row_hs.length
+        if row_hs[ri] > max_rh
+          max_rh = row_hs[ri]
+        if ri + 1 < row_ys.length
+          dy = row_ys[ri + 1] - row_ys[ri]
+          if dy < min_dy
+            min_dy = dy
+          if dy > max_dy
+            max_dy = dy
+        ri += 1
+      spacing_ok = row_ys.length >= 10 and min_dy >= 40.0 and max_dy <= 96.0 and max_rh <= 96.0
+      overflow_ok = max_overflow <= 1.0
+      covers_ok = cover_vis_ok >= 10
+      ok_dw = r_dw.rc == 0 and r_dw.crashes.is_empty and new_js_dw.is_empty and spacing_ok and overflow_ok and covers_ok
+      record tr "Populated Discover Weekly TrackRow spacing, covers & right-edge bounds" ok_dw "rows=${row_ys.length}, dy=[${round_f64 min_dy}..${round_f64 max_dy}]px, max_h=${round_f64 max_rh}px, max_overflow=${round_f64 max_overflow}px, covers_vis=$cover_vis_ok, crashes=${r_dw.crashes.length}, new_js=${new_js_dw.length}"
+      _ = fs.remove_tree ftd
+    Err(e) ->
+      record tr "Populated Discover Weekly TrackRow spacing, covers & right-edge bounds" false "mkdtemp failed: $e"
+
+  ## ── 9. Window Close ──────────────────────────────────────────────────────
   if close_pt.found
     cx = close_pt.x
     cy = close_pt.y

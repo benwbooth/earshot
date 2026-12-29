@@ -610,12 +610,22 @@ pub def handle_api store:LibraryStore method:String body:String -> String
   elif method == "streamUrl" or method == "stream"
     t = catalog.track_from_json body
     surl = catalog.resolve_stream_url t
-    return json.obj [json.kv "url" surl]
+    return json.obj [json.kv "key" t.key, json.kv "url" surl]
   elif method == "resolve"
     t = catalog.track_from_json body
     mut vids: Array[String] = []
     if not t.key.is_empty and t.key.starts_with "yt:"
       vids.push (json.quote t.key[3:])
+    else
+      q = "${t.artist} ${t.title}".trim
+      if not q.is_empty
+        yts = catalog.fetch_youtube_tracks q true
+        mut yi: i64 = 0
+        while yi < yts.length and yi < 5
+          yk = yts[yi].key
+          if yk.starts_with "yt:"
+            vids.push (json.quote yk[3:])
+          yi += 1
     return json.obj [json.kv "key" t.key, "\"videos\":${json.arr vids}"]
   elif method == "radioMore"
     trs = catalog.fetch_deezer_chart "0"

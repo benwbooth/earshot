@@ -168,12 +168,28 @@ def _cover_cache_dir -> String
       cached = ffi.read_cstr cp
   if not cached.is_empty
     return cached
+  xdg_cache = env.get "XDG_CACHE_HOME" ?? ""
   home = env.get "HOME" ?? "/tmp"
-  d = "${home}/.cache/earshot/covers"
+  d = if not xdg_cache.is_empty then "${xdg_cache}/earshot/covers" else "${home}/.cache/earshot/covers"
   _ = fs.mkdir_p d
   unsafe
     ffi.global_set 55 (ffi.cstr d)
   d
+
+pub def cover_cache_path url:String -> String
+  if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
+    return ""
+  h = theme.str_hash url
+  ppm_p = "${_cover_cache_dir}/c_${h}.ppm"
+  if fs.path_exists ppm_p
+    return ppm_p
+  ""
+
+pub def cover_failed url:String -> bool
+  if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
+    return true
+  h = theme.str_hash url
+  fs.path_exists "${_cover_cache_dir}/c_${h}.err"
 
 ## Decodes JPEG/PNG via pure-BenLang FFI to libturbojpeg + libpng16,
 ## center-crops to square, scales to 256x256, and writes a P6 PPM file.

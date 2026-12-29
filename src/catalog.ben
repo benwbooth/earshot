@@ -926,44 +926,197 @@ def today_local_day -> i64
   secs = time_unix_secs + gmtoff
   secs / 86400
 
+static mut G_YT_VISITOR_DATA: String = ""
+
+def _yt_visionos_ua -> String = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+
+def _yt_get_visitor_data -> String
+  if not G_YT_VISITOR_DATA.is_empty
+    return G_YT_VISITOR_DATA
+  raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false" "{\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"hl\":\"en\",\"gl\":\"US\"}}}" ["Content-Type: application/json", "User-Agent: ${_yt_visionos_ua ()}"] 5
+  if not raw.is_empty
+    if let Ok(root) = json.try_parse raw
+      vd = ((root.get "responseContext").get "visitorData").to_str
+      if not vd.is_empty
+        G_YT_VISITOR_DATA = vd
+        return vd
+  ""
+
+def _pick_hls_audio_uri master_m3u8:String -> String
+  mut best = ""
+  for ln in master_m3u8.split "\n"
+    if (ln.contains "TYPE=AUDIO") and (ln.contains "URI=\"")
+      parts = ln.split "URI=\""
+      if parts.length > 1
+        u = (parts[1].split "\"")[0]
+        if u.starts_with "https://"
+          best = u
+  best
+
 def youtube_audio_url video_id:String -> String
   if video_id.length != 11
     return ""
-  ## 100% native Innertube audio resolution (1:1 with crates/core/src/youtube.rs, zero Python / zero yt-dlp):
-  ## Try ANDROID_VR first (full-length direct AAC itag=140); if YouTube returns LOGIN_REQUIRED, fall back to IOS
-  ## with &range=0-1048575 so libmpv gets HTTP 200 instead of 403.
-  clients = [
-    ("{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.62.27\",\"hl\":\"en\",\"gl\":\"US\",\"androidSdkVersion\":32,\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"osName\":\"Android\",\"osVersion\":\"12L\"}", false),
-    ("{\"clientName\":\"IOS\",\"clientVersion\":\"20.10.4\",\"hl\":\"en\",\"gl\":\"US\",\"deviceMake\":\"Apple\",\"deviceModel\":\"iPhone16,2\",\"osName\":\"iPhone\",\"osVersion\":\"18.3.2.22D82\"}", true)
-  ]
-  for pair in clients
-    cl = pair.0
-    need_range = pair.1
-    body = "{\"videoId\":\"${video_id}\",\"contentCheckOk\":true,\"racyCheckOk\":true,\"context\":{\"client\":${cl}}}"
-    raw = curl_post_json "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" body 6
-    if not raw.is_empty
-      if let Ok(root) = json.try_parse raw
+  ## 100% native YouTube Innertube HLS audio resolution (zero Python / zero yt-dlp / zero PO token):
+  ## VISIONOS + visitorData returns an unauthenticated hlsManifestUrl with audio-only AAC/Opus HLS playlists
+  ## that libmpv streams cleanly from 0:00 to end with full seeking and zero 403s.
+  vd = _yt_get_visitor_data ()
+  if not vd.is_empty
+    v_body = "{\"videoId\":\"${video_id}\",\"contentCheckOk\":true,\"racyCheckOk\":true,\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"deviceMake\":\"Apple\",\"deviceModel\":\"RealityDevice17,1\",\"osName\":\"visionOS\",\"osVersion\":\"26.5.23O471\",\"hl\":\"en\",\"gl\":\"US\",\"visitorData\":\"${vd}\"}}}"
+    v_hdrs = [
+      "Content-Type: application/json",
+      "X-YouTube-Client-Name: 101",
+      "X-YouTube-Client-Version: 1.02",
+      "X-Goog-Visitor-Id: ${vd}",
+      "User-Agent: ${_yt_visionos_ua ()}"
+    ]
+    v_raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" v_body v_hdrs 6
+    if not v_raw.is_empty
+      if let Ok(root) = json.try_parse v_raw
         ps_st = ((root.get "playabilityStatus").get "status").to_str
         if ps_st == "OK"
-          af = (root.get "streamingData").get "adaptiveFormats"
-          mut chosen = ""
-          mut fallback_url = ""
-          for fmt in af.items
-            itag = (fmt.get "itag").to_i64
-            u = ((fmt.get "url").to_str).replace "\\u0026" "&"
-            mime = (fmt.get "mimeType").to_str
-            if not u.is_empty
-              if itag == 140
-                chosen = u
-                break
-              if fallback_url.is_empty and ((mime.starts_with "audio/mp4") or (mime.starts_with "audio/webm"))
-                fallback_url = u
-          if chosen.is_empty
-            chosen = fallback_url
-          if not chosen.is_empty
-            if need_range
-              return "${chosen}&range=0-1048575"
-            return chosen
+          hls = (((root.get "streamingData").get "hlsManifestUrl").to_str).replace "\\u0026" "&"
+          if not hls.is_empty
+            m3u8_txt = http_net.get_text_as_browser hls 5
+            audio_uri = _pick_hls_audio_uri m3u8_txt
+            if not audio_uri.is_empty
+              return audio_uri
+            return hls
+  ## Fallback: ANDROID_VR direct adaptive format if available
+  body = "{\"videoId\":\"${video_id}\",\"contentCheckOk\":true,\"racyCheckOk\":true,\"context\":{\"client\":{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.62.27\",\"hl\":\"en\",\"gl\":\"US\",\"androidSdkVersion\":32,\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"osName\":\"Android\",\"osVersion\":\"12L\"}}}"
+  raw = curl_post_json "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" body 6
+  if not raw.is_empty
+    if let Ok(root) = json.try_parse raw
+      ps_st = ((root.get "playabilityStatus").get "status").to_str
+      if ps_st == "OK"
+        af = (root.get "streamingData").get "adaptiveFormats"
+        mut chosen = ""
+        mut fallback_url = ""
+        for fmt in af.items
+          itag = (fmt.get "itag").to_i64
+          u = ((fmt.get "url").to_str).replace "\\u0026" "&"
+          mime = (fmt.get "mimeType").to_str
+          if not u.is_empty
+            if itag == 140 or itag == 251
+              chosen = u
+              break
+            if fallback_url.is_empty and ((mime.starts_with "audio/mp4") or (mime.starts_with "audio/webm"))
+              fallback_url = u
+        if chosen.is_empty
+          chosen = fallback_url
+        if not chosen.is_empty
+          return chosen
+  ""
+
+def _b64_val b:i64 -> i64
+  if b >= 65 and b <= 90
+    return b - 65
+  if b >= 97 and b <= 122
+    return b - 71
+  if b >= 48 and b <= 57
+    return b + 4
+  if b == 43
+    return 62
+  if b == 47
+    return 63
+  -1
+
+def _b64_decode_bytes s:String -> Array[i64]
+  mut out: Array[i64] = []
+  mut acc: i64 = 0
+  mut bits: i64 = 0
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b == 61
+      break
+    v = _b64_val b
+    if v >= 0
+      acc = (acc << 6) | v
+      bits += 6
+      if bits >= 8
+        bits -= 8
+        out.push ((acc >> bits) & 255)
+    i += 1
+  out
+
+def _mixcloud_xor_decode enc_b64:String -> String
+  if enc_b64.is_empty
+    return ""
+  raw = _b64_decode_bytes enc_b64
+  key = "IFYOUWANTTHEARTISTSTOGETPAIDDONOTDOWNLOADFROMMIXCLOUD"
+  klen = key.length
+  mut parts: Array[String] = []
+  mut i: i64 = 0
+  while i < raw.length
+    kb = str_byte_at key (i % klen)
+    db = raw[i] ^ kb
+    if db > 0 and db < 128
+      parts.push (str_from_byte db)
+    i += 1
+  parts.join ""
+
+def mixcloud_stream_url raw_key:String -> String
+  mut k = raw_key.trim
+  if k.starts_with "mc:"
+    k = k[3:]
+  while k.starts_with "/"
+    k = k[1:]
+  while k.ends_with "/"
+    k = k[0:(k.length - 1)]
+  segs = k.split "/"
+  if segs.length < 2
+    return ""
+  user = segs[0]
+  slug = segs[1]
+  q = "{\"query\":\"{ cloudcastLookup(lookup: {username: \\\"${user}\\\", slug: \\\"${slug}\\\"}) { streamInfo { url hlsUrl } } }\"}"
+  raw = curl_post_json "https://app.mixcloud.com/graphql" q 6
+  if raw.is_empty
+    return ""
+  if let Ok(root) = json.try_parse raw
+    si = ((root.get "data").get "cloudcastLookup").get "streamInfo"
+    enc_u = (si.get "url").to_str
+    dec_u = _mixcloud_xor_decode enc_u
+    if dec_u.starts_with "https://" or dec_u.starts_with "http://"
+      return dec_u
+    enc_h = (si.get "hlsUrl").to_str
+    dec_h = _mixcloud_xor_decode enc_h
+    if dec_h.starts_with "https://" or dec_h.starts_with "http://"
+      return dec_h
+  ""
+
+def soundcloud_stream_url track_id:String -> String
+  mut tid = track_id.trim
+  if tid.starts_with "sc:"
+    tid = tid[3:]
+  if tid.is_empty
+    return ""
+  cid = _soundcloud_client_id ()
+  if cid.is_empty
+    return ""
+  raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}?client_id=${cid}" 5
+  if raw.is_empty
+    return ""
+  if let Ok(root) = json.try_parse raw
+    tcs = (root.get "media").get "transcodings"
+    mut prog_u = ""
+    mut hls_u = ""
+    for tc in tcs.items
+      proto = ((tc.get "format").get "protocol").to_str
+      tu = (tc.get "url").to_str
+      if not tu.is_empty
+        if proto == "progressive"
+          prog_u = tu
+          break
+        elif proto == "hls" and hls_u.is_empty
+          hls_u = tu
+    pick = if not prog_u.is_empty then prog_u else hls_u
+    if not pick.is_empty
+      sep = if pick.contains "?" then "&" else "?"
+      sraw = curl_get "${pick}${sep}client_id=${cid}" 5
+      if let Ok(sroot) = json.try_parse sraw
+        su = (sroot.get "url").to_str
+        if su.starts_with "http://" or su.starts_with "https://"
+          return su
   ""
 
 def resolve_stream_url t:Track -> String
@@ -998,6 +1151,14 @@ def resolve_stream_url t:Track -> String
       nm = jstr fobj "name"
       if (nm.ends_with ".mp3") or (nm.ends_with ".ogg") or (nm.ends_with ".flac")
         return "https://archive.org/download/${id}/${url_encode nm}"
+  elif t.key.starts_with "mc:"
+    u = mixcloud_stream_url t.key[3:]
+    if not u.is_empty
+      return u
+  elif t.key.starts_with "sc:"
+    u = soundcloud_stream_url t.key[3:]
+    if not u.is_empty
+      return u
   elif (t.key.starts_with "bc:") or (t.page_url.contains "bandcamp.com")
     mut url = t.page_url
     if url.is_empty and t.key.starts_with "bc:"

@@ -33,6 +33,12 @@ def post_json url:String body:String timeout_sec:i64=6 -> String
     return r.body
   ""
 
+def post_json_headers url:String body:String headers:Array[String] timeout_sec:i64=6 -> String
+  r = http_client.http_post url body headers (timeout_sec * 1000)
+  if r.error.is_empty
+    return r.body
+  ""
+
 ## Percent-encodes a query string component (RFC 3986 unreserved bytes pass through).
 def encode text:String -> String
   mut out = ""

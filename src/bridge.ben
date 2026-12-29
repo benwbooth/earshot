@@ -3,6 +3,7 @@ import audio
 import catalog
 import env
 import fs
+import icons
 import json
 import kde
 import library
@@ -26,6 +27,249 @@ static mut G_REQ_METHODS: Array[String] = []
 static mut G_REQ_BODIES: Array[String] = []
 static mut G_WAVE_ACTIVE: bool = false
 static mut G_VIDEO_CACHE: Dict[String, String] = Dict.new ()
+static mut G_COVER_REGISTERED: Dict[String, bool] = Dict.new ()
+static mut G_PENDING_COVERS: Array[String] = []
+static mut G_LAST_COVER_REV: String = ""
+static mut G_COVER_POLL_TICK: i64 = 0
+static mut G_COVER_FETCH_ENABLED: bool = true
+static mut G_SELF_EXE: String = "/home/ben/.local/bin/earshot"
+static mut G_AUDIO_PLAYERS: Array[audio.AudioPlayer] = []
+static mut G_AUDIO_GEN: i64 = 0
+static mut G_AUDIO_VOL: i64 = 80
+static mut G_AUDIO_MUTED: bool = false
+static mut G_AUDIO_RESOLVING: bool = false
+static mut G_AUDIO_RESOLVE_PATH: String = ""
+static mut G_AUDIO_PENDING_START: i64 = 0
+static mut G_AUDIO_PENDING_SEEK_DONE: bool = true
+static mut G_AUDIO_ACTIVE: bool = false
+static mut G_AUDIO_HAD_PLAYING: bool = false
+static mut G_AUDIO_LOAD_MS: i64 = 0
+static mut G_AUDIO_LAST_ERR: i64 = 0
+static mut G_AUDIO_ENDED_FLAG: bool = false
+static mut G_AUDIO_KIND: String = ""
+static mut G_AUDIO_KEY: String = ""
+static mut G_AUDIO_POLL_TICK: i64 = 0
+static mut G_AUDIO_LAST_POS_MS: i64 = 0
+static mut G_AUDIO_LAST_DUR_MS: i64 = 0
+
+pub def set_self_exe p:String -> ()
+  if not p.is_empty
+    G_SELF_EXE = p
+
+pub def set_cover_fetch_enabled on:bool -> ()
+  G_COVER_FETCH_ENABLED = on
+
+def _ensure_audio_player -> ()
+  if G_AUDIO_PLAYERS.is_empty
+    G_AUDIO_PLAYERS.push audio.player_new
+
+pub def shutdown_audio -> ()
+  if not G_AUDIO_RESOLVE_PATH.is_empty
+    _ = fs.remove_file G_AUDIO_RESOLVE_PATH
+    G_AUDIO_RESOLVE_PATH = ""
+  G_AUDIO_RESOLVING = false
+  G_AUDIO_ACTIVE = false
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_shutdown ap
+    G_AUDIO_PLAYERS[0] = ap
+
+def _audio_cache_dir -> String
+  xdg = env.get "XDG_CACHE_HOME" ?? ""
+  home = env.get "HOME" ?? "/tmp"
+  d = if not xdg.is_empty then "${xdg}/earshot/stream" else "${home}/.cache/earshot/stream"
+  _ = fs.mkdir_p d
+  d
+
+def _audio_err_for_kind k:String -> i64
+  if k == "audio"
+    return 1001
+  if k == "sc"
+    return 1002
+  if k == "mc"
+    return 1003
+  5
+
+def _audio_start_url url:String key:String -> bool
+  _ensure_audio_player ()
+  mut ap = G_AUDIO_PLAYERS[0]
+  ok = audio.player_play ap url G_AUDIO_VOL G_AUDIO_MUTED false key
+  G_AUDIO_PLAYERS[0] = ap
+  G_AUDIO_ACTIVE = ok
+  G_AUDIO_HAD_PLAYING = false
+  G_AUDIO_LOAD_MS = time_unix_millis
+  ok
+
+def b_audio_load r:ui_js.HostReq -> ui_js.Val
+  kind = ui_js.to_str (ui_js.arg r.args 0)
+  target = ui_js.to_str (ui_js.arg r.args 1)
+  start_f = ui_js.to_num (ui_js.arg r.args 2)
+  start_sec = if start_f > 0.0 then (start_f as i64) else 0
+  G_AUDIO_GEN += 1
+  if not G_AUDIO_RESOLVE_PATH.is_empty
+    _ = fs.remove_file G_AUDIO_RESOLVE_PATH
+    G_AUDIO_RESOLVE_PATH = ""
+  G_AUDIO_RESOLVING = false
+  G_AUDIO_ACTIVE = false
+  G_AUDIO_HAD_PLAYING = false
+  G_AUDIO_ENDED_FLAG = false
+  G_AUDIO_LAST_ERR = 0
+  G_AUDIO_KIND = kind
+  G_AUDIO_KEY = "${kind}:${target}"
+  G_AUDIO_PENDING_START = start_sec
+  G_AUDIO_PENDING_SEEK_DONE = start_sec <= 0
+  G_AUDIO_LAST_POS_MS = start_sec * 1000
+  G_AUDIO_LAST_DUR_MS = 0
+  G_AUDIO_LOAD_MS = time_unix_millis
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_stop ap
+    G_AUDIO_PLAYERS[0] = ap
+  if target.is_empty
+    G_AUDIO_LAST_ERR = _audio_err_for_kind kind
+    return ui_js.bool false
+  if kind == "audio"
+    ok = _audio_start_url target G_AUDIO_KEY
+    if not ok
+      G_AUDIO_LAST_ERR = 1001
+    return ui_js.bool ok
+  ## Non-blocking detached stream URL resolution (zero UI thread blocking)
+  cdir = _audio_cache_dir ()
+  out_p = "${cdir}/res_${time_unix_millis}_${G_AUDIO_GEN}.txt"
+  _ = fs.remove_file out_p
+  G_AUDIO_RESOLVE_PATH = out_p
+  G_AUDIO_RESOLVING = true
+  exe = if fs.path_exists G_SELF_EXE then G_SELF_EXE else "/home/ben/.local/bin/earshot"
+  _ = process.spawn_detached exe ["--resolve-stream", out_p, kind, target]
+  ui_js.bool true
+
+def b_audio_play _r:ui_js.HostReq -> ui_js.Val
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_resume ap
+    G_AUDIO_PLAYERS[0] = ap
+  ui_js.Val.Undef
+
+def b_audio_pause _r:ui_js.HostReq -> ui_js.Val
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_pause ap
+    G_AUDIO_PLAYERS[0] = ap
+  ui_js.Val.Undef
+
+def b_audio_stop _r:ui_js.HostReq -> ui_js.Val
+  G_AUDIO_GEN += 1
+  if not G_AUDIO_RESOLVE_PATH.is_empty
+    _ = fs.remove_file G_AUDIO_RESOLVE_PATH
+    G_AUDIO_RESOLVE_PATH = ""
+  G_AUDIO_RESOLVING = false
+  G_AUDIO_ACTIVE = false
+  G_AUDIO_HAD_PLAYING = false
+  G_AUDIO_ENDED_FLAG = false
+  G_AUDIO_LAST_ERR = 0
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_stop ap
+    G_AUDIO_PLAYERS[0] = ap
+  ui_js.Val.Undef
+
+def b_audio_seek r:ui_js.HostReq -> ui_js.Val
+  sec_f = ui_js.to_num (ui_js.arg r.args 0)
+  sec = if sec_f > 0.0 then (sec_f as i64) else 0
+  G_AUDIO_LAST_POS_MS = sec * 1000
+  if G_AUDIO_RESOLVING or not G_AUDIO_HAD_PLAYING
+    G_AUDIO_PENDING_START = sec
+    G_AUDIO_PENDING_SEEK_DONE = false
+  if not G_AUDIO_PLAYERS.is_empty and G_AUDIO_ACTIVE
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_seek ap sec
+    G_AUDIO_PLAYERS[0] = ap
+  ui_js.Val.Undef
+
+def b_audio_set_volume r:ui_js.HostReq -> ui_js.Val
+  vf = ui_js.to_num (ui_js.arg r.args 0)
+  mut vi = (vf + 0.5) as i64
+  if vi < 0
+    vi = 0
+  if vi > 100
+    vi = 100
+  G_AUDIO_VOL = vi
+  G_AUDIO_MUTED = vi <= 0
+  if not G_AUDIO_PLAYERS.is_empty
+    mut ap = G_AUDIO_PLAYERS[0]
+    audio.player_set_volume ap G_AUDIO_VOL G_AUDIO_MUTED false
+    G_AUDIO_PLAYERS[0] = ap
+  ui_js.Val.Undef
+
+def _ms_to_sec_json ms:i64 -> String
+  if ms <= 0
+    return "0"
+  s = ms / 1000
+  rem = ms % 1000
+  d1 = rem / 100
+  "${s}.${d1}"
+
+def b_audio_status _r:ui_js.HostReq -> ui_js.Val
+  if G_AUDIO_RESOLVING and not G_AUDIO_RESOLVE_PATH.is_empty
+    if fs.path_exists G_AUDIO_RESOLVE_PATH
+      raw = ((fs.read_text G_AUDIO_RESOLVE_PATH) ?? "").trim
+      _ = fs.remove_file G_AUDIO_RESOLVE_PATH
+      G_AUDIO_RESOLVE_PATH = ""
+      G_AUDIO_RESOLVING = false
+      if raw.starts_with "OK:"
+        url = raw[3:].trim
+        if url.is_empty or not (_audio_start_url url G_AUDIO_KEY)
+          G_AUDIO_LAST_ERR = _audio_err_for_kind G_AUDIO_KIND
+      else
+        G_AUDIO_LAST_ERR = _audio_err_for_kind G_AUDIO_KIND
+    elif (time_unix_millis - G_AUDIO_LOAD_MS) > 20000
+      _ = fs.remove_file G_AUDIO_RESOLVE_PATH
+      G_AUDIO_RESOLVE_PATH = ""
+      G_AUDIO_RESOLVING = false
+      G_AUDIO_LAST_ERR = _audio_err_for_kind G_AUDIO_KIND
+
+  mut st: i64 = -1
+  if G_AUDIO_RESOLVING
+    st = 3
+  elif G_AUDIO_ACTIVE and not G_AUDIO_PLAYERS.is_empty
+    G_AUDIO_POLL_TICK += 1
+    mut ap = G_AUDIO_PLAYERS[0]
+    pr = audio.player_poll_detailed ap G_AUDIO_POLL_TICK
+    G_AUDIO_PLAYERS[0] = ap
+    st = pr[0]
+    if pr[1] >= 0
+      G_AUDIO_LAST_POS_MS = pr[1]
+    if pr[2] > 0
+      G_AUDIO_LAST_DUR_MS = pr[2]
+    if st == 1
+      G_AUDIO_HAD_PLAYING = true
+      if not G_AUDIO_PENDING_SEEK_DONE and G_AUDIO_PENDING_START > 0
+        mut ap2 = G_AUDIO_PLAYERS[0]
+        audio.player_seek ap2 G_AUDIO_PENDING_START
+        G_AUDIO_PLAYERS[0] = ap2
+        G_AUDIO_PENDING_SEEK_DONE = true
+    elif st == 0 or (st == -1 and G_AUDIO_HAD_PLAYING)
+      st = 0
+      G_AUDIO_ACTIVE = false
+      G_AUDIO_ENDED_FLAG = true
+    elif st == -1 and (not G_AUDIO_HAD_PLAYING) and (time_unix_millis - G_AUDIO_LOAD_MS) > 8000
+      G_AUDIO_ACTIVE = false
+      G_AUDIO_LAST_ERR = _audio_err_for_kind G_AUDIO_KIND
+
+  ended_now = G_AUDIO_ENDED_FLAG
+  err_now = G_AUDIO_LAST_ERR
+  G_AUDIO_ENDED_FLAG = false
+  G_AUDIO_LAST_ERR = 0
+  res = json.obj [
+    json.kv_bool "ready" true,
+    json.kv_int "state" st,
+    "\"time\":${_ms_to_sec_json G_AUDIO_LAST_POS_MS}",
+    "\"duration\":${_ms_to_sec_json G_AUDIO_LAST_DUR_MS}",
+    json.kv_bool "drm" false,
+    json.kv_bool "ended" ended_now,
+    json.kv_int "error" err_now
+  ]
+  ui_js.str res
 
 def _get_store -> LibraryStore
   if G_STORES.is_empty
@@ -334,8 +578,74 @@ def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
     _bump_lib_rev ()
   ui_js.Val.Undef
 
+def _register_cover_url url:String -> bool
+  if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
+    return false
+  if G_COVER_REGISTERED.contains url
+    return false
+  ppm = icons.cover_cache_path url
+  if not ppm.is_empty
+    G_COVER_REGISTERED[url] = true
+    ui_canvas.register_image_alias url ppm
+    return false
+  if icons.cover_failed url
+    G_COVER_REGISTERED[url] = true
+    return false
+  if G_PENDING_COVERS.length < 256
+    mut already = false
+    for p in G_PENDING_COVERS
+      if p == url
+        already = true
+        break
+    if not already
+      G_PENDING_COVERS.push url
+      icons.queue_cover_url url
+      return true
+  false
+
+def _scan_covers_in_json raw:String -> ()
+  if raw.length < 16
+    return ()
+  mut queued_any = false
+  for key in ["\"cover\":\"", "\"coverBig\":\"", "\"picture\":\""]
+    parts = raw.split key
+    mut pi: i64 = 1
+    while pi < parts.length
+      seg = parts[pi]
+      qparts = seg.split "\""
+      if qparts.length > 0
+        url = qparts[0]
+        if _register_cover_url url
+          queued_any = true
+      pi += 1
+  if queued_any and G_COVER_FETCH_ENABLED and (env.get_env_or "EARSHOT_NO_COVER_FETCH" "").is_empty
+    icons.start_cover_worker ()
+
+def _poll_pending_covers -> ()
+  if G_PENDING_COVERS.is_empty
+    return ()
+  G_COVER_POLL_TICK += 1
+  if (G_COVER_POLL_TICK % 10) != 0
+    return ()
+  rev = icons.covers_rev_str ()
+  if rev == G_LAST_COVER_REV and G_COVER_POLL_TICK < 40
+    return ()
+  G_LAST_COVER_REV = rev
+  mut rem: Array[String] = []
+  for url in G_PENDING_COVERS
+    ppm = icons.cover_cache_path url
+    if not ppm.is_empty
+      G_COVER_REGISTERED[url] = true
+      ui_canvas.register_image_alias url ppm
+    elif icons.cover_failed url
+      G_COVER_REGISTERED[url] = true
+    else
+      rem.push url
+  G_PENDING_COVERS = rem
+
 ## Drain pending async requests and emit `reply(request, json)`
 pub def pump -> ()
+  _poll_pending_covers ()
   if G_REQ_IDS.is_empty
     return ()
   if G_BACKEND_OBJ < 0 or not (ui_core.alive G_BACKEND_OBJ)
@@ -357,6 +667,7 @@ pub def pump -> ()
       res_json = json.obj [json.kv "url" "http://127.0.0.1:8790/"]
     else
       res_json = server.handle_api store m b
+    _scan_covers_in_json res_json
     if m == "clearHistory" or m == "forgetPlay" or m == "saveStation" or m == "removeStation"
       _bump_lib_rev ()
     ui_core.emit G_BACKEND_OBJ "reply" [(ui_js.num (id as f64)), (ui_js.str res_json)]
@@ -417,6 +728,13 @@ pub def register_backend -> ()
   ui_core.native_method "Backend" "savedAlbums" b_saved_albums
   ui_core.native_method "Backend" "isAlbumSaved" b_is_album_saved
   ui_core.native_method "Backend" "setAlbumSaved" b_set_album_saved
+  ui_core.native_method "Backend" "_audioLoad" b_audio_load
+  ui_core.native_method "Backend" "_audioPlay" b_audio_play
+  ui_core.native_method "Backend" "_audioPause" b_audio_pause
+  ui_core.native_method "Backend" "_audioStop" b_audio_stop
+  ui_core.native_method "Backend" "_audioSeek" b_audio_seek
+  ui_core.native_method "Backend" "_audioSetVolume" b_audio_set_volume
+  ui_core.native_method "Backend" "_audioStatus" b_audio_status
 
   obj = ui_core.create "Backend" (ui_core.root_ctx ()) -1
   G_BACKEND_OBJ = obj

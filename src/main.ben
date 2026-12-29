@@ -144,6 +144,9 @@ def _run_interactive_ui_tests -> i64
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"
   _ = fs.remove_file "${tdir}/earshot.db-shm"
+  bridge.set_cover_fetch_enabled false
+  if args.length > 0 and not args[0].is_empty
+    bridge.set_self_exe (_resolve_abs_path args[0])
   store = library.open_library_at tdir
   bridge.set_store store
 
@@ -227,6 +230,27 @@ def main_run -> i64
     elif a == "--fetch-covers"
       icons.fetch_all_pending_covers
       return 0
+    elif a == "--resolve-stream"
+      if ai + 3 < args.length
+        out_p = args[ai + 1]
+        kind = args[ai + 2]
+        target = args[ai + 3]
+        mut surl = ""
+        if kind == "yt"
+          surl = catalog.youtube_audio_url target
+        elif kind == "mc"
+          surl = catalog.mixcloud_stream_url target
+        elif kind == "sc"
+          surl = catalog.soundcloud_stream_url target
+        else
+          surl = target
+        tmp_p = "${out_p}.tmp"
+        if not surl.is_empty
+          _ = fs.write_text tmp_p "OK:${surl}"
+        else
+          _ = fs.write_text tmp_p "ERR:unresolved"
+        _ = fs.rename tmp_p out_p
+      return 0
     elif a == "--fetch-svc"
       if ai + 2 < args.length
         f_svc = args[ai + 1]
@@ -288,6 +312,8 @@ def main_run -> i64
       addr = "127.0.0.1:8790"
     return server.run_server addr
 
+  if args.length > 0 and not args[0].is_empty
+    bridge.set_self_exe (_resolve_abs_path args[0])
   store = library.open_library
   bridge.set_store store
 
@@ -323,6 +349,8 @@ def main_run -> i64
     ui_js.Val.Undef
   ) false
 
-  ui_scene.run win
+  rc_run = ui_scene.run win
+  bridge.shutdown_audio ()
+  rc_run as i64
 
 exit main_run
