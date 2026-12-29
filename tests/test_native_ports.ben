@@ -1,0 +1,98 @@
+## Pure-BenLang Regression Test for `src/img_decode.ben` and `src/waveform_tap.ben`
+import fs
+import image
+import sync
+import img_decode
+import waveform_tap
+
+def check_ppm path:String label:String -> bool
+  if not (fs.path_exists path)
+    print "FAIL $label: output missing ($path)"
+    return false
+  sz = fs.file_size path
+  if sz != 196623
+    print "FAIL $label: expected 196623 bytes, got $sz"
+    return false
+  raw = (fs.read_bytes path).value_or []
+  if raw.length != 196623
+    print "FAIL $label: read_bytes len=${raw.length}"
+    return false
+  ## Verify P6\n256 256\n255\n header (80, 54, 10)
+  if raw[0] != 80 or raw[1] != 54 or raw[2] != 10
+    print "FAIL $label: invalid P6 header"
+    return false
+  mut nonzero: i64 = 0
+  mut i: i64 = 15
+  while i < raw.length
+    if raw[i] != 0
+      nonzero += 1
+    i += 1
+  if nonzero < 1000
+    print "FAIL $label: nearly blank output (nonzero=$nonzero)"
+    return false
+  print "PASS $label: valid 256x256 P6 PPM ($sz bytes, nonzero=$nonzero)"
+  true
+
+def main -> i64
+  mut ok = true
+  ## 1. Test PNG decode -> 256x256 square PPM
+  png_src = "/home/ben/src/earshot/out/web/earshot-256.png"
+  png_ppm = "/tmp/earshot_test_png.ppm"
+  _ = fs.remove_file png_ppm
+  if not (img_decode.earshot_img_to_ppm png_src png_ppm)
+    print "FAIL png_decode: earshot_img_to_ppm returned false"
+    ok = false
+  elif not (check_ppm png_ppm "png_decode")
+    ok = false
+
+  ## 2. Create a real JPEG from the PNG via stdlib/image.ben and test JPEG decode -> 256x256 square PPM
+  jpg_src = "/tmp/earshot_test_src.jpg"
+  jpg_ppm = "/tmp/earshot_test_jpg.ppm"
+  _ = fs.remove_file jpg_src
+  _ = fs.remove_file jpg_ppm
+  raw_png = (fs.read_bytes png_src).value_or []
+  dec_res = image.load_from_memory raw_png
+  if dec_res.is_ok
+    img = dec_res.unwrap
+    cur = fs.Cursor { buf: [], pos: 0 }
+    enc = image.JpegEncoder.new_with_quality cur 85
+    er = enc.encode_image img.to_rgb8
+    if er.is_ok
+      _ = fs.write_bytes jpg_src enc.out_buf
+      if not (img_decode.earshot_img_to_ppm jpg_src jpg_ppm)
+        print "FAIL jpeg_decode: earshot_img_to_ppm returned false"
+        ok = false
+      elif not (check_ppm jpg_ppm "jpeg_decode")
+        ok = false
+    else
+      print "FAIL jpeg_encode: ${er.error}"
+      ok = false
+  else
+    print "FAIL image_load_png: ${dec_res.error}"
+    ok = false
+
+  ## 3. Test waveform_tap background spawn + PulseAudio monitor connection
+  waveform_tap.earshot_tap_start
+  sync.sleep_ms 300
+  act = waveform_tap.earshot_tap_active
+  mut bands_str = ""
+  mut b: i64 = 0
+  while b < 6
+    v = waveform_tap.earshot_tap_get_band b
+    if v < 0 or v > 255
+      print "FAIL waveform_tap: band $b out of range ($v)"
+      ok = false
+    if b > 0
+      bands_str += ","
+    bands_str += "$v"
+    b += 1
+  print "PASS waveform_tap: active=$act bands=[$bands_str]"
+
+  _ = fs.remove_file png_ppm
+  _ = fs.remove_file jpg_src
+  _ = fs.remove_file jpg_ppm
+  if not ok
+    return 1
+  0
+
+exit main

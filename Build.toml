@@ -2,4 +2,38 @@
 name = "earshot_ben"
 version = "0.1.0"
 entry = "src/main.ben"
-backend = "cpp"
+
+[build]
+backend = "llvm"
+
+[link]
+libs = [
+  "/ben/store/dbus-1.16.4-1hvpg411vv8z3m6dnrgzj9pf7lv5kwh6/lib/libdbus-1.so.3",
+  "/ben/store/curl-curl-8_23_0-sgpmfq3dgp0yyxsrn6yy8nwsj5fj77xv/lib/libcurl.so.4",
+  "/ben/store/libjpeg-turbo-3.2.1-lf1k73lhm3xffsl3yb5jyygch8hxdqxr/lib64/libturbojpeg.so.0",
+  "/ben/store/libpng-1.6.59-7f0an6sc4prbws881hpir0gcjsscsjsc/lib64/libpng16.so.16"
+]
+
+# ── Apps: `ben dev` watches, builds, installs and launches these (see `ben dev help`) ──
+
+[[app]]
+id = "earshot"
+name = "Earshot"
+comment = "Music player (dev build)"
+bin = "earshot"
+entry = "src/main.ben"
+icon = "icons/earshot.svg"
+categories = "AudioVideo;Audio;Player;"
+background_args = "--background"
+
+[[app]]
+id = "earshot-web"
+name = "Earshot Web"
+comment = "Earshot's web version (deployed after every build, opens in the browser)"
+bin = "earshot-server"
+entry = "src/main.ben"
+icon = "icons/earshot.svg"
+categories = "AudioVideo;Audio;Player;"
+url = "https://earshot.benwbooth-nixos.duckdns.org/"
+build_only = true
+autostart = true

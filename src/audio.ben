@@ -10,11 +10,7 @@ import process
 import string
 import loudness
 import speakers
-
-extern "C"
-  def earshot_tap_start -> ()
-  def earshot_tap_active -> i64
-  def earshot_tap_get_band idx:i64 -> i64
+import waveform_tap
 
 def target_lufs -> f64 = loudness.target_lufs
 def youtube_ceiling -> f64 = loudness.youtube_ceiling
@@ -513,8 +509,7 @@ def player_ensure_started inout p:AudioPlayer -> bool
     return true
   dummy = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
   if not dummy
-    unsafe
-      earshot_tap_start
+    waveform_tap.earshot_tap_start
   unsafe
     ## 1. Primary native playback backend: libmpv.so.2 (pure C FFI, zero Python / zero yt-dlp)
     hm = _open_any_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
@@ -768,14 +763,12 @@ def player_step_bands inout p:AudioPlayer tick:i64 -> ()
         p.gain_db = compute_gain_db yt p.measured_lufs true
         player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
   ## 1. Live PipeWire/PulseAudio speaker-monitor 6-band Goertzel spectrum (1:1 with Rust crates/speakers)
-  tap_on = unsafe
-    earshot_tap_active
+  tap_on = waveform_tap.earshot_tap_active
   if tap_on != 0
     mut live: Array[i64] = []
     mut bi: i64 = 0
     while bi < 6
-      mut v = unsafe
-        earshot_tap_get_band bi
+      mut v = waveform_tap.earshot_tap_get_band bi
       if v < 0
         v = 0
       if v > 255

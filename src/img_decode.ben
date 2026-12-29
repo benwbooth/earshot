@@ -1,0 +1,239 @@
+## Pure-BenLang Image Decoder & 256x256 Square Cover Art Converter (`src/img_decode.ben`)
+## Replaces `c/img_decode.c` using native `libturbojpeg.so.0` + `libpng16.so.16` via `ffi.dlopen`/`ffi.dlsym`.
+import ffi
+import math
+
+## Cached native library & symbol table (`ffi.global_get 57`, 11 i64 slots = 88 B):
+## 0:tjInitDecompress 1:tjDecompressHeader3 2:tjDecompress2 3:tjDestroy
+## 4:png_image_begin_read_from_memory 5:png_image_finish_read 6:png_image_free
+## 7:open 8:lseek 9:read 10:close
+def _img_sym_table -> i64
+  mut p: i64 = 0
+  unsafe
+    p = ffi.global_get 57
+    if p == 0
+      p = ffi.alloc (11 * 8)
+      ffi.memset p 0 (11 * 8)
+      self_h = ffi.dlopen ""
+      if self_h != 0
+        ffi.write_i64 p 56 (ffi.dlsym self_h "open")
+        ffi.write_i64 p 64 (ffi.dlsym self_h "lseek")
+        ffi.write_i64 p 72 (ffi.dlsym self_h "read")
+        ffi.write_i64 p 80 (ffi.dlsym self_h "close")
+      ## Resolve libturbojpeg (check process symbols first, then /ben/store, then SONAME)
+      mut htj: i64 = 0
+      if self_h != 0 and (ffi.dlsym self_h "tjInitDecompress") != 0
+        htj = self_h
+      if htj == 0
+        htj = ffi.dlopen "/ben/store/libjpeg-turbo-3.2.1-lf1k73lhm3xffsl3yb5jyygch8hxdqxr/lib64/libturbojpeg.so.0"
+      if htj == 0
+        htj = ffi.dlopen "libturbojpeg.so.0"
+      if htj == 0
+        htj = ffi.dlopen "libturbojpeg.so"
+      if htj != 0
+        ffi.write_i64 p 0 (ffi.dlsym htj "tjInitDecompress")
+        ffi.write_i64 p 8 (ffi.dlsym htj "tjDecompressHeader3")
+        ffi.write_i64 p 16 (ffi.dlsym htj "tjDecompress2")
+        ffi.write_i64 p 24 (ffi.dlsym htj "tjDestroy")
+      ## Resolve libpng16 (check process symbols first, then /ben/store, then SONAME)
+      mut hpng: i64 = 0
+      if self_h != 0 and (ffi.dlsym self_h "png_image_begin_read_from_memory") != 0
+        hpng = self_h
+      if hpng == 0
+        hpng = ffi.dlopen "/ben/store/libpng-1.6.59-7f0an6sc4prbws881hpir0gcjsscsjsc/lib64/libpng16.so.16"
+      if hpng == 0
+        hpng = ffi.dlopen "libpng16.so.16"
+      if hpng == 0
+        hpng = ffi.dlopen "libpng16.so"
+      if hpng != 0
+        ffi.write_i64 p 32 (ffi.dlsym hpng "png_image_begin_read_from_memory")
+        ffi.write_i64 p 40 (ffi.dlsym hpng "png_image_finish_read")
+        ffi.write_i64 p 48 (ffi.dlsym hpng "png_image_free")
+      ffi.global_set 57 p
+  p
+
+def _sym idx:i64 -> i64
+  t = _img_sym_table
+  unsafe
+    ffi.read_i64 t (idx * 8)
+
+## Center-crops an RGB24 buffer to a square, bilinear-scales to 256x256, and writes binary P6 PPM.
+def _write_square_ppm_256 rgb:i64 w:i64 h:i64 ppm_path:String -> bool
+  if rgb == 0 or w <= 0 or h <= 0 or ppm_path.is_empty
+    return false
+  side = if w < h then w else h
+  sx0 = (w - side) / 2
+  sy0 = (h - side) / 2
+  side_f = side as f64
+  sx0_f = sx0 as f64
+  sy0_f = sy0 as f64
+  out_bytes = 256 * 256 * 3
+  mut ok = false
+  unsafe
+    out = ffi.alloc out_bytes
+    if out != 0
+      mut y: i64 = 0
+      while y < 256
+        fy = sy0_f + (((y as f64) + 0.5) * side_f) / 256.0 - 0.5
+        mut y0 = trunc_i64 (math.floor fy)
+        if y0 < 0
+          y0 = 0
+        if y0 >= h
+          y0 = h - 1
+        y1 = if y0 + 1 < h then y0 + 1 else y0
+        mut wy = fy - (y0 as f64)
+        if wy < 0.0
+          wy = 0.0
+        if wy > 1.0
+          wy = 1.0
+        om_wy = 1.0 - wy
+        row0 = y0 * w
+        row1 = y1 * w
+        dst_row = y * 256
+
+        mut x: i64 = 0
+        while x < 256
+          fx = sx0_f + (((x as f64) + 0.5) * side_f) / 256.0 - 0.5
+          mut x0 = trunc_i64 (math.floor fx)
+          if x0 < 0
+            x0 = 0
+          if x0 >= w
+            x0 = w - 1
+          x1 = if x0 + 1 < w then x0 + 1 else x0
+          mut wx = fx - (x0 as f64)
+          if wx < 0.0
+            wx = 0.0
+          if wx > 1.0
+            wx = 1.0
+          om_wx = 1.0 - wx
+
+          o00 = (row0 + x0) * 3
+          o10 = (row0 + x1) * 3
+          o01 = (row1 + x0) * 3
+          o11 = (row1 + x1) * 3
+          doff = (dst_row + x) * 3
+
+          mut c: i64 = 0
+          while c < 3
+            p00 = (ffi.read_u8 rgb (o00 + c)) as f64
+            p10 = (ffi.read_u8 rgb (o10 + c)) as f64
+            p01 = (ffi.read_u8 rgb (o01 + c)) as f64
+            p11 = (ffi.read_u8 rgb (o11 + c)) as f64
+            top = p00 * om_wx + p10 * wx
+            bot = p01 * om_wx + p11 * wx
+            mut v = trunc_i64 (top * om_wy + bot * wy + 0.5)
+            if v < 0
+              v = 0
+            if v > 255
+              v = 255
+            ffi.write_u8 out (doff + c) v
+            c += 1
+          x += 1
+        y += 1
+      ok = ffi.write_ppm ppm_path 256 256 out out_bytes 1 (256 * 3)
+      ffi.free out
+  ok
+
+def _decode_jpeg_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
+  fn_init = _sym 0
+  fn_hdr = _sym 1
+  fn_dec = _sym 2
+  fn_destroy = _sym 3
+  if fn_init == 0 or fn_hdr == 0 or fn_dec == 0 or fn_destroy == 0
+    return false
+  mut ok = false
+  unsafe
+    tj = ffi.call0 fn_init
+    if tj != 0
+      meta = ffi.alloc 16
+      if meta != 0
+        rc_h = ffi.sext_i32 (ffi.call7 fn_hdr tj buf sz meta (meta + 4) (meta + 8) (meta + 12))
+        if rc_h == 0
+          w = ffi.read_u32 meta 0
+          h = ffi.read_u32 meta 4
+          if w > 0 and h > 0 and w <= 16384 and h <= 16384
+            rgb = ffi.alloc (w * h * 3)
+            if rgb != 0
+              ## TJPF_RGB = 0, TJFLAG_FASTDCT = 2048
+              rc_d = ffi.sext_i32 (ffi.call9 fn_dec tj buf sz rgb w 0 h 0 2048)
+              if rc_d == 0
+                ok = _write_square_ppm_256 rgb w h ppm_path
+              ffi.free rgb
+        ffi.free meta
+      _ = ffi.call1 fn_destroy tj
+  ok
+
+def _decode_png_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
+  fn_beg = _sym 4
+  fn_fin = _sym 5
+  fn_free = _sym 6
+  if fn_beg == 0 or fn_fin == 0 or fn_free == 0
+    return false
+  mut ok = false
+  unsafe
+    st = ffi.alloc 128
+    if st != 0
+      ffi.memset st 0 128
+      ## PNG_IMAGE_VERSION = 1 at offset 8
+      ffi.write_i32 st 8 1
+      rc_b = ffi.sext_i32 (ffi.call3 fn_beg st buf sz)
+      if rc_b != 0
+        w = ffi.read_u32 st 12
+        h = ffi.read_u32 st 16
+        ## PNG_FORMAT_RGB = 2 at offset 20
+        ffi.write_i32 st 20 2
+        if w > 0 and h > 0 and w <= 16384 and h <= 16384
+          rgb = ffi.alloc (w * h * 3)
+          if rgb != 0
+            rc_f = ffi.sext_i32 (ffi.call5 fn_fin st 0 rgb (w * 3) 0)
+            if rc_f != 0
+              ok = _write_square_ppm_256 rgb w h ppm_path
+            ffi.free rgb
+      _ = ffi.call1 fn_free st
+      ffi.free st
+  ok
+
+## Decodes a JPEG or PNG file at `src_path`, center-crops to square, scales to 256x256,
+## and writes a binary P6 PPM file at `ppm_path`. Returns true on success.
+def earshot_img_to_ppm src_path:String ppm_path:String -> bool
+  if src_path.is_empty or ppm_path.is_empty
+    return false
+  fn_open = _sym 7
+  fn_lseek = _sym 8
+  fn_read = _sym 9
+  fn_close = _sym 10
+  if fn_open == 0 or fn_lseek == 0 or fn_read == 0 or fn_close == 0
+    return false
+  mut ok = false
+  unsafe
+    sp = ffi.cstr src_path
+    ## O_RDONLY = 0
+    fd = ffi.sext_i32 (ffi.call2 fn_open sp 0)
+    ffi.free sp
+    if fd >= 0
+      ## SEEK_END = 2, SEEK_SET = 0
+      fsz = ffi.call3 fn_lseek fd 0 2
+      _ = ffi.call3 fn_lseek fd 0 0
+      if fsz >= 12 and fsz <= 33554432
+        buf = ffi.alloc fsz
+        if buf != 0
+          mut got: i64 = 0
+          while got < fsz
+            n = ffi.call3 fn_read fd (buf + got) (fsz - got)
+            if n <= 0
+              break
+            got += n
+          if got == fsz
+            b0 = ffi.read_u8 buf 0
+            b1 = ffi.read_u8 buf 1
+            b2 = ffi.read_u8 buf 2
+            b3 = ffi.read_u8 buf 3
+            ## JPEG magic: FF D8
+            if b0 == 255 and b1 == 216
+              ok = _decode_jpeg_to_ppm buf got ppm_path
+            ## PNG magic: 89 50 4E 47
+            elif b0 == 137 and b1 == 80 and b2 == 78 and b3 == 71
+              ok = _decode_png_to_ppm buf got ppm_path
+          ffi.free buf
+      _ = ffi.call1 fn_close fd
+  ok

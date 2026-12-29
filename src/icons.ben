@@ -3,6 +3,7 @@ import env
 import ffi
 import fs
 import http_client
+import img_decode
 import process
 import string
 import ui
@@ -18,16 +19,16 @@ def _w64 p:i64 idx:i64 v:i64 -> ()
   unsafe
     ffi.write_i64 p (idx * 8) v
 
-## 128-slot Earshot SVG path cache (ffi.global_get 20 -> 128 * 16 B: hash, loc_code)
+## 128-slot Earshot SVG path cache (ffi.global_get 53 -> 128 * 16 B: hash, loc_code)
 ## loc_code: 1 = /home/ben/src/earshot/assets/icons, 2 = assets/icons, 3 = qml/icons, -1 = missing
 def _svg_path_cache -> i64
   mut p: i64 = 0
   unsafe
-    p = ffi.global_get 20
+    p = ffi.global_get 53
     if p == 0
       p = ffi.alloc (128 * 16)
       ffi.memset p 0 (128 * 16)
-      ffi.global_set 20 p
+      ffi.global_set 53 p
   p
 
 def _resolve_earshot_svg name:String -> String
@@ -141,20 +142,20 @@ def draw_tilted_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:
 def draw_tilted_badge c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
   draw_tilted_cover c lx ly lw lh rad "" seed cx0 cy0 cw ch
 
-## 512-slot cover existence cache (ffi.global_get 21 -> 512 * 16 B: hash, status: 1=ppm, -1=err, 2=queued)
+## 512-slot cover existence cache (ffi.global_get 54 -> 512 * 16 B: hash, status: 1=ppm, -1=err, 2=queued)
 def _cover_stat_cache -> i64
   mut p: i64 = 0
   unsafe
-    p = ffi.global_get 21
+    p = ffi.global_get 54
     if p == 0
       p = ffi.alloc (512 * 16)
       ffi.memset p 0 (512 * 16)
-      ffi.global_set 21 p
+      ffi.global_set 54 p
   p
 
 def invalidate_cover_cache -> ()
   unsafe
-    p = ffi.global_get 21
+    p = ffi.global_get 54
     if p != 0
       ffi.memset p 0 (512 * 16)
   ()
@@ -162,7 +163,7 @@ def invalidate_cover_cache -> ()
 def _cover_cache_dir -> String
   mut cached = ""
   unsafe
-    cp = ffi.global_get 22
+    cp = ffi.global_get 55
     if cp != 0
       cached = ffi.read_cstr cp
   if not cached.is_empty
@@ -171,23 +172,13 @@ def _cover_cache_dir -> String
   d = "${home}/.cache/earshot/covers"
   _ = fs.mkdir_p d
   unsafe
-    ffi.global_set 22 (ffi.cstr d)
+    ffi.global_set 55 (ffi.cstr d)
   d
 
-extern def earshot_img_to_ppm src_path:i64 ppm_path:i64 -> i32
-
-## Decodes JPEG/PNG via hardcoded /ben/store libturbojpeg + libpng16 (zero dlopen, zero external tools),
+## Decodes JPEG/PNG via pure-BenLang FFI to libturbojpeg + libpng16,
 ## center-crops to square, scales to 256x256, and writes a P6 PPM file.
 def _convert_image_to_ppm_native src_path:String ppm_path:String -> bool
-  mut ok = false
-  unsafe
-    sc = ffi.cstr src_path
-    pc = ffi.cstr ppm_path
-    res = earshot_img_to_ppm sc pc
-    ffi.free sc
-    ffi.free pc
-    ok = res != 0
-  ok
+  img_decode.earshot_img_to_ppm src_path ppm_path
 
 ## Fetches a remote cover image URL into a cached P6 PPM file (256x256) and returns its path, or "" on failure.
 def ensure_cover_ppm url:String -> String
