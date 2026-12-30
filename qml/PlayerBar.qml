@@ -218,13 +218,20 @@ Rectangle {
                 }
                 SeekSlider {
                     id: seek
+                    property real dragValue: 0
                     Layout.fillWidth: true
                     Layout.minimumWidth: 100
                     from: 0
                     to: Math.max(1, Player.length)
                     enabled: bar.track !== null && Player.length > 0
-                    value: pressed ? value : Player.position
-                    onPressedChanged: if (!pressed) Player.seek(value)
+                    value: seek.pressed ? seek.dragValue : Player.position
+                    onMoved: seek.dragValue = seek.value
+                    onPressedChanged: {
+                        if (seek.pressed)
+                            seek.dragValue = seek.value
+                        else
+                            Player.seek(seek.dragValue)
+                    }
                 }
                 Text {
                     Layout.preferredWidth: 40

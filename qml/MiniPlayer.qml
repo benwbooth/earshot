@@ -135,6 +135,8 @@ Window {
 
         // Progress along the bottom edge; click or drag to seek
         SeekSlider {
+            id: miniSeek
+            property real dragValue: 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -144,8 +146,14 @@ Window {
             from: 0
             to: Math.max(1, Player.length)
             enabled: mini.track !== null && Player.length > 0
-            value: pressed ? value : Player.position
-            onPressedChanged: if (!pressed) Player.seek(value)
+            value: miniSeek.pressed ? miniSeek.dragValue : Player.position
+            onMoved: miniSeek.dragValue = miniSeek.value
+            onPressedChanged: {
+                if (miniSeek.pressed)
+                    miniSeek.dragValue = miniSeek.value
+                else
+                    Player.seek(miniSeek.dragValue)
+            }
         }
     }
 }

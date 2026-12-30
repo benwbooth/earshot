@@ -346,16 +346,23 @@ def _q_bind_55 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 def _q_bind_56 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   mut _q_t27 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "pressed")
-    _q_t27 = (_q_env_get _q_ctx _q_scope _q_env "value")
+  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "pressed")
+    _q_t27 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "dragValue")
   else
     _q_t27 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Player") "position")
   _q_t27
 
 def _q_hdl_57 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
-  if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "pressed"))
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Player") "seek" [(_q_env_get _q_ctx _q_scope _q_env "value")])
+  _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "dragValue" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "value"))
+  ui_js.Val.Undef
+
+def _q_hdl_58 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+  _q_env = _q_env_root ()
+  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "pressed")
+    _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "dragValue" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "value"))
+  else
+    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Player") "seek" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "miniSeek") "dragValue")])
   ui_js.Val.Undef
 
 def build_MiniPlayer _q_req:ui_core.BuildReq -> i64
@@ -398,6 +405,8 @@ def build_MiniPlayer _q_req:ui_core.BuildReq -> i64
   _q_o26 = ui_core.child "IconButton" _q_ctx _q_o23
   _q_o27 = ui_core.child "IconButton" _q_ctx _q_o23
   _q_o28 = ui_core.child "SeekSlider" _q_ctx _q_o2
+  ui_core.set_id _q_ctx "miniSeek" _q_o28
+  _ = ui_core.declare _q_o28 "dragValue" "real" (ui_js.num 0.0)
   _q_t1 = ui_js.raw_ref (ui_core.id_of _q_ctx "mini")
   if _q_t1 < 0
     ui_core.alias _q_o1 "x" (ui_core.peek_ref _q_o1 "mini") "x"
@@ -520,6 +529,7 @@ def build_MiniPlayer _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o27 "iconSize" (ui_js.num 14.0)
   ui_core.set_value _q_o27 "tip" (ui_js.str "Hide to tray")
   ui_core.on _q_o27 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_50 _q_ctx _q_o27 _q_args)
+  ui_core.set_value _q_o28 "dragValue" (ui_js.num 0.0)
   ui_core.bind_sub _q_o28 "anchors" "left" (fn () -> ui_js.Val = _q_bind_51 _q_ctx _q_o28)
   ui_core.bind_sub _q_o28 "anchors" "right" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o28)
   ui_core.bind_sub _q_o28 "anchors" "bottom" (fn () -> ui_js.Val = _q_bind_53 _q_ctx _q_o28)
@@ -530,7 +540,8 @@ def build_MiniPlayer _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o28 "to" (fn () -> ui_js.Val = _q_bind_54 _q_ctx _q_o28)
   ui_core.bind _q_o28 "enabled" (fn () -> ui_js.Val = _q_bind_55 _q_ctx _q_o28)
   ui_core.bind _q_o28 "value" (fn () -> ui_js.Val = _q_bind_56 _q_ctx _q_o28)
-  ui_core.on _q_o28 "pressedChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_57 _q_ctx _q_o28 _q_args)
+  ui_core.on _q_o28 "moved" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_57 _q_ctx _q_o28 _q_args)
+  ui_core.on _q_o28 "pressedChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_58 _q_ctx _q_o28 _q_args)
   ui_core.defer_bindings_end ()
   _q_o0
 

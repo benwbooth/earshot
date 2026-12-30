@@ -23,13 +23,15 @@ struct TapAnalyser
   smoothed: Array[f64]
 
 ## Shared thread-safe state block (`ffi.global_get 56`, 16 i64 slots = 128 B):
-## 0:  started (0/1) — background worker thread spawned
-## 8:  active (0/1)  — PipeWire/PulseAudio monitor stream currently open & capturing
+## 0:  started (0/1)     — background worker thread spawned
+## 8:  active (0/1)      — PipeWire/PulseAudio monitor stream currently open & capturing
 ## 16..56: bands[0..5] (0..255)
 ## 64: fn_pa_simple_new
 ## 72: fn_pa_simple_read
 ## 80: fn_pa_simple_free
-## 88: wanted (0/1)  — lifecycle request from setWaveformActive / server /api/levels
+## 88: wanted (0/1)      — effective wanted flag: (app_wants != 0) or (listeners > 0)
+## 96: app_wants (0/1)   — mirrors Rust APP_WANTS (set_active)
+## 104: listeners (i64)  — mirrors Rust LISTENERS (add_listener / remove_listener)
 def _tap_state -> i64
   mut p: i64 = 0
   unsafe
@@ -146,6 +148,32 @@ def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
     return math.sqrt_f64 p
   0.0
 
+## Strength of one frequency in the block (Goertzel algorithm with Hann window),
+## matching Rust `crates/speakers/src/lib.rs` `Analyser::magnitude` 1:1.
+pub def earshot_tap_goertzel_mag samples:Array[f64] freq:f64 rate:f64 -> f64
+  n = samples.length
+  if n == 0 or rate <= 0.0
+    return 0.0
+  omega = _two_pi * freq / rate
+  coeff = 2.0 * (math.cos omega)
+  mut s1 = 0.0
+  mut s2 = 0.0
+  mut last_n = n
+  if last_n < 2
+    last_n = 2
+  last = (last_n - 1) as f64
+  mut i: i64 = 0
+  while i < n
+    w = 0.5 - 0.5 * (math.cos (_two_pi * (i as f64) / last))
+    s0 = samples[i] * w + coeff * s1 - s2
+    s2 = s1
+    s1 = s0
+    i += 1
+  p = s1 * s1 + s2 * s2 - coeff * s1 * s2
+  if p > 0.0
+    return math.sqrt_f64 p
+  0.0
+
 pub def tap_analyser_new -> TapAnalyser
   ## Precompute 1024-sample Hann window
   mut hann: Array[f64] = []
@@ -182,9 +210,9 @@ pub def tap_analyser_reset inout an:TapAnalyser -> ()
     b += 1
 
 ## Analyzes one 1024-sample mono float block (@ 48 kHz) into 6 quantized 0..255 band levels.
-## Uses upstream 6-band 3-spread Hann Goertzel, per-band adaptive peak (0.995 decay),
-## cross-band sidelobe/noise floor (prevents empty bands from auto-gaining leakage to 255),
-## and asymmetric VU smoothing (0.6 rise / 0.18 fall).
+## Matches upstream Rust `crates/speakers/src/lib.rs` `Analyser::push` line-for-line:
+## 6-band 3-spread Hann Goertzel, per-band adaptive peak (0.995 decay, 1e-4 min),
+## energy >= 1e-7 silence gate, and asymmetric VU smoothing (0.6 rise / 0.18 fall).
 pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Array[i64]
   if samples.length < 1024
     return [0, 0, 0, 0, 0, 0]
@@ -197,8 +225,7 @@ pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Arr
     k += 1
   energy = energy / 1024.0
 
-  mut mags: Array[f64] = []
-  mut max_pk = 0.0001
+  mut out: Array[i64] = []
   mut b: i64 = 0
   while b < 6
     cbase = b * 3
@@ -206,7 +233,6 @@ pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Arr
     m1 = _goertzel_mag samples an.hann an.coeffs[cbase + 1]
     m2 = _goertzel_mag samples an.hann an.coeffs[cbase + 2]
     mag = (m0 + m1 + m2) / 3.0
-    mags.push mag
 
     mut pk = an.peaks[b] * 0.995
     if mag > pk
@@ -214,26 +240,10 @@ pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Arr
     if pk < 0.0001
       pk = 0.0001
     an.peaks[b] = pk
-    if pk > max_pk
-      max_pk = pk
-    b += 1
-
-  ## Relative + absolute floor keeps silent bands / Hann sidelobe leakage near 0
-  ## while preserving full per-band AGC for real music bands down to ~-32 dB.
-  mut band_floor = max_pk * 0.025
-  if band_floor < 0.05
-    band_floor = 0.05
-
-  mut out: Array[i64] = []
-  b = 0
-  while b < 6
-    mut denom = an.peaks[b]
-    if denom < band_floor
-      denom = band_floor
 
     mut target = 0.0
     if energy >= 0.0000001
-      target = mags[b] / denom
+      target = mag / pk
       if target < 0.0
         target = 0.0
       if target > 1.0
@@ -283,22 +293,22 @@ def _tap_worker state:i64 -> ()
     fn_new = ffi.read_i64 state 64
     fn_read = ffi.read_i64 state 72
     fn_free = ffi.read_i64 state 80
-    ## pa_sample_spec { int32 format=3 (PA_SAMPLE_S16LE), uint32 rate=48000, uint8 channels=1 }
+    ## pa_sample_spec { int32 format=5 (PA_SAMPLE_FLOAT32LE), uint32 rate=48000, uint8 channels=1 }
     ss = ffi.alloc 16
     ffi.memset ss 0 16
-    ffi.write_i32 ss 0 3
+    ffi.write_i32 ss 0 5
     ffi.write_i32 ss 4 48000
     ffi.write_u8 ss 8 1
-    ## pa_buffer_attr { maxlength=-1, tlength=-1, prebuf=-1, minreq=-1, fragsize=2048 }
+    ## pa_buffer_attr { maxlength=-1, tlength=-1, prebuf=-1, minreq=-1, fragsize=4096 }
     attr = ffi.alloc 24
     ffi.memset attr 0 24
     ffi.write_i32 attr 0 -1
     ffi.write_i32 attr 4 -1
     ffi.write_i32 attr 8 -1
     ffi.write_i32 attr 12 -1
-    ffi.write_i32 attr 16 2048
+    ffi.write_i32 attr 16 4096
     err_p = ffi.alloc 8
-    pcm = ffi.alloc 2048
+    pcm = ffi.alloc 4096
 
   if fn_new == 0 or fn_read == 0 or fn_free == 0 or ss == 0 or attr == 0 or err_p == 0 or pcm == 0
     return ()
@@ -312,7 +322,7 @@ def _tap_worker state:i64 -> ()
       unsafe
         ffi.write_i64 state 8 0
       _zero_state_bands state
-      sync.sleep_ms 40
+      sync.sleep_ms 15
       continue
 
     mut pa: i64 = 0
@@ -342,7 +352,7 @@ def _tap_worker state:i64 -> ()
       mut rc: i64 = -1
       unsafe
         ffi.write_i32 err_p 0 0
-        rc = ffi.sext_i32 (ffi.call4 fn_read pa pcm 2048 err_p)
+        rc = ffi.sext_i32 (ffi.call4 fn_read pa pcm 4096 err_p)
       if rc != 0
         read_err = true
         break
@@ -355,12 +365,11 @@ def _tap_worker state:i64 -> ()
       mut k: i64 = 0
       unsafe
         while k < 1024
-          lo = ffi.read_u8 pcm (k * 2)
-          hi = ffi.read_u8 pcm (k * 2 + 1)
-          mut s16 = lo + hi * 256
-          if s16 >= 32768
-            s16 = s16 - 65536
-          samples[k] = (s16 as f64) / 32768.0
+          mut v = ffi.read_f32 pcm (k * 4)
+          ## Clamp non-finite / NaN floats safely to 0.0
+          if not (v >= -100.0 and v <= 100.0)
+            v = 0.0
+          samples[k] = v
           k += 1
 
       out_bands = earshot_tap_analyze_block an samples
@@ -379,19 +388,21 @@ def _tap_worker state:i64 -> ()
     if read_err
       sync.sleep_ms 300
 
-## Controls PipeWire/PulseAudio monitor capture lifecycle (1:1 with Rust speakers::set_active).
-## True starts/opens capture; false closes the capture stream and zeros all bands.
-pub def earshot_tap_set_active active:bool -> ()
-  if not active
+def _update_tap_wanted state:i64 -> ()
+  if state == 0
+    return ()
+  mut want = false
+  unsafe
+    app_w = ffi.read_i64 state 96
+    lcnt = ffi.read_i64 state 104
+    want = (app_w != 0) or (lcnt > 0)
+  if not want
     unsafe
-      p = ffi.global_get 56
-      if p == 0
-        return ()
-      ffi.write_i64 p 88 0
-      ffi.write_i64 p 8 0
+      ffi.write_i64 state 88 0
+      ffi.write_i64 state 8 0
       mut zb: i64 = 0
       while zb < 6
-        ffi.write_i64 p (16 + zb * 8) 0
+        ffi.write_i64 state (16 + zb * 8) 0
         zb += 1
     return ()
 
@@ -399,9 +410,6 @@ pub def earshot_tap_set_active active:bool -> ()
   if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
     return ()
 
-  state = _tap_state
-  if state == 0
-    return ()
   mut need_spawn = false
   unsafe
     ffi.write_i64 state 88 1
@@ -412,6 +420,63 @@ pub def earshot_tap_set_active active:bool -> ()
     _ = spawn fn () -> ()
       _tap_worker state
   ()
+
+## Controls PipeWire/PulseAudio monitor capture lifecycle (1:1 with Rust speakers::set_active).
+## Updates APP_WANTS; the recording stays on while APP_WANTS or LISTENERS > 0.
+pub def earshot_tap_set_active active:bool -> ()
+  if not active
+    mut p: i64 = 0
+    unsafe
+      p = ffi.global_get 56
+      if p == 0
+        return ()
+      ffi.write_i64 p 96 0
+    _update_tap_wanted p
+    return ()
+
+  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    return ()
+
+  state = _tap_state
+  if state == 0
+    return ()
+  unsafe
+    ffi.write_i64 state 96 1
+  _update_tap_wanted state
+
+## Increments LISTENERS refcount (1:1 with Rust speakers::listen).
+pub def earshot_tap_add_listener -> ()
+  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    return ()
+  state = _tap_state
+  if state == 0
+    return ()
+  unsafe
+    cur = ffi.read_i64 state 104
+    ffi.write_i64 state 104 (cur + 1)
+  _update_tap_wanted state
+
+## Decrements LISTENERS refcount (1:1 with Rust speakers::Listening::drop).
+pub def earshot_tap_remove_listener -> ()
+  mut p: i64 = 0
+  unsafe
+    p = ffi.global_get 56
+    if p == 0
+      return ()
+    mut cur = ffi.read_i64 p 104
+    cur = cur - 1
+    if cur < 0
+      cur = 0
+    ffi.write_i64 p 104 cur
+  _update_tap_wanted p
+
+pub def earshot_tap_listener_count -> i64
+  unsafe
+    p = ffi.global_get 56
+    if p == 0
+      return 0
+    return ffi.read_i64 p 104
+  0
 
 pub def earshot_tap_start -> ()
   earshot_tap_set_active true

@@ -210,6 +210,15 @@ def set_waveform_active active:bool -> ()
     G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
     G_LIVE_BANDS_SET = false
 
+def add_waveform_listener -> ()
+  waveform_tap.earshot_tap_add_listener ()
+
+def remove_waveform_listener -> ()
+  waveform_tap.earshot_tap_remove_listener ()
+  if waveform_tap.earshot_tap_wanted == 0
+    G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS_SET = false
+
 def _store_live_bands bands:Array[i64] -> ()
   if bands.length != 6
     return ()
@@ -835,8 +844,8 @@ def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
       scaled.push rv
       k += 1
     target = scaled
-  else
-    ## Musical multi-harmonic beat + spectrum envelope fallback (0..255) for dummy/headless mode
+  elif not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    ## Musical multi-harmonic beat + spectrum envelope fallback (0..255) ONLY when EARSHOT_AUDIO_DUMMY is explicitly set
     tf = (tick as f64) * 0.11
     beat = 0.5 + 0.5 * (math.sin (tf * 1.35))
     beat_p = beat * beat
@@ -857,6 +866,12 @@ def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
       synth.push iv
       bi += 1
     target = synth
+  else
+    ## No tap active, no decoded band_frames, and not dummy mode: stay silent (no fake sine-wave flash)
+    p.bands = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS_SET = false
+    return ()
   ## Audio meter ballistics: fast attack (55%), smooth decay (22%)
   mut smoothed: Array[i64] = []
   mut i: i64 = 0
@@ -906,8 +921,9 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [state_code(-1 idle, 0 ended/eof, 1 playing, 2 paused, 3 buffering), pos_ms, dur_ms]
   if not p.started
     return [-1, -1, -1]
-  player_step_bands p tick
-  _store_live_bands p.bands
+  mut st: i64 = -1
+  mut t_ms: i64 = -1
+  mut l_ms: i64 = -1
   if p.backend == 1
     idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
     eof_s = _mpv_get_prop p.lib_handle p.ctx "eof-reached"
@@ -916,7 +932,6 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
     core_idle = _mpv_get_prop p.lib_handle p.ctx "core-idle"
     t_ms = _parse_ms_str (_mpv_get_prop p.lib_handle p.ctx "time-pos")
     l_ms = _parse_ms_str (_mpv_get_prop p.lib_handle p.ctx "duration")
-    mut st: i64 = -1
     if eof_s == "yes"
       st = 0
     elif idle_s == "yes"
@@ -927,11 +942,8 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
       st = 3
     else
       st = 1
-    return [st, t_ms, l_ms]
   elif p.backend == 2 and p.vlc_player != 0
-    mut st: i64 = 3
-    mut t_ms: i64 = -1
-    mut l_ms: i64 = -1
+    st = 3
     unsafe
       fn_pl = ffi.dlsym p.lib_handle "libvlc_media_player_is_playing"
       fn_gt = ffi.dlsym p.lib_handle "libvlc_media_player_get_time"
@@ -942,8 +954,13 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
         t_ms = ffi.call1 fn_gt p.vlc_player
       if fn_gl != 0
         l_ms = ffi.call1 fn_gl p.vlc_player
-    return [st, t_ms, l_ms]
-  [-1, -1, -1]
+  if st == 1
+    player_step_bands p tick
+  else
+    p.bands = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS_SET = false
+  [st, t_ms, l_ms]
 
 def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [is_playing(0/1), time_sec, length_sec]

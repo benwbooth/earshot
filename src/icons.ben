@@ -368,60 +368,6 @@ def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:Str
       queue_cover_url url
   draw_cover c lx ly lw lh rad seed icon_name
 
-## Draws a 6-band audio spectrum waveform in the PlayerBar matching Rust Waveform.qml (solid Theme.accent, 6px bars, 4px gap).
-def draw_waveform c:i64 lx:i64 ly:i64 lw:i64 lh:i64 playing:bool bands:Array[i64] th:EarshotTheme -> ()
-  if not playing
-    return ()
-  bar_w = 6
-  gap = 4
-  mut i: i64 = 0
-  while i < 6
-    bx = lx + i * (bar_w + gap)
-    mut val: i64 = 24
-    if i < bands.length
-      val = bands[i]
-    if val < 10
-      val = 10
-    if val > 255
-      val = 255
-    pct = 15 + (val * 85) / 255
-    mut bh = (lh * pct) / 100
-    if bh < bar_w
-      bh = bar_w
-    if bh > lh
-      bh = lh
-    by = ly + (lh - bh) / 2
-    ui.ui_fill_rect c bx by bar_w bh (bar_w / 2) th.accent.r th.accent.g th.accent.b 255
-    i += 1
-
-## Draws a narrow 4-bar mini waveform (14px wide: 2px bars, 2px gap) beside the play icon in the active track row.
-def draw_mini_waveform c:i64 lx:i64 ly:i64 lw:i64 lh:i64 playing:bool bands:Array[i64] th:EarshotTheme -> ()
-  if not playing
-    return ()
-  bar_w = 2
-  gap = 2
-  picks: Array[i64] = [0, 2, 3, 5]
-  mut i: i64 = 0
-  while i < 4
-    bx = lx + i * (bar_w + gap)
-    bidx = picks[i]
-    mut val: i64 = 32
-    if bidx < bands.length
-      val = bands[bidx]
-    if val < 12
-      val = 12
-    if val > 255
-      val = 255
-    pct = 20 + (val * 80) / 255
-    mut bh = (lh * pct) / 100
-    if bh < 3
-      bh = 3
-    if bh > lh
-      bh = lh
-    by = ly + (lh - bh) / 2
-    ui.ui_fill_rect c bx by bar_w bh 1 th.accent.r th.accent.g th.accent.b 255
-    i += 1
-
 ## Draws a modern horizontal Seek/Volume slider track + progress fill + thumb.
 def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool th:EarshotTheme show_thumb:bool=true -> ()
   if lw <= 10
