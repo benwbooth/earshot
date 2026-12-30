@@ -299,7 +299,7 @@ Flickable {
     }
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -410,7 +410,7 @@ Flickable {
                     readonly property var artist: page.results && page.results.artists.length > 0 ? page.results.artists[0] : null
                     readonly property bool showArtist: artist !== null && artist.name.toLowerCase() === page.query.toLowerCase()
                     Layout.fillWidth: true
-                    implicitHeight: 240
+                    implicitHeight: Math.max(240, topResultContent.implicitHeight + 40)
                     radius: Theme.radiusLarge
                     color: topHover.hovered ? Theme.surfaceHover : Theme.surface
                     HoverHandler { id: topHover; cursorShape: Qt.PointingHandCursor }
@@ -418,6 +418,7 @@ Flickable {
                         onTapped: topResult.showArtist ? Nav.artist(topResult.artist.id) : (topResult.album ? Nav.album(topResult.album.id) : null)
                     }
                     ColumnLayout {
+                        id: topResultContent
                         anchors.fill: parent
                         anchors.margins: 20
                         spacing: 10
@@ -432,6 +433,7 @@ Flickable {
                         Item { Layout.fillHeight: true }
                         Text {
                             Layout.fillWidth: true
+                            Layout.rightMargin: 64
                             text: topResult.showArtist ? topResult.artist.name : (topResult.album ? topResult.album.title : "")
                             color: Theme.text
                             font.pixelSize: 28
@@ -439,9 +441,12 @@ Flickable {
                             wrapMode: Text.Wrap
                         }
                         Text {
+                            Layout.fillWidth: true
+                            Layout.rightMargin: 64
                             text: topResult.showArtist ? "Artist" : (topResult.album ? "Album · " + topResult.album.artist : "")
                             color: Theme.textMuted
                             font.pixelSize: Theme.fontBody
+                            wrapMode: Text.Wrap
                         }
                     }
                     IconButton {
@@ -551,9 +556,11 @@ Flickable {
 
         Text {
             visible: page.tab === "youtube" && page.youtube !== null
+            Layout.fillWidth: true
             text: "Straight from YouTube: videos, live sets, covers and remixes that aren't in the catalogue."
             color: Theme.textMuted
             font.pixelSize: Theme.fontBody
+            wrapMode: Text.Wrap
         }
         TrackList {
             visible: page.tab === "youtube" && page.youtube !== null

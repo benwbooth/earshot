@@ -114,12 +114,12 @@ def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  mut _q_t13 = ui_js.Val.Undef
+  mut _q_t14 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error") (ui_js.str ""))
-    _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error")
+    _q_t14 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error")
   else
-    _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "empty")
-  _q_t13
+    _q_t14 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "empty")
+  _q_t14
 
 def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
@@ -131,10 +131,10 @@ def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  mut _q_t14 = (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "loading"))
-  if ui_js.truthy _q_t14
-    _q_t14 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error") (ui_js.str ""))
-  _q_t14
+  mut _q_t15 = (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "loading"))
+  if ui_js.truthy _q_t15
+    _q_t15 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error") (ui_js.str ""))
+  _q_t15
 
 def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
@@ -181,17 +181,19 @@ def build_StatusView _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o2 "color" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o2)
   ui_core.bind _q_o3 "visible" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o3)
   _q_t11 = ui_core.attached _q_o3 "Layout"
-  ui_core.bind _q_t11 "alignment" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o3)
+  ui_core.set_value _q_t11 "fillWidth" (ui_js.bool true)
   _q_t12 = ui_core.attached _q_o3 "Layout"
-  ui_core.set_value _q_t12 "maximumWidth" (ui_js.num 460.0)
+  ui_core.bind _q_t12 "alignment" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o3)
+  _q_t13 = ui_core.attached _q_o3 "Layout"
+  ui_core.set_value _q_t13 "maximumWidth" (ui_js.num 460.0)
   ui_core.bind _q_o3 "horizontalAlignment" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o3)
   ui_core.bind _q_o3 "wrapMode" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o3)
   ui_core.bind _q_o3 "text" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o3)
   ui_core.bind _q_o3 "color" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o3)
   ui_core.bind_sub _q_o3 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o3)
   ui_core.bind _q_o4 "visible" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o4)
-  _q_t15 = ui_core.attached _q_o4 "Layout"
-  ui_core.bind _q_t15 "alignment" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o4)
+  _q_t16 = ui_core.attached _q_o4 "Layout"
+  ui_core.bind _q_t16 "alignment" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o4)
   ui_core.set_value _q_o4 "text" (ui_js.str "Try again")
   ui_core.on _q_o4 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_16 _q_ctx _q_o4 _q_args)
   ui_core.defer_bindings_end ()

@@ -12,7 +12,6 @@ import ChromeButtons
 import ChromeResizeEdges
 import ChromeTitleArea
 import Cover
-import EarshotScrollBar
 import ForYouPage
 import HistoryPage
 import HomePage
@@ -59,6 +58,7 @@ import TrackRow
 import Waveform
 import WindowButtons
 import YouTubeEngine
+import EarshotScrollBar
 import Api
 import Nav
 import Player
@@ -78,7 +78,6 @@ pub def register_all -> ()
   ChromeResizeEdges.register ()
   ChromeTitleArea.register ()
   Cover.register ()
-  EarshotScrollBar.register ()
   ForYouPage.register ()
   HistoryPage.register ()
   HomePage.register ()
@@ -125,6 +124,7 @@ pub def register_all -> ()
   Waveform.register ()
   WindowButtons.register ()
   YouTubeEngine.register ()
+  EarshotScrollBar.register ()
   Api.register ()
   Nav.register ()
   Player.register ()

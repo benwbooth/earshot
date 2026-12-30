@@ -46,7 +46,7 @@ Flickable {
     Component.onCompleted: load()
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -133,13 +133,15 @@ Flickable {
                     font.letterSpacing: -1
                     wrapMode: Text.WordWrap
                 }
-                RowLayout {
+                Flow {
+                    Layout.fillWidth: true
                     spacing: 6
                     Text {
                         text: page.album ? page.album.artist : ""
                         color: artistMouse.containsMouse ? Theme.accent : Theme.text
                         font.pixelSize: Theme.fontBody + 1
                         font.weight: Font.Bold
+                        wrapMode: Text.Wrap
                         MouseArea {
                             id: artistMouse
                             anchors.fill: parent
@@ -150,9 +152,16 @@ Flickable {
                         }
                     }
                     Text {
-                        text: page.album ? [page.album.year, page.album.trackCount + (page.album.trackCount === 1 ? " song" : " songs"), Theme.longDuration(page.album.duration)].filter(x => x).map(x => " · " + x).join("") : ""
+                        text: {
+                            if (!page.album)
+                                return ""
+                            const count = page.album.trackCount || (page.album.tracks ? page.album.tracks.length : 0)
+                            const dur = page.album.duration || 0
+                            return [page.album.year, count > 0 ? (count + (count === 1 ? " song" : " songs")) : "", dur > 0 ? Theme.longDuration(dur) : ""].filter(x => x).map(x => " · " + x).join("")
+                        }
                         color: Theme.textMuted
                         font.pixelSize: Theme.fontBody + 1
+                        wrapMode: Text.Wrap
                     }
                 }
             }
@@ -226,17 +235,22 @@ Flickable {
 
         ColumnLayout {
             visible: !!page.album
+            Layout.fillWidth: true
             spacing: 4
             Layout.topMargin: 8
             Text {
+                Layout.fillWidth: true
                 text: page.album && page.album.releaseDate ? new Date(page.album.releaseDate + "T00:00:00").toLocaleDateString(Qt.locale(), "MMMM d, yyyy") : ""
                 color: Theme.textMuted
                 font.pixelSize: Theme.fontBody
+                wrapMode: Text.Wrap
             }
             Text {
+                Layout.fillWidth: true
                 text: page.album ? [page.album.label, (page.album.genres || []).join(", ")].filter(x => x).join(" · ") : ""
                 color: Theme.textFaint
                 font.pixelSize: Theme.fontSmall + 1
+                wrapMode: Text.Wrap
             }
         }
     }

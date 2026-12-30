@@ -250,8 +250,8 @@ def build_MacComboItem _q_req:ui_core.BuildReq -> i64
   _q_o0 = ui_core.begin_root "MacComboItem" "ItemDelegate" _q_req
   ui_core.set_ctx_root _q_ctx _q_o0
   ui_core.set_id _q_ctx "row" _q_o0
-  _ = ui_core.declare _q_o0 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "model" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "index" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_required _q_o0 "model" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "combo" "var" (ui_js.Val.Undef)
   _ = ui_core.declare_readonly _q_o0 "st" "var" (ui_js.Val.Undef)
   _ = ui_core.declare_readonly _q_o0 "label" "string" (ui_js.str "")

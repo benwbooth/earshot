@@ -30,6 +30,7 @@ ColumnLayout {
     }
     Text {
         visible: !status.loading && (status.error !== "" || status.empty !== "")
+        Layout.fillWidth: true
         Layout.alignment: Qt.AlignHCenter
         Layout.maximumWidth: 460
         horizontalAlignment: Text.AlignHCenter

@@ -30,7 +30,7 @@ Flickable {
     Component.onCompleted: load()
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -45,7 +45,7 @@ Flickable {
         Cover {
             anchors.fill: parent
             radius: 0
-            source: page.artist ? page.artist.pictureBig : ""
+            source: page.artist ? (page.artist.pictureBig || page.artist.picture || "") : ""
             seed: page.args.id || ""
             placeholderIcon: "user"
             opacity: 0.85
@@ -60,22 +60,28 @@ Flickable {
         }
         ColumnLayout {
             anchors.left: parent.left
+            anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.leftMargin: Theme.pagePadding
+            anchors.rightMargin: Theme.pagePadding
             anchors.bottomMargin: 24
             spacing: 6
             Text {
+                Layout.fillWidth: true
                 text: page.artist ? page.artist.name : " "
                 color: "#ffffff"
                 font.pixelSize: 64
                 font.weight: Font.Black
                 font.letterSpacing: -1.5
+                wrapMode: Text.Wrap
             }
             Text {
+                Layout.fillWidth: true
                 visible: !!page.artist
                 text: page.artist ? Number(page.artist.fans).toLocaleString(Qt.locale(), "f", 0) + " fans · " + page.artist.albumCount + " releases" : ""
                 color: Qt.rgba(1, 1, 1, 0.8)
                 font.pixelSize: Theme.fontBody + 1
+                wrapMode: Text.Wrap
             }
         }
     }
@@ -137,7 +143,7 @@ Flickable {
             id: shelf
             visible: !!page.artist
             Repeater {
-                model: page.artist ? (page.discography === "albums" ? page.artist.albums : page.artist.singles) : []
+                model: page.artist ? (page.discography === "albums" ? (page.artist.albums || []) : (page.artist.singles || [])) : []
                 delegate: AlbumCard {
                     required property var modelData
                     width: shelf.cardWidth
@@ -152,7 +158,7 @@ Flickable {
             }
         }
         Text {
-            visible: !!page.artist && (page.discography === "albums" ? page.artist.albums : page.artist.singles).length === 0
+            visible: !!page.artist && (page.discography === "albums" ? (page.artist.albums || []) : (page.artist.singles || [])).length === 0
             text: "Nothing here."
             color: Theme.textMuted
         }

@@ -25,7 +25,7 @@ Flickable {
     function firstTracks() { return playlist ? playlist.tracks : [] }
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -53,6 +53,7 @@ Flickable {
 
         RowLayout {
             visible: !!page.playlist
+            Layout.fillWidth: true
             spacing: 28
 
             // Artwork: a heart for liked songs, otherwise a mosaic of the first covers
@@ -116,9 +117,11 @@ Flickable {
                     }
                 }
                 Text {
+                    Layout.fillWidth: true
                     text: page.playlist ? (page.playlist.count === 1 ? "1 song" : page.playlist.count + " songs") + (page.playlist.duration > 0 ? " · " + Theme.longDuration(page.playlist.duration) : "") : ""
                     color: Theme.textMuted
                     font.pixelSize: Theme.fontBody + 1
+                    wrapMode: Text.Wrap
                 }
             }
         }

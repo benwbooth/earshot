@@ -134,6 +134,8 @@ Rectangle {
         TextField {
             id: search
             Layout.fillWidth: true
+            Layout.minimumWidth: 220
+            Layout.preferredWidth: 420
             Layout.maximumWidth: 480
             implicitHeight: 38
             leftPadding: 40

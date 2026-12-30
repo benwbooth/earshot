@@ -21,7 +21,7 @@ Rectangle {
         readonly property bool selected: Nav.current === page && ((page !== "playlist" && page !== "service") || Nav.currentArgs.id === args.id)
 
         Layout.fillWidth: true
-        implicitHeight: Math.max(40, itemRow.implicitHeight + 16)
+        implicitHeight: Math.max(36, itemRow.implicitHeight + 12)
         radius: 8
         color: selected ? Theme.surfaceRaised : (hover.hovered ? Theme.surface : "transparent")
 
@@ -59,7 +59,8 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 14
-        anchors.topMargin: 16
+        anchors.topMargin: 12
+        anchors.bottomMargin: 10
         spacing: 2
 
         NavItem { iconName: "home"; label: "Home"; page: "home" }
@@ -74,9 +75,9 @@ Rectangle {
         NavItem { iconName: "queue"; label: "Queue"; page: "queue"; detail: Player.queue.length > 0 ? (Player.queue.length - Player.index - 1 > 0 ? Player.queue.length - Player.index - 1 : "") : "" }
 
         Text {
-            Layout.topMargin: 24
+            Layout.topMargin: 16
             Layout.leftMargin: 12
-            Layout.bottomMargin: 6
+            Layout.bottomMargin: 4
             text: "YOUR LIBRARY"
             color: Theme.textFaint
             font.pixelSize: Theme.fontSmall - 1
@@ -88,9 +89,10 @@ Rectangle {
         NavItem { iconName: "history"; label: "History"; page: "history" }
 
         RowLayout {
-            Layout.topMargin: 24
+            Layout.fillWidth: true
+            Layout.topMargin: 16
             Layout.leftMargin: 12
-            Layout.bottomMargin: 4
+            Layout.bottomMargin: 2
             Text {
                 Layout.fillWidth: true
                 text: "PLAYLISTS"
@@ -107,6 +109,7 @@ Rectangle {
             id: playlistList
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: 68
             clip: true
             spacing: 2
             model: sidebar.playlists.filter(p => !p.special)
@@ -127,7 +130,9 @@ Rectangle {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: 12
+                anchors.topMargin: 8
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
                 text: "Make a playlist with +, or add songs from any list with the ··· button."
                 wrapMode: Text.WordWrap
                 color: Theme.textFaint

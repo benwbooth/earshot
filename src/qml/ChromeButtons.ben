@@ -467,7 +467,7 @@ def build_ChromeButtons _q_req:ui_core.BuildReq -> i64
   ui_core.set_id _q_ctx "wc" _q_o0
   ui_core.set_extra _q_ctx "Stroke" (ui_core.component "ChromeButtons__Stroke" _q_ctx _q_comp_0)
   ui_core.set_extra _q_ctx "WinButton" (ui_core.component "ChromeButtons__WinButton" _q_ctx _q_comp_7)
-  _ = ui_core.declare _q_o0 "window" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "window" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "fg" "color" (ui_js.color 0)
   _ = ui_core.declare _q_o0 "bg" "color" (ui_js.color 0)
   _ = ui_core.declare _q_o0 "showTips" "bool" (ui_js.bool false)

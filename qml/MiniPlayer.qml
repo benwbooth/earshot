@@ -89,6 +89,7 @@ Window {
                     font.pixelSize: Theme.fontSmall + 1
                 }
                 RowLayout {
+                    Layout.fillWidth: true
                     spacing: 2
                     Layout.topMargin: 4
                     IconButton { iconName: "previous"; iconSize: 16; color: Theme.text; enabled: mini.track !== null; onClicked: Player.previous() }

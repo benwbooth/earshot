@@ -65,7 +65,7 @@ def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 40.0), (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "itemRow") "implicitHeight") (ui_js.num 16.0))])
+  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 36.0), (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "itemRow") "implicitHeight") (ui_js.num 12.0))])
 
 def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
@@ -241,7 +241,7 @@ def _q_comp_19 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o29 = ui_core.create "Sidebar__NavItem" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o29
-  _ = ui_core.declare _q_o29 "modelData" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o29 "modelData" "var" (ui_js.Val.Undef)
   ui_core.defer_bindings_begin ()
   ui_items.mark_explicit_w _q_o29
   ui_core.bind _q_o29 "width" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o29)
@@ -447,7 +447,8 @@ def build_Sidebar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "implicitWidth" (ui_js.num 248.0)
   ui_core.bind_sub _q_o8 "anchors" "fill" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o8)
   ui_core.set_sub _q_o8 "anchors" "margins" (ui_js.num 14.0)
-  ui_core.set_sub _q_o8 "anchors" "topMargin" (ui_js.num 16.0)
+  ui_core.set_sub _q_o8 "anchors" "topMargin" (ui_js.num 12.0)
+  ui_core.set_sub _q_o8 "anchors" "bottomMargin" (ui_js.num 10.0)
   ui_core.set_value _q_o8 "spacing" (ui_js.num 2.0)
   ui_core.set_value _q_o9 "iconName" (ui_js.str "home")
   ui_core.set_value _q_o9 "label" (ui_js.str "Home")
@@ -485,11 +486,11 @@ def build_Sidebar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o18 "page" (ui_js.str "queue")
   ui_core.bind _q_o18 "detail" (fn () -> ui_js.Val = _q_bind_31 _q_ctx _q_o18)
   _q_t21 = ui_core.attached _q_o19 "Layout"
-  ui_core.set_value _q_t21 "topMargin" (ui_js.num 24.0)
+  ui_core.set_value _q_t21 "topMargin" (ui_js.num 16.0)
   _q_t22 = ui_core.attached _q_o19 "Layout"
   ui_core.set_value _q_t22 "leftMargin" (ui_js.num 12.0)
   _q_t23 = ui_core.attached _q_o19 "Layout"
-  ui_core.set_value _q_t23 "bottomMargin" (ui_js.num 6.0)
+  ui_core.set_value _q_t23 "bottomMargin" (ui_js.num 4.0)
   ui_core.set_value _q_o19 "text" (ui_js.str "YOUR LIBRARY")
   ui_core.bind _q_o19 "color" (fn () -> ui_js.Val = _q_bind_32 _q_ctx _q_o19)
   ui_core.bind_sub _q_o19 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_33 _q_ctx _q_o19)
@@ -508,13 +509,15 @@ def build_Sidebar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o22 "label" (ui_js.str "History")
   ui_core.set_value _q_o22 "page" (ui_js.str "history")
   _q_t28 = ui_core.attached _q_o23 "Layout"
-  ui_core.set_value _q_t28 "topMargin" (ui_js.num 24.0)
+  ui_core.set_value _q_t28 "fillWidth" (ui_js.bool true)
   _q_t29 = ui_core.attached _q_o23 "Layout"
-  ui_core.set_value _q_t29 "leftMargin" (ui_js.num 12.0)
+  ui_core.set_value _q_t29 "topMargin" (ui_js.num 16.0)
   _q_t30 = ui_core.attached _q_o23 "Layout"
-  ui_core.set_value _q_t30 "bottomMargin" (ui_js.num 4.0)
-  _q_t31 = ui_core.attached _q_o24 "Layout"
-  ui_core.set_value _q_t31 "fillWidth" (ui_js.bool true)
+  ui_core.set_value _q_t30 "leftMargin" (ui_js.num 12.0)
+  _q_t31 = ui_core.attached _q_o23 "Layout"
+  ui_core.set_value _q_t31 "bottomMargin" (ui_js.num 2.0)
+  _q_t32 = ui_core.attached _q_o24 "Layout"
+  ui_core.set_value _q_t32 "fillWidth" (ui_js.bool true)
   ui_core.set_value _q_o24 "text" (ui_js.str "PLAYLISTS")
   ui_core.bind _q_o24 "color" (fn () -> ui_js.Val = _q_bind_38 _q_ctx _q_o24)
   ui_core.bind_sub _q_o24 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_39 _q_ctx _q_o24)
@@ -528,23 +531,27 @@ def build_Sidebar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o26 "iconSize" (ui_js.num 16.0)
   ui_core.set_value _q_o26 "tip" (ui_js.str "New playlist")
   ui_core.on _q_o26 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_42 _q_ctx _q_o26 _q_args)
-  _q_t32 = ui_core.attached _q_o27 "Layout"
-  ui_core.set_value _q_t32 "fillWidth" (ui_js.bool true)
   _q_t33 = ui_core.attached _q_o27 "Layout"
-  ui_core.set_value _q_t33 "fillHeight" (ui_js.bool true)
+  ui_core.set_value _q_t33 "fillWidth" (ui_js.bool true)
+  _q_t34 = ui_core.attached _q_o27 "Layout"
+  ui_core.set_value _q_t34 "fillHeight" (ui_js.bool true)
+  _q_t35 = ui_core.attached _q_o27 "Layout"
+  ui_core.set_value _q_t35 "minimumHeight" (ui_js.num 68.0)
   ui_core.set_value _q_o27 "clip" (ui_js.bool true)
   ui_core.set_value _q_o27 "spacing" (ui_js.num 2.0)
   ui_core.bind _q_o27 "model" (fn () -> ui_js.Val = _q_bind_43 _q_ctx _q_o27)
   ui_core.bind _q_o27 "boundsBehavior" (fn () -> ui_js.Val = _q_bind_45 _q_ctx _q_o27)
-  _q_t34 = ui_core.attached _q_o27 "ScrollBar"
-  ui_core.set_value _q_t34 "vertical" (ui_js.ref _q_o28)
+  _q_t36 = ui_core.attached _q_o27 "ScrollBar"
+  ui_core.set_value _q_t36 "vertical" (ui_js.ref _q_o28)
   ui_core.set_value _q_o27 "delegate" (ui_js.ref _q_o30)
   ui_core.bind _q_o31 "view" (fn () -> ui_js.Val = _q_bind_46 _q_ctx _q_o31)
   ui_core.bind _q_o32 "visible" (fn () -> ui_js.Val = _q_bind_47 _q_ctx _q_o32)
   ui_core.bind_sub _q_o32 "anchors" "top" (fn () -> ui_js.Val = _q_bind_48 _q_ctx _q_o32)
   ui_core.bind_sub _q_o32 "anchors" "left" (fn () -> ui_js.Val = _q_bind_49 _q_ctx _q_o32)
   ui_core.bind_sub _q_o32 "anchors" "right" (fn () -> ui_js.Val = _q_bind_50 _q_ctx _q_o32)
-  ui_core.set_sub _q_o32 "anchors" "margins" (ui_js.num 12.0)
+  ui_core.set_sub _q_o32 "anchors" "topMargin" (ui_js.num 8.0)
+  ui_core.set_sub _q_o32 "anchors" "leftMargin" (ui_js.num 12.0)
+  ui_core.set_sub _q_o32 "anchors" "rightMargin" (ui_js.num 12.0)
   ui_core.set_value _q_o32 "text" (ui_js.str "Make a playlist with +, or add songs from any list with the ··· button.")
   ui_core.bind _q_o32 "wrapMode" (fn () -> ui_js.Val = _q_bind_51 _q_ctx _q_o32)
   ui_core.bind _q_o32 "color" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o32)

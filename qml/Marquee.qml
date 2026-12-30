@@ -11,7 +11,7 @@ Item {
     property alias font: label.font
     property color fadeColor: Theme.sidebar     // the background, for the soft edges
     readonly property real overflow: Math.max(0, label.implicitWidth - width)
-    readonly property bool overflowing: overflow > 1
+    readonly property bool overflowing: overflow > 0.5
 
     implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
@@ -51,10 +51,13 @@ Item {
 
     // Soft edges where text runs out of view.
     Rectangle {
+        z: 1
         visible: label.x < -1
         anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         width: 16
-        height: parent.height
+        color: "transparent"
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: marquee.fadeColor }
@@ -62,10 +65,13 @@ Item {
         }
     }
     Rectangle {
+        z: 1
         visible: marquee.overflowing && label.x > -marquee.overflow + 1
         anchors.right: parent.right
-        width: 22
-        height: parent.height
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 24
+        color: "transparent"
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Qt.alpha(marquee.fadeColor, 0) }

@@ -41,7 +41,7 @@ Flickable {
     }
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}

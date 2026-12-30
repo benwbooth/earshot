@@ -110,8 +110,8 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o13 = ui_core.create "TrackRow" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o13
-  _ = ui_core.declare _q_o13 "modelData" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare _q_o13 "index" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_required _q_o13 "modelData" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o13 "index" "int" (ui_js.num 0.0)
   ui_core.defer_bindings_begin ()
   _q_t0 = ui_core.attached _q_o13 "Layout"
   ui_core.set_value _q_t0 "fillWidth" (ui_js.bool true)

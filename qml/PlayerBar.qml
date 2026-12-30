@@ -41,10 +41,12 @@ Rectangle {
 
         // Song
         RowLayout {
-            Layout.preferredWidth: (bar.width - 32) * 0.33
-            Layout.maximumWidth: 480
+            Layout.fillWidth: false
+            Layout.minimumWidth: 160
+            Layout.preferredWidth: Math.min(380, Math.max(252, (bar.width - barCover.width - 56) * 0.337))
+            Layout.maximumWidth: 380
             Layout.fillHeight: true
-            spacing: 14
+            spacing: 8
             // Stands beside the title, artist and source lines, as tall as all three.
             Waveform {
                 shown: bar.track !== null && Player.playing
@@ -55,6 +57,7 @@ Rectangle {
             ColumnLayout {
                 id: songColumn
                 Layout.fillWidth: true
+                Layout.minimumWidth: 40
                 spacing: 3
                 RowLayout {
                     Layout.fillWidth: true
@@ -123,12 +126,13 @@ Rectangle {
         // Controls
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 268
             Layout.alignment: Qt.AlignVCenter
             spacing: 6
 
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                spacing: 14
+                spacing: 10
                 IconButton {
                     iconName: "shuffle"
                     iconSize: 18
@@ -201,9 +205,9 @@ Rectangle {
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.maximumWidth: 640
+                Layout.maximumWidth: 720
                 Layout.alignment: Qt.AlignHCenter
-                spacing: 10
+                spacing: 8
                 Text {
                     Layout.preferredWidth: 40
                     horizontalAlignment: Text.AlignRight
@@ -215,6 +219,7 @@ Rectangle {
                 SeekSlider {
                     id: seek
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 100
                     from: 0
                     to: Math.max(1, Player.length)
                     enabled: bar.track !== null && Player.length > 0
@@ -243,11 +248,10 @@ Rectangle {
 
         // Volume and queue
         RowLayout {
-            Layout.preferredWidth: (bar.width - 32) * 0.3
-            Layout.maximumWidth: 380
+            Layout.fillWidth: false
+            Layout.minimumWidth: 212
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
             spacing: 6
-            Item { Layout.fillWidth: true }
             IconButton {
                 iconName: "mini"
                 iconSize: 18
@@ -268,7 +272,8 @@ Rectangle {
                 onClicked: Player.muted = !Player.muted
             }
             SeekSlider {
-                Layout.preferredWidth: 110
+                Layout.preferredWidth: 92
+                Layout.minimumWidth: 92
                 from: 0
                 to: 1
                 value: Player.volume

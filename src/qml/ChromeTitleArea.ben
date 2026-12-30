@@ -164,7 +164,7 @@ def build_ChromeTitleArea _q_req:ui_core.BuildReq -> i64
   _q_o0 = ui_core.begin_root "ChromeTitleArea" "Item" _q_req
   ui_core.set_ctx_root _q_ctx _q_o0
   ui_core.set_id _q_ctx "ta" _q_o0
-  _ = ui_core.declare _q_o0 "window" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "window" "var" (ui_js.Val.Undef)
   _ = ui_core.declare_readonly _q_o0 "maximized" "bool" (ui_js.bool false)
   ui_core.declare_method _q_o0 "toggleMaximized" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
   _q_o1 = ui_core.child "DragHandler" _q_ctx _q_o0

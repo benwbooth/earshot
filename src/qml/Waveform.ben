@@ -90,7 +90,7 @@ def _q_comp_0 _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o7 = ui_core.create "Rectangle" _q_ctx _q_req.parent
   ui_core.set_ctx_root _q_ctx _q_o7
-  _ = ui_core.declare _q_o7 "index" "int" (ui_js.num 0.0)
+  _ = ui_core.declare_required _q_o7 "index" "int" (ui_js.num 0.0)
   _ = ui_core.declare_readonly _q_o7 "level" "real" (ui_js.num 0.0)
   _q_o8 = ui_core.child "Behavior" _q_ctx _q_o7
   _q_o9 = ui_core.child "NumberAnimation" _q_ctx _q_o8

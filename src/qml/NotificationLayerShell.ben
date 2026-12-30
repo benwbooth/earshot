@@ -73,7 +73,7 @@ def build_NotificationLayerShell _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
   _q_o0 = ui_core.begin_root "NotificationLayerShell" "QtObject" _q_req
   ui_core.set_ctx_root _q_ctx _q_o0
-  _ = ui_core.declare _q_o0 "target" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_required _q_o0 "target" "var" (ui_js.Val.Undef)
   _ = ui_core.declare_readonly _q_o0 "surface" "var" (ui_js.Val.Undef)
   ui_core.defer_bindings_begin ()
   ui_core.bind _q_o0 "surface" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)

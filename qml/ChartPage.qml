@@ -30,7 +30,7 @@ Flickable {
     Component.onCompleted: load()
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -53,6 +53,7 @@ Flickable {
         spacing: 20
 
         RowLayout {
+            Layout.fillWidth: true
             spacing: 28
             Cover {
                 Layout.preferredWidth: 200
@@ -82,9 +83,11 @@ Flickable {
                     wrapMode: Text.Wrap
                 }
                 Text {
+                    Layout.fillWidth: true
                     text: page.data_ ? page.data_.subtitle + " · " + page.data_.tracks.length + " songs" : ""
                     color: Theme.textMuted
                     font.pixelSize: Theme.fontBody + 1
+                    wrapMode: Text.Wrap
                 }
             }
         }

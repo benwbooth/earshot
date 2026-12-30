@@ -124,7 +124,7 @@ Flickable {
     }
 
     contentWidth: width
-    contentHeight: content.implicitHeight + 64
+    contentHeight: content.y + content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: EarshotScrollBar {}
@@ -169,6 +169,8 @@ Flickable {
             TextField {
                 id: stationField
                 Layout.fillWidth: true
+                Layout.minimumWidth: 220
+                Layout.preferredWidth: 460
                 Layout.maximumWidth: 520
                 implicitHeight: 44
                 leftPadding: 44
@@ -292,6 +294,7 @@ Flickable {
         }
 
         RowLayout {
+            Layout.fillWidth: true
             Layout.topMargin: 16
             spacing: 16
             IconButton {
