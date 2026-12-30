@@ -1276,6 +1276,309 @@ def mixcloud_stream_url raw_key:String -> String
       return dec_h
   ""
 
+def soundcloud_only_encrypted_json raw:String -> bool
+  if raw.is_empty
+    return false
+  if let Ok(root) = json.try_parse raw
+    tcs = (root.get "media").get "transcodings"
+    mut count: i64 = 0
+    mut all_enc = true
+    for tc in tcs.items
+      proto = ((tc.get "format").get "protocol").to_str
+      if not proto.is_empty
+        count += 1
+        if not (proto.contains "encrypted")
+          all_enc = false
+    return count > 0 and all_enc
+  false
+
+def soundcloud_encrypted track_id:String -> bool
+  mut tid = track_id.trim
+  if tid.starts_with "sc:"
+    tid = tid[3:]
+  if tid.is_empty
+    return false
+  cid = _soundcloud_client_id ()
+  if cid.is_empty
+    return false
+  raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}?client_id=${cid}" 5
+  soundcloud_only_encrypted_json raw
+
+def fetch_soundcloud_related track_id:String -> Array[Track]
+  mut tid = track_id.trim
+  if tid.starts_with "sc:"
+    tid = tid[3:]
+  mut out: Array[Track] = []
+  if tid.is_empty
+    return out
+  cid = _soundcloud_client_id ()
+  if cid.is_empty
+    return out
+  raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}/related?client_id=${cid}&limit=15" 6
+  if raw.is_empty
+    return out
+  arr = extract_json_block raw "collection" 91 93
+  for item in split_json_array arr
+    if out.length >= 15
+      break
+    id = jstr item "id"
+    title = jstr item "title"
+    u_obj = extract_json_block item "user" 123 125
+    mut artist = jstr u_obj "username"
+    if artist.is_empty
+      artist = "SoundCloud"
+    dur_ms = jint item "duration"
+    purl = jstr item "permalink_url"
+    cov = (jstr item "artwork_url").replace "-large.jpg" "-t300x300.jpg"
+    cov_big = (jstr item "artwork_url").replace "-large.jpg" "-t500x500.jpg"
+    if not title.is_empty and not id.is_empty
+      out.push (Track {
+        key: "sc:$id",
+        title: title,
+        artist: artist,
+        artist_id: "",
+        album: "SoundCloud",
+        album_id: "sc:$id",
+        duration: dur_ms / 1000,
+        explicit: false,
+        service: "soundcloud",
+        page_url: purl,
+        cover: cov,
+        cover_big: cov_big,
+        stream_url: "",
+        track_number: 0,
+        start_sec: 0,
+        end_sec: 0
+      })
+  out
+
+def fetch_youtube_mix seed_video:String -> Array[Track]
+  mut out: Array[Track] = []
+  sv = seed_video.trim
+  if sv.is_empty
+    return out
+  body = "{\"videoId\":\"${sv}\",\"playlistId\":\"RD${sv}\",\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}}"
+  raw = curl_post_json "https://www.youtube.com/youtubei/v1/next?prettyPrint=false" body 6
+  if raw.is_empty
+    return out
+  parts = raw.split "\"playlistPanelVideoRenderer\":{"
+  mut pi: i64 = 1
+  while pi < parts.length and out.length < 20
+    seg = parts[pi]
+    mut lim = seg.length
+    if lim > 3500
+      lim = 3500
+    chunk = seg[0:lim]
+    vid = jstr chunk "videoId"
+    if not vid.is_empty and vid != sv
+      mut seen = false
+      for ex in out
+        if ex.key == "yt:${vid}"
+          seen = true
+          break
+      if not seen
+        t_blk = extract_json_block chunk "title" 123 125
+        mut title = jstr t_blk "simpleText"
+        if title.is_empty
+          title = _yt_runs_text t_blk
+        b_blk = extract_json_block chunk "longBylineText" 123 125
+        mut artist = _yt_runs_text b_blk
+        if artist.is_empty
+          s_blk = extract_json_block chunk "shortBylineText" 123 125
+          artist = _yt_runs_text s_blk
+        if artist.is_empty
+          artist = "YouTube"
+        l_blk = extract_json_block chunk "lengthText" 123 125
+        dur = _parse_dur_text (jstr l_blk "simpleText")
+        if not title.is_empty
+          cov = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
+          out.push (Track {
+            key: "yt:${vid}",
+            title: title,
+            artist: artist,
+            artist_id: "",
+            album: "YouTube Mix",
+            album_id: "yt:pl:RD${sv}",
+            duration: dur,
+            explicit: false,
+            service: "youtube",
+            page_url: "https://www.youtube.com/watch?v=${vid}",
+            cover: cov,
+            cover_big: cov,
+            stream_url: "",
+            track_number: 0,
+            start_sec: 0,
+            end_sec: 0
+          })
+    pi += 1
+  out
+
+## Lower-case alphanumeric words only, for cross-service song matching (matches Rust `api::plain`).
+def plain_words text:String -> String
+  low = text.to_lower
+  mut words: Array[String] = []
+  mut cur = ""
+  n = low.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at low i
+    is_alnum = (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b >= 128
+    if is_alnum
+      cur += low[i:(i + 1)]
+    else
+      if not cur.is_empty
+        words.push cur
+        cur = ""
+    i += 1
+  if not cur.is_empty
+    words.push cur
+  words.join " "
+
+## First artist before ',' or '&' normalized via plain_words.
+def _first_artist_plain artist:String -> String
+  mut cut = artist.length
+  c1 = artist.index_of ","
+  c2 = artist.index_of "&"
+  if c1 >= 0 and c1 < cut
+    cut = c1
+  if c2 >= 0 and c2 < cut
+    cut = c2
+  plain_words artist[0:cut]
+
+## Whether `other` (from SoundCloud or Bandcamp) is the same recording as `track` (matches Rust `api::same_song`).
+def same_song track:Track other:Track -> bool
+  title = plain_words track.title
+  found = plain_words other.title
+  if title.is_empty
+    return false
+  if found != title and not (found.ends_with " ${title}")
+    return false
+  artist = _first_artist_plain track.artist
+  if artist.is_empty
+    return false
+  other_artist = plain_words other.artist
+  if not (other_artist.contains artist) and not (found.contains artist)
+    return false
+  len_a = track.duration
+  len_b = other.duration
+  if len_a <= 0 or len_b <= 0
+    return true
+  diff = if len_a >= len_b then len_a - len_b else len_b - len_a
+  pct3 = (len_a * 3) / 100
+  tol = if pct3 > 8 then pct3 else 8
+  diff <= tol
+
+struct ElsewhereMatch
+  track: Track
+  soundcloud_id: String
+
+## Searches SoundCloud then Bandcamp for the same song as `track`.
+## Preserves original track metadata while returning playable alternate-service match(es).
+def find_elsewhere_matches track:Track first_only:bool -> Array[ElsewhereMatch]
+  q = "${track.artist} ${track.title}".trim
+  mut out: Array[ElsewhereMatch] = []
+  if q.is_empty
+    return out
+  ## 1. SoundCloud
+  sc_list = fetch_soundcloud_tracks q
+  mut sc_checked: i64 = 0
+  for other in sc_list
+    if sc_checked >= 3
+      break
+    if same_song track other
+      sc_checked += 1
+      sc_id = if other.key.starts_with "sc:" then other.key[3:] else other.key
+      if not (soundcloud_encrypted sc_id)
+        su = soundcloud_stream_url sc_id
+        if not su.is_empty
+          out.push (ElsewhereMatch {
+            track: Track {
+              key: if not track.key.is_empty then track.key else other.key,
+              title: if not track.title.is_empty then track.title else other.title,
+              artist: if not track.artist.is_empty then track.artist else other.artist,
+              artist_id: track.artist_id,
+              album: if not track.album.is_empty then track.album else other.album,
+              album_id: track.album_id,
+              duration: if other.duration > 0 then other.duration else track.duration,
+              explicit: track.explicit,
+              service: "soundcloud",
+              page_url: other.page_url,
+              cover: if not track.cover.is_empty then track.cover else other.cover,
+              cover_big: if not track.cover_big.is_empty then track.cover_big else other.cover_big,
+              stream_url: su,
+              track_number: track.track_number,
+              start_sec: track.start_sec,
+              end_sec: track.end_sec
+            },
+            soundcloud_id: sc_id
+          })
+          if first_only
+            return out
+          break
+  ## 2. Bandcamp
+  bc_list = fetch_bandcamp_tracks q
+  mut bc_checked: i64 = 0
+  for other in bc_list
+    if bc_checked >= 3
+      break
+    if same_song track other
+      bc_checked += 1
+      out.push (ElsewhereMatch {
+        track: Track {
+          key: if not track.key.is_empty then track.key else other.key,
+          title: if not track.title.is_empty then track.title else other.title,
+          artist: if not track.artist.is_empty then track.artist else other.artist,
+          artist_id: track.artist_id,
+          album: if not track.album.is_empty then track.album else other.album,
+          album_id: if not track.album_id.is_empty then track.album_id else other.album_id,
+          duration: if other.duration > 0 then other.duration else track.duration,
+          explicit: track.explicit,
+          service: "bandcamp",
+          page_url: other.page_url,
+          cover: if not track.cover.is_empty then track.cover else other.cover,
+          cover_big: if not track.cover_big.is_empty then track.cover_big else other.cover_big,
+          stream_url: "",
+          track_number: track.track_number,
+          start_sec: track.start_sec,
+          end_sec: track.end_sec
+        },
+        soundcloud_id: ""
+      })
+      if first_only
+        return out
+      break
+  out
+
+## Serializes an elsewhere match (ensuring soundcloudId carries the matched SoundCloud track id, not original key).
+def elsewhere_match_to_json m:ElsewhereMatch -> String
+  t = m.track
+  cov_big = if not t.cover_big.is_empty then t.cover_big else (_upgrade_cover_big t.cover)
+  mut fields: Array[String] = [
+    json.kv "key" t.key,
+    json.kv "title" t.title,
+    json.kv "artist" t.artist,
+    json.kv "artistId" t.artist_id,
+    json.kv "album" t.album,
+    json.kv "albumId" t.album_id,
+    json.kv_int "duration" t.duration,
+    json.kv_bool "explicit" t.explicit,
+    json.kv "cover" t.cover,
+    json.kv "coverBig" cov_big,
+    json.kv "pageUrl" t.page_url,
+    json.kv "url" t.page_url,
+    json.kv "streamUrl" t.stream_url,
+    json.kv "service" t.service
+  ]
+  if t.service == "soundcloud" and not m.soundcloud_id.is_empty
+    sc_num = m.soundcloud_id.to_i64 ?? 0
+    if sc_num > 0
+      fields.push (json.kv_int "soundcloudId" sc_num)
+    else
+      fields.push (json.kv "soundcloudId" m.soundcloud_id)
+  if t.track_number > 0
+    fields.push (json.kv_int "trackNumber" t.track_number)
+  json.obj fields
+
 def soundcloud_stream_url track_id:String -> String
   mut tid = track_id.trim
   if tid.starts_with "sc:"

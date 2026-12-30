@@ -146,6 +146,44 @@ def with_rule text:String app_id:String -> String
 def has_tray -> bool
   dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
 
+## Adds Earshot's rule to KWin's kwinrulesrc; returns true if added or updated, false if already up to date.
+pub def add_window_rule app_id:String -> bool
+  rf = rules_file
+  if rf.is_empty
+    return false
+  mut text = ""
+  if fs.path_exists rf
+    text = (fs.read_text rf) ?? ""
+  updated = with_rule text app_id
+  if updated.is_empty
+    return false
+  mut slash: i64 = rf.length - 1
+  while slash >= 0 and (str_byte_at rf slash) != 47
+    slash -= 1
+  if slash > 0
+    _ = fs.mkdir_p rf[0:slash]
+  (fs.write_text rf updated).is_ok
+
+## Tells KWin over session D-Bus to reload kwinrulesrc (non-blocking, best-effort).
+pub def reload_kwin_rules -> bool
+  conn = dbus.connect dbus.BUS_SESSION
+  if conn == 0
+    return false
+  mut msg = dbus.new_method_call "org.kde.KWin" "/KWin" "org.kde.KWin" "reconfigure"
+  ok = dbus.send_no_reply conn msg
+  dbus.msg_unref msg
+  ok
+
+## Adds the KDE Plasma Wayland window-position rule once and reloads KWin.
+## Mirrors upstream `Backend::remember_window_with_kde`.
+pub def remember_window_with_kde -> bool
+  if not (env.get "FLATPAK_ID" ?? "").is_empty
+    return false
+  if add_window_rule "earshot"
+    _ = reload_kwin_rules ()
+    return true
+  false
+
 def verify_kde -> String
   t1 = with_rule "" "earshot"
   if not (t1.starts_with "[General]\ncount=1\nrules=earshot-remember-window\n")

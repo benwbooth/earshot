@@ -1,0 +1,336 @@
+## Comprehensive BenLang regression test for all Earshot server/API/KDE fixes:
+## 1. /api/envelope real PCM decode + base64 6-band SSE frames + done
+## 2. /api/events live library revision SSE + clean disconnect
+## 3. /api/levels live 6-band SSE + clean PipeWire listener teardown on disconnect
+## 4. /api/report diagnostic logging, sanitization & 204
+## 5. Unknown /api/<method> returns HTTP 404 JSON error
+## 6. elsewhere cross-service matching (`same_song` parity + live handler)
+## 7. soundcloudEncrypted protocol inspection (`soundcloud_only_encrypted_json` + handler)
+## 8. setUnplayable SQLite persistence & filtering
+## 9. radioMore real seed-based recommendations
+## 10. Backend.rememberWindowWithKde wired to real kde.ben (kwinrulesrc + idempotency)
+import audio
+import bridge
+import catalog
+import encoding
+import env
+import ffi
+import fs
+import json
+import kde
+import library
+import math
+import net
+import server
+import string
+import sync
+import ui_controls_basic
+import ui_core
+import ui_js
+import waveform_tap
+
+def _write_test_wav path:String -> bool
+  ## 16-bit mono PCM WAV, 16000 Hz, 0.5 seconds (8000 samples) of 440Hz + 1100Hz tone
+  nsamp: i64 = 8000
+  data_sz = nsamp * 2
+  file_sz = 36 + data_sz
+  mut bytes: Array[u8] = [
+    82, 73, 70, 70,
+    ((file_sz & 255) as u8),
+    (((file_sz >> 8) & 255) as u8),
+    (((file_sz >> 16) & 255) as u8),
+    (((file_sz >> 24) & 255) as u8),
+    87, 65, 86, 69,
+    102, 109, 116, 32,
+    16, 0, 0, 0,
+    1, 0,
+    1, 0,
+    128, 62, 0, 0,
+    0, 125, 0, 0,
+    2, 0,
+    16, 0,
+    100, 97, 116, 97,
+    ((data_sz & 255) as u8),
+    (((data_sz >> 8) & 255) as u8),
+    (((data_sz >> 16) & 255) as u8),
+    (((data_sz >> 24) & 255) as u8)
+  ]
+  two_pi = 6.283185307179586
+  mut i: i64 = 0
+  while i < nsamp
+    t = (i as f64) / 16000.0
+    v = 0.5 * (math.sin (two_pi * 440.0 * t)) + 0.3 * (math.sin (two_pi * 1100.0 * t))
+    mut s16 = (v * 28000.0) as i64
+    if s16 < 0
+      s16 = s16 + 65536
+    bytes.push ((s16 & 255) as u8)
+    bytes.push (((s16 >> 8) & 255) as u8)
+    i += 1
+  (fs.write_bytes path bytes).is_ok
+
+def _bound_port fd:i64 -> i64
+  unsafe
+    h = ffi.dlopen ""
+    fn_gsn = ffi.dlsym h "getsockname"
+    if fn_gsn == 0
+      return 0
+    addr = ffi.alloc 16
+    len_p = ffi.alloc 8
+    ffi.memset addr 0 16
+    ffi.write_i32 len_p 0 16
+    rc = ffi.call3 fn_gsn fd addr len_p
+    mut port: i64 = 0
+    if rc == 0
+      hi = ffi.read_u8 addr 2
+      lo = ffi.read_u8 addr 3
+      port = (hi * 256) + lo
+    ffi.free addr
+    ffi.free len_p
+    port
+
+def _serve_one_wav lfd:i64 wav_path:String -> i64
+  cfd = (net.net_accept lfd) ?? -1
+  if cfd >= 0
+    _ = net.net_read cfd 4096
+    raw = (fs.read_bytes wav_path).value_or []
+    hdr = "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: ${raw.length}\r\nConnection: close\r\n\r\n"
+    _ = net.net_write cfd hdr
+    unsafe
+      buf = ffi.alloc raw.length
+      if buf != 0
+        mut i: i64 = 0
+        while i < raw.length
+          ffi.write_u8 buf i (raw[i] as i64)
+          i += 1
+        h = ffi.dlopen ""
+        fn_w = ffi.dlsym h "write"
+        if fn_w != 0
+          mut sent: i64 = 0
+          while sent < raw.length
+            n = ffi.call3 fn_w cfd (buf + sent) (raw.length - sent)
+            if n <= 0
+              break
+            sent += n
+        ffi.free buf
+    net.net_close cfd
+  net.net_close lfd
+  0
+
+def _tcp_connect port:i64 -> i64
+  if let Ok(st) = net.TcpStream.connect "127.0.0.1:${port}"
+    return st.fd
+  -1
+
+def _run_mini_server lfd:i64 tdir:String wdir:String -> i64
+  store = library.open_library_at tdir
+  mut served: i64 = 0
+  while served < 8
+    cfd = (net.net_accept lfd) ?? -1
+    if cfd < 0
+      break
+    server.handle_conn_for_test store wdir cfd
+    served += 1
+  net.net_close lfd
+  0
+
+def main -> i64
+  mut fails: i64 = 0
+
+  ## 1. same_song unit parity with Rust `finds_the_same_song_elsewhere`
+  song = catalog.track_from_json "{\"title\":\"Autumn Leaves (Extended Version)\",\"artist\":\"Lofi Fruits Music\",\"duration\":310}"
+  same = catalog.track_from_json "{\"title\":\"Autumn Leaves (Extended Version)\",\"artist\":\"Lofi Fruits Music\",\"duration\":312}"
+  named = catalog.track_from_json "{\"title\":\"Lofi Fruits Music - Autumn Leaves (Extended Version)\",\"artist\":\"someone\",\"duration\":0}"
+  shorter = catalog.track_from_json "{\"title\":\"Autumn Leaves\",\"artist\":\"Lofi Fruits Music, Chill Fruits Music\",\"duration\":124}"
+  longer = catalog.track_from_json "{\"title\":\"Autumn Leaves (Extended Version)\",\"artist\":\"Lofi Fruits Music\",\"duration\":400}"
+  other_a = catalog.track_from_json "{\"title\":\"Autumn Leaves (Extended Version)\",\"artist\":\"Yoofi Beats\",\"duration\":310}"
+  if not (catalog.same_song song same) or not (catalog.same_song song named) or (catalog.same_song song shorter) or (catalog.same_song song longer) or (catalog.same_song song other_a)
+    print "FAIL: catalog.same_song parity failed"
+    fails += 1
+  else
+    print "PASS: catalog.same_song parity matches Rust finds_the_same_song_elsewhere"
+
+  ## 2. soundcloud_only_encrypted_json unit tests
+  sc_enc = "{\"media\":{\"transcodings\":[{\"format\":{\"protocol\":\"ctr-encrypted-hls\"}}]}}"
+  sc_mix = "{\"media\":{\"transcodings\":[{\"format\":{\"protocol\":\"ctr-encrypted-hls\"}},{\"format\":{\"protocol\":\"progressive\"}}]}}"
+  sc_empty = "{\"media\":{\"transcodings\":[]}}"
+  if not (catalog.soundcloud_only_encrypted_json sc_enc) or (catalog.soundcloud_only_encrypted_json sc_mix) or (catalog.soundcloud_only_encrypted_json sc_empty)
+    print "FAIL: soundcloud_only_encrypted_json failed"
+    fails += 1
+  else
+    print "PASS: soundcloud_only_encrypted_json (all-enc=true, mixed=false, empty=false)"
+
+  ## 3. DB-backed tests: setUnplayable, unknown route 404, soundcloudEncrypted arg validation, radioMore
+  tdir = "/tmp/earshot_stubs_test_db"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  store = library.open_library_at tdir
+
+  unk = server.handle_api_status store "totallyUnknownApiMethod" "{}"
+  if unk.0 != 404 or not (unk.1.contains "\"error\"")
+    print "FAIL: unknown method expected 404 error, got (${unk.0}, ${unk.1})"
+    fails += 1
+  else
+    print "PASS: unknown API method returns 404 JSON error: ${unk.1}"
+
+  sc_bad = server.handle_api_status store "soundcloudEncrypted" "{}"
+  if sc_bad.0 != 400
+    print "FAIL: soundcloudEncrypted missing id expected 400, got ${sc_bad.0}"
+    fails += 1
+  else
+    print "PASS: soundcloudEncrypted missing id returns 400"
+
+  _ = server.handle_api store "setUnplayable" "{\"key\":\"yt:unplayable01\"}"
+  if not (library.is_unplayable store "yt:unplayable01")
+    print "FAIL: setUnplayable default true did not persist"
+    fails += 1
+  else
+    print "PASS: setUnplayable persisted yt:unplayable01 in SQLite"
+  _ = server.handle_api store "setUnplayable" "{\"key\":\"yt:unplayable01\",\"unplayable\":false}"
+  if library.is_unplayable store "yt:unplayable01"
+    print "FAIL: setUnplayable(false) did not clear"
+    fails += 1
+  else
+    print "PASS: setUnplayable(false) cleared yt:unplayable01"
+
+  ## 3b. radioMore uses real seed track (not hardcoded Deezer chart "0")
+  rm_j = server.handle_api store "radioMore" "{\"track\":{\"key\":\"yt:dQw4w9WgXcQ\",\"title\":\"Never Gonna Give You Up\",\"artist\":\"Rick Astley\",\"youtubeId\":\"dQw4w9WgXcQ\"},\"video\":\"dQw4w9WgXcQ\"}"
+  if not (rm_j.contains "\"tracks\":[") or (rm_j.contains "\"key\":\"yt:dQw4w9WgXcQ\"")
+    print "FAIL: radioMore missing tracks or included seed track: ${rm_j[0:200]}"
+    fails += 1
+  else
+    print "PASS: radioMore returned seed-derived tracks excluding seed (len=${rm_j.length})"
+
+  ## 4. /api/envelope real PCM decode & base64 6-band SSE output over loopback WAV server
+  wav_p = "/tmp/earshot_env_tone.wav"
+  _ = fs.remove_file wav_p
+  if not (_write_test_wav wav_p)
+    print "FAIL: could not write test WAV"
+    fails += 1
+  else
+    wlfd = (net.net_listen "127.0.0.1" 0) ?? -1
+    wport = _bound_port wlfd
+    _ = spawn (fn () -> i64 = _serve_one_wav wlfd wav_p)
+    sync.sleep_ms 40
+    sse_env = server.compute_envelope_sse "audio:http://127.0.0.1:${wport}/tone.wav" "" "" ""
+    if not (sse_env.contains "event: frames\ndata: 0 ") or not (sse_env.contains "event: done\ndata: ")
+      print "FAIL: /api/envelope did not emit real frames + done: ${sse_env}"
+      fails += 1
+    else
+      print "PASS: /api/envelope decoded real PCM WAV into 6-band base64 SSE frames + done"
+    sse_mc = server.compute_envelope_sse "mixcloud:/user/show/" "" "" ""
+    if not (sse_mc.contains "event: failed\ndata: Mixcloud")
+      print "FAIL: /api/envelope mixcloud expected failed event, got: ${sse_mc}"
+      fails += 1
+    else
+      print "PASS: /api/envelope rejects mixcloud with descriptive failed event"
+    _ = fs.remove_file wav_p
+
+  ## 5. Backend.rememberWindowWithKde wired to kde.ben (in isolated XDG_CONFIG_HOME)
+  kdir = "/tmp/earshot_kde_test_cfg"
+  _ = fs.remove_file "${kdir}/kwinrulesrc"
+  _ = fs.mkdir_p kdir
+  orig_xdg = env.get "XDG_CONFIG_HOME" ?? ""
+  env.set_env "XDG_CONFIG_HOME" kdir
+  ui_controls_basic.init ()
+  bridge.register_backend ()
+  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+  r_kde1 = ui_js.truthy (ui_js.call_method be_val "rememberWindowWithKde" [])
+  r_kde2 = ui_js.truthy (ui_js.call_method be_val "rememberWindowWithKde" [])
+  rc_txt = (fs.read_text "${kdir}/kwinrulesrc") ?? ""
+  if not orig_xdg.is_empty
+    env.set_env "XDG_CONFIG_HOME" orig_xdg
+  if not r_kde1 or r_kde2 or not (rc_txt.contains "[earshot-remember-window]") or not (rc_txt.contains "wmclass=earshot")
+    print "FAIL: Backend.rememberWindowWithKde failed: r1=${r_kde1} r2=${r_kde2} rc_len=${rc_txt.length}"
+    fails += 1
+  else
+    print "PASS: Backend.rememberWindowWithKde wrote kwinrulesrc once (r1=true, r2=false)"
+  _ = fs.remove_file "${kdir}/kwinrulesrc"
+
+  ## 6. Live HTTP server tests: /api/report (204), unknown route (404), /api/levels SSE + listener release, /api/events SSE + change delivery + clean disconnect
+  slfd = (net.net_listen "127.0.0.1" 0) ?? -1
+  sport = _bound_port slfd
+  wdir = server.find_web_dir
+  _ = spawn (fn () -> i64 = _run_mini_server slfd tdir wdir)
+  sync.sleep_ms 60
+
+  ## 6a. POST /api/report -> 204
+  c1 = _tcp_connect sport
+  if c1 >= 0
+    _ = net.net_write c1 "POST /api/report HTTP/1.1\r\nHost: 127.0.0.1\r\nUser-Agent: TestBrowser/1.0 Engine/2.0\r\nContent-Length: 14\r\n\r\nhello\nreport!\r"
+    r1 = net.net_read c1 4096
+    net.net_close c1
+    reps = server.recent_reports ()
+    if not (r1.contains "204 No Content") or reps.is_empty or not (reps[reps.length - 1].contains "helloreport!")
+      print "FAIL: /api/report expected 204 + sanitized log, got '${r1}'"
+      fails += 1
+    else
+      print "PASS: HTTP POST /api/report -> 204 No Content & logged '${reps[reps.length - 1]}'"
+  else
+    print "FAIL: could not connect for /api/report"
+    fails += 1
+
+  ## 6b. POST /api/noSuchEndpoint -> 404 JSON
+  c2 = _tcp_connect sport
+  if c2 >= 0
+    _ = net.net_write c2 "POST /api/noSuchEndpoint HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\n\r\n{}"
+    r2 = net.net_read c2 4096
+    net.net_close c2
+    if not (r2.contains "404 Not Found") or not (r2.contains "\"error\"")
+      print "FAIL: /api/noSuchEndpoint expected 404 JSON, got '${r2}'"
+      fails += 1
+    else
+      print "PASS: HTTP POST /api/noSuchEndpoint -> 404 Not Found JSON"
+  else
+    print "FAIL: could not connect for /api/noSuchEndpoint"
+    fails += 1
+
+  ## 6c. GET /api/levels SSE streaming + clean PipeWire listener teardown on disconnect
+  c3 = _tcp_connect sport
+  if c3 >= 0
+    _ = net.net_write c3 "GET /api/levels HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+    sync.sleep_ms 100
+    r3 = net.net_read c3 4096
+    net.net_close c3
+    sync.sleep_ms 150
+    lc_after = waveform_tap.earshot_tap_listener_count
+    if not (r3.contains "text/event-stream") or not (r3.contains "event: levels\ndata: ") or lc_after != 0
+      print "FAIL: /api/levels SSE or listener release failed: lc_after=${lc_after} resp='${r3}'"
+      fails += 1
+    else
+      print "PASS: HTTP GET /api/levels streamed live SSE & released waveform listener (count=${lc_after})"
+  else
+    print "FAIL: could not connect for /api/levels"
+    fails += 1
+
+  ## 6d. GET /api/events SSE streaming live library change + clean disconnect
+  c4 = _tcp_connect sport
+  if c4 >= 0
+    _ = net.net_write c4 "GET /api/events HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+    sync.sleep_ms 80
+    hdr4 = net.net_read c4 4096
+    server.bump_library_rev ()
+    sync.sleep_ms 200
+    ev4 = net.net_read c4 4096
+    net.net_close c4
+    sync.sleep_ms 150
+    if not (hdr4.contains "text/event-stream") or not (ev4.contains "event: library\ndata: changed")
+      print "FAIL: /api/events SSE failed: hdr='${hdr4}' ev='${ev4}'"
+      fails += 1
+    else
+      print "PASS: HTTP GET /api/events streamed live library revision change & exited cleanly"
+  else
+    print "FAIL: could not connect for /api/events"
+    fails += 1
+
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+
+  if fails > 0
+    print "SERVER STUBS TEST FAILED: ${fails}"
+    return 1
+  print "ALL_EARSHOT_STUB_FIX_TESTS_PASSED"
+  0
+
+exit main

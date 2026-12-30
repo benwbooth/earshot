@@ -392,7 +392,9 @@ def b_stream r:ui_js.HostReq -> ui_js.Val
 
 def b_radio_more r:ui_js.HostReq -> ui_js.Val
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
-  _enqueue "radioMore" tr_json
+  vid = ui_js.to_str (ui_js.arg r.args 1)
+  body = if tr_json.trim.starts_with "{" then "{\"track\":${tr_json},\"video\":${json.quote vid}}" else (json.obj [json.kv "video" vid])
+  _enqueue "radioMore" body
 
 def b_for_you r:ui_js.HostReq -> ui_js.Val
   ref = ui_js.truthy (ui_js.arg r.args 0)
@@ -482,7 +484,7 @@ def b_desktop _r:ui_js.HostReq -> ui_js.Val
   ui_js.str "other"
 
 def b_remember_window_with_kde _r:ui_js.HostReq -> ui_js.Val
-  ui_js.bool false
+  ui_js.bool (kde.remember_window_with_kde ())
 
 def b_set_waveform_active r:ui_js.HostReq -> ui_js.Val
   active = ui_js.truthy (ui_js.arg r.args 0)
@@ -501,15 +503,15 @@ def b_waveform_levels _r:ui_js.HostReq -> ui_js.Val
       live.push (waveform_tap.earshot_tap_get_band bi)
       bi += 1
     return ui_js.str (audio.format_levels_csv live)
-  ## Fallback (EARSHOT_AUDIO_DUMMY=1 or headless without audio monitor): pure in-memory bands (zero disk I/O)
-  if not G_AUDIO_PLAYERS.is_empty and G_AUDIO_ACTIVE
-    G_WAVE_FALLBACK_TICK += 1
-    mut ap = G_AUDIO_PLAYERS[0]
-    audio.player_step_fallback_bands ap G_WAVE_FALLBACK_TICK
-    G_AUDIO_PLAYERS[0] = ap
-    return ui_js.str (audio.format_levels_csv ap.bands)
-  bands = audio.read_live_bands
-  ui_js.str (audio.format_levels_csv bands)
+  ## Synthetic fallback ONLY when EARSHOT_AUDIO_DUMMY is explicitly set; never flash fake sine waves during warmup
+  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    if not G_AUDIO_PLAYERS.is_empty and G_AUDIO_ACTIVE
+      G_WAVE_FALLBACK_TICK += 1
+      mut ap = G_AUDIO_PLAYERS[0]
+      audio.player_step_fallback_bands ap G_WAVE_FALLBACK_TICK
+      G_AUDIO_PLAYERS[0] = ap
+      return ui_js.str (audio.format_levels_csv ap.bands)
+  ui_js.str "0.000,0.000,0.000,0.000,0.000,0.000"
 
 def b_playlists _r:ui_js.HostReq -> ui_js.Val
   ui_js.str (server.handle_api (_get_store ()) "playlists" "{}")
@@ -694,14 +696,21 @@ pub def pump -> ()
     m = methods[i]
     b = bodies[i]
     mut res_json = ""
+    mut is_err = false
     if m == "openWebUi"
       res_json = json.obj [json.kv "url" "http://127.0.0.1:8790/"]
     else
-      res_json = server.handle_api store m b
-    _scan_covers_in_json res_json
-    if m == "clearHistory" or m == "forgetPlay" or m == "saveStation" or m == "removeStation"
-      _bump_lib_rev ()
-    ui_core.emit G_BACKEND_OBJ "reply" [(ui_js.num (id as f64)), (ui_js.str res_json)]
+      ar = server.handle_api_status store m b
+      res_json = ar.1
+      is_err = ar.0 >= 400
+    if is_err
+      err_msg = (json.get res_json "error") ?? "Request failed"
+      ui_core.emit G_BACKEND_OBJ "failed" [(ui_js.num (id as f64)), (ui_js.str err_msg)]
+    else
+      _scan_covers_in_json res_json
+      if m == "clearHistory" or m == "forgetPlay" or m == "saveStation" or m == "removeStation" or m == "setUnplayable"
+        _bump_lib_rev ()
+      ui_core.emit G_BACKEND_OBJ "reply" [(ui_js.num (id as f64)), (ui_js.str res_json)]
     i += 1
 
 pub def register_backend -> ()
