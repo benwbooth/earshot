@@ -111,7 +111,7 @@ Rectangle {
             spacing: 2
             model: sidebar.playlists.filter(p => !p.special)
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: EarshotScrollBar {}
             KineticScroll { view: playlistList }
             delegate: NavItem {
                 required property var modelData

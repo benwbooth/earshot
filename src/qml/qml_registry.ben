@@ -12,6 +12,7 @@ import ChromeButtons
 import ChromeResizeEdges
 import ChromeTitleArea
 import Cover
+import EarshotScrollBar
 import ForYouPage
 import HistoryPage
 import HomePage
@@ -77,6 +78,7 @@ pub def register_all -> ()
   ChromeResizeEdges.register ()
   ChromeTitleArea.register ()
   Cover.register ()
+  EarshotScrollBar.register ()
   ForYouPage.register ()
   HistoryPage.register ()
   HomePage.register ()

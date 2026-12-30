@@ -275,7 +275,7 @@ def build_LibraryAlbumsPage _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare_readonly _q_o0 "albums" "var" (ui_js.Val.Undef)
   _ = ui_core.declare _q_o0 "sort" "string" (ui_js.str "")
   _ = ui_core.declare_readonly _q_o0 "sorted" "var" (ui_js.Val.Undef)
-  _q_o1 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o1 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o2 = ui_core.child "KineticScroll" _q_ctx _q_o0
   _q_o3 = ui_core.child "ColumnLayout" _q_ctx _q_o0
   ui_core.set_id _q_ctx "content" _q_o3

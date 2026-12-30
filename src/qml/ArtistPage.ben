@@ -482,7 +482,7 @@ def build_ArtistPage _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare _q_o0 "discography" "string" (ui_js.str "")
   ui_core.declare_method _q_o0 "firstTracks" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "load" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_1 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o1 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o2 = ui_core.child "KineticScroll" _q_ctx _q_o0
   _q_o3 = ui_core.child "Item" _q_ctx _q_o0
   ui_core.set_id _q_ctx "hero" _q_o3

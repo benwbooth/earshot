@@ -97,7 +97,7 @@ Flickable {
     contentHeight: content.implicitHeight + 64
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar {}
+    ScrollBar.vertical: EarshotScrollBar {}
     KineticScroll { view: page }
 
     Rectangle {

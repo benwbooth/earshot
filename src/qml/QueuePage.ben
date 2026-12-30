@@ -214,7 +214,7 @@ def build_QueuePage _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare_readonly _q_o0 "pageName" "string" (ui_js.str "")
   _ = ui_core.declare _q_o0 "args" "var" (ui_js.Val.Undef)
   ui_core.declare_method _q_o0 "firstTracks" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o1 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o2 = ui_core.child "KineticScroll" _q_ctx _q_o0
   _q_o3 = ui_core.child "ColumnLayout" _q_ctx _q_o0
   ui_core.set_id _q_ctx "content" _q_o3

@@ -225,6 +225,9 @@ Rectangle {
                         height: Math.min(contentHeight, 360)
                         clip: true
                         model: bar.matchingHistory
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: EarshotScrollBar {}
+                        KineticScroll { view: historyList }
                         keyNavigationEnabled: true
                         Keys.onReturnPressed: bar.pickHistory(bar.matchingHistory[currentIndex])
                         Keys.onUpPressed: currentIndex > 0 ? decrementCurrentIndex() : search.forceActiveFocus()

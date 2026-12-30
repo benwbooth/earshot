@@ -762,7 +762,7 @@ def build_ForYouPage _q_req:ui_core.BuildReq -> i64
   ui_core.declare_method _q_o0 "today" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_5 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "stale" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_6 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "showSongs" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_7 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o1 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o2 = ui_core.child "Timer" _q_ctx _q_o0
   _q_o3 = ui_core.child "Connections" _q_ctx _q_o0
   _q_o4 = ui_core.child "KineticScroll" _q_ctx _q_o0

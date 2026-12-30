@@ -423,7 +423,7 @@ def build_HistoryPage _q_req:ui_core.BuildReq -> i64
   ui_core.declare_method _q_o0 "firstTracks" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "reload" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_1 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "play" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_4 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o1 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o2 = ui_core.child "Connections" _q_ctx _q_o0
   _q_o3 = ui_core.child "KineticScroll" _q_ctx _q_o0
   _q_o4 = ui_core.child "ColumnLayout" _q_ctx _q_o0

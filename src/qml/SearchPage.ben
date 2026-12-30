@@ -1747,7 +1747,7 @@ def build_SearchPage _q_req:ui_core.BuildReq -> i64
   ui_core.declare_method _q_o0 "loadMoreIfNearEnd" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_75 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "ytAlbumSubtitle" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_76 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "run" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_77 _q_ctx _q_o0 _q_call.args)
-  _q_o19 = ui_core.child "ScrollBar" _q_ctx _q_o0
+  _q_o19 = ui_core.child "EarshotScrollBar" _q_ctx _q_o0
   _q_o20 = ui_core.child "Connections" _q_ctx _q_o0
   _q_o21 = ui_core.child "KineticScroll" _q_ctx _q_o0
   _q_o22 = ui_core.child "Timer" _q_ctx _q_o0
