@@ -1,8 +1,13 @@
 ## Pure-BenLang Live PipeWire/PulseAudio Speaker Monitor Waveform Tap (`src/waveform_tap.ben`)
 ## Replaces `c/waveform_tap.c` using `libpulse-simple.so.0` via `ffi.dlopen`/`ffi.dlsym`
 ## on a background `spawn` OS thread with 6-band Hann-windowed Goertzel spectrum analysis.
+## Mirrors upstream Rust `crates/speakers/src/lib.rs` (CENTRES, BLOCK=1024, Hann window,
+## 3-spread Goertzel, per-band adaptive peak + VU smoothing, active lifecycle).
+import env
 import ffi
+import fs
 import math
+import string
 import sync
 
 def _tap_block -> i64 = 1024
@@ -10,13 +15,21 @@ def _tap_rate -> f64 = 48000.0
 def _tap_bands -> i64 = 6
 def _two_pi -> f64 = 6.283185307179586
 
+## Reusable 6-band Hann-windowed Goertzel analyser state (1024-sample blocks @ 48 kHz).
+struct TapAnalyser
+  hann: Array[f64]
+  coeffs: Array[f64]
+  peaks: Array[f64]
+  smoothed: Array[f64]
+
 ## Shared thread-safe state block (`ffi.global_get 56`, 16 i64 slots = 128 B):
-## 0: started (0/1)
-## 8: active (0/1)
+## 0:  started (0/1) — background worker thread spawned
+## 8:  active (0/1)  — PipeWire/PulseAudio monitor stream currently open & capturing
 ## 16..56: bands[0..5] (0..255)
 ## 64: fn_pa_simple_new
 ## 72: fn_pa_simple_read
 ## 80: fn_pa_simple_free
+## 88: wanted (0/1)  — lifecycle request from setWaveformActive / server /api/levels
 def _tap_state -> i64
   mut p: i64 = 0
   unsafe
@@ -42,6 +55,22 @@ def _try_load_pa h:i64 state:i64 -> bool
       ok = true
   ok
 
+def _find_pa_simple_from_maps -> String
+  raw = (fs.read_text "/proc/self/maps") ?? ""
+  if raw.is_empty
+    return ""
+  for line in raw.split "\n"
+    if line.contains "/libpulse.so"
+      idx = line.index_of "/"
+      if idx >= 0
+        full = line[idx:].trim
+        sidx = full.index_of "/libpulse.so"
+        if sidx > 0
+          cand = "${full[0:sidx]}/libpulse-simple.so.0"
+          if fs.path_exists cand
+            return cand
+  ""
+
 def _load_pa_simple state:i64 -> bool
   mut already = false
   unsafe
@@ -51,16 +80,56 @@ def _load_pa_simple state:i64 -> bool
     return true
   mut ok = false
   unsafe
+    ## 1. Global symbol table (already linked) or standard dynamic linker (RPATH / ldconfig)
     if _try_load_pa (ffi.dlopen "") state
       ok = true
     if not ok and (_try_load_pa (ffi.dlopen "libpulse-simple.so.0") state)
       ok = true
     if not ok and (_try_load_pa (ffi.dlopen "libpulse-simple.so") state)
       ok = true
-    if not ok and (_try_load_pa (ffi.dlopen "/run/current-system/sw/lib/libpulse-simple.so.0") state)
-      ok = true
-    if not ok and (_try_load_pa (ffi.dlopen "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/lib/libpulse-simple.so.0") state)
-      ok = true
+    ## 2. Standard NixOS / Linux system library directories
+    if not ok
+      std_paths = [
+        "/run/current-system/sw/lib/libpulse-simple.so.0",
+        "/etc/profiles/per-user/ben/lib/libpulse-simple.so.0",
+        "/usr/lib/libpulse-simple.so.0",
+        "/usr/lib64/libpulse-simple.so.0",
+        "/usr/lib/x86_64-linux-gnu/libpulse-simple.so.0"
+      ]
+      for sp in std_paths
+        if not ok and (fs.path_exists sp)
+          if _try_load_pa (ffi.dlopen sp) state
+            ok = true
+    ## 3. /ben/store native dep roots
+    if not ok
+      ben_entries = (fs.list_dir "/ben/store") ?? []
+      for ent in ben_entries
+        if not ok and ((ent.starts_with "pulseaudio-") or (ent.starts_with "libpulseaudio-"))
+          bp = "/ben/store/${ent}/lib/libpulse-simple.so.0"
+          if fs.path_exists bp
+            if _try_load_pa (ffi.dlopen bp) state
+              ok = true
+    ## 4. Sibling of any already-loaded libpulse.so (e.g. pulled in by libmpv)
+    if not ok
+      mp = _find_pa_simple_from_maps ()
+      if not mp.is_empty
+        if _try_load_pa (ffi.dlopen mp) state
+          ok = true
+    ## 5. Known NixOS store fallback
+    if not ok
+      known = "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/lib/libpulse-simple.so.0"
+      if fs.path_exists known
+        if _try_load_pa (ffi.dlopen known) state
+          ok = true
+    ## 6. Last-resort /nix/store scan (runs once per process on background thread)
+    if not ok
+      nix_entries = (fs.list_dir "/nix/store") ?? []
+      for ent in nix_entries
+        if not ok and (ent.contains "pulseaudio-")
+          np = "/nix/store/${ent}/lib/libpulse-simple.so.0"
+          if fs.path_exists np
+            if _try_load_pa (ffi.dlopen np) state
+              ok = true
   ok
 
 def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
@@ -77,10 +146,7 @@ def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
     return math.sqrt_f64 p
   0.0
 
-def _tap_worker state:i64 -> ()
-  if not (_load_pa_simple state)
-    return ()
-
+pub def tap_analyser_new -> TapAnalyser
   ## Precompute 1024-sample Hann window
   mut hann: Array[f64] = []
   mut i: i64 = 0
@@ -101,14 +167,110 @@ def _tap_worker state:i64 -> ()
       cs += 1
     cb += 1
 
+  TapAnalyser {
+    hann: hann,
+    coeffs: coeffs,
+    peaks: [0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001],
+    smoothed: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  }
+
+pub def tap_analyser_reset inout an:TapAnalyser -> ()
+  mut b: i64 = 0
+  while b < 6
+    an.peaks[b] = 0.0001
+    an.smoothed[b] = 0.0
+    b += 1
+
+## Analyzes one 1024-sample mono float block (@ 48 kHz) into 6 quantized 0..255 band levels.
+## Uses upstream 6-band 3-spread Hann Goertzel, per-band adaptive peak (0.995 decay),
+## cross-band sidelobe/noise floor (prevents empty bands from auto-gaining leakage to 255),
+## and asymmetric VU smoothing (0.6 rise / 0.18 fall).
+pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Array[i64]
+  if samples.length < 1024
+    return [0, 0, 0, 0, 0, 0]
+
+  mut energy = 0.0
+  mut k: i64 = 0
+  while k < 1024
+    v = samples[k]
+    energy = energy + v * v
+    k += 1
+  energy = energy / 1024.0
+
+  mut mags: Array[f64] = []
+  mut max_pk = 0.0001
+  mut b: i64 = 0
+  while b < 6
+    cbase = b * 3
+    m0 = _goertzel_mag samples an.hann an.coeffs[cbase]
+    m1 = _goertzel_mag samples an.hann an.coeffs[cbase + 1]
+    m2 = _goertzel_mag samples an.hann an.coeffs[cbase + 2]
+    mag = (m0 + m1 + m2) / 3.0
+    mags.push mag
+
+    mut pk = an.peaks[b] * 0.995
+    if mag > pk
+      pk = mag
+    if pk < 0.0001
+      pk = 0.0001
+    an.peaks[b] = pk
+    if pk > max_pk
+      max_pk = pk
+    b += 1
+
+  ## Relative + absolute floor keeps silent bands / Hann sidelobe leakage near 0
+  ## while preserving full per-band AGC for real music bands down to ~-32 dB.
+  mut band_floor = max_pk * 0.025
+  if band_floor < 0.05
+    band_floor = 0.05
+
+  mut out: Array[i64] = []
+  b = 0
+  while b < 6
+    mut denom = an.peaks[b]
+    if denom < band_floor
+      denom = band_floor
+
+    mut target = 0.0
+    if energy >= 0.0000001
+      target = mags[b] / denom
+      if target < 0.0
+        target = 0.0
+      if target > 1.0
+        target = 1.0
+
+    speed = if target > an.smoothed[b] then 0.6 else 0.18
+    an.smoothed[b] = an.smoothed[b] + (target - an.smoothed[b]) * speed
+
+    mut val = trunc_i64 (an.smoothed[b] * 255.0 + 0.5)
+    if val < 0
+      val = 0
+    if val > 255
+      val = 255
+    out.push val
+    b += 1
+  out
+
+def _zero_state_bands state:i64 -> ()
+  unsafe
+    mut zb: i64 = 0
+    while zb < 6
+      ffi.write_i64 state (16 + zb * 8) 0
+      zb += 1
+
+def _tap_worker state:i64 -> ()
+  if not (_load_pa_simple state)
+    unsafe
+      ffi.write_i64 state 8 0
+    _zero_state_bands state
+    return ()
+
+  mut an = tap_analyser_new ()
   mut samples: Array[f64] = []
   mut si: i64 = 0
   while si < 1024
     samples.push 0.0
     si += 1
-
-  mut peaks: Array[f64] = [0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001]
-  mut smoothed: Array[f64] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
   mut fn_new: i64 = 0
   mut fn_read: i64 = 0
@@ -117,9 +279,6 @@ def _tap_worker state:i64 -> ()
   mut attr: i64 = 0
   mut err_p: i64 = 0
   mut pcm: i64 = 0
-  mut app_name: i64 = 0
-  mut dev_name: i64 = 0
-  mut stream_name: i64 = 0
   unsafe
     fn_new = ffi.read_i64 state 64
     fn_read = ffi.read_i64 state 72
@@ -140,19 +299,27 @@ def _tap_worker state:i64 -> ()
     ffi.write_i32 attr 16 2048
     err_p = ffi.alloc 8
     pcm = ffi.alloc 2048
-    app_name = ffi.cstr "Earshot"
-    dev_name = ffi.cstr "@DEFAULT_MONITOR@"
-    stream_name = ffi.cstr "waveform"
 
   if fn_new == 0 or fn_read == 0 or fn_free == 0 or ss == 0 or attr == 0 or err_p == 0 or pcm == 0
     return ()
 
   while true
+    ## Wait cleanly while deactivated so no PipeWire/PulseAudio monitor stream is held open
+    mut want: i64 = 0
+    unsafe
+      want = ffi.read_i64 state 88
+    if want == 0
+      unsafe
+        ffi.write_i64 state 8 0
+      _zero_state_bands state
+      sync.sleep_ms 40
+      continue
+
     mut pa: i64 = 0
     unsafe
       ffi.write_i32 err_p 0 0
       ## PA_STREAM_RECORD = 2
-      pa = ffi.call9 fn_new 0 app_name 2 dev_name stream_name ss 0 attr err_p
+      pa = ffi.call9 fn_new 0 (ffi.cstr "Earshot") 2 (ffi.cstr "@DEFAULT_MONITOR@") (ffi.cstr "waveform") ss 0 attr err_p
     if pa == 0
       unsafe
         ffi.write_i64 state 8 0
@@ -162,21 +329,29 @@ def _tap_worker state:i64 -> ()
     unsafe
       ffi.write_i64 state 8 1
 
-    mut rb: i64 = 0
-    while rb < 6
-      peaks[rb] = 0.0001
-      smoothed[rb] = 0.0
-      rb += 1
+    tap_analyser_reset an
+    mut read_err = false
 
     while true
+      mut still_want: i64 = 0
+      unsafe
+        still_want = ffi.read_i64 state 88
+      if still_want == 0
+        break
+
       mut rc: i64 = -1
       unsafe
         ffi.write_i32 err_p 0 0
         rc = ffi.sext_i32 (ffi.call4 fn_read pa pcm 2048 err_p)
       if rc != 0
+        read_err = true
         break
 
-      mut energy = 0.0
+      unsafe
+        still_want = ffi.read_i64 state 88
+      if still_want == 0
+        break
+
       mut k: i64 = 0
       unsafe
         while k < 1024
@@ -185,87 +360,91 @@ def _tap_worker state:i64 -> ()
           mut s16 = lo + hi * 256
           if s16 >= 32768
             s16 = s16 - 65536
-          v = (s16 as f64) / 32768.0
-          samples[k] = v
-          energy = energy + v * v
+          samples[k] = (s16 as f64) / 32768.0
           k += 1
-      energy = energy / 1024.0
 
-      mut b: i64 = 0
-      while b < 6
-        cbase = b * 3
-        m0 = _goertzel_mag samples hann coeffs[cbase]
-        m1 = _goertzel_mag samples hann coeffs[cbase + 1]
-        m2 = _goertzel_mag samples hann coeffs[cbase + 2]
-        mag = (m0 + m1 + m2) / 3.0
+      out_bands = earshot_tap_analyze_block an samples
+      unsafe
+        if (ffi.read_i64 state 88) != 0
+          mut b: i64 = 0
+          while b < 6
+            ffi.write_i64 state (16 + b * 8) out_bands[b]
+            b += 1
 
-        mut pk = peaks[b] * 0.995
-        if mag > pk
-          pk = mag
-        if pk < 0.0001
-          pk = 0.0001
-        peaks[b] = pk
-
-        mut target = 0.0
-        if energy >= 0.0000001
-          target = mag / pk
-          if target < 0.0
-            target = 0.0
-          if target > 1.0
-            target = 1.0
-
-        speed = if target > smoothed[b] then 0.6 else 0.18
-        smoothed[b] = smoothed[b] + (target - smoothed[b]) * speed
-
-        mut val = trunc_i64 (smoothed[b] * 255.0 + 0.5)
-        if val < 0
-          val = 0
-        if val > 255
-          val = 255
-        unsafe
-          ffi.write_i64 state (16 + b * 8) val
-        b += 1
-
+    ## Close capture stream completely & zero bands (desktop stops showing recording icon)
     unsafe
       _ = ffi.call1 fn_free pa
       ffi.write_i64 state 8 0
+    _zero_state_bands state
+    if read_err
+      sync.sleep_ms 300
+
+## Controls PipeWire/PulseAudio monitor capture lifecycle (1:1 with Rust speakers::set_active).
+## True starts/opens capture; false closes the capture stream and zeros all bands.
+pub def earshot_tap_set_active active:bool -> ()
+  if not active
+    unsafe
+      p = ffi.global_get 56
+      if p == 0
+        return ()
+      ffi.write_i64 p 88 0
+      ffi.write_i64 p 8 0
       mut zb: i64 = 0
       while zb < 6
-        ffi.write_i64 state (16 + zb * 8) 0
+        ffi.write_i64 p (16 + zb * 8) 0
         zb += 1
-    sync.sleep_ms 300
+    return ()
 
-def earshot_tap_start -> ()
+  ## Never open real system audio capture when dummy mode is explicitly enabled
+  if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+    return ()
+
   state = _tap_state
   if state == 0
     return ()
-  mut already = false
+  mut need_spawn = false
   unsafe
-    if (ffi.read_i64 state 0) != 0
-      already = true
-    else
+    ffi.write_i64 state 88 1
+    if (ffi.read_i64 state 0) == 0
       ffi.write_i64 state 0 1
-  if already
-    return ()
-  _ = spawn fn () -> ()
-    _tap_worker state
+      need_spawn = true
+  if need_spawn
+    _ = spawn fn () -> ()
+      _tap_worker state
   ()
 
-def earshot_tap_active -> i64
-  mut p: i64 = 0
+pub def earshot_tap_start -> ()
+  earshot_tap_set_active true
+
+pub def earshot_tap_stop -> ()
+  earshot_tap_set_active false
+
+pub def earshot_tap_wanted -> i64
   unsafe
     p = ffi.global_get 56
     if p == 0
       return 0
+    return ffi.read_i64 p 88
+  0
+
+pub def earshot_tap_active -> i64
+  unsafe
+    p = ffi.global_get 56
+    if p == 0
+      return 0
+    if (ffi.read_i64 p 88) == 0
+      return 0
     return ffi.read_i64 p 8
   0
 
-def earshot_tap_get_band idx:i64 -> i64
+pub def earshot_tap_get_band idx:i64 -> i64
   if idx < 0 or idx >= 6
     return 0
   unsafe
     p = ffi.global_get 56
     if p == 0
+      return 0
+    if (ffi.read_i64 p 88) == 0
       return 0
     return ffi.read_i64 p (16 + idx * 8)
   0

@@ -249,12 +249,14 @@ def _albums_json albums:Array[Album] -> String
 def _artists_json artists:Array[catalog.Artist] -> String
   mut items: Array[String] = []
   for ar in artists
+    pic_big = if not ar.picture_big.is_empty then ar.picture_big else ar.cover
     items.push (json.obj [
       json.kv "id" ar.id,
       json.kv "name" ar.name,
       json.kv_int "fans" ar.fans,
       json.kv_int "albumCount" ar.album_count,
-      json.kv "picture" ar.cover
+      json.kv "picture" ar.cover,
+      json.kv "pictureBig" pic_big
     ])
   json.arr items
 
@@ -392,35 +394,43 @@ pub def handle_api store:LibraryStore method:String body:String -> String
     ar = catalog.fetch_deezer_artist aid
     top = catalog.fetch_deezer_artist_top aid
     albs = catalog.fetch_deezer_artist_albums aid
+    mut main_albs: Array[Album] = []
+    mut singles: Array[Album] = []
+    for a in albs
+      if a.kind == "album" or a.kind.is_empty
+        main_albs.push a
+      else
+        singles.push a
+    pic_big = if not ar.picture_big.is_empty then ar.picture_big else ar.cover
     return json.obj [
       json.kv "id" ar.id,
       json.kv "name" ar.name,
       json.kv_int "fans" ar.fans,
       json.kv_int "albumCount" ar.album_count,
       json.kv "picture" ar.cover,
+      json.kv "pictureBig" pic_big,
       "\"topTracks\":${_tracks_json top}",
-      "\"albums\":${_albums_json albs}"
+      "\"albums\":${_albums_json main_albs}",
+      "\"singles\":${_albums_json singles}"
     ]
   elif method == "album"
     aid = (json.get body "id") ?? "6188201"
-    trs = catalog.fetch_deezer_album_tracks aid
-    mut title = ""
-    mut artist = ""
-    mut artist_id = ""
-    mut cover = ""
-    if not trs.is_empty
-      title = trs[0].album
-      artist = trs[0].artist
-      artist_id = trs[0].artist_id
-      cover = trs[0].cover
-    return json.obj [
-      json.kv "id" aid,
-      json.kv "title" title,
-      json.kv "artist" artist,
-      json.kv "artistId" artist_id,
-      json.kv "cover" cover,
-      "\"tracks\":${_tracks_json trs}"
-    ]
+    mut det = catalog.fetch_album_detail aid
+    if det.title.is_empty or det.artist.is_empty or det.cover.is_empty
+      for sa in library.saved_albums store
+        if sa.id == aid
+          if det.title.is_empty
+            det.title = sa.title
+          if det.artist.is_empty
+            det.artist = sa.artist
+            det.artist_id = sa.artist_id
+          if det.cover.is_empty
+            det.cover = sa.cover
+            det.cover_big = sa.cover_big
+          if det.year.is_empty
+            det.year = sa.year
+          break
+    return catalog.album_detail_to_json det
   elif method == "search"
     q = (json.get body "query") ?? ""
     trs = catalog.fetch_deezer_search q
@@ -615,7 +625,9 @@ pub def handle_api store:LibraryStore method:String body:String -> String
     t = catalog.track_from_json body
     mut vids: Array[String] = []
     if not t.key.is_empty and t.key.starts_with "yt:"
-      vids.push (json.quote t.key[3:])
+      yt_vid = (t.key[3:].split "@")[0]
+      if not yt_vid.is_empty
+        vids.push (json.quote yt_vid)
     else
       q = "${t.artist} ${t.title}".trim
       if not q.is_empty
@@ -700,8 +712,10 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
   elif path == "/api/events"
     resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", extra_headers: "Cache-Control: no-cache\r\n", body: "event: library\ndata: ready\n\n" }
   elif path == "/api/levels"
+    if (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+      audio.set_waveform_active true
     bands = audio.read_live_bands
-    csv = audio.format_bands_csv bands
+    csv = audio.format_levels_csv bands
     resp = SrvHttpResponse { status: 200, content_type: "text/event-stream", extra_headers: "Cache-Control: no-cache\r\n", body: "event: levels\ndata: ${csv}\n\n" }
   elif path == "/api/envelope"
     id = _query_param req.query "id"

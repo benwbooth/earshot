@@ -283,7 +283,46 @@ def fetch_all_pending_covers -> ()
   _ = fs.remove_file lock_p
   ()
 
+static mut G_COVER_WORKER_PID: i64 = 0
+
+def _waitpid_once pid:i64 opts:i64 -> i64
+  if pid <= 0
+    return -1
+  mut rc: i64 = -1
+  unsafe
+    h = ffi.dlopen ""
+    fn_wp = ffi.dlsym h "waitpid"
+    if fn_wp != 0
+      raw = ffi.call3 fn_wp pid 0 opts
+      u = raw & 4294967295
+      rc = if u >= 2147483648 then u - 4294967296 else u
+  rc
+
+def stop_cover_worker -> ()
+  pid = G_COVER_WORKER_PID
+  if pid > 0
+    G_COVER_WORKER_PID = 0
+    if _waitpid_once pid 1 == 0
+      _ = process.kill_pid pid 15
+      mut tries: i64 = 0
+      mut reaped = false
+      while tries < 15
+        if _waitpid_once pid 1 != 0
+          reaped = true
+          break
+        process.sleep_ms 10
+        tries += 1
+      if not reaped
+        _ = process.kill_pid pid 9
+        _ = _waitpid_once pid 0
+    lock_p = "${_cover_cache_dir}/covers_worker.lock"
+    _ = fs.remove_file lock_p
+  ()
+
 def start_cover_worker -> ()
+  if G_COVER_WORKER_PID > 0
+    if _waitpid_once G_COVER_WORKER_PID 1 != 0
+      G_COVER_WORKER_PID = 0
   if not has_pending_covers
     return ()
   lock_p = "${_cover_cache_dir}/covers_worker.lock"
@@ -292,7 +331,9 @@ def start_cover_worker -> ()
     if time_unix_secs - ts < 15
       return ()
   _ = fs.write_text lock_p "${time_unix_secs}"
-  _ = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-covers"]
+  pid = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-covers"]
+  if pid > 0
+    G_COVER_WORKER_PID = pid
   ()
 
 ## Draws real cached cover artwork from `url` if already cached on disk; otherwise draws instant gradient and queues background fetch.

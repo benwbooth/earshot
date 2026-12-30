@@ -270,7 +270,7 @@ def main_run -> i64
     elif a == "--play-test"
       if ai + 1 < args.length
         pt_key = args[ai + 1]
-        tr = Track { key: pt_key, title: "Test", artist: "Test", artist_id: "", album: "", album_id: "", duration: 240, explicit: false, service: "youtube", page_url: "", cover: "", stream_url: "" }
+        tr = Track { key: pt_key, title: "Test", artist: "Test", artist_id: "", album: "", album_id: "", duration: 240, explicit: false, service: "youtube", page_url: "", cover: "", cover_big: "", stream_url: "", track_number: 0, start_sec: 0, end_sec: 0 }
         surl = catalog.resolve_stream_url tr
         print "PLAY_TEST key=$pt_key surl_len=${surl.length} surl_head=${surl[0:80]}"
         mut ap_t = audio.player_new

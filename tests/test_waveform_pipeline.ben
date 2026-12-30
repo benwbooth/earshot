@@ -1,0 +1,238 @@
+## Pure-BenLang Regression Test for Earshot Waveform Pipeline
+## Verifies:
+##  1. `audio.format_levels_csv` exact 3-decimal 0.000..1.000 normalization & clamping
+##  2. `waveform_tap.earshot_tap_analyze_block` DSP selectivity (silence, bass, mid, treble, dynamic multi-band)
+##  3. `waveform_tap.earshot_tap_set_active` lifecycle (activate -> deactivate closes stream & zeros bands)
+##  4. Zero disk I/O (`live_levels.csv` never written) & `bridge` Backend.waveformLevels normalized output
+import audio
+import bridge
+import env
+import fs
+import math
+import string
+import sync
+import ui_controls_basic
+import ui_core
+import ui_js
+import waveform_tap
+
+def _make_sine freq:f64 amp:f64 phase_block:i64 -> Array[f64]
+  two_pi = 6.283185307179586
+  rate = 48000.0
+  mut out: Array[f64] = []
+  mut i: i64 = 0
+  base = phase_block * 1024
+  while i < 1024
+    t = ((base + i) as f64) / rate
+    out.push (amp * (math.sin (two_pi * freq * t)))
+    i += 1
+  out
+
+def _make_silence -> Array[f64]
+  mut out: Array[f64] = []
+  mut i: i64 = 0
+  while i < 1024
+    out.push 0.0
+    i += 1
+  out
+
+def _make_chord a0:f64 a3:f64 a5:f64 phase_block:i64 -> Array[f64]
+  two_pi = 6.283185307179586
+  rate = 48000.0
+  mut out: Array[f64] = []
+  mut i: i64 = 0
+  base = phase_block * 1024
+  while i < 1024
+    t = ((base + i) as f64) / rate
+    v = a0 * (math.sin (two_pi * 70.0 * t)) + a3 * (math.sin (two_pi * 1100.0 * t)) + a5 * (math.sin (two_pi * 7000.0 * t))
+    out.push v
+    i += 1
+  out
+
+def _fmt_arr a:Array[i64] -> String
+  mut parts: Array[String] = []
+  for v in a
+    parts.push "$v"
+  parts.join ","
+
+def _check_all_in_range a:Array[i64] -> bool
+  if a.length != 6
+    return false
+  for v in a
+    if v < 0 or v > 255
+      return false
+  true
+
+def main -> i64
+  mut fails: i64 = 0
+
+  ## 1. format_levels_csv exact values & clamping
+  c1 = audio.format_levels_csv [0, 128, 255, -5, 300, 51]
+  if c1 != "0.000,0.502,1.000,0.000,1.000,0.200"
+    print "FAIL format_levels_csv main: got '$c1'"
+    fails += 1
+  else
+    print "PASS format_levels_csv main: $c1"
+
+  c2 = audio.format_levels_csv [0, 0, 0, 0, 0, 0]
+  if c2 != "0.000,0.000,0.000,0.000,0.000,0.000"
+    print "FAIL format_levels_csv zeros: got '$c2'"
+    fails += 1
+
+  c3 = audio.format_levels_csv [255, 255, 255, 255, 255, 255]
+  if c3 != "1.000,1.000,1.000,1.000,1.000,1.000"
+    print "FAIL format_levels_csv max: got '$c3'"
+    fails += 1
+
+  c4 = audio.format_levels_csv [1, 2, 13, 64, 191, 254]
+  if c4 != "0.004,0.008,0.051,0.251,0.749,0.996"
+    print "FAIL format_levels_csv midpoints: got '$c4'"
+    fails += 1
+  else
+    print "PASS format_levels_csv midpoints: $c4"
+
+  c5 = audio.format_levels_csv []
+  if c5 != "0.000,0.000,0.000,0.000,0.000,0.000"
+    print "FAIL format_levels_csv empty: got '$c5'"
+    fails += 1
+
+  ## 2. DSP silence -> strictly [0, 0, 0, 0, 0, 0]
+  mut an_sil = waveform_tap.tap_analyser_new ()
+  sil = _make_silence ()
+  mut b_sil: Array[i64] = []
+  mut fi: i64 = 0
+  while fi < 5
+    b_sil = waveform_tap.earshot_tap_analyze_block an_sil sil
+    fi += 1
+  if b_sil.length != 6 or b_sil[0] != 0 or b_sil[1] != 0 or b_sil[2] != 0 or b_sil[3] != 0 or b_sil[4] != 0 or b_sil[5] != 0
+    print "FAIL dsp silence: got [${_fmt_arr b_sil}]"
+    fails += 1
+  else
+    print "PASS dsp silence: [${_fmt_arr b_sil}]"
+
+  ## 3. DSP bass sine (70 Hz) -> band 0 strong, treble bands near 0 (never saturated across all 6!)
+  mut an_bass = waveform_tap.tap_analyser_new ()
+  mut b_bass: Array[i64] = []
+  fi = 0
+  while fi < 10
+    b_bass = waveform_tap.earshot_tap_analyze_block an_bass (_make_sine 70.0 0.5 fi)
+    fi += 1
+  if not (_check_all_in_range b_bass) or b_bass[0] < 180 or b_bass[3] > 20 or b_bass[4] > 20 or b_bass[5] > 20
+    print "FAIL dsp bass(70Hz): got [${_fmt_arr b_bass}]"
+    fails += 1
+  else
+    print "PASS dsp bass(70Hz): [${_fmt_arr b_bass}] -> ${audio.format_levels_csv b_bass}"
+
+  ## 4. DSP mid sine (1100 Hz) -> band 3 strong, bass & treble near 0
+  mut an_mid = waveform_tap.tap_analyser_new ()
+  mut b_mid: Array[i64] = []
+  fi = 0
+  while fi < 10
+    b_mid = waveform_tap.earshot_tap_analyze_block an_mid (_make_sine 1100.0 0.5 fi)
+    fi += 1
+  if not (_check_all_in_range b_mid) or b_mid[3] < 180 or b_mid[0] > 20 or b_mid[1] > 20 or b_mid[5] > 20
+    print "FAIL dsp mid(1100Hz): got [${_fmt_arr b_mid}]"
+    fails += 1
+  else
+    print "PASS dsp mid(1100Hz): [${_fmt_arr b_mid}] -> ${audio.format_levels_csv b_mid}"
+
+  ## 5. DSP treble sine (7000 Hz) -> band 5 strong, bass & mid near 0
+  mut an_treb = waveform_tap.tap_analyser_new ()
+  mut b_treb: Array[i64] = []
+  fi = 0
+  while fi < 10
+    b_treb = waveform_tap.earshot_tap_analyze_block an_treb (_make_sine 7000.0 0.5 fi)
+    fi += 1
+  if not (_check_all_in_range b_treb) or b_treb[5] < 180 or b_treb[0] > 20 or b_treb[1] > 20 or b_treb[2] > 20 or b_treb[3] > 20
+    print "FAIL dsp treble(7000Hz): got [${_fmt_arr b_treb}]"
+    fails += 1
+  else
+    print "PASS dsp treble(7000Hz): [${_fmt_arr b_treb}] -> ${audio.format_levels_csv b_treb}"
+
+  ## 6. DSP dynamic multi-band music response (loud chord -> softer chord -> silence decay)
+  mut an_dyn = waveform_tap.tap_analyser_new ()
+  mut b_loud: Array[i64] = []
+  fi = 0
+  while fi < 8
+    b_loud = waveform_tap.earshot_tap_analyze_block an_dyn (_make_chord 0.4 0.15 0.06 fi)
+    fi += 1
+  mut b_soft: Array[i64] = []
+  while fi < 16
+    b_soft = waveform_tap.earshot_tap_analyze_block an_dyn (_make_chord 0.14 0.05 0.02 fi)
+    fi += 1
+  mut b_decay: Array[i64] = []
+  while fi < 36
+    b_decay = waveform_tap.earshot_tap_analyze_block an_dyn sil
+    fi += 1
+  if b_loud[0] < 180 or b_loud[3] < 180 or b_loud[5] < 180 or b_loud[2] > 25 or b_loud[4] > 25
+    print "FAIL dsp dynamic loud chord: got [${_fmt_arr b_loud}]"
+    fails += 1
+  elif b_soft[0] <= 40 or b_soft[0] >= b_loud[0] - 40 or b_soft[3] <= 40 or b_soft[3] >= b_loud[3] - 40 or b_soft[5] <= 40 or b_soft[5] >= b_loud[5] - 40
+    print "FAIL dsp dynamic soft drop: loud=[${_fmt_arr b_loud}] soft=[${_fmt_arr b_soft}]"
+    fails += 1
+  elif b_decay[0] > 15 or b_decay[3] > 15 or b_decay[5] > 15
+    print "FAIL dsp silence decay: got [${_fmt_arr b_decay}]"
+    fails += 1
+  else
+    print "PASS dsp dynamic: loud=[${_fmt_arr b_loud}] soft=[${_fmt_arr b_soft}] decay=[${_fmt_arr b_decay}]"
+
+  ## 7. Tap lifecycle (activate -> deactivate closes stream & zeros bands)
+  waveform_tap.earshot_tap_set_active true
+  sync.sleep_ms 250
+  w_on = waveform_tap.earshot_tap_wanted
+  act_on = waveform_tap.earshot_tap_active
+  waveform_tap.earshot_tap_set_active false
+  sync.sleep_ms 100
+  w_off = waveform_tap.earshot_tap_wanted
+  act_off = waveform_tap.earshot_tap_active
+  mut off_sum: i64 = 0
+  mut bi: i64 = 0
+  while bi < 6
+    off_sum += waveform_tap.earshot_tap_get_band bi
+    bi += 1
+  dummy_on = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
+  if (not dummy_on) and w_on != 1
+    print "FAIL tap lifecycle: expected wanted=1 when active, got $w_on"
+    fails += 1
+  elif w_off != 0 or act_off != 0 or off_sum != 0
+    print "FAIL tap lifecycle deactivate: wanted=$w_off active=$act_off sum=$off_sum"
+    fails += 1
+  else
+    print "PASS tap lifecycle: on=(wanted=$w_on active=$act_on) off=(wanted=$w_off active=$act_off sum=$off_sum)"
+
+  ## 8. Zero disk I/O check: live_levels.csv must NOT be created by read_live_bands or Backend.waveformLevels
+  tmp_dir = "/tmp/earshot_wave_nodisk_test"
+  _ = fs.remove_file "${tmp_dir}/live_levels.csv"
+  env.set_env "EARSHOT_DATA_DIR" tmp_dir
+  ui_controls_basic.init ()
+  bridge.register_backend ()
+  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+  lv_off = ui_js.to_str (ui_js.call_method be_val "waveformLevels" [])
+  if lv_off != "0.000,0.000,0.000,0.000,0.000,0.000"
+    print "FAIL bridge waveformLevels(inactive): got '$lv_off'"
+    fails += 1
+  _ = ui_js.call_method be_val "setWaveformActive" [(ui_js.bool true)]
+  sync.sleep_ms 100
+  lv_on = ui_js.to_str (ui_js.call_method be_val "waveformLevels" [])
+  _ = ui_js.call_method be_val "setWaveformActive" [(ui_js.bool false)]
+  parts = lv_on.split ","
+  mut bad_range = parts.length != 6
+  for p in parts
+    if not (p.starts_with "0.") and p != "1.000"
+      bad_range = true
+  if bad_range
+    print "FAIL bridge waveformLevels(active): expected 6 normalized 0.000..1.000 floats, got '$lv_on'"
+    fails += 1
+  elif fs.path_exists "${tmp_dir}/live_levels.csv"
+    print "FAIL zero-disk-io: live_levels.csv was created!"
+    fails += 1
+  else
+    print "PASS bridge waveformLevels + zero-disk-io: off='$lv_off' on='$lv_on'"
+
+  if fails > 0
+    print "WAVEFORM PIPELINE TEST FAILED ($fails failure(s))"
+    return 1
+  print "ALL WAVEFORM PIPELINE TESTS PASSED"
+  0
+
+exit main

@@ -9,6 +9,7 @@ import http_net
 import radio
 import random
 import string
+import theme
 
 struct Track
   key: String
@@ -22,7 +23,11 @@ struct Track
   service: String
   page_url: String
   cover: String
+  cover_big: String
   stream_url: String
+  track_number: i64
+  start_sec: i64
+  end_sec: i64
 
 struct Album
   id: String
@@ -32,7 +37,27 @@ struct Album
   year: String
   track_count: i64
   service: String
+  kind: String
   cover: String
+  cover_big: String
+
+struct AlbumDetail
+  id: String
+  title: String
+  artist: String
+  artist_id: String
+  cover: String
+  cover_big: String
+  year: String
+  kind: String
+  source: String
+  track_count: i64
+  duration: i64
+  label: String
+  release_date: String
+  genres: Array[String]
+  page_url: String
+  tracks: Array[Track]
 
 struct Artist
   id: String
@@ -40,6 +65,7 @@ struct Artist
   fans: i64
   album_count: i64
   cover: String
+  picture_big: String
 
 struct Genre
   id: String
@@ -230,8 +256,29 @@ def _pad10 n:i64 -> String
     s = "0$s"
   s
 
+def _upgrade_cover_big cover:String -> String
+  if cover.is_empty
+    return ""
+  if cover.contains "/250x250-"
+    return cover.replace "/250x250-" "/1000x1000-"
+  if cover.contains "/500x500-"
+    return cover.replace "/500x500-" "/1000x1000-"
+  if cover.contains "/300x300/"
+    return cover.replace "/300x300/" "/600x600/"
+  cover
+
 def track_from_json raw:String -> Track
-  key = jstr raw "key"
+  mut key = jstr raw "key"
+  mc_key = jstr raw "mixcloudKey"
+  sc_id = jstr raw "soundcloudId"
+  yt_id = jstr raw "youtubeId"
+  if key.is_empty
+    if not mc_key.is_empty
+      key = "mc:${mc_key}"
+    elif not sc_id.is_empty
+      key = "sc:${sc_id}"
+    elif not yt_id.is_empty
+      key = "yt:${yt_id}"
   title = jstr raw "title"
   artist = jstr raw "artist"
   artist_id = jstr raw "artistId"
@@ -241,27 +288,36 @@ def track_from_json raw:String -> Track
   explicit = jbool raw "explicit"
   mut service = jstr raw "service"
   if service.is_empty
-    if key.starts_with "yt:"
+    if key.starts_with "yt:" or not yt_id.is_empty
       service = "youtube"
     elif key.starts_with "bc:"
       service = "bandcamp"
-    elif key.starts_with "sc:"
+    elif key.starts_with "sc:" or not sc_id.is_empty
       service = "soundcloud"
-    elif key.starts_with "mc:"
+    elif key.starts_with "mc:" or not mc_key.is_empty
       service = "mixcloud"
     elif key.starts_with "ia:"
       service = "archive"
     else
       service = "deezer"
-  page_url = jstr raw "url"
-  mut cover = jstr raw "coverBig"
+  mut page_url = jstr raw "pageUrl"
+  if page_url.is_empty
+    page_url = jstr raw "url"
+  mut cover = jstr raw "cover"
+  mut cover_big = jstr raw "coverBig"
   if cover.is_empty
-    cover = jstr raw "cover"
+    cover = cover_big
+  if cover_big.is_empty
+    cover_big = _upgrade_cover_big cover
   stream_url = jstr raw "streamUrl"
-  Track { key, title, artist, artist_id, album, album_id, duration, explicit, service, page_url, cover, stream_url }
+  track_number = jint raw "trackNumber"
+  start_sec = jint raw "start"
+  end_sec = jint raw "end"
+  Track { key, title, artist, artist_id, album, album_id, duration, explicit, service, page_url, cover, cover_big, stream_url, track_number, start_sec, end_sec }
 
 def track_to_json t:Track -> String
-  json.obj [
+  cov_big = if not t.cover_big.is_empty then t.cover_big else (_upgrade_cover_big t.cover)
+  mut fields: Array[String] = [
     json.kv "key" t.key,
     json.kv "title" t.title,
     json.kv "artist" t.artist,
@@ -270,11 +326,33 @@ def track_to_json t:Track -> String
     json.kv "albumId" t.album_id,
     json.kv_int "duration" t.duration,
     json.kv_bool "explicit" t.explicit,
-    json.kv "service" t.service,
-    json.kv "url" t.page_url,
     json.kv "cover" t.cover,
+    json.kv "coverBig" cov_big,
+    json.kv "pageUrl" t.page_url,
+    json.kv "url" t.page_url,
     json.kv "streamUrl" t.stream_url
   ]
+  if t.service == "mixcloud" or t.key.starts_with "mc:"
+    mc_k = if t.key.starts_with "mc:" then t.key[3:] else t.key
+    fields.push (json.kv "service" "mixcloud")
+    fields.push (json.kv "mixcloudKey" mc_k)
+  elif t.service == "soundcloud" or t.key.starts_with "sc:"
+    sc_k = if t.key.starts_with "sc:" then t.key[3:] else t.key
+    fields.push (json.kv "service" "soundcloud")
+    fields.push (json.kv "soundcloudId" sc_k)
+  elif t.service == "bandcamp" or t.service == "archive" or t.service == "reddit"
+    fields.push (json.kv "service" t.service)
+  elif t.key.starts_with "yt:"
+    yt_raw = t.key[3:]
+    yt_id = (yt_raw.split "@")[0]
+    if not yt_id.is_empty
+      fields.push (json.kv "youtubeId" yt_id)
+  if t.track_number > 0
+    fields.push (json.kv_int "trackNumber" t.track_number)
+  if t.start_sec > 0 or t.end_sec > 0
+    fields.push (json.kv_int "start" t.start_sec)
+    fields.push (json.kv_int "end" t.end_sec)
+  json.obj fields
 
 def album_from_json raw:String -> Album
   id = jstr raw "id"
@@ -283,15 +361,37 @@ def album_from_json raw:String -> Album
   artist_id = jstr raw "artistId"
   year = jstr raw "year"
   track_count = jint raw "trackCount"
-  mut service = jstr raw "service"
+  mut service = jstr raw "source"
   if service.is_empty
-    service = "deezer"
-  mut cover = jstr raw "coverBig"
+    service = jstr raw "service"
+  if service.is_empty
+    if id.starts_with "yt:"
+      service = "youtube"
+    elif id.starts_with "bc:"
+      service = "bandcamp"
+    elif id.starts_with "sc:"
+      service = "soundcloud"
+    elif id.starts_with "mc:"
+      service = "mixcloud"
+    elif id.starts_with "ia:"
+      service = "archive"
+    else
+      service = "deezer"
+  mut kind = jstr raw "kind"
+  if kind.is_empty
+    kind = "album"
+  mut cover = jstr raw "cover"
+  mut cover_big = jstr raw "coverBig"
   if cover.is_empty
-    cover = jstr raw "cover"
-  Album { id, title, artist, artist_id, year, track_count, service, cover }
+    cover = cover_big
+  if cover_big.is_empty
+    cover_big = _upgrade_cover_big cover
+  Album { id, title, artist, artist_id, year, track_count, service, kind, cover, cover_big }
 
 def album_to_json a:Album -> String
+  cov_big = if not a.cover_big.is_empty then a.cover_big else (_upgrade_cover_big a.cover)
+  src = if a.service == "deezer" then "" else a.service
+  knd = if a.kind.is_empty then "album" else a.kind
   json.obj [
     json.kv "id" a.id,
     json.kv "title" a.title,
@@ -299,8 +399,46 @@ def album_to_json a:Album -> String
     json.kv "artistId" a.artist_id,
     json.kv "year" a.year,
     json.kv_int "trackCount" a.track_count,
+    json.kv "kind" knd,
     json.kv "service" a.service,
-    json.kv "cover" a.cover
+    json.kv "source" src,
+    json.kv "cover" a.cover,
+    json.kv "coverBig" cov_big
+  ]
+
+def album_detail_to_json d:AlbumDetail -> String
+  cov_big = if not d.cover_big.is_empty then d.cover_big else (_upgrade_cover_big d.cover)
+  mut tr_items: Array[String] = []
+  for t in d.tracks
+    tr_items.push (track_to_json t)
+  mut gen_items: Array[String] = []
+  for g in d.genres
+    if not g.is_empty
+      gen_items.push (json.quote g)
+  tc = if d.track_count > 0 then d.track_count else d.tracks.length
+  mut dur = d.duration
+  if dur <= 0
+    for t in d.tracks
+      dur += t.duration
+  knd = if d.kind.is_empty then "album" else d.kind
+  json.obj [
+    json.kv "id" d.id,
+    json.kv "title" d.title,
+    json.kv "artist" d.artist,
+    json.kv "artistId" d.artist_id,
+    json.kv "cover" d.cover,
+    json.kv "coverBig" cov_big,
+    json.kv "year" d.year,
+    json.kv "kind" knd,
+    json.kv "source" d.source,
+    json.kv_int "trackCount" tc,
+    json.kv_int "duration" dur,
+    json.kv "label" d.label,
+    json.kv "releaseDate" d.release_date,
+    json.kv "pageUrl" d.page_url,
+    "\"genres\":${json.arr gen_items}",
+    "\"tags\":[]",
+    "\"tracks\":${json.arr tr_items}"
   ]
 
 def deezer_track_from_json raw:String -> Track
@@ -317,9 +455,15 @@ def deezer_track_from_json raw:String -> Track
     cover = jstr alb_obj "cover_big"
   if cover.is_empty
     cover = jstr raw "cover_medium"
+  mut cover_big = jstr alb_obj "cover_xl"
+  if cover_big.is_empty
+    cover_big = jstr alb_obj "cover_big"
+  if cover_big.is_empty
+    cover_big = _upgrade_cover_big cover
   preview = jstr raw "preview"
   duration = jint raw "duration"
   explicit = jbool raw "explicit_lyrics"
+  track_number = jint raw "track_position"
   Track {
     key: "dz:$id",
     title,
@@ -332,7 +476,11 @@ def deezer_track_from_json raw:String -> Track
     service: "deezer",
     page_url: "https://www.deezer.com/track/$id",
     cover: cover,
-    stream_url: preview
+    cover_big: cover_big,
+    stream_url: preview,
+    track_number: track_number,
+    start_sec: 0,
+    end_sec: 0
   }
 
 def deezer_album_from_json raw:String -> Album
@@ -346,10 +494,18 @@ def deezer_album_from_json raw:String -> Album
   if rel.length >= 4
     year = rel[0:4]
   track_count = jint raw "nb_tracks"
+  mut kind = jstr raw "record_type"
+  if kind.is_empty
+    kind = "album"
   mut cover = jstr raw "cover_medium"
   if cover.is_empty
     cover = jstr raw "cover_big"
-  Album { id, title, artist, artist_id, year, track_count, service: "deezer", cover: cover }
+  mut cover_big = jstr raw "cover_xl"
+  if cover_big.is_empty
+    cover_big = jstr raw "cover_big"
+  if cover_big.is_empty
+    cover_big = _upgrade_cover_big cover
+  Album { id, title, artist, artist_id, year, track_count, service: "deezer", kind, cover, cover_big }
 
 ## ── Static Curated Eras, Genres & 49 Reddit Stations ─────────────────────────
 
@@ -418,35 +574,35 @@ def service_tags svc:String -> Array[String]
 
 def default_tracks -> Array[Track]
   [
-    Track { key: "dz:281140021", title: "Rapid Transport Links", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", album: "Your Community Hub", album_id: "6188201", duration: 374, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/281140021", cover: "", stream_url: "" },
-    Track { key: "dz:13791930", title: "Midnight City", artist: "M83", artist_id: "1694", album: "Hurry Up, We're Dreaming", album_id: "1262014", duration: 243, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/13791930", cover: "", stream_url: "" },
-    Track { key: "dz:67238735", title: "Instant Crush", artist: "Daft Punk feat. Julian Casablancas", artist_id: "27", album: "Random Access Memories", album_id: "6575789", duration: 337, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/67238735", cover: "", stream_url: "" },
-    Track { key: "dz:3135556", title: "Harder, Better, Faster, Stronger", artist: "Daft Punk", artist_id: "27", album: "Discovery", album_id: "302127", duration: 224, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/3135556", cover: "", stream_url: "" },
-    Track { key: "dz:1109731", title: "Everything In Its Right Place", artist: "Radiohead", artist_id: "399", album: "Kid A", album_id: "119606", duration: 251, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/1109731", cover: "", stream_url: "" },
-    Track { key: "dz:916424", title: "Teardrop", artist: "Massive Attack", artist_id: "741", album: "Mezzanine", album_id: "103248", duration: 329, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/916424", cover: "", stream_url: "" },
-    Track { key: "dz:7462109", title: "Windowlicker", artist: "Aphex Twin", artist_id: "294", album: "Windowlicker", album_id: "691234", duration: 367, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/7462109", cover: "", stream_url: "" },
-    Track { key: "dz:8293104", title: "Roygbiv", artist: "Boards of Canada", artist_id: "548", album: "Music Has the Right to Children", album_id: "821445", duration: 151, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/8293104", cover: "", stream_url: "" },
+    Track { key: "dz:281140021", title: "Rapid Transport Links", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", album: "Your Community Hub", album_id: "6188201", duration: 374, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/281140021", cover: "", cover_big: "", stream_url: "", track_number: 1, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:13791930", title: "Midnight City", artist: "M83", artist_id: "1694", album: "Hurry Up, We're Dreaming", album_id: "1262014", duration: 243, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/13791930", cover: "", cover_big: "", stream_url: "", track_number: 2, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:67238735", title: "Instant Crush", artist: "Daft Punk feat. Julian Casablancas", artist_id: "27", album: "Random Access Memories", album_id: "6575789", duration: 337, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/67238735", cover: "", cover_big: "", stream_url: "", track_number: 5, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:3135556", title: "Harder, Better, Faster, Stronger", artist: "Daft Punk", artist_id: "27", album: "Discovery", album_id: "302127", duration: 224, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/3135556", cover: "", cover_big: "", stream_url: "", track_number: 4, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:1109731", title: "Everything In Its Right Place", artist: "Radiohead", artist_id: "399", album: "Kid A", album_id: "119606", duration: 251, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/1109731", cover: "", cover_big: "", stream_url: "", track_number: 1, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:916424", title: "Teardrop", artist: "Massive Attack", artist_id: "741", album: "Mezzanine", album_id: "103248", duration: 329, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/916424", cover: "", cover_big: "", stream_url: "", track_number: 3, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:7462109", title: "Windowlicker", artist: "Aphex Twin", artist_id: "294", album: "Windowlicker", album_id: "691234", duration: 367, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/7462109", cover: "", cover_big: "", stream_url: "", track_number: 1, start_sec: 0, end_sec: 0 },
+    Track { key: "dz:8293104", title: "Roygbiv", artist: "Boards of Canada", artist_id: "548", album: "Music Has the Right to Children", album_id: "821445", duration: 151, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/8293104", cover: "", cover_big: "", stream_url: "", track_number: 6, start_sec: 0, end_sec: 0 },
   ]
 
 def default_albums -> Array[Album]
   [
-    Album { id: "6188201", title: "Your Community Hub", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", year: "2024", track_count: 8, service: "deezer", cover: "" },
-    Album { id: "1262014", title: "Hurry Up, We're Dreaming", artist: "M83", artist_id: "1694", year: "2011", track_count: 22, service: "deezer", cover: "" },
-    Album { id: "6575789", title: "Random Access Memories", artist: "Daft Punk", artist_id: "27", year: "2013", track_count: 13, service: "deezer", cover: "" },
-    Album { id: "302127", title: "Discovery", artist: "Daft Punk", artist_id: "27", year: "2001", track_count: 14, service: "deezer", cover: "" },
-    Album { id: "119606", title: "Kid A", artist: "Radiohead", artist_id: "399", year: "2000", track_count: 10, service: "deezer", cover: "" },
-    Album { id: "103248", title: "Mezzanine", artist: "Massive Attack", artist_id: "741", year: "1998", track_count: 11, service: "deezer", cover: "" },
+    Album { id: "6188201", title: "Your Community Hub", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", year: "2024", track_count: 8, service: "deezer", kind: "album", cover: "", cover_big: "" },
+    Album { id: "1262014", title: "Hurry Up, We're Dreaming", artist: "M83", artist_id: "1694", year: "2011", track_count: 22, service: "deezer", kind: "album", cover: "", cover_big: "" },
+    Album { id: "6575789", title: "Random Access Memories", artist: "Daft Punk", artist_id: "27", year: "2013", track_count: 13, service: "deezer", kind: "album", cover: "", cover_big: "" },
+    Album { id: "302127", title: "Discovery", artist: "Daft Punk", artist_id: "27", year: "2001", track_count: 14, service: "deezer", kind: "album", cover: "", cover_big: "" },
+    Album { id: "119606", title: "Kid A", artist: "Radiohead", artist_id: "399", year: "2000", track_count: 10, service: "deezer", kind: "album", cover: "", cover_big: "" },
+    Album { id: "103248", title: "Mezzanine", artist: "Massive Attack", artist_id: "741", year: "1998", track_count: 11, service: "deezer", kind: "album", cover: "", cover_big: "" },
   ]
 
 def default_artists -> Array[Artist]
   [
-    Artist { id: "27", name: "Daft Punk", fans: 4820000, album_count: 14, cover: "" },
-    Artist { id: "1694", name: "M83", fans: 1290000, album_count: 12, cover: "" },
-    Artist { id: "399", name: "Radiohead", fans: 5410000, album_count: 16, cover: "" },
-    Artist { id: "741", name: "Massive Attack", fans: 1950000, album_count: 10, cover: "" },
-    Artist { id: "294", name: "Aphex Twin", fans: 1120000, album_count: 18, cover: "" },
-    Artist { id: "548", name: "Boards of Canada", fans: 890000, album_count: 9, cover: "" },
-    Artist { id: "14552", name: "Warrington-Runcorn New Town Development Plan", fans: 42000, album_count: 6, cover: "" },
+    Artist { id: "27", name: "Daft Punk", fans: 4820000, album_count: 14, cover: "", picture_big: "" },
+    Artist { id: "1694", name: "M83", fans: 1290000, album_count: 12, cover: "", picture_big: "" },
+    Artist { id: "399", name: "Radiohead", fans: 5410000, album_count: 16, cover: "", picture_big: "" },
+    Artist { id: "741", name: "Massive Attack", fans: 1950000, album_count: 10, cover: "", picture_big: "" },
+    Artist { id: "294", name: "Aphex Twin", fans: 1120000, album_count: 18, cover: "", picture_big: "" },
+    Artist { id: "548", name: "Boards of Canada", fans: 890000, album_count: 9, cover: "", picture_big: "" },
+    Artist { id: "14552", name: "Warrington-Runcorn New Town Development Plan", fans: 42000, album_count: 6, cover: "", picture_big: "" },
   ]
 
 def default_mixes -> Array[Mix]
@@ -578,19 +734,24 @@ def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
       l_obj = extract_json_block c "lengthText" 123 125
       dur = _parse_dur_text (_yt_runs_text l_obj)
       if not title.is_empty
+        cov_yt = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
         out.push (Track {
           key: "yt:$vid",
           title: title,
           artist: artist,
           artist_id: "",
           album: "YouTube",
-          album_id: "yt:$vid",
+          album_id: "yt:v:$vid",
           duration: dur,
           explicit: false,
           service: "youtube",
           page_url: "https://www.youtube.com/watch?v=$vid",
-          cover: "https://i.ytimg.com/vi/${vid}/hqdefault.jpg",
-          stream_url: ""
+          cover: cov_yt,
+          cover_big: cov_yt,
+          stream_url: "",
+          track_number: 0,
+          start_sec: 0,
+          end_sec: 0
         })
     ci += 1
   out
@@ -625,8 +786,10 @@ def fetch_bandcamp_tracks query:String -> Array[Track]
       url_p = jstr item "item_url_path"
       art_id = jint item "art_id"
       mut cov = ""
+      mut cov_big = ""
       if art_id > 0
         cov = "https://f4.bcbits.com/img/a${_pad10 art_id}_2.jpg"
+        cov_big = "https://f4.bcbits.com/img/a${_pad10 art_id}_16.jpg"
       if not name.is_empty and not url_p.is_empty
         out.push (Track {
           key: "bc:$url_p",
@@ -640,7 +803,11 @@ def fetch_bandcamp_tracks query:String -> Array[Track]
           service: "bandcamp",
           page_url: url_p,
           cover: cov,
-          stream_url: ""
+          cover_big: cov_big,
+          stream_url: "",
+          track_number: 0,
+          start_sec: 0,
+          end_sec: 0
         })
   out
 
@@ -703,6 +870,7 @@ def fetch_soundcloud_tracks query:String -> Array[Track]
     dur_ms = jint item "duration"
     purl = jstr item "permalink_url"
     cov = (jstr item "artwork_url").replace "-large.jpg" "-t300x300.jpg"
+    cov_big = (jstr item "artwork_url").replace "-large.jpg" "-t500x500.jpg"
     if not title.is_empty
       out.push (Track {
         key: "sc:$id",
@@ -716,7 +884,11 @@ def fetch_soundcloud_tracks query:String -> Array[Track]
         service: "soundcloud",
         page_url: purl,
         cover: cov,
-        stream_url: ""
+        cover_big: cov_big,
+        stream_url: "",
+        track_number: 0,
+        start_sec: 0,
+        end_sec: 0
       })
   out
 
@@ -745,6 +917,9 @@ def fetch_mixcloud_tracks query:String -> Array[Track]
     mut cov = jstr pics "large"
     if cov.is_empty
       cov = jstr pics "medium"
+    mut cov_big = jstr pics "extra_large"
+    if cov_big.is_empty
+      cov_big = _upgrade_cover_big cov
     if not name.is_empty
       out.push (Track {
         key: "mc:$key",
@@ -758,7 +933,11 @@ def fetch_mixcloud_tracks query:String -> Array[Track]
         service: "mixcloud",
         page_url: purl,
         cover: cov,
-        stream_url: ""
+        cover_big: cov_big,
+        stream_url: "",
+        track_number: 0,
+        start_sec: 0,
+        end_sec: 0
       })
   out
 
@@ -783,6 +962,7 @@ def fetch_archive_tracks query:String -> Array[Track]
     if artist.is_empty
       artist = "Internet Archive"
     if not id.is_empty and not title.is_empty
+      cov_ia = "https://archive.org/services/img/$id"
       out.push (Track {
         key: "ia:$id",
         title: title,
@@ -794,8 +974,12 @@ def fetch_archive_tracks query:String -> Array[Track]
         explicit: false,
         service: "archive",
         page_url: "https://archive.org/details/$id",
-        cover: "https://archive.org/services/img/$id",
-        stream_url: ""
+        cover: cov_ia,
+        cover_big: cov_ia,
+        stream_url: "",
+        track_number: 0,
+        start_sec: 0,
+        end_sec: 0
       })
   out
 
@@ -832,6 +1016,7 @@ def load_tracks_cache path:String -> Array[Track]
     k = jstr obj "k"
     t = jstr obj "t"
     if not k.is_empty and not t.is_empty
+      c_url = jstr obj "c"
       out.push (Track {
         key: k,
         title: t,
@@ -843,8 +1028,12 @@ def load_tracks_cache path:String -> Array[Track]
         explicit: false,
         service: jstr obj "s",
         page_url: jstr obj "u",
-        cover: jstr obj "c",
-        stream_url: ""
+        cover: c_url,
+        cover_big: _upgrade_cover_big c_url,
+        stream_url: "",
+        track_number: 0,
+        start_sec: 0,
+        end_sec: 0
       })
   out
 
@@ -875,6 +1064,7 @@ def load_albums_cache path:String -> Array[Album]
     id = jstr obj "id"
     t = jstr obj "t"
     if not id.is_empty and not t.is_empty
+      c_url = jstr obj "c"
       out.push (Album {
         id: id,
         title: t,
@@ -883,7 +1073,9 @@ def load_albums_cache path:String -> Array[Album]
         year: jstr obj "y",
         track_count: jint obj "tc",
         service: jstr obj "s",
-        cover: jstr obj "c"
+        kind: "album",
+        cover: c_url,
+        cover_big: _upgrade_cover_big c_url
       })
   out
 
@@ -1228,7 +1420,11 @@ def import_playlist_url url:String -> Mix
             service: "bandcamp",
             page_url: u,
             cover: "",
-            stream_url: mp3
+            cover_big: "",
+            stream_url: mp3,
+            track_number: idx + 1,
+            start_sec: 0,
+            end_sec: 0
           })
           idx += 1
     if trs.is_empty
@@ -1255,6 +1451,7 @@ def import_playlist_url url:String -> Mix
         mut tt = jstr fobj "title"
         if tt.is_empty
           tt = nm
+        ia_cov = "https://archive.org/services/img/$id"
         trs.push (Track {
           key: "ia:${id}:${idx}",
           title: tt,
@@ -1266,8 +1463,12 @@ def import_playlist_url url:String -> Mix
           explicit: false,
           service: "archive",
           page_url: "https://archive.org/details/$id",
-          cover: "https://archive.org/services/img/$id",
-          stream_url: "https://archive.org/download/${id}/${url_encode nm}"
+          cover: ia_cov,
+          cover_big: ia_cov,
+          stream_url: "https://archive.org/download/${id}/${url_encode nm}",
+          track_number: idx + 1,
+          start_sec: 0,
+          end_sec: 0
         })
         idx += 1
         if trs.length >= 40
@@ -1286,6 +1487,9 @@ def import_playlist_url url:String -> Mix
     cov = jstr pics "large"
     if name.is_empty
       return Mix { id: "", title: "", subtitle: "Could not load Mixcloud show", tint_idx: 0, tracks: [] }
+    mut cov_big = jstr pics "extra_large"
+    if cov_big.is_empty
+      cov_big = _upgrade_cover_big cov
     t = Track {
       key: "mc:/$seg",
       title: name,
@@ -1298,7 +1502,11 @@ def import_playlist_url url:String -> Mix
       service: "mixcloud",
       page_url: u,
       cover: cov,
-      stream_url: ""
+      cover_big: cov_big,
+      stream_url: "",
+      track_number: 1,
+      start_sec: 0,
+      end_sec: 0
     }
     return Mix { id: "import", title: name, subtitle: "Imported from Mixcloud", tint_idx: 3, tracks: [t] }
 
@@ -1325,19 +1533,24 @@ def import_playlist_url url:String -> Mix
           art = "YouTube"
         dur = jint c "lengthSeconds"
         if not tt.is_empty
+          yt_cov = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
           trs.push (Track {
             key: "yt:$vid",
             title: tt,
             artist: art,
             artist_id: "",
             album: pl_title,
-            album_id: "yt:$vid",
+            album_id: "yt:v:$vid",
             duration: dur,
             explicit: false,
             service: "youtube",
             page_url: "https://www.youtube.com/watch?v=$vid",
-            cover: "https://i.ytimg.com/vi/${vid}/hqdefault.jpg",
-            stream_url: ""
+            cover: yt_cov,
+            cover_big: yt_cov,
+            stream_url: "",
+            track_number: trs.length + 1,
+            start_sec: 0,
+            end_sec: 0
           })
       ci += 1
     if trs.is_empty
@@ -1349,19 +1562,24 @@ def import_playlist_url url:String -> Mix
       elif u.contains "youtu.be/"
         vid = ((((u.split "youtu.be/")[1]).split "?")[0]).trim
       if vid.length == 11
+        yt_cov2 = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
         trs.push (Track {
           key: "yt:$vid",
           title: pl_title,
           artist: "YouTube",
           artist_id: "",
           album: "YouTube",
-          album_id: "yt:$vid",
+          album_id: "yt:v:$vid",
           duration: 0,
           explicit: false,
           service: "youtube",
           page_url: "https://www.youtube.com/watch?v=$vid",
-          cover: "https://i.ytimg.com/vi/${vid}/hqdefault.jpg",
-          stream_url: ""
+          cover: yt_cov2,
+          cover_big: yt_cov2,
+          stream_url: "",
+          track_number: 1,
+          start_sec: 0,
+          end_sec: 0
         })
     if trs.is_empty
       return Mix { id: "", title: "", subtitle: "No videos found at that YouTube link", tint_idx: 0, tracks: [] }
@@ -1387,6 +1605,7 @@ def import_playlist_url url:String -> Mix
           if ia.is_empty
             ia = art
           if not tt.is_empty
+            sc_art = jstr item "artwork_url"
             trs.push (Track {
               key: "sc:$tid",
               title: tt,
@@ -1398,10 +1617,15 @@ def import_playlist_url url:String -> Mix
               explicit: false,
               service: "soundcloud",
               page_url: jstr item "permalink_url",
-              cover: (jstr item "artwork_url").replace "-large.jpg" "-t300x300.jpg",
-              stream_url: ""
+              cover: sc_art.replace "-large.jpg" "-t300x300.jpg",
+              cover_big: sc_art.replace "-large.jpg" "-t500x500.jpg",
+              stream_url: "",
+              track_number: trs.length + 1,
+              start_sec: 0,
+              end_sec: 0
             })
       elif not title.is_empty
+        sc_art2 = jstr raw "artwork_url"
         trs.push (Track {
           key: "sc:${jstr raw "id"}",
           title: title,
@@ -1413,8 +1637,12 @@ def import_playlist_url url:String -> Mix
           explicit: false,
           service: "soundcloud",
           page_url: u,
-          cover: (jstr raw "artwork_url").replace "-large.jpg" "-t300x300.jpg",
-          stream_url: ""
+          cover: sc_art2.replace "-large.jpg" "-t300x300.jpg",
+          cover_big: sc_art2.replace "-large.jpg" "-t500x500.jpg",
+          stream_url: "",
+          track_number: 1,
+          start_sec: 0,
+          end_sec: 0
         })
       if not trs.is_empty
         return Mix { id: "import", title: title, subtitle: "Imported from SoundCloud", tint_idx: 2, tracks: trs }
@@ -1535,10 +1763,12 @@ def fetch_bandcamp_tag_albums tag:String -> Array[Album]
     url_p = jstr item "item_url_path"
     art_id = jint item "art_id"
     mut cov = ""
+    mut cov_big = ""
     if art_id > 0
       cov = "https://f4.bcbits.com/img/a${_pad10 art_id}_2.jpg"
+      cov_big = "https://f4.bcbits.com/img/a${_pad10 art_id}_16.jpg"
     if not name.is_empty and not url_p.is_empty
-      out.push (Album { id: "bc:$url_p", title: name, artist, artist_id: "", year: "", track_count: 0, service: "bandcamp", cover: cov })
+      out.push (Album { id: "bc:$url_p", title: name, artist, artist_id: "", year: "", track_count: 0, service: "bandcamp", kind: "bandcamp", cover: cov, cover_big: cov_big })
   out
 
 def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
@@ -1653,8 +1883,13 @@ def fetch_deezer_search_artists query:String -> Array[Artist]
     mut cov = jstr item "picture_medium"
     if cov.is_empty
       cov = jstr item "picture_big"
+    mut pic_big = jstr item "picture_xl"
+    if pic_big.is_empty
+      pic_big = jstr item "picture_big"
+    if pic_big.is_empty
+      pic_big = _upgrade_cover_big cov
     if not aname.is_empty
-      out.push (Artist { id: aid, name: aname, fans: fans, album_count: albs, cover: cov })
+      out.push (Artist { id: aid, name: aname, fans: fans, album_count: albs, cover: cov, picture_big: pic_big })
   out
 
 def fetch_deezer_artist artist_id:String -> Artist
@@ -1665,8 +1900,13 @@ def fetch_deezer_artist artist_id:String -> Artist
       mut cov = jstr raw "picture_medium"
       if cov.is_empty
         cov = jstr raw "picture_big"
-      return Artist { id: artist_id, name: aname, fans: jint raw "nb_fan", album_count: jint raw "nb_album", cover: cov }
-  Artist { id: artist_id, name: "Artist #${artist_id}", fans: 0, album_count: 0, cover: "" }
+      mut pic_big = jstr raw "picture_xl"
+      if pic_big.is_empty
+        pic_big = jstr raw "picture_big"
+      if pic_big.is_empty
+        pic_big = _upgrade_cover_big cov
+      return Artist { id: artist_id, name: aname, fans: jint raw "nb_fan", album_count: jint raw "nb_album", cover: cov, picture_big: pic_big }
+  Artist { id: artist_id, name: "Artist #${artist_id}", fans: 0, album_count: 0, cover: "", picture_big: "" }
 
 def fetch_deezer_artist_top artist_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/artist/${artist_id}/top?limit=25" 4
@@ -1706,16 +1946,666 @@ def fetch_era_tracks era_id:String -> Array[Track]
   out
 
 def fetch_deezer_album_tracks album_id:String -> Array[Track]
-  raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=50" 4
+  raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=300" 5
   if raw.is_empty
     return []
   arr = extract_json_block raw "data" 91 93
   mut out: Array[Track] = []
+  mut idx: i64 = 1
   for item in split_json_array arr
-    t = deezer_track_from_json item
+    mut t = deezer_track_from_json item
     if not t.title.is_empty
+      if t.track_number <= 0
+        t.track_number = idx
       out.push t
+      idx += 1
   out
+
+def _is_all_digits s:String -> bool
+  if s.is_empty
+    return false
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    if b < 48 or b > 57
+      return false
+    i += 1
+  true
+
+def _trim_sep_chars s:String -> String
+  mut st: i64 = 0
+  mut en = s.length
+  while st < en
+    b = str_byte_at s st
+    if b == 32 or b == 9 or b == 45 or b == 124 or b == 58 or b == 46 or b == 126
+      st += 1
+    else
+      break
+  while en > st
+    b = str_byte_at s (en - 1)
+    if b == 32 or b == 9 or b == 45 or b == 124 or b == 58 or b == 46 or b == 126
+      en -= 1
+    else
+      break
+  s[st:en]
+
+def _strip_track_num name:String -> String
+  mut i: i64 = 0
+  n = name.length
+  while i < n
+    b = str_byte_at name i
+    if b >= 48 and b <= 57
+      i += 1
+    else
+      break
+  if i > 0 and i < n
+    mut j = i
+    while j < n
+      b = str_byte_at name j
+      if b == 46 or b == 41 or b == 45 or b == 58 or b == 32
+        j += 1
+      else
+        break
+    if j > i and j < n
+      return name[j:n].trim
+  name.trim
+
+def _parse_timestamp_word word:String -> i64
+  mut st: i64 = 0
+  mut en = word.length
+  while st < en
+    b = str_byte_at word st
+    if b == 40 or b == 91 or b == 123 or b == 60 or b == 46 or b == 44 or b == 59
+      st += 1
+    else
+      break
+  while en > st
+    b = str_byte_at word (en - 1)
+    if b == 41 or b == 93 or b == 125 or b == 62 or b == 46 or b == 44 or b == 59
+      en -= 1
+    else
+      break
+  clean = word[st:en]
+  parts = clean.split ":"
+  if parts.length < 2 or parts.length > 3
+    return -1
+  mut pi: i64 = 0
+  while pi < parts.length
+    p = parts[pi]
+    if p.is_empty or p.length > 2 or not (_is_all_digits p)
+      return -1
+    if pi > 0 and p.length != 2
+      return -1
+    pi += 1
+  mut total: i64 = 0
+  for p in parts
+    total = total * 60 + (p.to_i64 ?? 0)
+  total
+
+def parse_description_chapters desc:String total_len:i64 -> Array[String]
+  ## Returns parallel "start|name" strings when >= 3 strictly increasing timestamped lines exist.
+  mut starts: Array[i64] = []
+  mut names: Array[String] = []
+  for raw_line in desc.split "\n"
+    line = raw_line.trim
+    if line.is_empty
+      continue
+    mut words: Array[String] = []
+    for w in line.split " "
+      wt = w.trim
+      if not wt.is_empty
+        words.push wt
+    if words.length < 2
+      continue
+    mut at: i64 = -1
+    mut ts: i64 = -1
+    mut wi: i64 = 0
+    while wi < words.length
+      cand = _parse_timestamp_word words[wi]
+      if cand >= 0
+        at = wi
+        ts = cand
+        break
+      wi += 1
+    if at < 0
+      continue
+    mut allow = at == 0 or at == words.length - 1
+    if not allow and at == 1
+      w0 = (words[0].replace "." "").replace ")" ""
+      if _is_all_digits w0
+        allow = true
+    if not allow
+      continue
+    if total_len > 0 and ts >= total_len
+      continue
+    mut rest: Array[String] = []
+    mut ri: i64 = 0
+    while ri < words.length
+      if ri != at
+        rest.push words[ri]
+      ri += 1
+    nm = _strip_track_num (_trim_sep_chars (rest.join " "))
+    if nm.is_empty
+      continue
+    starts.push ts
+    names.push nm
+  if starts.length < 3
+    return []
+  mut ci: i64 = 1
+  while ci < starts.length
+    if starts[ci] <= starts[ci - 1]
+      return []
+    ci += 1
+  mut out: Array[String] = []
+  mut oi: i64 = 0
+  while oi < starts.length
+    out.push "${starts[oi]}|${names[oi]}"
+    oi += 1
+  out
+
+def _fetch_deezer_album_detail album_id:String -> AlbumDetail
+  info_raw = curl_get "https://api.deezer.com/album/${album_id}" 5
+  mut title = ""
+  mut artist = ""
+  mut artist_id = ""
+  mut cover = ""
+  mut cover_big = ""
+  mut release_date = ""
+  mut year = ""
+  mut kind = "album"
+  mut label = ""
+  mut nb_tracks: i64 = 0
+  mut album_dur: i64 = 0
+  mut genres: Array[String] = []
+  if not info_raw.is_empty
+    title = jstr info_raw "title"
+    art_obj = extract_json_block info_raw "artist" 123 125
+    artist = jstr art_obj "name"
+    artist_id = jstr art_obj "id"
+    cover = jstr info_raw "cover_medium"
+    if cover.is_empty
+      cover = jstr info_raw "cover_big"
+    cover_big = jstr info_raw "cover_xl"
+    if cover_big.is_empty
+      cover_big = jstr info_raw "cover_big"
+    if cover_big.is_empty
+      cover_big = _upgrade_cover_big cover
+    release_date = jstr info_raw "release_date"
+    if release_date.length >= 4
+      year = release_date[0:4]
+    rk = jstr info_raw "record_type"
+    if not rk.is_empty
+      kind = rk
+    label = jstr info_raw "label"
+    nb_tracks = jint info_raw "nb_tracks"
+    album_dur = jint info_raw "duration"
+    gen_obj = extract_json_block info_raw "genres" 123 125
+    gen_arr = extract_json_block gen_obj "data" 91 93
+    for gitem in split_json_array gen_arr
+      gn = jstr gitem "name"
+      if not gn.is_empty
+        genres.push gn
+
+  mut trs = fetch_deezer_album_tracks album_id
+  if trs.is_empty and not info_raw.is_empty
+    tr_obj = extract_json_block info_raw "tracks" 123 125
+    tr_arr = extract_json_block tr_obj "data" 91 93
+    mut tidx: i64 = 1
+    for item in split_json_array tr_arr
+      mut t = deezer_track_from_json item
+      if not t.title.is_empty
+        if t.track_number <= 0
+          t.track_number = tidx
+        trs.push t
+        tidx += 1
+
+  ## Backfill album title, id, and cover onto tracks (Deezer /album/{id}/tracks omits album object)
+  mut filled: Array[Track] = []
+  mut total_dur: i64 = 0
+  mut idx: i64 = 1
+  for t in trs
+    mut ft = t
+    if ft.album.is_empty
+      ft.album = title
+    if ft.album_id.is_empty
+      ft.album_id = album_id
+    if ft.cover.is_empty
+      ft.cover = cover
+    if ft.cover_big.is_empty
+      ft.cover_big = cover_big
+    if ft.artist.is_empty
+      ft.artist = artist
+    if ft.artist_id.is_empty
+      ft.artist_id = artist_id
+    if ft.track_number <= 0
+      ft.track_number = idx
+    total_dur += ft.duration
+    filled.push ft
+    idx += 1
+
+  if title.is_empty and not filled.is_empty
+    title = filled[0].album
+  if artist.is_empty and not filled.is_empty
+    artist = filled[0].artist
+    artist_id = filled[0].artist_id
+  if cover.is_empty and not filled.is_empty
+    cover = filled[0].cover
+    cover_big = filled[0].cover_big
+  if title.is_empty
+    for da in default_albums
+      if da.id == album_id
+        title = da.title
+        artist = da.artist
+        artist_id = da.artist_id
+        year = da.year
+        nb_tracks = da.track_count
+        break
+  if total_dur <= 0
+    total_dur = album_dur
+  tc = if not filled.is_empty then filled.length else nb_tracks
+
+  AlbumDetail {
+    id: album_id,
+    title,
+    artist,
+    artist_id,
+    cover,
+    cover_big,
+    year,
+    kind,
+    source: "",
+    track_count: tc,
+    duration: total_dur,
+    label,
+    release_date,
+    genres,
+    page_url: "https://www.deezer.com/album/${album_id}",
+    tracks: filled
+  }
+
+def _fetch_youtube_playlist_detail album_id:String list_id:String -> AlbumDetail
+  body = json.obj [
+    "\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}",
+    json.kv "browseId" "VL${list_id}"
+  ]
+  raw = curl_post_json "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false" body 6
+  mut title = ""
+  mut owner = ""
+  mut trs: Array[Track] = []
+  mut seen_vids: Array[String] = []
+  if not raw.is_empty
+    mf = extract_json_block raw "microformatDataRenderer" 123 125
+    if not mf.is_empty
+      title = jstr mf "title"
+    ph = extract_json_block raw "pageHeaderViewModel" 123 125
+    if not ph.is_empty
+      if title.is_empty
+        dt = extract_json_block ph "dynamicTextViewModel" 123 125
+        tx = extract_json_block dt "text" 123 125
+        title = jstr tx "content"
+      av = extract_json_block ph "avatarStackViewModel" 123 125
+      if not av.is_empty
+        atx = extract_json_block av "text" 123 125
+        raw_owner = jstr atx "content"
+        if raw_owner.starts_with "by "
+          owner = raw_owner[3:].trim
+        else
+          owner = raw_owner.trim
+
+    ## Primary: lockupViewModel entries (current YouTube Innertube browse format)
+    lu_chunks = raw.split "\"lockupViewModel\":{"
+    mut li: i64 = 1
+    while li < lu_chunks.length and trs.length < 100
+      blk = "{${lu_chunks[li]}"
+      ctype = jstr blk "contentType"
+      cid = jstr blk "contentId"
+      if ctype == "LOCKUP_CONTENT_TYPE_VIDEO" and cid.length == 11
+        mut dup = false
+        for sv in seen_vids
+          if sv == cid
+            dup = true
+            break
+        if not dup
+          seen_vids.push cid
+          md = extract_json_block blk "lockupMetadataViewModel" 123 125
+          t_obj = extract_json_block md "title" 123 125
+          mut tt = jstr t_obj "content"
+          if tt.is_empty
+            tt = _yt_runs_text t_obj
+          mut ch = owner
+          mp_arr = extract_json_block md "metadataParts" 91 93
+          if not mp_arr.is_empty
+            mps = split_json_array mp_arr
+            if not mps.is_empty
+              ptx = extract_json_block mps[0] "text" 123 125
+              pch = jstr ptx "content"
+              if not pch.is_empty
+                ch = pch
+          if ch.is_empty
+            ch = "YouTube"
+          badge = extract_json_block blk "thumbnailBadgeViewModel" 123 125
+          dur = _parse_dur_text (jstr badge "text")
+          if not tt.is_empty
+            cov = "https://i.ytimg.com/vi/${cid}/hqdefault.jpg"
+            trs.push (Track {
+              key: "yt:${cid}",
+              title: tt,
+              artist: ch,
+              artist_id: "",
+              album: title,
+              album_id: album_id,
+              duration: dur,
+              explicit: false,
+              service: "youtube",
+              page_url: "https://www.youtube.com/watch?v=${cid}",
+              cover: cov,
+              cover_big: cov,
+              stream_url: "",
+              track_number: trs.length + 1,
+              start_sec: 0,
+              end_sec: 0
+            })
+      li += 1
+
+    ## Secondary: playlistVideoRenderer entries (legacy browse format)
+    if trs.is_empty
+      pvr_chunks = raw.split "\"playlistVideoRenderer\":{"
+      mut pi: i64 = 1
+      while pi < pvr_chunks.length and trs.length < 100
+        blk = "{${pvr_chunks[pi]}"
+        vid = jstr blk "videoId"
+        if vid.length == 11
+          mut dup = false
+          for sv in seen_vids
+            if sv == vid
+              dup = true
+              break
+          if not dup
+            seen_vids.push vid
+            t_obj = extract_json_block blk "title" 123 125
+            tt = _yt_runs_text t_obj
+            sb = extract_json_block blk "shortBylineText" 123 125
+            mut ch = _yt_runs_text sb
+            if ch.is_empty
+              ch = if not owner.is_empty then owner else "YouTube"
+            dur = jint blk "lengthSeconds"
+            if not tt.is_empty
+              cov = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
+              trs.push (Track {
+                key: "yt:${vid}",
+                title: tt,
+                artist: ch,
+                artist_id: "",
+                album: title,
+                album_id: album_id,
+                duration: dur,
+                explicit: false,
+                service: "youtube",
+                page_url: "https://www.youtube.com/watch?v=${vid}",
+                cover: cov,
+                cover_big: cov,
+                stream_url: "",
+                track_number: trs.length + 1,
+                start_sec: 0,
+                end_sec: 0
+              })
+        pi += 1
+
+  if title.is_empty
+    title = "YouTube Playlist"
+  mut cov = ""
+  if not trs.is_empty
+    cov = trs[0].cover
+  mut total_dur: i64 = 0
+  for t in trs
+    total_dur += t.duration
+  AlbumDetail {
+    id: album_id,
+    title,
+    artist: owner,
+    artist_id: "",
+    cover: cov,
+    cover_big: cov,
+    year: "",
+    kind: "playlist",
+    source: "youtube",
+    track_count: trs.length,
+    duration: total_dur,
+    label: "YouTube playlist",
+    release_date: "",
+    genres: [],
+    page_url: "https://www.youtube.com/playlist?list=${list_id}",
+    tracks: trs
+  }
+
+def _fetch_youtube_video_detail album_id:String vid:String -> AlbumDetail
+  body = json.obj [
+    "\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}",
+    json.kv "videoId" vid
+  ]
+  raw = curl_post_json "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" body 6
+  mut title = ""
+  mut channel = ""
+  mut length_sec: i64 = 0
+  mut desc = ""
+  mut release_date = ""
+  mut year = ""
+  if not raw.is_empty
+    if let Ok(root) = json.try_parse raw
+      vd = root.get "videoDetails"
+      title = (vd.get "title").to_str
+      channel = (vd.get "author").to_str
+      length_sec = (vd.get "lengthSeconds").to_str.to_i64 ?? (vd.get "lengthSeconds").to_i64
+      desc = (vd.get "shortDescription").to_str
+      mf = (root.get "microformat").get "playerMicroformatRenderer"
+      release_date = (mf.get "publishDate").to_str
+      if release_date.length >= 4
+        year = release_date[0:4]
+  if title.is_empty
+    title = "YouTube Video"
+  cov = "https://i.ytimg.com/vi/${vid}/hqdefault.jpg"
+  mut trs: Array[Track] = []
+  chaps = parse_description_chapters desc length_sec
+  if chaps.length >= 2
+    mut ci: i64 = 0
+    while ci < chaps.length
+      bar = chaps[ci].index_of "|"
+      st = chaps[ci][0:bar].to_i64 ?? 0
+      nm = chaps[ci][(bar + 1):]
+      mut en = length_sec
+      if ci + 1 < chaps.length
+        nbar = chaps[ci + 1].index_of "|"
+        en = chaps[ci + 1][0:nbar].to_i64 ?? length_sec
+      mut dur = en - st
+      if dur < 0
+        dur = 0
+      end_mark = if ci + 1 == chaps.length then 0 else en
+      trs.push (Track {
+        key: "yt:${vid}@${st}",
+        title: nm,
+        artist: channel,
+        artist_id: "",
+        album: title,
+        album_id: album_id,
+        duration: dur,
+        explicit: false,
+        service: "youtube",
+        page_url: "https://www.youtube.com/watch?v=${vid}&t=${st}s",
+        cover: cov,
+        cover_big: cov,
+        stream_url: "",
+        track_number: ci + 1,
+        start_sec: st,
+        end_sec: end_mark
+      })
+      ci += 1
+  else
+    trs.push (Track {
+      key: "yt:${vid}@0",
+      title: title,
+      artist: channel,
+      artist_id: "",
+      album: title,
+      album_id: album_id,
+      duration: length_sec,
+      explicit: false,
+      service: "youtube",
+      page_url: "https://www.youtube.com/watch?v=${vid}",
+      cover: cov,
+      cover_big: cov,
+      stream_url: "",
+      track_number: 1,
+      start_sec: 0,
+      end_sec: 0
+    })
+  lbl = if trs.length > 1 then "One YouTube video, split at its chapters" else "One YouTube video"
+  AlbumDetail {
+    id: album_id,
+    title,
+    artist: channel,
+    artist_id: "",
+    cover: cov,
+    cover_big: cov,
+    year,
+    kind: "video",
+    source: "youtube",
+    track_count: trs.length,
+    duration: length_sec,
+    label: lbl,
+    release_date,
+    genres: [],
+    page_url: "https://www.youtube.com/watch?v=${vid}",
+    tracks: trs
+  }
+
+def _fetch_bandcamp_album_detail album_id:String -> AlbumDetail
+  url = album_id[3:]
+  imp = import_playlist_url url
+  mut cov = ""
+  mut cov_big = ""
+  mut artist = ""
+  if not imp.tracks.is_empty
+    artist = imp.tracks[0].artist
+    cov = imp.tracks[0].cover
+    cov_big = imp.tracks[0].cover_big
+  ## Extract art_id from Bandcamp page if cover is empty
+  if cov.is_empty and not url.is_empty
+    html = curl_get url 5
+    ap = html.split "art_id&quot;:"
+    if ap.length > 1
+      aid_s = ((ap[1].split ",")[0]).trim
+      aid_n = aid_s.to_i64 ?? 0
+      if aid_n > 0
+        cov = "https://f4.bcbits.com/img/a${_pad10 aid_n}_2.jpg"
+        cov_big = "https://f4.bcbits.com/img/a${_pad10 aid_n}_16.jpg"
+  mut total_dur: i64 = 0
+  mut filled: Array[Track] = []
+  for t in imp.tracks
+    mut ft = t
+    if ft.cover.is_empty
+      ft.cover = cov
+      ft.cover_big = cov_big
+    total_dur += ft.duration
+    filled.push ft
+  AlbumDetail {
+    id: album_id,
+    title: imp.title,
+    artist,
+    artist_id: "",
+    cover: cov,
+    cover_big: cov_big,
+    year: "",
+    kind: "bandcamp",
+    source: "bandcamp",
+    track_count: filled.length,
+    duration: total_dur,
+    label: "On Bandcamp",
+    release_date: "",
+    genres: [],
+    page_url: url,
+    tracks: filled
+  }
+
+def _fetch_archive_album_detail album_id:String -> AlbumDetail
+  ident = album_id[3:]
+  imp = import_playlist_url "https://archive.org/details/${ident}"
+  cov = "https://archive.org/services/img/${ident}"
+  mut artist = ""
+  mut total_dur: i64 = 0
+  for t in imp.tracks
+    if artist.is_empty
+      artist = t.artist
+    total_dur += t.duration
+  AlbumDetail {
+    id: album_id,
+    title: imp.title,
+    artist,
+    artist_id: "",
+    cover: cov,
+    cover_big: cov,
+    year: "",
+    kind: "album",
+    source: "archive",
+    track_count: imp.tracks.length,
+    duration: total_dur,
+    label: "On the Internet Archive",
+    release_date: "",
+    genres: [],
+    page_url: "https://archive.org/details/${ident}",
+    tracks: imp.tracks
+  }
+
+def _fetch_mixcloud_album_detail album_id:String -> AlbumDetail
+  rest = album_id[3:]
+  mut url = "https://www.mixcloud.com${rest}"
+  if rest.starts_with "user:"
+    uname = rest[5:]
+    url = "https://www.mixcloud.com/${uname}/"
+  imp = import_playlist_url url
+  mut artist = ""
+  mut cov = ""
+  mut cov_big = ""
+  mut total_dur: i64 = 0
+  for t in imp.tracks
+    if artist.is_empty
+      artist = t.artist
+    if cov.is_empty
+      cov = t.cover
+      cov_big = t.cover_big
+    total_dur += t.duration
+  AlbumDetail {
+    id: album_id,
+    title: imp.title,
+    artist,
+    artist_id: "",
+    cover: cov,
+    cover_big: cov_big,
+    year: "",
+    kind: "mix",
+    source: "mixcloud",
+    track_count: imp.tracks.length,
+    duration: total_dur,
+    label: "A show on Mixcloud",
+    release_date: "",
+    genres: [],
+    page_url: url,
+    tracks: imp.tracks
+  }
+
+def fetch_album_detail album_id:String -> AlbumDetail
+  if album_id.starts_with "yt:pl:"
+    return _fetch_youtube_playlist_detail album_id album_id[6:]
+  if album_id.starts_with "yt:v:"
+    return _fetch_youtube_video_detail album_id album_id[5:]
+  if album_id.starts_with "yt:"
+    return _fetch_youtube_video_detail album_id album_id[3:]
+  if album_id.starts_with "bc:"
+    return _fetch_bandcamp_album_detail album_id
+  if album_id.starts_with "ia:"
+    return _fetch_archive_album_detail album_id
+  if album_id.starts_with "mc:"
+    return _fetch_mixcloud_album_detail album_id
+  _fetch_deezer_album_detail album_id
 
 def fetch_reddit_station sub:String -> Array[Track]
   rpath = "${data_dir}/radio/${sub.to_lower}.json"
@@ -1759,7 +2649,11 @@ def fetch_reddit_station sub:String -> Array[Track]
           service: "youtube",
           page_url: "https://www.reddit.com/r/$sub",
           cover: "",
-          stream_url: ""
+          cover_big: "",
+          stream_url: "",
+          track_number: 0,
+          start_sec: 0,
+          end_sec: 0
         })
       idx += 1
   out
@@ -1776,11 +2670,78 @@ def verify_catalog -> String
   if default_mixes.length != 4
     return "default_mixes len"
   t = default_tracks[0]
-  t2 = track_from_json (track_to_json t)
+  t_json = track_to_json t
+  t2 = track_from_json t_json
   if t2.key != t.key or t2.title != t.title or t2.duration != t.duration
     return "track json roundtrip"
+  ## Deezer/YouTube tracks must NOT emit service:"deezer" or service:"youtube" so Player.qml !track.service works
+  if t_json.contains "\"service\":\"deezer\""
+    return "deezer track should omit service"
+  ## Mixcloud track serialization & roundtrip must preserve mixcloudKey, service, pageUrl, coverBig
+  mc_in = "{\"key\":\"mc:/oxideradio_live/ep-203/\",\"mixcloudKey\":\"/oxideradio_live/ep-203/\",\"service\":\"mixcloud\",\"title\":\"Electronic Politics\",\"artist\":\"Oxide Radio\",\"duration\":3370,\"pageUrl\":\"https://www.mixcloud.com/oxideradio_live/ep-203/\",\"cover\":\"https://thumbnailer.mixcloud.com/unsafe/300x300/p\",\"coverBig\":\"https://thumbnailer.mixcloud.com/unsafe/600x600/p\"}"
+  mc_t = track_from_json mc_in
+  mc_out = track_to_json mc_t
+  if (jstr mc_out "service") != "mixcloud"
+    return "mixcloud service missing"
+  if (jstr mc_out "mixcloudKey") != "/oxideradio_live/ep-203/"
+    return "mixcloudKey missing: ${mc_out}"
+  if (jstr mc_out "pageUrl") != "https://www.mixcloud.com/oxideradio_live/ep-203/"
+    return "mixcloud pageUrl missing"
+  if (jstr mc_out "coverBig") != "https://thumbnailer.mixcloud.com/unsafe/600x600/p"
+    return "mixcloud coverBig missing"
+  ## SoundCloud track must emit soundcloudId
+  sc_t = track_from_json "{\"key\":\"sc:987654\",\"service\":\"soundcloud\",\"title\":\"Drift\",\"artist\":\"Artist\",\"duration\":180}"
+  sc_out = track_to_json sc_t
+  if (jstr sc_out "soundcloudId") != "987654"
+    return "soundcloudId missing"
+  ## YouTube chapter track must emit youtubeId (without @start), start, end
+  yt_t = Track { key: "yt:c4PUQCtV0QY@26", title: "Title Screen", artist: "Soundtrack Surplus", artist_id: "", album: "Zelda OST", album_id: "yt:v:c4PUQCtV0QY", duration: 53, explicit: false, service: "youtube", page_url: "https://www.youtube.com/watch?v=c4PUQCtV0QY&t=26s", cover: "https://i.ytimg.com/vi/c4PUQCtV0QY/hqdefault.jpg", cover_big: "https://i.ytimg.com/vi/c4PUQCtV0QY/hqdefault.jpg", stream_url: "", track_number: 2, start_sec: 26, end_sec: 79 }
+  yt_out = track_to_json yt_t
+  if (jstr yt_out "youtubeId") != "c4PUQCtV0QY"
+    return "youtubeId chapter strip failed"
+  if (jint yt_out "start") != 26 or (jint yt_out "end") != 79 or (jint yt_out "trackNumber") != 2
+    return "youtube chapter start/end/trackNumber failed"
+  if yt_out.contains "\"service\":\"youtube\""
+    return "youtube track should omit service"
+  ## Album roundtrip & AlbumDetail JSON fields (title, cover, coverBig, trackCount, duration, year, releaseDate, label, genres)
   a = default_albums[0]
-  a2 = album_from_json (album_to_json a)
-  if a2.id != a.id or a2.title != a.title
+  a_json = album_to_json a
+  a2 = album_from_json a_json
+  if a2.id != a.id or a2.title != a.title or a2.track_count != a.track_count
     return "album json roundtrip"
+  det = AlbumDetail {
+    id: "302127",
+    title: "OK Computer",
+    artist: "Radiohead",
+    artist_id: "399",
+    cover: "https://cdn-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg",
+    cover_big: "https://cdn-images.dzcdn.net/images/cover/abc/1000x1000-000000-80-0-0.jpg",
+    year: "1997",
+    kind: "album",
+    source: "",
+    track_count: 12,
+    duration: 3201,
+    label: "Parlophone",
+    release_date: "1997-05-21",
+    genres: ["Alternative", "Rock"],
+    page_url: "https://www.deezer.com/album/302127",
+    tracks: [t]
+  }
+  det_json = album_detail_to_json det
+  if (jstr det_json "title") != "OK Computer" or (jstr det_json "artist") != "Radiohead"
+    return "album detail title/artist missing"
+  if (jstr det_json "coverBig") != "https://cdn-images.dzcdn.net/images/cover/abc/1000x1000-000000-80-0-0.jpg"
+    return "album detail coverBig missing"
+  if (jint det_json "trackCount") != 12 or (jint det_json "duration") != 3201
+    return "album detail trackCount/duration missing"
+  if (jstr det_json "releaseDate") != "1997-05-21" or (jstr det_json "label") != "Parlophone"
+    return "album detail releaseDate/label missing"
+  ## Artist cover -> pictureBig upgrade helper
+  big_pic = _upgrade_cover_big "https://cdn-images.dzcdn.net/images/artist/abc/250x250-000000-80-0-0.jpg"
+  if big_pic != "https://cdn-images.dzcdn.net/images/artist/abc/1000x1000-000000-80-0-0.jpg"
+    return "artist pictureBig upgrade failed"
+  ## YouTube description chapter parser
+  chaps = parse_description_chapters "Tracklist:\n0:00:00 1. Opening\n0:00:26 2. Title Screen\n0:01:19 3. Select Screen\n" 300
+  if chaps.length != 3 or chaps[0] != "0|Opening" or chaps[1] != "26|Title Screen" or chaps[2] != "79|Select Screen"
+    return "youtube description chapter parse failed"
   "ok"

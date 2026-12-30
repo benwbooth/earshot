@@ -46,6 +46,32 @@ def format_bands_csv bands:Array[i64] -> String
     parts.push "$b"
   parts.join ","
 
+## Formats 0..255 integer band levels as 3-decimal normalized floats ("0.000".."1.000")
+## matching upstream Rust `format!("{level:.3}")` for Player.qml & /api/levels.
+def format_levels_csv bands:Array[i64] -> String
+  if bands.is_empty
+    return "0.000,0.000,0.000,0.000,0.000,0.000"
+  mut parts: Array[String] = []
+  for b in bands
+    mut v = b
+    if v < 0
+      v = 0
+    if v > 255
+      v = 255
+    milli = (v * 1000 + 127) / 255
+    whole = milli / 1000
+    frac = milli % 1000
+    if frac < 10
+      parts.push "${whole}.00${frac}"
+    elif frac < 100
+      parts.push "${whole}.0${frac}"
+    else
+      parts.push "${whole}.${frac}"
+  parts.join ","
+
+static mut G_LIVE_BANDS: Array[i64] = [0, 0, 0, 0, 0, 0]
+static mut G_LIVE_BANDS_SET: bool = false
+
 ## ── Native FFI Audio Playback (libmpv.so.2 / libvlc.so.5) & PCM Decode (libavformat/libavcodec) ──
 
 struct WavAnalysis
@@ -178,35 +204,46 @@ def _effective_volume_pct vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i6
     eff = 150
   eff
 
-def _levels_cache_dir -> String
-  ed = env.get "EARSHOT_DATA_DIR" ?? ""
-  mut base = ed
-  if base.is_empty
-    home = env.get "HOME" ?? "/tmp"
-    base = "${home}/.local/share/earshot"
-  base
+def set_waveform_active active:bool -> ()
+  waveform_tap.earshot_tap_set_active active
+  if not active
+    G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
+    G_LIVE_BANDS_SET = false
 
-def _levels_cache_path -> String
-  "${_levels_cache_dir}/live_levels.csv"
-
-def read_live_bands -> Array[i64]
-  p = _levels_cache_path
-  if fs.path_exists p
-    raw = ((fs.read_text p) ?? "").trim
-    parts = raw.split ","
-    if parts.length == 6
-      mut out: Array[i64] = []
-      for s in parts
-        out.push (s.trim.to_i64 ?? 24)
-      return out
-  [18, 28, 36, 30, 22, 16]
-
-def _write_live_bands bands:Array[i64] -> ()
+def _store_live_bands bands:Array[i64] -> ()
   if bands.length != 6
     return ()
-  _ = fs.mkdir_p _levels_cache_dir
-  p = _levels_cache_path
-  _ = fs.write_text p (format_bands_csv bands)
+  mut out: Array[i64] = []
+  for b in bands
+    mut v = b
+    if v < 0
+      v = 0
+    if v > 255
+      v = 255
+    out.push v
+  G_LIVE_BANDS = out
+  G_LIVE_BANDS_SET = true
+
+## Reads current 6-band levels (0..255) purely in-memory (zero disk I/O):
+## 1) Live PipeWire/PulseAudio monitor tap when active,
+## 2) In-memory player fallback bands (e.g. EARSHOT_AUDIO_DUMMY=1 or headless),
+## 3) Zeros when silent/inactive.
+def read_live_bands -> Array[i64]
+  if waveform_tap.earshot_tap_active != 0
+    mut live: Array[i64] = []
+    mut bi: i64 = 0
+    while bi < 6
+      mut v = waveform_tap.earshot_tap_get_band bi
+      if v < 0
+        v = 0
+      if v > 255
+        v = 255
+      live.push v
+      bi += 1
+    return live
+  if G_LIVE_BANDS_SET and G_LIVE_BANDS.length == 6
+    return G_LIVE_BANDS
+  [0, 0, 0, 0, 0, 0]
 
 ## Reads 16-bit signed LE PCM samples from a WAV file (locating the "data" chunk)
 ## and computes integrated BS.1770 LUFS + multi-frame 6-band Goertzel spectrum envelopes.
@@ -492,7 +529,7 @@ def player_new -> AudioPlayer
     current_track_key: "",
     pending_analysis_url: "",
     gain_db: -2.0,
-    bands: [18, 28, 36, 30, 22, 16],
+    bands: [0, 0, 0, 0, 0, 0],
     band_frames: [],
     measured_lufs: -14.0,
     has_measured: false,
@@ -528,8 +565,6 @@ def player_ensure_started inout p:AudioPlayer -> bool
   if p.started
     return true
   dummy = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
-  if not dummy
-    waveform_tap.earshot_tap_start
   unsafe
     ## 1. Primary native playback backend: libmpv.so.2 (pure C FFI, zero Python / zero yt-dlp)
     hm = _open_any_lib ["libmpv.so.2", "libmpv.so.1", "libmpv.so"]
@@ -765,6 +800,89 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
       if fn_st != 0
         _ = ffi.call2 fn_st p.vlc_player (s * 1000)
 
+## Pure in-memory band step (zero disk/file I/O — safe to call at 30 Hz on UI thread).
+def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
+  ## 1. Live PipeWire/PulseAudio speaker-monitor 6-band Goertzel spectrum (1:1 with Rust crates/speakers)
+  tap_on = waveform_tap.earshot_tap_active
+  if tap_on != 0
+    mut live: Array[i64] = []
+    mut bi: i64 = 0
+    while bi < 6
+      mut v = waveform_tap.earshot_tap_get_band bi
+      if v < 0
+        v = 0
+      if v > 255
+        v = 255
+      live.push v
+      bi += 1
+    p.bands = live
+    _store_live_bands live
+    return ()
+  mut target: Array[i64] = [0, 0, 0, 0, 0, 0]
+  if not p.band_frames.is_empty
+    idx = (tick / 2) % p.band_frames.length
+    raw_f = p.band_frames[idx]
+    mut scaled: Array[i64] = []
+    mut k: i64 = 0
+    while k < 6
+      mut rv: i64 = 0
+      if k < raw_f.length
+        rv = raw_f[k]
+      if rv < 0
+        rv = 0
+      if rv > 255
+        rv = 255
+      scaled.push rv
+      k += 1
+    target = scaled
+  else
+    ## Musical multi-harmonic beat + spectrum envelope fallback (0..255) for dummy/headless mode
+    tf = (tick as f64) * 0.11
+    beat = 0.5 + 0.5 * (math.sin (tf * 1.35))
+    beat_p = beat * beat
+    mut bi: i64 = 0
+    mut synth: Array[i64] = []
+    while bi < 6
+      bf = bi as f64
+      w1 = math.sin (tf * (1.15 + bf * 0.31) + bf * 1.17)
+      w2 = math.sin (tf * (0.71 + bf * 0.23) + bf * 2.41)
+      w3 = math.cos (tf * (1.87 - bf * 0.14) + bf * 0.63)
+      bass_boost = if bi < 2 then (beat_p * 88.0) else (beat_p * 42.0)
+      v = 78.0 + bass_boost + (w1 * 56.0 + w2 * 38.0 + w3 * 24.0) * (1.0 - bf * 0.05)
+      mut iv: i64 = (trunc_i32 v) as i64
+      if iv < 12
+        iv = 12
+      if iv > 240
+        iv = 240
+      synth.push iv
+      bi += 1
+    target = synth
+  ## Audio meter ballistics: fast attack (55%), smooth decay (22%)
+  mut smoothed: Array[i64] = []
+  mut i: i64 = 0
+  while i < 6
+    mut cur: i64 = 0
+    if i < p.bands.length
+      cur = p.bands[i]
+    mut tgt: i64 = 0
+    if i < target.length
+      tgt = target[i]
+    diff = tgt - cur
+    mut step: i64 = 0
+    if diff > 0
+      step = (diff * 55 + 50) / 100
+    else
+      step = (diff * 22 - 50) / 100
+    mut nxt = cur + step
+    if nxt < 0
+      nxt = 0
+    if nxt > 255
+      nxt = 255
+    smoothed.push nxt
+    i += 1
+  p.bands = smoothed
+  _store_live_bands smoothed
+
 def player_step_bands inout p:AudioPlayer tick:i64 -> ()
   if not p.started
     return ()
@@ -782,91 +900,14 @@ def player_step_bands inout p:AudioPlayer tick:i64 -> ()
         yt = (p.current_track_key.starts_with "yt:") or (p.current_url.contains "youtube.com") or (p.current_url.contains "youtu.be")
         p.gain_db = compute_gain_db yt p.measured_lufs true
         player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
-  ## 1. Live PipeWire/PulseAudio speaker-monitor 6-band Goertzel spectrum (1:1 with Rust crates/speakers)
-  tap_on = waveform_tap.earshot_tap_active
-  if tap_on != 0
-    mut live: Array[i64] = []
-    mut bi: i64 = 0
-    while bi < 6
-      mut v = waveform_tap.earshot_tap_get_band bi
-      if v < 0
-        v = 0
-      if v > 255
-        v = 255
-      live.push v
-      bi += 1
-    p.bands = live
-    return ()
-  mut target: Array[i64] = [32, 48, 64, 52, 40, 28]
-  if not p.band_frames.is_empty
-    idx = (tick / 2) % p.band_frames.length
-    raw_f = p.band_frames[idx]
-    mut scaled: Array[i64] = []
-    mut k: i64 = 0
-    while k < 6
-      mut rv: i64 = 16
-      if k < raw_f.length
-        rv = (raw_f[k] * 255) / 100
-      if rv < 16
-        rv = 16
-      if rv > 255
-        rv = 255
-      scaled.push rv
-      k += 1
-    target = scaled
-  else
-    ## Musical 60 FPS multi-harmonic beat + spectrum envelope (0..255)
-    tf = (tick as f64) * 0.11
-    beat = 0.5 + 0.5 * (math.sin (tf * 1.35))
-    beat_p = beat * beat
-    mut bi: i64 = 0
-    mut synth: Array[i64] = []
-    while bi < 6
-      bf = bi as f64
-      w1 = math.sin (tf * (1.15 + bf * 0.31) + bf * 1.17)
-      w2 = math.sin (tf * (0.71 + bf * 0.23) + bf * 2.41)
-      w3 = math.cos (tf * (1.87 - bf * 0.14) + bf * 0.63)
-      bass_boost = if bi < 2 then (beat_p * 88.0) else (beat_p * 42.0)
-      v = 78.0 + bass_boost + (w1 * 56.0 + w2 * 38.0 + w3 * 24.0) * (1.0 - bf * 0.05)
-      mut iv: i64 = (trunc_i32 v) as i64
-      if iv < 18
-        iv = 18
-      if iv > 250
-        iv = 250
-      synth.push iv
-      bi += 1
-    target = synth
-  ## Audio meter ballistics: fast attack (55%), smooth decay (22%)
-  mut smoothed: Array[i64] = []
-  mut i: i64 = 0
-  while i < 6
-    mut cur: i64 = 24
-    if i < p.bands.length
-      cur = p.bands[i]
-    mut tgt: i64 = 24
-    if i < target.length
-      tgt = target[i]
-    diff = tgt - cur
-    mut step: i64 = 0
-    if diff > 0
-      step = (diff * 55 + 50) / 100
-    else
-      step = (diff * 22 - 50) / 100
-    mut nxt = cur + step
-    if nxt < 14
-      nxt = 14
-    if nxt > 255
-      nxt = 255
-    smoothed.push nxt
-    i += 1
-  p.bands = smoothed
+  player_step_fallback_bands p tick
 
 def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [state_code(-1 idle, 0 ended/eof, 1 playing, 2 paused, 3 buffering), pos_ms, dur_ms]
   if not p.started
     return [-1, -1, -1]
   player_step_bands p tick
-  _write_live_bands p.bands
+  _store_live_bands p.bands
   if p.backend == 1
     idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
     eof_s = _mpv_get_prop p.lib_handle p.ctx "eof-reached"
@@ -909,7 +950,7 @@ def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   if not p.started
     return [0, -1, -1]
   player_step_bands p tick
-  _write_live_bands p.bands
+  _store_live_bands p.bands
   if p.backend == 1
     idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
     pause_s = _mpv_get_prop p.lib_handle p.ctx "pause"
@@ -1071,6 +1112,9 @@ def verify_audio -> String
   csv = format_bands_csv bands
   if not (csv.contains ",")
     return "format_bands_csv=$csv"
+  lcsv = format_levels_csv [0, 128, 255, -5, 300, 51]
+  if lcsv != "0.000,0.502,1.000,0.000,1.000,0.200"
+    return "format_levels_csv=$lcsv"
   ## End-to-end native libmpv/libvlc + libavformat/libavcodec decode + Goertzel 6-band + BS.1770 LUFS + track-switch reset check
   wa_path = "/tmp/earshot_verify_a.wav"
   wb_path = "/tmp/earshot_verify_b.wav"
@@ -1103,11 +1147,14 @@ def verify_audio -> String
     _ = fs.remove_file wb_path
     return "unexpected gain_db for loud track A: gain=$gain_a lufs=$lufs_a"
   live_b = read_live_bands
-  if live_b.length != 6 or (live_b[0] == 18 and live_b[1] == 28 and live_b[2] == 36 and live_b[3] == 30 and live_b[4] == 22 and live_b[5] == 16)
+  mut live_sum: i64 = 0
+  for lb in live_b
+    live_sum += lb
+  if live_b.length != 6 or live_sum <= 0
     player_shutdown ap
     _ = fs.remove_file wa_path
     _ = fs.remove_file wb_path
-    return "read_live_bands stuck at hardcoded fallback"
+    return "read_live_bands produced empty/zero bands after WAV decode"
   ## Track switch must reset band_frames and has_measured, then decode & measure track B
   _ = player_play ap wb_path 0 true true "test:b"
   if not ap.band_frames.is_empty or ap.has_measured

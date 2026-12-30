@@ -87,6 +87,8 @@ def main -> i64
     bands_str += "$v"
     b += 1
   print "PASS waveform_tap: active=$act bands=[$bands_str]"
+  waveform_tap.earshot_tap_set_active false
+  sync.sleep_ms 80
 
   _ = fs.remove_file png_ppm
   _ = fs.remove_file jpg_src

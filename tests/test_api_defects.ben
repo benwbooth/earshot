@@ -1,0 +1,96 @@
+## Regression tests for Earshot album detail, artist pictureBig, and Mixcloud serialization defects.
+## Build & run:
+##   ben lang build /home/ben/src/earshot/tests/test_api_defects.ben -o /tmp/earshot_api_defects -I /home/ben/src/earshot/src && /tmp/earshot_api_defects
+
+import catalog
+import fs
+import json
+import library
+import server
+import string
+
+def main -> i64
+  mut fails: i64 = 0
+
+  ## 1. Unit tests in catalog.verify_catalog
+  r_cat = catalog.verify_catalog
+  print "unit catalog.verify_catalog: ${r_cat}"
+  if r_cat != "ok"
+    fails += 1
+
+  tdir = "/tmp/earshot_defect_test_db"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  store = library.open_library_at tdir
+
+  ## 2. Live Deezer album detail (Daft Punk - Discovery, id=302127)
+  dz_alb = server.handle_api store "album" "{\"id\":\"302127\"}"
+  dz_title = catalog.jstr dz_alb "title"
+  dz_artist = catalog.jstr dz_alb "artist"
+  dz_cov = catalog.jstr dz_alb "cover"
+  dz_cov_big = catalog.jstr dz_alb "coverBig"
+  dz_tc = catalog.jint dz_alb "trackCount"
+  dz_dur = catalog.jint dz_alb "duration"
+  dz_yr = catalog.jstr dz_alb "year"
+  print "deezer album 302127: title='${dz_title}' artist='${dz_artist}' year='${dz_yr}' trackCount=${dz_tc} duration=${dz_dur} coverBig_len=${dz_cov_big.length}"
+  if dz_title.is_empty or dz_artist.is_empty or dz_cov.is_empty or dz_cov_big.is_empty or dz_tc <= 0 or dz_dur <= 0
+    print "FAIL: Deezer album 302127 missing header metadata"
+    fails += 1
+
+  ## 3. Live YouTube playlist album (yt:pl:PLJ-A2tNh2AX0rwhpRUwar2v9DPatala9h)
+  yt_pl = server.handle_api store "album" "{\"id\":\"yt:pl:PLJ-A2tNh2AX0rwhpRUwar2v9DPatala9h\"}"
+  pl_title = catalog.jstr yt_pl "title"
+  pl_cov = catalog.jstr yt_pl "coverBig"
+  pl_tc = catalog.jint yt_pl "trackCount"
+  pl_dur = catalog.jint yt_pl "duration"
+  pl_src = catalog.jstr yt_pl "source"
+  print "yt playlist album: title='${pl_title}' source='${pl_src}' trackCount=${pl_tc} duration=${pl_dur} coverBig_len=${pl_cov.length}"
+  if pl_title.is_empty or pl_cov.is_empty or pl_tc <= 0 or pl_dur <= 0 or pl_src != "youtube" or not (yt_pl.contains "\"youtubeId\":\"")
+    print "FAIL: YouTube playlist album missing fields or tracks"
+    fails += 1
+
+  ## 4. Live YouTube video album with description chapters (yt:v:c4PUQCtV0QY)
+  yt_v = server.handle_api store "album" "{\"id\":\"yt:v:c4PUQCtV0QY\"}"
+  yv_title = catalog.jstr yt_v "title"
+  yv_artist = catalog.jstr yt_v "artist"
+  yv_cov = catalog.jstr yt_v "coverBig"
+  yv_tc = catalog.jint yt_v "trackCount"
+  yv_dur = catalog.jint yt_v "duration"
+  print "yt video album: title='${yv_title}' artist='${yv_artist}' trackCount=${yv_tc} duration=${yv_dur} coverBig_len=${yv_cov.length}"
+  if yv_title.is_empty or yv_artist.is_empty or yv_cov.is_empty or yv_tc < 10 or yv_dur < 1000 or not (yt_v.contains "\"youtubeId\":\"c4PUQCtV0QY\"")
+    print "FAIL: YouTube chapter video album missing fields or chapters"
+    fails += 1
+
+  ## 5. Live Deezer artist detail (Radiohead, id=399) -> pictureBig, albums, singles
+  ar_j = server.handle_api store "artist" "{\"id\":\"399\"}"
+  ar_name = catalog.jstr ar_j "name"
+  ar_pic = catalog.jstr ar_j "picture"
+  ar_pic_big = catalog.jstr ar_j "pictureBig"
+  has_singles = ar_j.contains "\"singles\":["
+  print "deezer artist 399: name='${ar_name}' picture_len=${ar_pic.length} pictureBig_len=${ar_pic_big.length} has_singles=${has_singles}"
+  if ar_name != "Radiohead" or ar_pic.is_empty or ar_pic_big.is_empty or not has_singles
+    print "FAIL: Artist detail missing pictureBig or singles"
+    fails += 1
+
+  ## 6. Discover Weekly Mixcloud track serialization (from cached for-you.json if present, plus synthetic check)
+  fy_j = server.handle_api store "forYou" "{}"
+  if fy_j.contains "\"service\":\"mixcloud\""
+    if fy_j.contains "\"mixcloudKey\":\"\"" or not (fy_j.contains "\"mixcloudKey\":\"/")
+      print "FAIL: forYou Mixcloud track missing valid mixcloudKey"
+      fails += 1
+    else
+      print "forYou Mixcloud track: PASS (non-empty mixcloudKey present)"
+  else
+    print "forYou Mixcloud track: skipped live cache (no mixcloud entries in local for-you.json)"
+
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  if fails == 0
+    print "ALL_API_DEFECT_TESTS_PASSED"
+    return 0
+  print "API_DEFECT_TESTS_FAILED: ${fails}"
+  1
+
+exit main
