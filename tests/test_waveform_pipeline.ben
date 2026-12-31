@@ -208,7 +208,7 @@ def main -> i64
   else
     print "PASS dsp dynamic: loud=[${_fmt_arr b_loud}] soft=[${_fmt_arr b_soft}] decay=[${_fmt_arr b_decay}]"
 
-  ## 7. Tap lifecycle + listener refcount parity (Rust APP_WANTS + LISTENERS)
+  ## 7. Tap lifecycle + listener refcount: pausing MUST close monitor tap even with SSE listeners connected
   dummy_on = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
   waveform_tap.earshot_tap_set_active true
   sync.sleep_ms 250
@@ -217,9 +217,11 @@ def main -> i64
   waveform_tap.earshot_tap_add_listener ()
   lc_1 = waveform_tap.earshot_tap_listener_count
   waveform_tap.earshot_tap_set_active false
-  w_still = waveform_tap.earshot_tap_wanted
-  waveform_tap.earshot_tap_remove_listener ()
   sync.sleep_ms 100
+  w_paused = waveform_tap.earshot_tap_wanted
+  act_paused = waveform_tap.earshot_tap_active
+  waveform_tap.earshot_tap_remove_listener ()
+  sync.sleep_ms 50
   lc_0 = waveform_tap.earshot_tap_listener_count
   w_off = waveform_tap.earshot_tap_wanted
   act_off = waveform_tap.earshot_tap_active
@@ -228,14 +230,14 @@ def main -> i64
   while bi < 6
     off_sum += waveform_tap.earshot_tap_get_band bi
     bi += 1
-  if (not dummy_on) and (w_on != 1 or lc_1 != 1 or w_still != 1)
-    print "FAIL tap lifecycle refcount: w_on=$w_on lc_1=$lc_1 w_still=$w_still"
+  if (not dummy_on) and (w_on != 1 or lc_1 != 1 or w_paused != 0 or act_paused != 0)
+    print "FAIL tap lifecycle pause-releases-with-listener: w_on=$w_on lc_1=$lc_1 w_paused=$w_paused act_paused=$act_paused"
     fails += 1
   elif lc_0 != 0 or w_off != 0 or act_off != 0 or off_sum != 0
     print "FAIL tap lifecycle deactivate: lc_0=$lc_0 wanted=$w_off active=$act_off sum=$off_sum"
     fails += 1
   else
-    print "PASS tap lifecycle+refcount: on=(wanted=$w_on active=$act_on lc=$lc_1 still=$w_still) off=(lc=$lc_0 wanted=$w_off active=$act_off sum=$off_sum)"
+    print "PASS tap lifecycle+refcount: on=(wanted=$w_on active=$act_on lc=$lc_1) paused_with_listener=(wanted=$w_paused active=$act_paused) off=(lc=$lc_0 wanted=$w_off active=$act_off sum=$off_sum)"
 
   ## 8. Zero fake fallback flash when EARSHOT_AUDIO_DUMMY is unset + zero disk I/O
   env.set_env "EARSHOT_AUDIO_DUMMY" ""

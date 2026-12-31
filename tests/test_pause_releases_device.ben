@@ -1,0 +1,279 @@
+## Live PipeWire/PulseAudio Verification Test for Earshot Pause Device Release
+## Verifies:
+##  1. Active playback opens real "Earshot" PipeWire/PulseAudio sink-input AND monitor source-output.
+##  2. player_pause + set_waveform_active(false) (even with /api/levels SSE listener attached!)
+##     releases BOTH playback stream (0 sink-inputs) AND monitor capture (0 source-outputs) within 200ms,
+##     while player_poll_detailed accurately reports paused state (st==2), time-pos, and duration.
+##  3. player_seek_f while paused updates time-pos WITHOUT reopening any PipeWire/PulseAudio stream.
+##  4. player_resume cleanly reopens playback stream and advances from the seeked timestamp.
+##  5. player_play_at from paused state restores real AO (never stuck on ao=null) and plays audibly.
+##  6. player_stop releases all Earshot sink-inputs and source-outputs (0 remaining).
+import audio
+import env
+import ffi
+import fs
+import math
+import process
+import string
+import sync
+import waveform_tap
+
+def _put_u16_le buf:i64 off:i64 v:i64 -> ()
+  unsafe
+    ffi.write_u8 buf off (v % 256)
+    ffi.write_u8 buf (off + 1) ((v / 256) % 256)
+
+def _put_u32_le buf:i64 off:i64 v:i64 -> ()
+  unsafe
+    ffi.write_u8 buf off (v % 256)
+    ffi.write_u8 buf (off + 1) ((v / 256) % 256)
+    ffi.write_u8 buf (off + 2) ((v / 65536) % 256)
+    ffi.write_u8 buf (off + 3) ((v / 16777216) % 256)
+
+def _write_long_wav path:String freq:f64 amp:f64 secs:i64 -> bool
+  rate: i64 = 16000
+  nsamp: i64 = rate * secs
+  data_sz: i64 = nsamp * 2
+  total_sz: i64 = 44 + data_sz
+  two_pi = 6.283185307179586
+  mut ok = false
+  unsafe
+    buf = ffi.alloc total_sz
+    if buf != 0
+      ffi.write_u8 buf 0 82
+      ffi.write_u8 buf 1 73
+      ffi.write_u8 buf 2 70
+      ffi.write_u8 buf 3 70
+      _put_u32_le buf 4 (36 + data_sz)
+      ffi.write_u8 buf 8 87
+      ffi.write_u8 buf 9 65
+      ffi.write_u8 buf 10 86
+      ffi.write_u8 buf 11 69
+      ffi.write_u8 buf 12 102
+      ffi.write_u8 buf 13 109
+      ffi.write_u8 buf 14 116
+      ffi.write_u8 buf 15 32
+      _put_u32_le buf 16 16
+      _put_u16_le buf 20 1
+      _put_u16_le buf 22 1
+      _put_u32_le buf 24 rate
+      _put_u32_le buf 28 (rate * 2)
+      _put_u16_le buf 32 2
+      _put_u16_le buf 34 16
+      ffi.write_u8 buf 36 100
+      ffi.write_u8 buf 37 97
+      ffi.write_u8 buf 38 116
+      ffi.write_u8 buf 39 97
+      _put_u32_le buf 40 data_sz
+      mut i: i64 = 0
+      while i < nsamp
+        ph = (two_pi * freq * (i as f64)) / (rate as f64)
+        sv = (math.sin ph) * amp * 32000.0
+        mut iv = trunc_i64 sv
+        if iv > 32767
+          iv = 32767
+        if iv < -32768
+          iv = -32768
+        mut u16v = iv
+        if u16v < 0
+          u16v = 65536 + u16v
+        _put_u16_le buf (44 + i * 2) u16v
+        i += 1
+      h = ffi.dlopen ""
+      fn_open = ffi.dlsym h "open"
+      fn_write = ffi.dlsym h "write"
+      fn_close = ffi.dlsym h "close"
+      if fn_open != 0 and fn_write != 0 and fn_close != 0
+        fd = ffi.call3 fn_open (ffi.cstr path) 577 420
+        if fd >= 0
+          wrote = ffi.call3 fn_write fd buf total_sz
+          _ = ffi.call1 fn_close fd
+          ok = (wrote == total_sz)
+      ffi.free buf
+  ok
+
+def _find_pactl -> String
+  known = "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/bin/pactl"
+  if fs.path_exists known
+    return known
+  "pactl"
+
+def _run_pactl pactl_bin:String subcmd:String -> String
+  out_p = "/tmp/earshot_pactl_check.txt"
+  _ = fs.remove_file out_p
+  _ = process.run_sh "'${pactl_bin}' ${subcmd} > '${out_p}' 2>&1"
+  txt = (fs.read_text out_p) ?? ""
+  _ = fs.remove_file out_p
+  txt
+
+def _count_earshot_in_pactl txt:String -> i64
+  mut cnt: i64 = 0
+  for ln in txt.split "\n"
+    if ln.contains "application.name = \"Earshot\""
+      cnt += 1
+  cnt
+
+def main -> i64
+  ## Ensure real PipeWire/PulseAudio playback and real monitor tap (NOT dummy mode)
+  env.set_env "EARSHOT_AUDIO_DUMMY" ""
+
+  pactl_bin = _find_pactl ()
+  wav_a = "/tmp/earshot_pause_release_a.wav"
+  wav_b = "/tmp/earshot_pause_release_b.wav"
+  if not (_write_long_wav wav_a 440.0 0.25 20)
+    print "FAIL: could not write test WAV A"
+    return 1
+  if not (_write_long_wav wav_b 880.0 0.25 20)
+    print "FAIL: could not write test WAV B"
+    return 1
+
+  mut fails: i64 = 0
+  mut ap = audio.player_new
+
+  ## 1. Start playing track A with real AO + live monitor tap + simulated /api/levels SSE listener
+  ok_a = audio.player_play_at ap wav_a 40 false false "test:pause_a" 0.0
+  audio.set_waveform_active true
+  audio.add_waveform_listener ()
+  if not ok_a or ap.is_dummy
+    print "FAIL step1: player_play_at failed or dummy mode active (ok=${ok_a} is_dummy=${ap.is_dummy})"
+    fails += 1
+
+  mut st: i64 = -1
+  mut pos_ms: i64 = -1
+  mut dur_ms: i64 = -1
+  mut tap_sum: i64 = 0
+  mut tries: i64 = 0
+  while tries < 60
+    sync.sleep_ms 60
+    pr = audio.player_poll_detailed ap tries
+    st = pr[0]
+    pos_ms = pr[1]
+    dur_ms = pr[2]
+    tap_sum = 0
+    mut bi: i64 = 0
+    while bi < 6
+      tap_sum += waveform_tap.earshot_tap_get_band bi
+      bi += 1
+    if st == 1 and pos_ms >= 200 and waveform_tap.earshot_tap_active != 0 and tap_sum > 0
+      break
+    tries += 1
+
+  si_play_raw = _run_pactl pactl_bin "list sink-inputs"
+  so_play_raw = _run_pactl pactl_bin "list source-outputs"
+  si_play = _count_earshot_in_pactl si_play_raw
+  so_play = _count_earshot_in_pactl so_play_raw
+  if st != 1 or pos_ms < 100 or si_play < 1 or so_play < 1 or tap_sum <= 0
+    print "FAIL step1(playing): st=${st} pos_ms=${pos_ms} dur_ms=${dur_ms} sink_inputs=${si_play} source_outputs=${so_play} tap_active=${waveform_tap.earshot_tap_active} tap_sum=${tap_sum}"
+    fails += 1
+  else
+    print "PASS step1(playing): st=${st} pos_ms=${pos_ms} dur_ms=${dur_ms} sink_inputs=${si_play} source_outputs=${so_play} tap_active=${waveform_tap.earshot_tap_active} tap_sum=${tap_sum}"
+
+  ## 2. Pause playback + deactivate waveform tap (while /api/levels SSE listener is STILL connected!)
+  audio.player_pause ap
+  audio.set_waveform_active false
+  sync.sleep_ms 200
+
+  pr_p = audio.player_poll_detailed ap 100
+  si_pause = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_pause = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  lc_pause = waveform_tap.earshot_tap_listener_count
+  paused_csv = audio.format_levels_csv (audio.read_live_bands)
+  if pr_p[0] != 2 or pr_p[1] <= 0 or pr_p[2] < 19000 or not ap.ao_released or si_pause != 0 or so_pause != 0 or lc_pause != 1 or paused_csv != "0.000,0.000,0.000,0.000,0.000,0.000"
+    print "FAIL step2(paused): st=${pr_p[0]} pos_ms=${pr_p[1]} dur_ms=${pr_p[2]} ao_released=${ap.ao_released} sink_inputs=${si_pause} source_outputs=${so_pause} listeners=${lc_pause} levels=${paused_csv}"
+    fails += 1
+  else
+    print "PASS step2(paused): st=${pr_p[0]} pos_ms=${pr_p[1]} dur_ms=${pr_p[2]} ao_released=${ap.ao_released} sink_inputs=${si_pause} source_outputs=${so_pause} listeners=${lc_pause} levels=${paused_csv}"
+
+  ## 3. Seek while paused -> updates time-pos WITHOUT reopening PipeWire/PulseAudio
+  audio.player_seek_f ap 9.5
+  sync.sleep_ms 200
+  pr_s = audio.player_poll_detailed ap 101
+  si_seek = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_seek = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  if pr_s[0] != 2 or pr_s[1] < 8500 or pr_s[1] > 10500 or not ap.ao_released or si_seek != 0 or so_seek != 0
+    print "FAIL step3(seek-while-paused): st=${pr_s[0]} pos_ms=${pr_s[1]} dur_ms=${pr_s[2]} ao_released=${ap.ao_released} sink_inputs=${si_seek} source_outputs=${so_seek}"
+    fails += 1
+  else
+    print "PASS step3(seek-while-paused): st=${pr_s[0]} pos_ms=${pr_s[1]} dur_ms=${pr_s[2]} ao_released=${ap.ao_released} sink_inputs=${si_seek} source_outputs=${so_seek}"
+
+  seeked_ms = pr_s[1]
+
+  ## 4. Resume playback -> reopens PipeWire stream cleanly and advances from seeked timestamp
+  audio.player_resume ap
+  audio.set_waveform_active true
+  mut st_r: i64 = -1
+  mut pos_r: i64 = -1
+  tries = 0
+  while tries < 50
+    sync.sleep_ms 60
+    pr_r = audio.player_poll_detailed ap (200 + tries)
+    st_r = pr_r[0]
+    pos_r = pr_r[1]
+    if st_r == 1 and pos_r >= seeked_ms + 200 and waveform_tap.earshot_tap_active != 0
+      break
+    tries += 1
+
+  si_res = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_res = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  if st_r != 1 or pos_r < seeked_ms + 150 or ap.ao_released or si_res < 1 or so_res < 1
+    print "FAIL step4(resume): st=${st_r} pos_ms=${pos_r} seeked_ms=${seeked_ms} ao_released=${ap.ao_released} sink_inputs=${si_res} source_outputs=${so_res}"
+    fails += 1
+  else
+    print "PASS step4(resume): st=${st_r} pos_ms=${pos_r} (from ${seeked_ms}) ao_released=${ap.ao_released} sink_inputs=${si_res} source_outputs=${so_res}"
+
+  ## 5. Pause again, then start a new track directly from paused state (must NOT stay on ao=null!)
+  audio.player_pause ap
+  audio.set_waveform_active false
+  sync.sleep_ms 200
+  si_p2 = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_p2 = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  if si_p2 != 0 or so_p2 != 0
+    print "FAIL step5a(second-pause): sink_inputs=${si_p2} source_outputs=${so_p2}"
+    fails += 1
+
+  ok_b = audio.player_play_at ap wav_b 2 false false "test:pause_b" 3.0
+  audio.set_waveform_active true
+  mut st_b: i64 = -1
+  mut pos_b: i64 = -1
+  tries = 0
+  while tries < 50
+    sync.sleep_ms 60
+    pr_b = audio.player_poll_detailed ap (300 + tries)
+    st_b = pr_b[0]
+    pos_b = pr_b[1]
+    if st_b == 1 and pos_b >= 3150 and waveform_tap.earshot_tap_active != 0
+      break
+    tries += 1
+
+  si_b = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_b = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  if not ok_b or st_b != 1 or pos_b < 2800 or ap.ao_released or si_b < 1 or so_b < 1
+    print "FAIL step5b(play-from-paused): ok=${ok_b} st=${st_b} pos_ms=${pos_b} ao_released=${ap.ao_released} sink_inputs=${si_b} source_outputs=${so_b}"
+    fails += 1
+  else
+    print "PASS step5(play-from-paused): st=${st_b} pos_ms=${pos_b} ao_released=${ap.ao_released} sink_inputs=${si_b} source_outputs=${so_b}"
+
+  ## 6. Stop playback -> 0 Earshot sink-inputs and 0 Earshot source-outputs
+  audio.player_stop ap
+  audio.set_waveform_active false
+  audio.remove_waveform_listener ()
+  sync.sleep_ms 200
+  si_stop = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
+  so_stop = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")
+  if si_stop != 0 or so_stop != 0 or ap.ao_released
+    print "FAIL step6(stop): ao_released=${ap.ao_released} sink_inputs=${si_stop} source_outputs=${so_stop}"
+    fails += 1
+  else
+    print "PASS step6(stop): ao_released=${ap.ao_released} sink_inputs=${si_stop} source_outputs=${so_stop}"
+
+  audio.player_shutdown ap
+  _ = fs.remove_file wav_a
+  _ = fs.remove_file wav_b
+
+  if fails > 0
+    print "PAUSE DEVICE RELEASE TEST FAILED (${fails} failure(s))"
+    return 1
+  print "ALL PAUSE DEVICE RELEASE TESTS PASSED"
+  0
+
+exit main

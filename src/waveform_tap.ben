@@ -1,8 +1,9 @@
 ## Pure-BenLang Live PipeWire/PulseAudio Speaker Monitor Waveform Tap (`src/waveform_tap.ben`)
-## Replaces `c/waveform_tap.c` using `libpulse-simple.so.0` via `ffi.dlopen`/`ffi.dlsym`
-## on a background `spawn` OS thread with 6-band Hann-windowed Goertzel spectrum analysis.
-## Mirrors upstream Rust `crates/speakers/src/lib.rs` (CENTRES, BLOCK=1024, Hann window,
-## 3-spread Goertzel, per-band adaptive peak + VU smoothing, active lifecycle).
+## Uses non-blocking `libpulse.so.0` (`pa_mainloop_prepare/poll/dispatch` + `pa_context` +
+## `pa_stream_peek/drop`) via `ffi.dlopen`/`ffi.dlsym` on a background `spawn` OS thread
+## with 6-band Hann-windowed Goertzel spectrum analysis.
+## Non-blocking 15ms poll guarantees immediate stream & context teardown when playback pauses
+## or stops even if the output sink (e.g. Bluetooth headphones) suspends immediately.
 import env
 import ffi
 import fs
@@ -22,16 +23,36 @@ struct TapAnalyser
   peaks: Array[f64]
   smoothed: Array[f64]
 
+## Non-blocking libpulse.so.0 FFI function table (owned by _tap_worker thread).
+struct PaApi
+  loaded: bool
+  fn_ml_new: i64
+  fn_ml_free: i64
+  fn_ml_get_api: i64
+  fn_ml_prepare: i64
+  fn_ml_poll: i64
+  fn_ml_dispatch: i64
+  fn_ctx_new: i64
+  fn_ctx_connect: i64
+  fn_ctx_disconnect: i64
+  fn_ctx_unref: i64
+  fn_ctx_get_state: i64
+  fn_st_new: i64
+  fn_st_connect_record: i64
+  fn_st_disconnect: i64
+  fn_st_unref: i64
+  fn_st_get_state: i64
+  fn_st_readable_size: i64
+  fn_st_peek: i64
+  fn_st_drop: i64
+
 ## Shared thread-safe state block (`ffi.global_get 56`, 16 i64 slots = 128 B):
 ## 0:  started (0/1)     — background worker thread spawned
 ## 8:  active (0/1)      — PipeWire/PulseAudio monitor stream currently open & capturing
 ## 16..56: bands[0..5] (0..255)
-## 64: fn_pa_simple_new
-## 72: fn_pa_simple_read
-## 80: fn_pa_simple_free
-## 88: wanted (0/1)      — effective wanted flag: (app_wants != 0) or (listeners > 0)
-## 96: app_wants (0/1)   — mirrors Rust APP_WANTS (set_active)
-## 104: listeners (i64)  — mirrors Rust LISTENERS (add_listener / remove_listener)
+## 88: wanted (0/1)      — effective wanted flag: app_wants != 0 (never open while paused)
+## 96: app_wants (0/1)   — set_active(playing)
+## 104: listeners (i64)  — /api/levels SSE listener refcount (receives zeros when paused)
 def _tap_state -> i64
   mut p: i64 = 0
   unsafe
@@ -42,22 +63,83 @@ def _tap_state -> i64
       ffi.global_set 56 p
   p
 
-def _try_load_pa h:i64 state:i64 -> bool
-  if h == 0
-    return false
-  mut ok = false
-  unsafe
-    f_new = ffi.dlsym h "pa_simple_new"
-    f_read = ffi.dlsym h "pa_simple_read"
-    f_free = ffi.dlsym h "pa_simple_free"
-    if f_new != 0 and f_read != 0 and f_free != 0
-      ffi.write_i64 state 64 f_new
-      ffi.write_i64 state 72 f_read
-      ffi.write_i64 state 80 f_free
-      ok = true
-  ok
+def _empty_pa_api -> PaApi
+  PaApi {
+    loaded: false,
+    fn_ml_new: 0,
+    fn_ml_free: 0,
+    fn_ml_get_api: 0,
+    fn_ml_prepare: 0,
+    fn_ml_poll: 0,
+    fn_ml_dispatch: 0,
+    fn_ctx_new: 0,
+    fn_ctx_connect: 0,
+    fn_ctx_disconnect: 0,
+    fn_ctx_unref: 0,
+    fn_ctx_get_state: 0,
+    fn_st_new: 0,
+    fn_st_connect_record: 0,
+    fn_st_disconnect: 0,
+    fn_st_unref: 0,
+    fn_st_get_state: 0,
+    fn_st_readable_size: 0,
+    fn_st_peek: 0,
+    fn_st_drop: 0
+  }
 
-def _find_pa_simple_from_maps -> String
+def _try_load_libpulse h:i64 -> PaApi
+  if h == 0
+    return _empty_pa_api ()
+  mut api = _empty_pa_api ()
+  unsafe
+    f_ml_new = ffi.dlsym h "pa_mainloop_new"
+    f_ml_free = ffi.dlsym h "pa_mainloop_free"
+    f_ml_get_api = ffi.dlsym h "pa_mainloop_get_api"
+    f_ml_prepare = ffi.dlsym h "pa_mainloop_prepare"
+    f_ml_poll = ffi.dlsym h "pa_mainloop_poll"
+    f_ml_dispatch = ffi.dlsym h "pa_mainloop_dispatch"
+    f_ctx_new = ffi.dlsym h "pa_context_new"
+    f_ctx_connect = ffi.dlsym h "pa_context_connect"
+    f_ctx_disconnect = ffi.dlsym h "pa_context_disconnect"
+    f_ctx_unref = ffi.dlsym h "pa_context_unref"
+    f_ctx_get_state = ffi.dlsym h "pa_context_get_state"
+    f_st_new = ffi.dlsym h "pa_stream_new"
+    f_st_connect_record = ffi.dlsym h "pa_stream_connect_record"
+    f_st_disconnect = ffi.dlsym h "pa_stream_disconnect"
+    f_st_unref = ffi.dlsym h "pa_stream_unref"
+    f_st_get_state = ffi.dlsym h "pa_stream_get_state"
+    f_st_readable_size = ffi.dlsym h "pa_stream_readable_size"
+    f_st_peek = ffi.dlsym h "pa_stream_peek"
+    f_st_drop = ffi.dlsym h "pa_stream_drop"
+    ok_ml = f_ml_new != 0 and f_ml_free != 0 and f_ml_get_api != 0 and f_ml_prepare != 0 and f_ml_poll != 0 and f_ml_dispatch != 0
+    ok_ctx = f_ctx_new != 0 and f_ctx_connect != 0 and f_ctx_disconnect != 0 and f_ctx_unref != 0 and f_ctx_get_state != 0
+    ok_st = f_st_new != 0 and f_st_connect_record != 0 and f_st_disconnect != 0 and f_st_unref != 0 and f_st_get_state != 0 and f_st_readable_size != 0 and f_st_peek != 0 and f_st_drop != 0
+    if ok_ml and ok_ctx and ok_st
+      api = PaApi {
+        loaded: true,
+        fn_ml_new: f_ml_new,
+        fn_ml_free: f_ml_free,
+        fn_ml_get_api: f_ml_get_api,
+        fn_ml_prepare: f_ml_prepare,
+        fn_ml_poll: f_ml_poll,
+        fn_ml_dispatch: f_ml_dispatch,
+        fn_ctx_new: f_ctx_new,
+        fn_ctx_connect: f_ctx_connect,
+        fn_ctx_disconnect: f_ctx_disconnect,
+        fn_ctx_unref: f_ctx_unref,
+        fn_ctx_get_state: f_ctx_get_state,
+        fn_st_new: f_st_new,
+        fn_st_connect_record: f_st_connect_record,
+        fn_st_disconnect: f_st_disconnect,
+        fn_st_unref: f_st_unref,
+        fn_st_get_state: f_st_get_state,
+        fn_st_readable_size: f_st_readable_size,
+        fn_st_peek: f_st_peek,
+        fn_st_drop: f_st_drop
+      }
+  api
+
+def _find_libpulse_from_maps -> String
   raw = (fs.read_text "/proc/self/maps") ?? ""
   if raw.is_empty
     return ""
@@ -66,73 +148,62 @@ def _find_pa_simple_from_maps -> String
       idx = line.index_of "/"
       if idx >= 0
         full = line[idx:].trim
-        sidx = full.index_of "/libpulse.so"
-        if sidx > 0
-          cand = "${full[0:sidx]}/libpulse-simple.so.0"
-          if fs.path_exists cand
-            return cand
+        if fs.path_exists full
+          return full
   ""
 
-def _load_pa_simple state:i64 -> bool
-  mut already = false
+def _load_libpulse -> PaApi
+  mut api = _empty_pa_api ()
   unsafe
-    if (ffi.read_i64 state 64) != 0 and (ffi.read_i64 state 72) != 0 and (ffi.read_i64 state 80) != 0
-      already = true
-  if already
-    return true
-  mut ok = false
-  unsafe
-    ## 1. Global symbol table (already linked) or standard dynamic linker (RPATH / ldconfig)
-    if _try_load_pa (ffi.dlopen "") state
-      ok = true
-    if not ok and (_try_load_pa (ffi.dlopen "libpulse-simple.so.0") state)
-      ok = true
-    if not ok and (_try_load_pa (ffi.dlopen "libpulse-simple.so") state)
-      ok = true
+    ## 1. Global symbol table (already linked via libmpv) or standard dynamic linker
+    api = _try_load_libpulse (ffi.dlopen "")
+    if not api.loaded
+      api = _try_load_libpulse (ffi.dlopen "libpulse.so.0")
+    if not api.loaded
+      api = _try_load_libpulse (ffi.dlopen "libpulse.so")
     ## 2. Standard NixOS / Linux system library directories
-    if not ok
+    if not api.loaded
       std_paths = [
-        "/run/current-system/sw/lib/libpulse-simple.so.0",
-        "/etc/profiles/per-user/ben/lib/libpulse-simple.so.0",
-        "/usr/lib/libpulse-simple.so.0",
-        "/usr/lib64/libpulse-simple.so.0",
-        "/usr/lib/x86_64-linux-gnu/libpulse-simple.so.0"
+        "/run/current-system/sw/lib/libpulse.so.0",
+        "/etc/profiles/per-user/ben/lib/libpulse.so.0",
+        "/usr/lib/libpulse.so.0",
+        "/usr/lib64/libpulse.so.0",
+        "/usr/lib/x86_64-linux-gnu/libpulse.so.0"
       ]
       for sp in std_paths
-        if not ok and (fs.path_exists sp)
-          if _try_load_pa (ffi.dlopen sp) state
-            ok = true
+        if not api.loaded and (fs.path_exists sp)
+          api = _try_load_libpulse (ffi.dlopen sp)
     ## 3. /ben/store native dep roots
-    if not ok
+    if not api.loaded
       ben_entries = (fs.list_dir "/ben/store") ?? []
       for ent in ben_entries
-        if not ok and ((ent.starts_with "pulseaudio-") or (ent.starts_with "libpulseaudio-"))
-          bp = "/ben/store/${ent}/lib/libpulse-simple.so.0"
+        if not api.loaded and ((ent.starts_with "pulseaudio-") or (ent.starts_with "libpulseaudio-"))
+          bp = "/ben/store/${ent}/lib/libpulse.so.0"
           if fs.path_exists bp
-            if _try_load_pa (ffi.dlopen bp) state
-              ok = true
-    ## 4. Sibling of any already-loaded libpulse.so (e.g. pulled in by libmpv)
-    if not ok
-      mp = _find_pa_simple_from_maps ()
+            api = _try_load_libpulse (ffi.dlopen bp)
+    ## 4. Already-mapped libpulse.so in /proc/self/maps
+    if not api.loaded
+      mp = _find_libpulse_from_maps ()
       if not mp.is_empty
-        if _try_load_pa (ffi.dlopen mp) state
-          ok = true
-    ## 5. Known NixOS store fallback
-    if not ok
-      known = "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/lib/libpulse-simple.so.0"
-      if fs.path_exists known
-        if _try_load_pa (ffi.dlopen known) state
-          ok = true
+        api = _try_load_libpulse (ffi.dlopen mp)
+    ## 5. Known NixOS store fallbacks
+    if not api.loaded
+      known_paths = [
+        "/nix/store/lihm41r1qh3yz8w6prgjsm62s8v4a9kk-libpulseaudio-17.0/lib/libpulse.so.0",
+        "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/lib/libpulse.so.0"
+      ]
+      for kp in known_paths
+        if not api.loaded and (fs.path_exists kp)
+          api = _try_load_libpulse (ffi.dlopen kp)
     ## 6. Last-resort /nix/store scan (runs once per process on background thread)
-    if not ok
+    if not api.loaded
       nix_entries = (fs.list_dir "/nix/store") ?? []
       for ent in nix_entries
-        if not ok and (ent.contains "pulseaudio-")
-          np = "/nix/store/${ent}/lib/libpulse-simple.so.0"
+        if not api.loaded and (ent.contains "pulseaudio-")
+          np = "/nix/store/${ent}/lib/libpulse.so.0"
           if fs.path_exists np
-            if _try_load_pa (ffi.dlopen np) state
-              ok = true
-  ok
+            api = _try_load_libpulse (ffi.dlopen np)
+  api
 
 def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
   mut s1 = 0.0
@@ -268,8 +339,45 @@ def _zero_state_bands state:i64 -> ()
       ffi.write_i64 state (16 + zb * 8) 0
       zb += 1
 
+def _pa_step api:PaApi ml:i64 timeout_us:i64 -> bool
+  mut ok = false
+  unsafe
+    r1 = ffi.sext_i32 (ffi.call2 api.fn_ml_prepare ml timeout_us)
+    if r1 >= 0
+      r2 = ffi.sext_i32 (ffi.call1 api.fn_ml_poll ml)
+      if r2 >= 0
+        r3 = ffi.sext_i32 (ffi.call1 api.fn_ml_dispatch ml)
+        if r3 >= 0
+          ok = true
+  ok
+
+def _pa_cleanup api:PaApi ml:i64 ctx:i64 stream:i64 -> ()
+  unsafe
+    if stream != 0
+      _ = ffi.call1 api.fn_st_disconnect stream
+      if ml != 0
+        _ = _pa_step api ml 0
+      _ = ffi.call1 api.fn_st_unref stream
+    if ctx != 0
+      _ = ffi.call1 api.fn_ctx_disconnect ctx
+      if ml != 0
+        _ = _pa_step api ml 0
+      _ = ffi.call1 api.fn_ctx_unref ctx
+    if ml != 0
+      _ = ffi.call1 api.fn_ml_free ml
+
+def _publish_analyzed_block state:i64 inout an:TapAnalyser samples:Array[f64] -> ()
+  out_bands = earshot_tap_analyze_block an samples
+  unsafe
+    if (ffi.read_i64 state 88) != 0
+      mut b: i64 = 0
+      while b < 6
+        ffi.write_i64 state (16 + b * 8) out_bands[b]
+        b += 1
+
 def _tap_worker state:i64 -> ()
-  if not (_load_pa_simple state)
+  api = _load_libpulse ()
+  if not api.loaded
     unsafe
       ffi.write_i64 state 8 0
     _zero_state_bands state
@@ -282,17 +390,14 @@ def _tap_worker state:i64 -> ()
     samples.push 0.0
     si += 1
 
-  mut fn_new: i64 = 0
-  mut fn_read: i64 = 0
-  mut fn_free: i64 = 0
   mut ss: i64 = 0
   mut attr: i64 = 0
-  mut err_p: i64 = 0
-  mut pcm: i64 = 0
+  mut data_slot: i64 = 0
+  mut nbytes_slot: i64 = 0
+  mut c_app: i64 = 0
+  mut c_stream: i64 = 0
+  mut c_dev: i64 = 0
   unsafe
-    fn_new = ffi.read_i64 state 64
-    fn_read = ffi.read_i64 state 72
-    fn_free = ffi.read_i64 state 80
     ## pa_sample_spec { int32 format=5 (PA_SAMPLE_FLOAT32LE), uint32 rate=48000, uint8 channels=1 }
     ss = ffi.alloc 16
     ffi.memset ss 0 16
@@ -307,14 +412,17 @@ def _tap_worker state:i64 -> ()
     ffi.write_i32 attr 8 -1
     ffi.write_i32 attr 12 -1
     ffi.write_i32 attr 16 4096
-    err_p = ffi.alloc 8
-    pcm = ffi.alloc 4096
+    data_slot = ffi.alloc 8
+    nbytes_slot = ffi.alloc 8
+    c_app = ffi.cstr "Earshot"
+    c_stream = ffi.cstr "waveform"
+    c_dev = ffi.cstr "@DEFAULT_MONITOR@"
 
-  if fn_new == 0 or fn_read == 0 or fn_free == 0 or ss == 0 or attr == 0 or err_p == 0 or pcm == 0
+  if ss == 0 or attr == 0 or data_slot == 0 or nbytes_slot == 0 or c_app == 0 or c_stream == 0 or c_dev == 0
     return ()
 
   while true
-    ## Wait cleanly while deactivated so no PipeWire/PulseAudio monitor stream is held open
+    ## Wait cleanly while deactivated so ZERO PipeWire/PulseAudio monitor streams exist
     mut want: i64 = 0
     unsafe
       want = ffi.read_i64 state 88
@@ -325,23 +433,128 @@ def _tap_worker state:i64 -> ()
       sync.sleep_ms 15
       continue
 
-    mut pa: i64 = 0
+    mut ml: i64 = 0
+    mut ctx: i64 = 0
+    mut stream: i64 = 0
+    mut conn_err = false
+
     unsafe
-      ffi.write_i32 err_p 0 0
-      ## PA_STREAM_RECORD = 2
-      pa = ffi.call9 fn_new 0 (ffi.cstr "Earshot") 2 (ffi.cstr "@DEFAULT_MONITOR@") (ffi.cstr "waveform") ss 0 attr err_p
-    if pa == 0
+      ml = ffi.call0 api.fn_ml_new
+      if ml != 0
+        ml_api = ffi.call1 api.fn_ml_get_api ml
+        if ml_api != 0
+          ctx = ffi.call2 api.fn_ctx_new ml_api c_app
+    if ml == 0 or ctx == 0
+      _pa_cleanup api ml ctx 0
       unsafe
         ffi.write_i64 state 8 0
       sync.sleep_ms 500
+      continue
+
+    mut rc_conn: i64 = -1
+    unsafe
+      rc_conn = ffi.sext_i32 (ffi.call4 api.fn_ctx_connect ctx 0 0 0)
+    if rc_conn < 0
+      _pa_cleanup api ml ctx 0
+      unsafe
+        ffi.write_i64 state 8 0
+      sync.sleep_ms 500
+      continue
+
+    ## Wait non-blockingly (10ms steps) for PA_CONTEXT_READY (4)
+    mut ctx_ready = false
+    mut wait_steps: i64 = 0
+    while wait_steps < 300
+      unsafe
+        want = ffi.read_i64 state 88
+      if want == 0
+        break
+      mut cst: i64 = 0
+      unsafe
+        cst = ffi.sext_i32 (ffi.call1 api.fn_ctx_get_state ctx)
+      if cst == 4
+        ctx_ready = true
+        break
+      if cst >= 5
+        conn_err = true
+        break
+      if not (_pa_step api ml 10000)
+        conn_err = true
+        break
+      wait_steps += 1
+
+    if not ctx_ready
+      _pa_cleanup api ml ctx 0
+      unsafe
+        ffi.write_i64 state 8 0
+      _zero_state_bands state
+      if conn_err
+        sync.sleep_ms 400
+      continue
+
+    unsafe
+      stream = ffi.call4 api.fn_st_new ctx c_stream ss 0
+    if stream == 0
+      _pa_cleanup api ml ctx 0
+      unsafe
+        ffi.write_i64 state 8 0
+      sync.sleep_ms 400
+      continue
+
+    ## PA_STREAM_ADJUST_LATENCY (0x2000 = 8192) — reaches PA_STREAM_READY immediately (~3ms)
+    ## even when the default sink is currently suspended; teardown on pause is non-blocking (<= 15ms).
+    mut rc_rec: i64 = -1
+    unsafe
+      rc_rec = ffi.sext_i32 (ffi.call4 api.fn_st_connect_record stream c_dev attr 8192)
+    if rc_rec < 0
+      _pa_cleanup api ml ctx stream
+      unsafe
+        ffi.write_i64 state 8 0
+      sync.sleep_ms 400
+      continue
+
+    ## Wait non-blockingly (10ms steps) for PA_STREAM_READY (2)
+    mut st_ready = false
+    wait_steps = 0
+    while wait_steps < 300
+      unsafe
+        want = ffi.read_i64 state 88
+      if want == 0
+        break
+      mut cst: i64 = 0
+      mut sst: i64 = 0
+      unsafe
+        cst = ffi.sext_i32 (ffi.call1 api.fn_ctx_get_state ctx)
+        sst = ffi.sext_i32 (ffi.call1 api.fn_st_get_state stream)
+      if cst >= 5 or sst >= 3
+        conn_err = true
+        break
+      if sst == 2
+        st_ready = true
+        break
+      if not (_pa_step api ml 10000)
+        conn_err = true
+        break
+      wait_steps += 1
+
+    if not st_ready
+      _pa_cleanup api ml ctx stream
+      unsafe
+        ffi.write_i64 state 8 0
+      _zero_state_bands state
+      if conn_err
+        sync.sleep_ms 400
       continue
 
     unsafe
       ffi.write_i64 state 8 1
 
     tap_analyser_reset an
+    mut fill: i64 = 0
     mut read_err = false
 
+    ## Non-blocking capture loop: 15ms max poll so want==0 ALWAYS disconnects within <= 15ms
+    ## even if the output sink is suspended and delivering zero monitor samples.
     while true
       mut still_want: i64 = 0
       unsafe
@@ -349,11 +562,16 @@ def _tap_worker state:i64 -> ()
       if still_want == 0
         break
 
-      mut rc: i64 = -1
+      mut cst: i64 = 0
+      mut sst: i64 = 0
       unsafe
-        ffi.write_i32 err_p 0 0
-        rc = ffi.sext_i32 (ffi.call4 fn_read pa pcm 4096 err_p)
-      if rc != 0
+        cst = ffi.sext_i32 (ffi.call1 api.fn_ctx_get_state ctx)
+        sst = ffi.sext_i32 (ffi.call1 api.fn_st_get_state stream)
+      if cst != 4 or sst != 2
+        read_err = true
+        break
+
+      if not (_pa_step api ml 15000)
         read_err = true
         break
 
@@ -362,40 +580,80 @@ def _tap_worker state:i64 -> ()
       if still_want == 0
         break
 
-      mut k: i64 = 0
-      unsafe
-        while k < 1024
-          mut v = ffi.read_f32 pcm (k * 4)
-          ## Clamp non-finite / NaN floats safely to 0.0
-          if not (v >= -100.0 and v <= 100.0)
-            v = 0.0
-          samples[k] = v
-          k += 1
+      ## Drain all available PCM fragments from the capture stream without blocking
+      while true
+        unsafe
+          still_want = ffi.read_i64 state 88
+        if still_want == 0
+          break
+        mut readable: i64 = 0
+        unsafe
+          readable = ffi.call1 api.fn_st_readable_size stream
+        if readable <= 0
+          break
+        mut pr: i64 = -1
+        mut dptr: i64 = 0
+        mut nbytes: i64 = 0
+        unsafe
+          ffi.write_i64 data_slot 0 0
+          ffi.write_i64 nbytes_slot 0 0
+          pr = ffi.sext_i32 (ffi.call3 api.fn_st_peek stream data_slot nbytes_slot)
+          dptr = ffi.read_i64 data_slot 0
+          nbytes = ffi.read_i64 nbytes_slot 0
+        if pr < 0
+          read_err = true
+          break
+        if nbytes <= 0
+          ## Empty buffer: must NOT call pa_stream_drop per PulseAudio API contract
+          break
+        nsamps = nbytes / 4
+        if dptr == 0
+          ## Hole in capture stream: emit zeros, MUST call pa_stream_drop
+          mut hi: i64 = 0
+          while hi < nsamps
+            samples[fill] = 0.0
+            fill += 1
+            if fill >= 1024
+              _publish_analyzed_block state an samples
+              fill = 0
+            hi += 1
+        else
+          mut k: i64 = 0
+          while k < nsamps
+            mut v = 0.0
+            unsafe
+              v = ffi.read_f32 dptr (k * 4)
+            if not (v >= -100.0 and v <= 100.0)
+              v = 0.0
+            samples[fill] = v
+            fill += 1
+            if fill >= 1024
+              _publish_analyzed_block state an samples
+              fill = 0
+            k += 1
+        unsafe
+          _ = ffi.call1 api.fn_st_drop stream
+      if read_err
+        break
 
-      out_bands = earshot_tap_analyze_block an samples
-      unsafe
-        if (ffi.read_i64 state 88) != 0
-          mut b: i64 = 0
-          while b < 6
-            ffi.write_i64 state (16 + b * 8) out_bands[b]
-            b += 1
-
-    ## Close capture stream completely & zero bands (desktop stops showing recording icon)
+    ## Immediately disconnect & destroy PulseAudio stream, context, and mainloop
     unsafe
-      _ = ffi.call1 fn_free pa
       ffi.write_i64 state 8 0
     _zero_state_bands state
+    _pa_cleanup api ml ctx stream
     if read_err
       sync.sleep_ms 300
 
 def _update_tap_wanted state:i64 -> ()
   if state == 0
     return ()
+  ## Only open the monitor tap while playback is actively running (app_wants != 0).
+  ## Connected /api/levels SSE listeners receive zeros while paused so we never hold
+  ## @DEFAULT_MONITOR@ open when playback is paused/stopped.
   mut want = false
   unsafe
     app_w = ffi.read_i64 state 96
-    lcnt = ffi.read_i64 state 104
-    want = (app_w != 0) or (lcnt > 0)
+    want = app_w != 0
   if not want
     unsafe
       ffi.write_i64 state 88 0
@@ -421,8 +679,7 @@ def _update_tap_wanted state:i64 -> ()
       _tap_worker state
   ()
 
-## Controls PipeWire/PulseAudio monitor capture lifecycle (1:1 with Rust speakers::set_active).
-## Updates APP_WANTS; the recording stays on while APP_WANTS or LISTENERS > 0.
+## Controls PipeWire/PulseAudio monitor capture lifecycle (active ONLY while playing).
 pub def earshot_tap_set_active active:bool -> ()
   if not active
     mut p: i64 = 0
@@ -444,7 +701,7 @@ pub def earshot_tap_set_active active:bool -> ()
     ffi.write_i64 state 96 1
   _update_tap_wanted state
 
-## Increments LISTENERS refcount (1:1 with Rust speakers::listen).
+## Increments LISTENERS refcount (for /api/levels SSE subscribers).
 pub def earshot_tap_add_listener -> ()
   if not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
     return ()
@@ -456,7 +713,7 @@ pub def earshot_tap_add_listener -> ()
     ffi.write_i64 state 104 (cur + 1)
   _update_tap_wanted state
 
-## Decrements LISTENERS refcount (1:1 with Rust speakers::Listening::drop).
+## Decrements LISTENERS refcount (for /api/levels SSE subscribers).
 pub def earshot_tap_remove_listener -> ()
   mut p: i64 = 0
   unsafe

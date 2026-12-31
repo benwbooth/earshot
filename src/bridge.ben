@@ -590,16 +590,22 @@ def b_audio_load r:ui_js.HostReq -> ui_js.Val
   ui_js.bool true
 
 def b_audio_play _r:ui_js.HostReq -> ui_js.Val
+  G_WAVE_ACTIVE = true
+  audio.set_waveform_active true
   if let Some(ch) = G_AUDIO_CMD_CH
     _ = ch.send (AudioCmd { cmd: 2, kind: "", target: "", key: "", start_sec: 0.0, vol: 0, muted: false, seq: G_AUDIO_GEN })
   ui_js.Val.Undef
 
 def b_audio_pause _r:ui_js.HostReq -> ui_js.Val
+  G_WAVE_ACTIVE = false
+  audio.set_waveform_active false
   if let Some(ch) = G_AUDIO_CMD_CH
     _ = ch.send (AudioCmd { cmd: 3, kind: "", target: "", key: "", start_sec: 0.0, vol: 0, muted: false, seq: G_AUDIO_GEN })
   ui_js.Val.Undef
 
 def b_audio_stop _r:ui_js.HostReq -> ui_js.Val
+  G_WAVE_ACTIVE = false
+  audio.set_waveform_active false
   G_AUDIO_GEN += 1
   seq = G_AUDIO_GEN
   if let Some(gm) = G_AUDIO_GEN_MTX

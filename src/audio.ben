@@ -81,6 +81,8 @@ struct WavAnalysis
 
 struct AudioPlayer
   started: bool
+  is_dummy: bool
+  ao_released: bool
   backend: i64
   lib_handle: i64
   ctx: i64
@@ -551,6 +553,8 @@ def analyze_audio_file path:String -> WavAnalysis
 def player_new -> AudioPlayer
   AudioPlayer {
     started: false,
+    is_dummy: false,
+    ao_released: false,
     backend: 0,
     lib_handle: 0,
     ctx: 0,
@@ -615,6 +619,14 @@ def _mpv_get_prop_p p:AudioPlayer name:String -> String
         _ = ffi.call1 p.fn_mpv_free ptr
   out
 
+def _mpv_cmd_str p:AudioPlayer cmd:String -> i64
+  if p.ctx == 0 or p.fn_mpv_cmd_str == 0
+    return -1
+  mut rc: i64 = -1
+  unsafe
+    rc = _audio_sext32 (ffi.call2 p.fn_mpv_cmd_str p.ctx (ffi.cstr cmd))
+  rc
+
 def player_ensure_started inout p:AudioPlayer -> bool
   if p.started
     return true
@@ -651,6 +663,8 @@ def player_ensure_started inout p:AudioPlayer -> bool
           rc = _audio_sext32 (ffi.call1 fn_init ctx)
           if rc == 0
             p.started = true
+            p.is_dummy = dummy
+            p.ao_released = false
             p.backend = 1
             p.lib_handle = hm
             p.ctx = ctx
@@ -692,6 +706,8 @@ def player_ensure_started inout p:AudioPlayer -> bool
             mp = ffi.call1 fn_mpnew inst
             if mp != 0
               p.started = true
+              p.is_dummy = dummy
+              p.ao_released = false
               p.backend = 2
               p.lib_handle = hv
               p.ctx = inst
@@ -759,6 +775,10 @@ pub def player_play_at inout p:AudioPlayer url:String vol_pct:i64 muted:bool lev
   p.gain_db = compute_gain_db yt p.measured_lufs p.has_measured
   mut ok = false
   if p.backend == 1
+    if p.ao_released and (not p.is_dummy)
+      _mpv_set_prop_p p "ao" "pipewire,pulse,alsa"
+      _ = _mpv_cmd_str p "ao-reload"
+      p.ao_released = false
     ## Set start offset BEFORE loadfile so resuming at a saved timestamp starts directly there with zero 0:00 blip
     if start_sec > 0.5
       _mpv_set_prop_p p "start" "+${_fmt_sec_1dp start_sec}"
@@ -810,6 +830,10 @@ def player_pause inout p:AudioPlayer -> ()
     return ()
   if p.backend == 1
     _mpv_set_prop_p p "pause" "yes"
+    if (not p.is_dummy) and (not p.ao_released)
+      _mpv_set_prop_p p "ao" "null"
+      _ = _mpv_cmd_str p "ao-reload"
+      p.ao_released = true
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
       if p.fn_vlc_set_pause != 0
@@ -819,6 +843,11 @@ def player_resume inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
+    if p.ao_released and (not p.is_dummy)
+      _mpv_set_prop_p p "ao" "pipewire,pulse,alsa"
+      _ = _mpv_cmd_str p "ao-reload"
+      p.ao_released = false
+      player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
     _mpv_set_prop_p p "pause" "no"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
@@ -829,9 +858,10 @@ def player_stop inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
-    unsafe
-      if p.fn_mpv_cmd_str != 0
-        _ = ffi.call2 p.fn_mpv_cmd_str p.ctx (ffi.cstr "stop")
+    _ = _mpv_cmd_str p "stop"
+    if p.ao_released and (not p.is_dummy)
+      _mpv_set_prop_p p "ao" "pipewire,pulse,alsa"
+      p.ao_released = false
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
       if p.fn_vlc_stop != 0
@@ -1075,6 +1105,8 @@ def player_shutdown inout p:AudioPlayer -> ()
   p.vlc_player = 0
   p.backend = 0
   p.started = false
+  p.is_dummy = false
+  p.ao_released = false
   p.pending_analysis_url = ""
 
 def _put_u16_le buf:i64 off:i64 v:i64 -> ()
