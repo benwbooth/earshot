@@ -1,0 +1,386 @@
+## End-to-end BenLang test for Earshot animated sidebar show/hide, Ctrl+Alt+S shortcut,
+## drag-to-resize (SplitHCursor + clamping + double-click reset), TopBar brand sync,
+## canonical sidebar-show-symbolic icon rendering, and pre-first-frame state persistence.
+## Build & run:
+##   ben lang build /home/ben/src/earshot/tests/test_sidebar.ben -o /tmp/earshot_test_sidebar -I /home/ben/src/earshot/src && /tmp/earshot_test_sidebar
+import bridge
+import env
+import ffi
+import fs
+import http_client
+import library
+import math
+import string
+import ui
+import ui.qml_registry
+import ui_canvas
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+import ui_scene
+
+def approx a:f64 b:f64 tol:f64 -> bool = (math.abs (a - b)) <= tol
+
+def _find_by_id root:i64 target_id:String -> i64
+  if root < 0 or not (ui_core.alive root)
+    return -1
+  if ui_core.OBJS[root].id_name == target_id
+    return root
+  ci = ui_core.peek_ref root "contentItem"
+  if ci >= 0 and ci != root
+    r = _find_by_id ci target_id
+    if r >= 0
+      return r
+  kids = ui_core.children_of root
+  for k in kids
+    if k != ci
+      r = _find_by_id k target_id
+      if r >= 0
+        return r
+  -1
+
+def _abs_x item:i64 -> f64
+  mut x: f64 = 0.0
+  mut cur = item
+  mut guard: i64 = 0
+  while cur >= 0 and (ui_core.alive cur) and guard < 64
+    if ui_core.inherits cur "Window"
+      break
+    x += ui_core.peek_num cur "x"
+    cur = ui_core.OBJS[cur].vparent
+    guard += 1
+  x
+
+def _abs_y item:i64 -> f64
+  mut y: f64 = 0.0
+  mut cur = item
+  mut guard: i64 = 0
+  while cur >= 0 and (ui_core.alive cur) and guard < 64
+    if ui_core.inherits cur "Window"
+      break
+    y += ui_core.peek_num cur "y"
+    cur = ui_core.OBJS[cur].vparent
+    guard += 1
+  y
+
+def _count_lit_pixels cid:i64 x0:i64 y0:i64 w:i64 h:i64 -> i64
+  px_ptr = ui_canvas.canvas_pixels_ptr cid
+  px_w = ui_canvas.canvas_pixel_w cid
+  px_h = ui_canvas.canvas_pixel_h cid
+  if px_ptr == 0 or px_w <= 0 or px_h <= 0
+    return 0
+  mut cnt: i64 = 0
+  mut y = y0
+  while y < y0 + h and y < px_h
+    mut x = x0
+    while x < x0 + w and x < px_w
+      if x >= 0 and y >= 0
+        mut px: i64 = 0
+        unsafe
+          px = ffi.read_u32 px_ptr (((y * px_w) + x) * 4)
+        r = (px >> 16) & 255
+        g = (px >> 8) & 255
+        bl = px & 255
+        if r > 60 or g > 60 or bl > 60
+          cnt += 1
+      x += 1
+    y += 1
+  cnt
+
+def _paint_and_save win:i64 out_path:String -> i64
+  sw = math.max_i64 1 ((ui_core.peek_num win "width" + 0.5) as i64)
+  sh = math.max_i64 1 ((ui_core.peek_num win "height" + 0.5) as i64)
+  cid = ui_canvas.canvas_new sw sh
+  ui_canvas.canvas_resize cid sw sh 1
+  ui_scene.paint_window win cid
+  if not out_path.is_empty
+    _ = ui.ui_canvas_save_png cid out_path
+  cid
+
+def _init_runtime cfg_dir:String db_dir:String -> ()
+  env.set_env "XDG_CONFIG_HOME" cfg_dir
+  env.set_env "BEN_TEST_RESTORE" "1"
+  env.set_env "BEN_NO_CRASH_UI" "1"
+  _ = fs.mkdir_p cfg_dir
+  _ = fs.mkdir_p db_dir
+  store = library.open_library_at db_dir
+  bridge.set_store store
+  http_client.init_curl
+  ui_scene.set_app_id "earshot-sidebar-test"
+  ui_controls_basic.init
+  qt_app = ui_items.qt_application_obj
+  if qt_app >= 0 and (ui_core.alive qt_app)
+    ui_core.write_raw qt_app "name" (ui_js.str "earshot-sidebar-test")
+  bridge.register_backend
+  ui.qml_registry.register_all
+
+def _create_main -> i64
+  win = ui_core.create "Main" ui_core.root_ctx -1
+  ui_items.polish_all
+  bridge.drain_async
+  ui_items.polish_all
+  win
+
+def main -> i64
+  tdir = "/tmp/earshot_sidebar_test"
+  cfg_dir = "${tdir}/config"
+  db_dir = "${tdir}/db"
+  _ = fs.remove_file "${db_dir}/earshot.db"
+  _ = fs.remove_file "${db_dir}/earshot.db-wal"
+  _ = fs.remove_file "${db_dir}/earshot.db-shm"
+  _ = fs.remove_file "${cfg_dir}/earshot-sidebar-test/window.json"
+  _ = fs.remove_file "${cfg_dir}/earshot-sidebar-test/location.json"
+
+  _init_runtime cfg_dir db_dir
+  win = _create_main
+  mut fails: i64 = 0
+
+  if win < 0 or not (ui_core.alive win)
+    print "FAIL: Main window failed to create"
+    return 1
+
+  top_bar = _find_by_id win "bar"
+  sb_wrap = _find_by_id win "sidebarWrap"
+  sb = _find_by_id win "sidebar"
+  splitter = _find_by_id win "sidebarSplitter"
+  edge_mouse = _find_by_id win "edgeMouse"
+  toggle_btn = ui_core.read_ref top_bar "sidebarToggleButton"
+  brand_row = _find_by_id win "brandRow"
+  search_box = ui_core.read_ref top_bar "searchField"
+
+  if top_bar < 0 or sb_wrap < 0 or sb < 0 or splitter < 0 or edge_mouse < 0 or toggle_btn < 0 or brand_row < 0 or search_box < 0
+    print "FAIL: missing key UI ids (topBar=${top_bar} sb_wrap=${sb_wrap} sb=${sb} splitter=${splitter} edge_mouse=${edge_mouse} toggle_btn=${toggle_btn} brand_row=${brand_row} search=${search_box})"
+    return 1
+
+  ## 1. Initial defaults & canonical icon & SplitHCursor
+  sw0 = ui_core.peek_num win "sidebarWidth"
+  rev_init = ui_core.peek_num win "sidebarReveal"
+  wrap_w0 = ui_core.peek_num sb_wrap "width"
+  if not (ui_core.peek_bool win "sidebarShown")
+    print "FAIL: expected initial sidebarShown=true"
+    fails += 1
+  if not (approx sw0 248.0 0.5)
+    print "FAIL: expected initial sidebarWidth=248, got ${sw0}"
+    fails += 1
+  if not (approx rev_init 1.0 0.01)
+    print "FAIL: expected initial sidebarReveal=1.0, got ${rev_init}"
+    fails += 1
+  if not (approx wrap_w0 248.0 1.0)
+    print "FAIL: expected initial sidebarWrap.width=248, got ${wrap_w0}"
+    fails += 1
+  if not (ui_core.peek_bool splitter "visible")
+    print "FAIL: expected initial sidebarSplitter.visible=true"
+    fails += 1
+
+  cs = ui_scene.resolve_cursor_shape edge_mouse
+  if cs != 12 or (ui_scene.qt_cursor_to_wl_shape cs) != 30
+    print "FAIL: expected Qt.SplitHCursor (12 -> wl 30), got cs=${cs}"
+    fails += 1
+
+  t_icon = ui_core.peek_str toggle_btn "iconName"
+  if t_icon != "sidebar-show-symbolic"
+    print "FAIL: expected toggle_btn iconName='sidebar-show-symbolic', got '${t_icon}'"
+    fails += 1
+
+  ## Verify TopBar geometry & zero overlap + lit pixels for sidebar-show-symbolic
+  tb_x = _abs_x toggle_btn
+  tb_y = _abs_y toggle_btn
+  tb_w = ui_core.peek_num toggle_btn "width"
+  tb_h = ui_core.peek_num toggle_btn "height"
+  br_x = _abs_x brand_row
+  br_w = ui_core.peek_num brand_row "width"
+  sr_x = _abs_x search_box
+  print "OPEN layout: toggle=(${tb_x},${tb_y},${tb_w}x${tb_h}) brand=(${br_x}..${br_x + br_w}) search_x=${sr_x} sidebar_w=${wrap_w0}"
+  if tb_x + tb_w > br_x or br_x + br_w > sr_x
+    print "FAIL: TopBar overlap in open state"
+    fails += 1
+  if not (approx (br_x + br_w) 248.0 2.0)
+    print "FAIL: expected brand right edge aligned to 248px, got ${br_x + br_w}"
+    fails += 1
+
+  cid_open = _paint_and_save win "/tmp/earshot_sidebar_open.png"
+  lit_toggle = _count_lit_pixels cid_open (tb_x as i64) (tb_y as i64) (tb_w as i64) (tb_h as i64)
+  ui_canvas.canvas_free cid_open
+  print "OPEN sidebarToggleButton lit pixels: ${lit_toggle}"
+  if lit_toggle < 15
+    print "FAIL: sidebar-show-symbolic icon did not render visible pixels (lit=${lit_toggle})"
+    fails += 1
+
+  ## 2. Click toggle button -> animated collapse (sidebarReveal 1.0 -> mid -> 0.0)
+  ui_scene.dispatch_click win (tb_x + tb_w * 0.5) (tb_y + tb_h * 0.5)
+  ui_items.polish_all
+  if ui_core.peek_bool win "sidebarShown"
+    print "FAIL: clicking sidebarToggleButton did not toggle sidebarShown to false"
+    fails += 1
+  rev0 = ui_core.peek_num win "sidebarReveal"
+  if not (approx rev0 1.0 0.05)
+    print "FAIL: expected sidebarReveal to animate smoothly from 1.0, got ${rev0}"
+    fails += 1
+
+  _ = ui_items.step_animations 90.0
+  ui_items.polish_all
+  rev_mid = ui_core.peek_num win "sidebarReveal"
+  wrap_mid = ui_core.peek_num sb_wrap "width"
+  inner_w_mid = ui_core.peek_num sb "width"
+  inner_x_mid = ui_core.peek_num sb "x"
+  print "MID collapse: reveal=${rev_mid} wrap_w=${wrap_mid} inner_w=${inner_w_mid} inner_x=${inner_x_mid}"
+  if rev_mid <= 0.05 or rev_mid >= 0.95
+    print "FAIL: expected intermediate animated sidebarReveal at 90ms, got ${rev_mid}"
+    fails += 1
+  if not (approx inner_w_mid 248.0 1.0) or inner_x_mid >= -1.0
+    print "FAIL: expected inner Sidebar to keep full width 248 and slide left cleanly"
+    fails += 1
+  if ui_core.peek_bool splitter "visible"
+    print "FAIL: expected splitter hidden during collapse animation"
+    fails += 1
+
+  _ = ui_items.step_animations 150.0
+  ui_items.polish_all
+  rev_end = ui_core.peek_num win "sidebarReveal"
+  wrap_end = ui_core.peek_num sb_wrap "width"
+  wrap_vis_end = ui_core.peek_bool sb_wrap "visible"
+  print "HIDDEN state: reveal=${rev_end} wrap_w=${wrap_end} wrap_vis=${wrap_vis_end}"
+  if not (approx rev_end 0.0 0.01) or wrap_vis_end
+    print "FAIL: expected sidebar fully collapsed (reveal=0, visible=false)"
+    fails += 1
+
+  br_x_hid = _abs_x brand_row
+  br_w_hid = ui_core.peek_num brand_row "width"
+  sr_x_hid = _abs_x search_box
+  print "HIDDEN layout: brand=(${br_x_hid}..${br_x_hid + br_w_hid}) search_x=${sr_x_hid}"
+  if br_w_hid >= 180.0 or br_x_hid + br_w_hid > sr_x_hid
+    print "FAIL: TopBar brand did not collapse cleanly when sidebar hidden (br_w=${br_w_hid})"
+    fails += 1
+
+  cid_hid = _paint_and_save win "/tmp/earshot_sidebar_hidden.png"
+  ui_canvas.canvas_free cid_hid
+
+  ## 3. Ctrl+Alt+S shortcut re-opens sidebar and does NOT toggle shuffle
+  pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
+  pl_h = ui_core.resolve_target_obj (ui_js.raw_ref pl_s)
+  shuf_before = if pl_h >= 0 then ui_core.peek_bool pl_h "shuffle" else false
+  ui_scene.dispatch_key win 83 (67108864 | 134217728) ""
+  ui_items.polish_all
+  if not (ui_core.peek_bool win "sidebarShown")
+    print "FAIL: Ctrl+Alt+S did not re-open sidebar"
+    fails += 1
+  shuf_after = if pl_h >= 0 then ui_core.peek_bool pl_h "shuffle" else false
+  if shuf_after != shuf_before
+    print "FAIL: Ctrl+Alt+S unexpectedly toggled Player.shuffle!"
+    fails += 1
+
+  _ = ui_items.step_animations 250.0
+  ui_items.polish_all
+  if not (approx (ui_core.peek_num win "sidebarReveal") 1.0 0.01) or not (ui_core.peek_bool splitter "visible")
+    print "FAIL: sidebar did not finish re-opening after Ctrl+Alt+S"
+    fails += 1
+
+  ## 4. AppMenu toggle-sidebar action
+  _ = ui_core.call_method win "menuAction" [(ui_js.str "toggle-sidebar")]
+  ui_items.polish_all
+  if ui_core.peek_bool win "sidebarShown"
+    print "FAIL: menuAction('toggle-sidebar') did not hide sidebar"
+    fails += 1
+  _ = ui_core.call_method win "menuAction" [(ui_js.str "toggle-sidebar")]
+  _ = ui_items.step_animations 250.0
+  ui_items.polish_all
+  if not (ui_core.peek_bool win "sidebarShown") or not (approx (ui_core.peek_num win "sidebarReveal") 1.0 0.01)
+    print "FAIL: menuAction('toggle-sidebar') did not re-show sidebar"
+    fails += 1
+
+  ## 5. Drag-to-resize wider (248 -> 340), clamp check, and double-click reset to 248
+  sp_x = (_abs_x splitter) + 4.0
+  sp_y = (_abs_y splitter) + 120.0
+  ui_scene.dispatch_press win sp_x sp_y 1
+  ui_items.polish_all
+  if not (ui_core.peek_bool win "sidebarDragging")
+    print "FAIL: expected sidebarDragging=true while dragging splitter"
+    fails += 1
+  ui_scene.dispatch_move win (sp_x + 92.0) sp_y
+  ui_items.polish_all
+  w_wide = ui_core.peek_num win "sidebarWidth"
+  ui_scene.dispatch_release win (sp_x + 92.0) sp_y 1
+  ui_items.polish_all
+  drag_after = ui_core.peek_bool win "sidebarDragging"
+  print "WIDE drag: sidebarWidth=${w_wide} dragging=${drag_after}"
+  if not (approx w_wide 340.0 2.0) or drag_after
+    print "FAIL: expected sidebarWidth~340 and sidebarDragging=false after drag"
+    fails += 1
+  br_x_wide = _abs_x brand_row
+  br_w_wide = ui_core.peek_num brand_row "width"
+  wrap_w_wide = ui_core.peek_num sb_wrap "width"
+  print "WIDE layout: brand=(${br_x_wide}..${br_x_wide + br_w_wide}) wrap_w=${wrap_w_wide}"
+  if not (approx (br_x_wide + br_w_wide) 340.0 2.0)
+    print "FAIL: TopBar brand right edge did not sync to 340px (got ${br_x_wide + br_w_wide})"
+    fails += 1
+
+  cid_wide = _paint_and_save win "/tmp/earshot_sidebar_wide.png"
+  ui_canvas.canvas_free cid_wide
+
+  ## Clamp check: drag far left -> clamps to 180
+  sp_x2 = (_abs_x splitter) + 4.0
+  ui_scene.dispatch_press win sp_x2 sp_y 1
+  ui_scene.dispatch_move win 40.0 sp_y
+  ui_scene.dispatch_release win 40.0 sp_y 1
+  ui_items.polish_all
+  w_min = ui_core.peek_num win "sidebarWidth"
+  print "MIN clamp: sidebarWidth=${w_min}"
+  if not (approx w_min 180.0 1.0)
+    print "FAIL: expected min clamp 180, got ${w_min}"
+    fails += 1
+
+  ## Double-click reset -> 248px and sidebarDragging=false
+  sp_x3 = (_abs_x splitter) + 4.0
+  ui_scene.dispatch_dblclick win sp_x3 sp_y
+  ui_items.polish_all
+  w_rst = ui_core.peek_num win "sidebarWidth"
+  drag_rst = ui_core.peek_bool win "sidebarDragging"
+  print "DBLCLICK reset: sidebarWidth=${w_rst} dragging=${drag_rst}"
+  if not (approx w_rst 248.0 1.0) or drag_rst
+    print "FAIL: double-click did not reset sidebarWidth to 248 with sidebarDragging=false"
+    fails += 1
+
+  ## 6. Persistence across restart (restored BEFORE first frame, zero flicker!)
+  _ = ui_core.assign win "sidebarWidth" (ui_js.num 316.0)
+  _ = ui_core.assign win "sidebarShown" (ui_js.bool false)
+  _ = ui_core.call_method win "savePlace" []
+  ui_items.settings_flush_all
+
+  win_json_path = "${cfg_dir}/earshot-sidebar-test/window.json"
+  mut saved_txt = ""
+  match fs.read_to_string win_json_path
+    Ok t -> saved_txt = t
+    Err _ -> saved_txt = ""
+  print "SAVED window.json: ${saved_txt}"
+  if not (saved_txt.contains "316") or not (saved_txt.contains "sidebarShown") or not (saved_txt.contains "false")
+    print "FAIL: window.json missing persisted sidebarWidth=316 or sidebarShown=false"
+    fails += 1
+
+  ## Simulate fresh app restart: create new Main window and inspect BEFORE any animation steps!
+  win2 = _create_main
+  w2_sw = ui_core.peek_num win2 "sidebarWidth"
+  w2_shown = ui_core.peek_bool win2 "sidebarShown"
+  w2_rev = ui_core.peek_num win2 "sidebarReveal"
+  sb_wrap2 = _find_by_id win2 "sidebarWrap"
+  w2_wrap_vis = if sb_wrap2 >= 0 then ui_core.peek_bool sb_wrap2 "visible" else true
+  print "RESTART (frame 0): sidebarWidth=${w2_sw} sidebarShown=${w2_shown} sidebarReveal=${w2_rev} wrap_vis=${w2_wrap_vis}"
+  if not (approx w2_sw 316.0 1.0) or w2_shown or not (approx w2_rev 0.0 0.01) or w2_wrap_vis
+    print "FAIL: restart did not restore sidebarWidth=316 + sidebarShown=false + sidebarReveal=0 before first frame"
+    fails += 1
+
+  bridge.shutdown_audio
+  bridge.shutdown_db
+  _ = fs.remove_file "${db_dir}/earshot.db"
+  _ = fs.remove_file "${db_dir}/earshot.db-wal"
+  _ = fs.remove_file "${db_dir}/earshot.db-shm"
+  _ = fs.remove_file win_json_path
+  _ = fs.remove_file "${cfg_dir}/earshot-sidebar-test/location.json"
+
+  if fails == 0
+    print "ALL_SIDEBAR_TESTS_PASSED"
+    return 0
+  print "SIDEBAR_TESTS_FAILED: ${fails}"
+  1
+
+exit main

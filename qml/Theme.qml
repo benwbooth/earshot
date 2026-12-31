@@ -48,6 +48,8 @@ QtObject {
     }
 
     function icon(name) {
+        if (name && (name.indexOf("-symbolic") >= 0 || name.indexOf("|") >= 0))
+            return "image://icon/" + name
         return "qrc:/qt/qml/Earshot/qml/icons/" + name + ".svg"
     }
 }

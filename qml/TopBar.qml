@@ -11,14 +11,19 @@ Rectangle {
     id: bar
     required property var window
     property bool canGoBack: false
+    property bool sidebarShown: true
+    property real sidebarWidth: 248
+    property real sidebarReveal: 1.0
     property alias searchField: search
     property alias menuButton: menuButton
+    property alias sidebarToggleButton: sidebarToggleButton
     // Whether the window's menu is open, and when it last closed (a second
     // click on the button closes it).
     property bool menuShown: false
     property real menuClosedAt: 0
     signal backClicked()
     signal menuClicked()
+    signal toggleSidebarClicked()
 
     implicitHeight: 56
     color: Theme.sidebar
@@ -89,10 +94,11 @@ Rectangle {
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
 
     RowLayout {
+        id: topRow
         anchors.fill: parent
-        anchors.leftMargin: 16
+        anchors.leftMargin: 12
         anchors.rightMargin: 8
-        spacing: 12
+        spacing: 10
 
         WindowButtons {
             visible: bar.buttonStyle === "mac"
@@ -101,9 +107,24 @@ Rectangle {
             Layout.rightMargin: 8
         }
 
-        // Brand, as wide as the sidebar below it so the search lines up with the content
+        IconButton {
+            id: sidebarToggleButton
+            iconName: "sidebar-show-symbolic"
+            iconSize: 18
+            color: bar.sidebarShown ? Theme.text : Theme.textMuted
+            tip: "Toggle Sidebar (Ctrl+Alt+S)"
+            onClicked: bar.toggleSidebarClicked()
+        }
+
+        // Brand: tracks the sidebar width when open so Back/Search line up with
+        // the content column, and collapses cleanly to its natural width when hidden.
         RowLayout {
-            Layout.preferredWidth: 248 - 16 - (bar.buttonStyle === "mac" ? 60 : 0)
+            id: brandRow
+            readonly property real minBrandW: 28 + spacing + Math.ceil(brandLabel.implicitWidth) + 6
+            readonly property real leftUsed: 12 + (bar.buttonStyle === "mac" ? 68 : 0) + sidebarToggleButton.implicitWidth + topRow.spacing
+            readonly property real targetEdge: Math.min(Math.round(bar.sidebarWidth * bar.sidebarReveal), Math.max(180, bar.width - 520))
+            Layout.preferredWidth: Math.max(minBrandW, targetEdge - leftUsed)
+            Layout.minimumWidth: minBrandW
             Layout.fillWidth: false
             spacing: 10
             Image {
@@ -113,6 +134,7 @@ Rectangle {
                 Layout.preferredHeight: 28
             }
             Text {
+                id: brandLabel
                 text: "Earshot"
                 color: Theme.text
                 font.pixelSize: 18
