@@ -14,6 +14,9 @@ libs = [
   "/ben/store/libpng-1.6.59-7f0an6sc4prbws881hpir0gcjsscsjsc/lib64/libpng16.so.16"
 ]
 
+[dev]
+watch = ["src", "out/web", "assets", "icons"]
+
 # ── Apps: `ben dev` watches, builds, installs and launches these (see `ben dev help`) ──
 
 [[app]]
