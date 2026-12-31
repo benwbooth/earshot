@@ -14,7 +14,7 @@ import loudness
 import math
 import path
 import process
-import qml.qml_registry
+import ui.qml_registry
 import radio
 import random
 import server
@@ -152,7 +152,7 @@ def _run_interactive_ui_tests -> i64
 
   ui_controls_basic.init ()
   bridge.register_backend ()
-  qml.qml_registry.register_all ()
+  ui.qml_registry.register_all ()
   api_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Api"
   api_h = ui_js.raw_ref api_s
   if api_h >= 0
@@ -323,7 +323,7 @@ def main_run -> i64
 
   ui_controls_basic.init ()
   bridge.register_backend ()
-  qml.qml_registry.register_all ()
+  ui.qml_registry.register_all ()
   api_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Api"
   api_h = ui_js.raw_ref api_s
   if api_h >= 0
