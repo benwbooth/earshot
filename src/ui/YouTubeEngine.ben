@@ -62,6 +62,11 @@ def _q_hdl_1 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "list" (ui_js.call_method (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "parse" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "memory") "watchOnly")]) "filter" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_2 _q_ctx _q_scope _q_env _q_call.args))])
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "list") "unshift" [(_q_env_get _q_ctx _q_scope _q_env "id")])
   _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "memory") "watchOnly" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "stringify" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "list") "slice" [(ui_js.num 0.0), (ui_js.num 500.0)])]))
+  mut _q_t0 = (_q_env_get _q_ctx _q_scope _q_env "settingsReady")
+  if ui_js.truthy _q_t0
+    _q_t0 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "allowStatePersistence" [])
+  if ui_js.truthy _q_t0
+    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "memory") "sync" [])
   ui_js.Val.Undef
 
 def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -74,10 +79,10 @@ def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _ = (_q_env_set _q_ctx _q_scope _q_env "begun" (ui_js.bool false))
   _ = (_q_env_set _q_ctx _q_scope _q_env "held" (ui_js.bool false))
   _ = (_q_env_set _q_ctx _q_scope _q_env "videoId" (_q_env_get _q_ctx _q_scope _q_env "id"))
-  mut _q_t0 = (_q_env_get _q_ctx _q_scope _q_env "start")
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.num 0.0)
-  _ = (_q_env_set _q_ctx _q_scope _q_env "position" _q_t0)
+  mut _q_t1 = (_q_env_get _q_ctx _q_scope _q_env "start")
+  if not (ui_js.truthy _q_t1)
+    _q_t1 = (ui_js.num 0.0)
+  _ = (_q_env_set _q_ctx _q_scope _q_env "position" _q_t1)
   _ = (_q_env_set _q_ctx _q_scope _q_env "duration" (ui_js.num 0.0))
   _ = (_q_env_set _q_ctx _q_scope _q_env "playerState" (ui_js.num 3.0))
   ui_js.Val.Undef
@@ -87,10 +92,10 @@ def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "start" (ui_js.arg _q_args 1)
   _ = (_q_env_call _q_ctx _q_scope _q_env "reset" [(_q_env_get _q_ctx _q_scope _q_env "id"), (_q_env_get _q_ctx _q_scope _q_env "start")])
-  mut _q_t1 = (_q_env_get _q_ctx _q_scope _q_env "start")
-  if not (ui_js.truthy _q_t1)
-    _q_t1 = (ui_js.num 0.0)
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "yt"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "id")]), _q_t1])
+  mut _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "start")
+  if not (ui_js.truthy _q_t2)
+    _q_t2 = (ui_js.num 0.0)
+  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "yt"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "id")]), _q_t2])
   ui_js.Val.Undef
 
 def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -98,10 +103,10 @@ def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "url" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "start" (ui_js.arg _q_args 1)
   _ = (_q_env_call _q_ctx _q_scope _q_env "reset" [(ui_js.add (ui_js.str "audio:") (_q_env_get _q_ctx _q_scope _q_env "url")), (_q_env_get _q_ctx _q_scope _q_env "start")])
-  mut _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "start")
-  if not (ui_js.truthy _q_t2)
-    _q_t2 = (ui_js.num 0.0)
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "audio"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "url")]), _q_t2])
+  mut _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "start")
+  if not (ui_js.truthy _q_t3)
+    _q_t3 = (ui_js.num 0.0)
+  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "audio"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "url")]), _q_t3])
   ui_js.Val.Undef
 
 def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -109,10 +114,10 @@ def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "trackId" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "start" (ui_js.arg _q_args 1)
   _ = (_q_env_call _q_ctx _q_scope _q_env "reset" [(ui_js.add (ui_js.str "soundcloud:") (_q_env_get _q_ctx _q_scope _q_env "trackId")), (_q_env_get _q_ctx _q_scope _q_env "start")])
-  mut _q_t3 = (_q_env_get _q_ctx _q_scope _q_env "start")
-  if not (ui_js.truthy _q_t3)
-    _q_t3 = (ui_js.num 0.0)
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "sc"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "trackId")]), _q_t3])
+  mut _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "start")
+  if not (ui_js.truthy _q_t4)
+    _q_t4 = (ui_js.num 0.0)
+  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "sc"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "trackId")]), _q_t4])
   ui_js.Val.Undef
 
 def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -120,10 +125,10 @@ def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "key" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "start" (ui_js.arg _q_args 1)
   _ = (_q_env_call _q_ctx _q_scope _q_env "reset" [(ui_js.add (ui_js.str "mixcloud:") (_q_env_get _q_ctx _q_scope _q_env "key")), (_q_env_get _q_ctx _q_scope _q_env "start")])
-  mut _q_t4 = (_q_env_get _q_ctx _q_scope _q_env "start")
-  if not (ui_js.truthy _q_t4)
-    _q_t4 = (ui_js.num 0.0)
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "mc"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "key")]), _q_t4])
+  mut _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "start")
+  if not (ui_js.truthy _q_t5)
+    _q_t5 = (ui_js.num 0.0)
+  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "_audioLoad" [(ui_js.str "mc"), (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "key")]), _q_t5])
   ui_js.Val.Undef
 
 def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -162,19 +167,19 @@ def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   ui_js.obj_put _q_env "now" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" [])
-  mut _q_t8 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "begun"))
+  mut _q_t9 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "begun"))
+  if ui_js.truthy _q_t9
+    _q_t9 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "held"))
+  mut _q_t8 = _q_t9
   if ui_js.truthy _q_t8
-    _q_t8 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "held"))
+    _q_t8 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.num 2.0))
   mut _q_t7 = _q_t8
   if ui_js.truthy _q_t7
-    _q_t7 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.num 2.0))
+    _q_t7 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "loadedAt") (ui_js.num 0.0))
   mut _q_t6 = _q_t7
   if ui_js.truthy _q_t6
-    _q_t6 = (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "loadedAt") (ui_js.num 0.0))
-  mut _q_t5 = _q_t6
-  if ui_js.truthy _q_t5
-    _q_t5 = (ui_js.gt (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "now") (_q_env_get _q_ctx _q_scope _q_env "loadedAt")) (ui_js.num 45000.0))
-  if ui_js.truthy _q_t5
+    _q_t6 = (ui_js.gt (ui_js.sub (_q_env_get _q_ctx _q_scope _q_env "now") (_q_env_get _q_ctx _q_scope _q_env "loadedAt")) (ui_js.num 45000.0))
+  if ui_js.truthy _q_t6
     _ = (_q_env_set _q_ctx _q_scope _q_env "loadedAt" (ui_js.num 0.0))
     _ = (_q_env_call _q_ctx _q_scope _q_env "failed" [(ui_js.num 1006.0), (_q_env_call _q_ctx _q_scope _q_env "describe" [(ui_js.num 1006.0)])])
   ui_js.Val.Undef
@@ -217,10 +222,10 @@ def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error")
     _ = (_q_env_call _q_ctx _q_scope _q_env "failed" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error"), (_q_env_call _q_ctx _q_scope _q_env "describe" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "error")])])
   else
-    mut _q_t9 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "ended")
-    if ui_js.truthy _q_t9
-      _q_t9 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "videoId") (ui_js.str ""))
-    if ui_js.truthy _q_t9
+    mut _q_t10 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "status") "ended")
+    if ui_js.truthy _q_t10
+      _q_t10 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "videoId") (ui_js.str ""))
+    if ui_js.truthy _q_t10
       _ = (_q_env_call _q_ctx _q_scope _q_env "ended" [])
   ui_js.Val.Undef
 
@@ -233,13 +238,13 @@ def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     return (ui_js.str "YouTube's player couldn't play this video.")
   if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 100.0))
     return (ui_js.str "This video was removed or made private.")
-  mut _q_t11 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 101.0))
+  mut _q_t12 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 101.0))
+  if not (ui_js.truthy _q_t12)
+    _q_t12 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 150.0))
+  mut _q_t11 = _q_t12
   if not (ui_js.truthy _q_t11)
-    _q_t11 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 150.0))
-  mut _q_t10 = _q_t11
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 153.0))
-  if ui_js.truthy _q_t10
+    _q_t11 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 153.0))
+  if ui_js.truthy _q_t11
     return (ui_js.str "This video's owner doesn't allow it to play outside youtube.com.")
   if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "code") (ui_js.num 1001.0))
     return (ui_js.str "Bandcamp's audio stopped loading.")
@@ -266,10 +271,10 @@ def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
-  mut _q_t12 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.num 3.0))
-  if not (ui_js.truthy _q_t12)
-    _q_t12 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.neg (ui_js.num 1.0)))
-  _q_t12
+  mut _q_t13 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.num 3.0))
+  if not (ui_js.truthy _q_t13)
+    _q_t13 = (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.neg (ui_js.num 1.0)))
+  _q_t13
 
 def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
@@ -277,25 +282,30 @@ def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_hdl_21 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
+  _ = (_q_env_set _q_ctx _q_scope _q_env "settingsReady" (ui_js.bool true))
+  ui_js.Val.Undef
+
+def _q_hdl_22 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+  _q_env = _q_env_root ()
   if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "playerState") (ui_js.num 1.0))
     _ = (_q_env_set _q_ctx _q_scope _q_env "begun" (ui_js.bool true))
     _ = (_q_env_set _q_ctx _q_scope _q_env "restartedFor" (ui_js.str ""))
   ui_js.Val.Undef
 
-def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "engine") "videoId") (ui_js.str ""))
 
-def _q_hdl_23 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "engine") "pollEmbedded" [])
   ui_js.Val.Undef
 
-def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
+def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root ()
   (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "engine") "videoId") (ui_js.str ""))
 
-def _q_hdl_25 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
+def _q_hdl_26 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root ()
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "engine") "checkStalled" [])
   ui_js.Val.Undef
@@ -318,6 +328,7 @@ def build_YouTubeEngine _q_req:ui_core.BuildReq -> i64
   _ = ui_core.declare _q_o0 "volume" "int" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "watchOpened" "double" (ui_js.num 0.0)
   _ = ui_core.declare _q_o0 "watchState" "int" (ui_js.num 0.0)
+  _ = ui_core.declare _q_o0 "settingsReady" "bool" (ui_js.bool false)
   _ = ui_core.declare _q_o0 "memory" "var" (ui_js.Val.Undef)
   _q_o1 = ui_core.child "Settings" _q_ctx _q_o0
   _ = ui_core.declare _q_o1 "watchOnly" "string" (ui_js.str "")
@@ -363,6 +374,7 @@ def build_YouTubeEngine _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "volume" (ui_js.num 80.0)
   ui_core.set_value _q_o0 "watchOpened" (ui_js.num 0.0)
   ui_core.bind _q_o0 "watchState" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o0)
+  ui_core.set_value _q_o0 "settingsReady" (ui_js.bool false)
   ui_core.set_value _q_o0 "memory" (ui_js.ref _q_o1)
   ui_core.set_value _q_o1 "watchOnly" (ui_js.str "[]")
   ui_core.set_value _q_o1 "category" (ui_js.str "youtube")
@@ -379,15 +391,16 @@ def build_YouTubeEngine _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o0 "height" (ui_js.num 1.0)
   ui_core.set_value _q_o0 "opacity" (ui_js.num 0.0)
   ui_core.set_value _q_o0 "enabled" (ui_js.bool false)
-  ui_core.on _q_o0 "playerStateChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_21 _q_ctx _q_o0 _q_args)
+  ui_core.on _q_o0 "completed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_21 _q_ctx _q_o0 _q_args)
+  ui_core.on _q_o0 "playerStateChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_22 _q_ctx _q_o0 _q_args)
   ui_core.set_value _q_o2 "interval" (ui_js.num 250.0)
   ui_core.set_value _q_o2 "repeat" (ui_js.bool true)
-  ui_core.bind _q_o2 "running" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o2)
-  ui_core.on _q_o2 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_23 _q_ctx _q_o2 _q_args)
+  ui_core.bind _q_o2 "running" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o2)
+  ui_core.on _q_o2 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_24 _q_ctx _q_o2 _q_args)
   ui_core.set_value _q_o3 "interval" (ui_js.num 1000.0)
   ui_core.set_value _q_o3 "repeat" (ui_js.bool true)
-  ui_core.bind _q_o3 "running" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o3)
-  ui_core.on _q_o3 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_25 _q_ctx _q_o3 _q_args)
+  ui_core.bind _q_o3 "running" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o3)
+  ui_core.on _q_o3 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_26 _q_ctx _q_o3 _q_args)
   ui_core.defer_bindings_end ()
   _q_o0
 

@@ -613,7 +613,7 @@ def main_run -> i64
     fx = foryou_pt.x
     fy = foryou_pt.y
     scroll_lines: Array[String] = [
-      "wait 600",
+      "wait 3000",
       "paint",
       "dump scroll_0",
       "move $fx $fy",

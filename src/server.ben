@@ -15,7 +15,7 @@ import catalog
 import foryou
 import library
 import radio
-from catalog import Track, Album, Playlist
+from catalog import Track, Album, Playlist, Artist, Genre
 from library import LibraryStore
 
 struct SrvHttpRequest
@@ -300,38 +300,33 @@ def _era_color_hex e:catalog.Era -> String
 
 ## ── Thread-safe Library Revision, Reports Ring Buffer & SSE Helpers ─────────
 
-def _lib_rev_slot -> i64
-  mut p: i64 = 0
-  unsafe
-    p = ffi.global_get 58
-    if p == 0
-      p = ffi.alloc 16
-      ffi.memset p 0 16
-      ffi.global_set 58 p
-  p
+struct EnvCache
+  keys: Array[String]
+  b64: Array[String]
+  frames: Array[i64]
+  source: Array[String]
+
+struct HomeCache
+  ts_secs: i64
+  data: String
+
+static mut G_LIB_REV_MTX: Mutex[i64] = Mutex.new 0
+static mut G_CLIENT_REPORTS_MTX: Mutex[Array[String]] = Mutex.new []
+static mut G_ENV_CACHE_MTX: Mutex[EnvCache] = Mutex.new (EnvCache { keys: [], b64: [], frames: [], source: [] })
+static mut G_ENV_TMP_SEQ: Mutex[i64] = Mutex.new 0
+static mut G_HOME_CACHE_MTX: Mutex[HomeCache] = Mutex.new (HomeCache { ts_secs: 0, data: "" })
 
 pub def library_rev -> i64
-  slot = _lib_rev_slot ()
-  if slot == 0
-    return 0
-  unsafe
-    ffi.read_i64 slot 0
+  G_LIB_REV_MTX.get
 
 pub def bump_library_rev -> ()
-  slot = _lib_rev_slot ()
-  if slot != 0
-    unsafe
-      cur = ffi.read_i64 slot 0
-      ffi.write_i64 slot 0 (cur + 1)
-
-static mut G_CLIENT_REPORTS: Array[String] = []
-static mut G_ENV_KEYS: Array[String] = []
-static mut G_ENV_B64: Array[String] = []
-static mut G_ENV_FRAMES: Array[i64] = []
-static mut G_ENV_SOURCE: Array[String] = []
+  mut cur = G_LIB_REV_MTX.raw_lock
+  cur += 1
+  G_LIB_REV_MTX.raw_store cur
+  G_LIB_REV_MTX.unlock
 
 pub def recent_reports -> Array[String]
-  G_CLIENT_REPORTS
+  G_CLIENT_REPORTS_MTX.get
 
 def _record_report user_agent:String body:String -> String
   ua_words = user_agent.trim.split " "
@@ -353,9 +348,12 @@ def _record_report user_agent:String body:String -> String
     i += 1
   entry = "earshot web [${browser}]: ${clean}"
   eprint entry
-  G_CLIENT_REPORTS.push entry
-  if G_CLIENT_REPORTS.length > 100
-    G_CLIENT_REPORTS = G_CLIENT_REPORTS[1:]
+  mut reps = G_CLIENT_REPORTS_MTX.raw_lock
+  reps.push entry
+  if reps.length > 100
+    reps = reps[1:]
+  G_CLIENT_REPORTS_MTX.raw_store reps
+  G_CLIENT_REPORTS_MTX.unlock
   entry
 
 def _ignore_sigpipe -> ()
@@ -510,30 +508,56 @@ def _pack_envelope_frames frames:Array[Array[i64]] -> String
       bi += 1
   encoding.base64_encode_bytes bytes
 
-def _env_cache_lookup id:String -> i64
+def _env_cache_get id:String -> (bool, String, i64, String)
+  c = G_ENV_CACHE_MTX.raw_lock
+  mut found = false
+  mut b64 = ""
+  mut nframes: i64 = 0
+  mut src = ""
   mut i: i64 = 0
-  while i < G_ENV_KEYS.length
-    if G_ENV_KEYS[i] == id
-      return i
+  while i < c.keys.length
+    if c.keys[i] == id
+      found = true
+      b64 = c.b64[i]
+      nframes = c.frames[i]
+      src = c.source[i]
+      break
     i += 1
-  -1
+  G_ENV_CACHE_MTX.unlock
+  (found, b64, nframes, src)
 
 def _env_cache_put id:String b64:String nframes:i64 src:String -> ()
-  idx = _env_cache_lookup id
+  mut c = G_ENV_CACHE_MTX.raw_lock
+  mut idx: i64 = -1
+  mut i: i64 = 0
+  while i < c.keys.length
+    if c.keys[i] == id
+      idx = i
+      break
+    i += 1
   if idx >= 0
-    G_ENV_B64[idx] = b64
-    G_ENV_FRAMES[idx] = nframes
-    G_ENV_SOURCE[idx] = src
-    return ()
-  if G_ENV_KEYS.length >= 40
-    G_ENV_KEYS = G_ENV_KEYS[1:]
-    G_ENV_B64 = G_ENV_B64[1:]
-    G_ENV_FRAMES = G_ENV_FRAMES[1:]
-    G_ENV_SOURCE = G_ENV_SOURCE[1:]
-  G_ENV_KEYS.push id
-  G_ENV_B64.push b64
-  G_ENV_FRAMES.push nframes
-  G_ENV_SOURCE.push src
+    c.b64[idx] = b64
+    c.frames[idx] = nframes
+    c.source[idx] = src
+  else
+    if c.keys.length >= 40
+      c.keys = c.keys[1:]
+      c.b64 = c.b64[1:]
+      c.frames = c.frames[1:]
+      c.source = c.source[1:]
+    c.keys.push id
+    c.b64.push b64
+    c.frames.push nframes
+    c.source.push src
+  G_ENV_CACHE_MTX.raw_store c
+  G_ENV_CACHE_MTX.unlock
+
+def _next_env_seq -> i64
+  mut n = G_ENV_TMP_SEQ.raw_lock
+  n += 1
+  G_ENV_TMP_SEQ.raw_store n
+  G_ENV_TMP_SEQ.unlock
+  n
 
 ## Computes the SSE payload for `/api/envelope?id=...&title=...&artist=...&duration=...`.
 pub def compute_envelope_sse id:String title:String artist:String dur_str:String -> String
@@ -541,14 +565,14 @@ pub def compute_envelope_sse id:String title:String artist:String dur_str:String
     return "event: failed\ndata: Missing audio id.\n\n"
   if id.starts_with "mixcloud:"
     return "event: failed\ndata: Mixcloud keeps its shows' audio to its own player (it scrambles the address and asks apps not to download it), so Earshot can't measure it\n\n"
-  cidx = _env_cache_lookup id
-  if cidx >= 0
+  cached = _env_cache_get id
+  if cached.0
     mut out_c = ""
-    if not G_ENV_SOURCE[cidx].is_empty
-      out_c += "event: source\ndata: ${G_ENV_SOURCE[cidx]}\n\n"
-    if G_ENV_FRAMES[cidx] > 0
-      out_c += "event: frames\ndata: 0 ${G_ENV_B64[cidx]}\n\n"
-    out_c += "event: done\ndata: ${G_ENV_FRAMES[cidx]}\n\n"
+    if not cached.3.is_empty
+      out_c += "event: source\ndata: ${cached.3}\n\n"
+    if cached.2 > 0
+      out_c += "event: frames\ndata: 0 ${cached.1}\n\n"
+    out_c += "event: done\ndata: ${cached.2}\n\n"
     return out_c
 
   mut target_url = ""
@@ -602,7 +626,7 @@ pub def compute_envelope_sse id:String title:String artist:String dur_str:String
   else
     return "event: failed\ndata: Not a YouTube video.\n\n"
 
-  tmp_p = "/tmp/earshot_env_${time_unix_millis}.audio"
+  tmp_p = "/tmp/earshot_env_${time_unix_millis}_${_next_env_seq ()}.audio"
   _ = fs.remove_file tmp_p
   mut frames: Array[Array[i64]] = []
   dl_rc = http_client.http_download target_url tmp_p [] 20000
@@ -702,20 +726,34 @@ def _radio_more_tracks store:LibraryStore body:String -> Array[Track]
 
 pub def handle_api_status store:LibraryStore method:String body:String -> (i64, String)
   if method == "home"
-    tracks = catalog.fetch_deezer_chart "0"
-    albums = catalog.fetch_deezer_chart_albums "0"
+    now_h = time_unix_secs
+    cached_h = G_HOME_CACHE_MTX.get
+    if not cached_h.data.is_empty and (now_h - cached_h.ts_secs) < 900
+      return (200, cached_h.data)
+    http_client.init_curl ()
+    t_tr = spawn (fn () -> Array[Track] = catalog.fetch_deezer_chart "0")
+    t_al = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums "0")
+    t_gn = spawn (fn () -> Array[Genre] = catalog.fetch_deezer_genres ())
+    tracks = t_tr.join
+    albums = t_al.join
+    genres = t_gn.join
     mut eras_j: Array[String] = []
     for e in catalog.all_eras
       eras_j.push (json.obj [json.kv "id" e.id, json.kv "name" e.name, json.kv "color" (_era_color_hex e)])
     mut genres_j: Array[String] = []
-    for g in catalog.fetch_deezer_genres
+    for g in genres
       genres_j.push (json.obj [json.kv "id" g.id, json.kv "name" g.name, json.kv "picture" g.picture])
-    return (200, json.obj [
+    home_j = json.obj [
       "\"tracks\":${_tracks_json tracks}",
       "\"albums\":${_albums_json albums}",
       "\"eras\":${json.arr eras_j}",
       "\"genres\":${json.arr genres_j}"
-    ])
+    ]
+    if not tracks.is_empty or not genres.is_empty
+      _ = G_HOME_CACHE_MTX.raw_lock
+      G_HOME_CACHE_MTX.raw_store (HomeCache { ts_secs: now_h, data: home_j })
+      G_HOME_CACHE_MTX.unlock
+    return (200, home_j)
   elif method == "forYou"
     refresh = ((json.get body "refresh") ?? "false") == "true"
     fy = foryou.build_or_load store refresh
@@ -792,8 +830,11 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       if g.id == gid
         title = g.name
         break
-    trs = catalog.fetch_deezer_chart gid
-    albs = catalog.fetch_deezer_chart_albums gid
+    http_client.init_curl ()
+    t_trs = spawn (fn () -> Array[Track] = catalog.fetch_deezer_chart gid)
+    t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums gid)
+    trs = t_trs.join
+    albs = t_albs.join
     return (200, json.obj [
       json.kv "title" title,
       json.kv "subtitle" "Most popular right now",
@@ -802,8 +843,11 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "era"
     eid = (json.get body "id") ?? "2020s"
-    trs = catalog.fetch_era_tracks eid
-    albs = catalog.fetch_deezer_chart_albums "0"
+    http_client.init_curl ()
+    t_trs = spawn (fn () -> Array[Track] = catalog.fetch_era_tracks eid)
+    t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums "0")
+    trs = t_trs.join
+    albs = t_albs.join
     return (200, json.obj [
       json.kv "title" "Best of the $eid",
       json.kv "subtitle" "Top hits of the $eid",
@@ -812,9 +856,13 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "artist"
     aid = (json.get body "id") ?? "27"
-    ar = catalog.fetch_deezer_artist aid
-    top = catalog.fetch_deezer_artist_top aid
-    albs = catalog.fetch_deezer_artist_albums aid
+    http_client.init_curl ()
+    t_ar = spawn (fn () -> Artist = catalog.fetch_deezer_artist aid)
+    t_top = spawn (fn () -> Array[Track] = catalog.fetch_deezer_artist_top aid)
+    t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_artist_albums aid)
+    ar = t_ar.join
+    top = t_top.join
+    albs = t_albs.join
     mut main_albs: Array[Album] = []
     mut singles: Array[Album] = []
     for a in albs
@@ -854,9 +902,13 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     return (200, catalog.album_detail_to_json det)
   elif method == "search"
     q = (json.get body "query") ?? ""
-    trs = catalog.fetch_deezer_search q
-    albs = catalog.fetch_deezer_search_albums q
-    arts = catalog.fetch_deezer_search_artists q
+    http_client.init_curl ()
+    t_trs = spawn (fn () -> Array[Track] = catalog.fetch_deezer_search q)
+    t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_search_albums q)
+    t_arts = spawn (fn () -> Array[Artist] = catalog.fetch_deezer_search_artists q)
+    trs = t_trs.join
+    albs = t_albs.join
+    arts = t_arts.join
     return (200, json.obj [
       "\"tracks\":${_tracks_json trs}",
       "\"albums\":${_albums_json albs}",
@@ -864,9 +916,14 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "searchBandcamp"
     q = (json.get body "query") ?? "electronic"
-    trs = catalog.fetch_bandcamp_tracks q
-    albs = catalog.fetch_bandcamp_tag_albums q
-    return (200, json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}"])
+    http_client.init_curl ()
+    t_trs = spawn (fn () -> Array[Track] = catalog.fetch_bandcamp_tracks q)
+    t_albs = spawn (fn () -> Array[Album] = catalog.fetch_bandcamp_tag_albums q)
+    t_tgs = spawn (fn () -> String = catalog.bandcamp_matching_tags_json q)
+    trs = t_trs.join
+    albs = t_albs.join
+    tgs = t_tgs.join
+    return (200, json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":${_albums_json albs}", "\"tags\":${tgs}"])
   elif method == "searchSoundcloud"
     q = (json.get body "query") ?? "electronic"
     trs = catalog.fetch_soundcloud_tracks q
@@ -885,20 +942,9 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     trs = catalog.fetch_youtube_tracks q pref
     return (200, json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]", json.kv "next" ""])
   elif method == "bandcampFeatured"
-    secs = catalog.fetch_service_featured "bandcamp"
-    mut sj: Array[String] = []
-    for sec in secs
-      sj.push (json.obj [
-        json.kv "id" sec.id,
-        json.kv "title" sec.title,
-        json.kv "about" sec.subtitle,
-        json.kv "link" "",
-        "\"rows\":[]",
-        "\"albums\":${_albums_json sec.albums}",
-        "\"tracks\":${_tracks_json sec.tracks}",
-        "\"articles\":[]"
-      ])
-    return (200, json.obj ["\"highlight\":null", "\"sections\":${json.arr sj}"])
+    match catalog.fetch_bandcamp_featured_json ()
+      Ok(feat_j) -> return (200, feat_j)
+      Err(msg) -> return (502, json.obj [json.kv "error" msg])
   elif method == "featured"
     svc = (json.get body "service") ?? "youtube"
     secs = catalog.fetch_service_featured svc
@@ -913,20 +959,14 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       ])
     return (200, json.obj ["\"sections\":${json.arr sj}"])
   elif method == "bandcampTags"
-    mut tags_j: Array[String] = []
-    for t in catalog.bandcamp_tags
-      tags_j.push (json.obj [json.kv "slug" t, json.kv "name" t])
-    return (200, json.obj ["\"genres\":${json.arr tags_j}", "\"subgenres\":[]"])
+    return (200, catalog.fetch_bandcamp_tags_json ())
   elif method == "bandcampTag"
     tg = (json.get body "tag") ?? "electronic"
-    albs = catalog.fetch_bandcamp_tag_albums tg
-    trs = catalog.fetch_bandcamp_tag_tracks tg
-    return (200, json.obj [
-      json.kv "tag" tg,
-      json.kv "next" "",
-      "\"albums\":${_albums_json albs}",
-      "\"tracks\":${_tracks_json trs}"
-    ])
+    sl = (json.get body "slice") ?? "top"
+    nxt = (json.get body "next") ?? ""
+    match catalog.fetch_bandcamp_tag_json tg sl nxt
+      Ok(tag_j) -> return (200, tag_j)
+      Err(msg) -> return (502, json.obj [json.kv "error" msg])
   elif method == "browse"
     svc = (json.get body "service") ?? "bandcamp"
     tag = (json.get body "tag") ?? "electronic"
@@ -1050,7 +1090,10 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     return (200, audio.level_json id)
   elif method == "streamUrl" or method == "stream"
     t = _extract_track_from_body body
-    surl = catalog.resolve_stream_url t
+    bc_tid = catalog.jint body "bandcampTrackId"
+    surl = if t.service == "bandcamp" or t.key.starts_with "bc:" then (catalog.resolve_bandcamp_stream t bc_tid) else (catalog.resolve_stream_url t)
+    if surl.is_empty
+      return (502, json.obj [json.kv "error" "Couldn't resolve audio stream."])
     return (200, json.obj [json.kv "key" t.key, json.kv "url" surl])
   elif method == "resolve"
     t = _extract_track_from_body body
@@ -1211,8 +1254,13 @@ pub def handle_conn_for_test store:LibraryStore web_dir:String cfd:i64 -> ()
   _ignore_sigpipe ()
   _handle_conn store web_dir cfd
 
+def _handle_conn_worker store:LibraryStore web_dir:String cfd:i64 -> i64
+  _handle_conn store web_dir cfd
+  0
+
 def run_server listen_addr:String -> i64
   _ignore_sigpipe ()
+  http_client.init_curl ()
   store = library.open_library
   web_dir = find_web_dir
   hp = _parse_listen listen_addr
@@ -1242,7 +1290,7 @@ def run_server listen_addr:String -> i64
     cfd = (net.net_accept lfd) ?? -1
     if cfd < 0
       break
-    _handle_conn store web_dir cfd
+    _ = spawn (fn () -> i64 = _handle_conn_worker store web_dir cfd)
   net.net_close lfd
   0
 

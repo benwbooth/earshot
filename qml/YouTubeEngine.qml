@@ -32,6 +32,8 @@ Item {
     opacity: 0.0
     enabled: false
 
+    property bool settingsReady: false
+    Component.onCompleted: settingsReady = true
     property Settings memory: Settings {
         category: "youtube"
         property string watchOnly: "[]"
@@ -41,6 +43,8 @@ Item {
         const list = JSON.parse(memory.watchOnly).filter(known => known !== id)
         list.unshift(id)
         memory.watchOnly = JSON.stringify(list.slice(0, 500))
+        if (settingsReady && Backend.allowStatePersistence())
+            memory.sync()
     }
 
     property string unreachable: ""

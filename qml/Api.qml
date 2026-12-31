@@ -55,6 +55,17 @@ QtObject {
         property alias hideExplicit: api.hideExplicit
         property alias preferMusic: api.preferMusic
     }
+    property bool ready: false
+    Component.onCompleted: ready = true
+    function syncViewSettings() {
+        if (ready && Backend.allowStatePersistence())
+            view.sync()
+    }
+    onAlbumListChanged: syncViewSettings()
+    onNowPlayingCardChanged: syncViewSettings()
+    onDesktopNoticesChanged: syncViewSettings()
+    onHideExplicitChanged: syncViewSettings()
+    onPreferMusicChanged: syncViewSettings()
 
     // The biggest versions of a cover the service has, biggest first (the art
     // viewer tries each in turn): YouTube's maxres thumbnail, Bandcamp's

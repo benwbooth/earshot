@@ -22,7 +22,7 @@ Rectangle {
     signal activated()
     signal menuRequested(Item anchor)
 
-    implicitHeight: Math.max(56, rowLayout.implicitHeight + 16)
+    implicitHeight: Math.max(46, rowLayout.implicitHeight + 8)
     radius: 8
     color: hover.hovered ? Theme.surfaceHover : "transparent"
 
@@ -47,6 +47,8 @@ Rectangle {
     RowLayout {
         id: rowLayout
         anchors.fill: parent
+        anchors.topMargin: 4
+        anchors.bottomMargin: 4
         anchors.leftMargin: 12
         anchors.rightMargin: 8
         spacing: 14
@@ -86,8 +88,9 @@ Rectangle {
 
         Cover {
             visible: row.showCover
-            Layout.preferredWidth: 40
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: 38
+            Layout.preferredHeight: 38
+            Layout.alignment: Qt.AlignVCenter
             radius: 6
             source: row.track.cover || ""
             seed: row.track.key
@@ -113,6 +116,7 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 3
+            Layout.alignment: Qt.AlignVCenter
             spacing: 2
             Text {
                 Layout.fillWidth: true

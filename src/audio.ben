@@ -96,6 +96,27 @@ struct AudioPlayer
   last_vol_pct: i64
   last_muted: bool
   last_leveling: bool
+  fn_mpv_set_prop: i64
+  fn_mpv_get_prop: i64
+  fn_mpv_free: i64
+  fn_mpv_cmd: i64
+  fn_mpv_cmd_str: i64
+  fn_mpv_destroy: i64
+  fn_vlc_set_mute: i64
+  fn_vlc_set_vol: i64
+  fn_vlc_mnew_loc: i64
+  fn_vlc_mnew_path: i64
+  fn_vlc_set_media: i64
+  fn_vlc_mrel: i64
+  fn_vlc_play: i64
+  fn_vlc_set_pause: i64
+  fn_vlc_stop: i64
+  fn_vlc_set_time: i64
+  fn_vlc_is_playing: i64
+  fn_vlc_get_time: i64
+  fn_vlc_get_len: i64
+  fn_vlc_mp_rel: i64
+  fn_vlc_rel: i64
 
 def _audio_sext32 v:i64 -> i64
   u = v & 4294967295
@@ -544,30 +565,54 @@ def player_new -> AudioPlayer
     has_measured: false,
     last_vol_pct: 80,
     last_muted: false,
-    last_leveling: true
+    last_leveling: true,
+    fn_mpv_set_prop: 0,
+    fn_mpv_get_prop: 0,
+    fn_mpv_free: 0,
+    fn_mpv_cmd: 0,
+    fn_mpv_cmd_str: 0,
+    fn_mpv_destroy: 0,
+    fn_vlc_set_mute: 0,
+    fn_vlc_set_vol: 0,
+    fn_vlc_mnew_loc: 0,
+    fn_vlc_mnew_path: 0,
+    fn_vlc_set_media: 0,
+    fn_vlc_mrel: 0,
+    fn_vlc_play: 0,
+    fn_vlc_set_pause: 0,
+    fn_vlc_stop: 0,
+    fn_vlc_set_time: 0,
+    fn_vlc_is_playing: 0,
+    fn_vlc_get_time: 0,
+    fn_vlc_get_len: 0,
+    fn_vlc_mp_rel: 0,
+    fn_vlc_rel: 0
   }
 
-def _mpv_set_prop h:i64 ctx:i64 name:String val:String -> ()
-  if h == 0 or ctx == 0
+def _fmt_sec_1dp sec:f64 -> String
+  if sec <= 0.0
+    return "0.0"
+  tenths = ((sec * 10.0) + 0.5) as i64
+  whole = tenths / 10
+  frac = tenths % 10
+  "${whole}.${frac}"
+
+def _mpv_set_prop_p p:AudioPlayer name:String val:String -> ()
+  if p.ctx == 0 or p.fn_mpv_set_prop == 0
     return ()
   unsafe
-    fn_set = ffi.dlsym h "mpv_set_property_string"
-    if fn_set != 0
-      _ = ffi.call3 fn_set ctx (ffi.cstr name) (ffi.cstr val)
+    _ = ffi.call3 p.fn_mpv_set_prop p.ctx (ffi.cstr name) (ffi.cstr val)
 
-def _mpv_get_prop h:i64 ctx:i64 name:String -> String
-  if h == 0 or ctx == 0
+def _mpv_get_prop_p p:AudioPlayer name:String -> String
+  if p.ctx == 0 or p.fn_mpv_get_prop == 0
     return ""
   mut out = ""
   unsafe
-    fn_get = ffi.dlsym h "mpv_get_property_string"
-    fn_free = ffi.dlsym h "mpv_free"
-    if fn_get != 0
-      p = ffi.call2 fn_get ctx (ffi.cstr name)
-      if p != 0
-        out = ffi.read_cstr p
-        if fn_free != 0
-          _ = ffi.call1 fn_free p
+    ptr = ffi.call2 p.fn_mpv_get_prop p.ctx (ffi.cstr name)
+    if ptr != 0
+      out = ffi.read_cstr ptr
+      if p.fn_mpv_free != 0
+        _ = ffi.call1 p.fn_mpv_free ptr
   out
 
 def player_ensure_started inout p:AudioPlayer -> bool
@@ -609,6 +654,12 @@ def player_ensure_started inout p:AudioPlayer -> bool
             p.backend = 1
             p.lib_handle = hm
             p.ctx = ctx
+            p.fn_mpv_set_prop = ffi.dlsym hm "mpv_set_property_string"
+            p.fn_mpv_get_prop = ffi.dlsym hm "mpv_get_property_string"
+            p.fn_mpv_free = ffi.dlsym hm "mpv_free"
+            p.fn_mpv_cmd = ffi.dlsym hm "mpv_command"
+            p.fn_mpv_cmd_str = ffi.dlsym hm "mpv_command_string"
+            p.fn_mpv_destroy = fn_destroy
             return true
           elif fn_destroy != 0
             _ = ffi.call1 fn_destroy ctx
@@ -645,6 +696,21 @@ def player_ensure_started inout p:AudioPlayer -> bool
               p.lib_handle = hv
               p.ctx = inst
               p.vlc_player = mp
+              p.fn_vlc_set_mute = ffi.dlsym hv "libvlc_audio_set_mute"
+              p.fn_vlc_set_vol = ffi.dlsym hv "libvlc_audio_set_volume"
+              p.fn_vlc_mnew_loc = ffi.dlsym hv "libvlc_media_new_location"
+              p.fn_vlc_mnew_path = ffi.dlsym hv "libvlc_media_new_path"
+              p.fn_vlc_set_media = ffi.dlsym hv "libvlc_media_player_set_media"
+              p.fn_vlc_mrel = ffi.dlsym hv "libvlc_media_release"
+              p.fn_vlc_play = ffi.dlsym hv "libvlc_media_player_play"
+              p.fn_vlc_set_pause = ffi.dlsym hv "libvlc_media_player_set_pause"
+              p.fn_vlc_stop = ffi.dlsym hv "libvlc_media_player_stop"
+              p.fn_vlc_set_time = ffi.dlsym hv "libvlc_media_player_set_time"
+              p.fn_vlc_is_playing = ffi.dlsym hv "libvlc_media_player_is_playing"
+              p.fn_vlc_get_time = ffi.dlsym hv "libvlc_media_player_get_time"
+              p.fn_vlc_get_len = ffi.dlsym hv "libvlc_media_player_get_length"
+              p.fn_vlc_mp_rel = ffi.dlsym hv "libvlc_media_player_release"
+              p.fn_vlc_rel = fn_vrel
               return true
             elif fn_vrel != 0
               _ = ffi.call1 fn_vrel inst
@@ -659,24 +725,22 @@ def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -
   eff = _effective_volume_pct vol_pct muted leveling p.gain_db
   if p.backend == 1
     if muted or eff <= 0
-      _mpv_set_prop p.lib_handle p.ctx "mute" "yes"
-      _mpv_set_prop p.lib_handle p.ctx "volume" "0"
+      _mpv_set_prop_p p "mute" "yes"
+      _mpv_set_prop_p p "volume" "0"
     else
-      _mpv_set_prop p.lib_handle p.ctx "mute" "no"
-      _mpv_set_prop p.lib_handle p.ctx "volume" "$eff"
+      _mpv_set_prop_p p "mute" "no"
+      _mpv_set_prop_p p "volume" "$eff"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
-      fn_mute = ffi.dlsym p.lib_handle "libvlc_audio_set_mute"
-      fn_vol = ffi.dlsym p.lib_handle "libvlc_audio_set_volume"
-      if fn_mute != 0
+      if p.fn_vlc_set_mute != 0
         mut mv: i64 = 0
         if muted or eff <= 0
           mv = 1
-        _ = ffi.call2 fn_mute p.vlc_player mv
-      if fn_vol != 0
-        _ = ffi.call2 fn_vol p.vlc_player eff
+        _ = ffi.call2 p.fn_vlc_set_mute p.vlc_player mv
+      if p.fn_vlc_set_vol != 0
+        _ = ffi.call2 p.fn_vlc_set_vol p.vlc_player eff
 
-def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
+pub def player_play_at inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String start_sec:f64 -> bool
   if url.is_empty
     return false
   if not (player_ensure_started p)
@@ -695,9 +759,13 @@ def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:b
   p.gain_db = compute_gain_db yt p.measured_lufs p.has_measured
   mut ok = false
   if p.backend == 1
+    ## Set start offset BEFORE loadfile so resuming at a saved timestamp starts directly there with zero 0:00 blip
+    if start_sec > 0.5
+      _mpv_set_prop_p p "start" "+${_fmt_sec_1dp start_sec}"
+    else
+      _mpv_set_prop_p p "start" "none"
     unsafe
-      fn_cmd = ffi.dlsym p.lib_handle "mpv_command"
-      if fn_cmd != 0
+      if p.fn_mpv_cmd != 0
         argv = ffi.alloc 32
         if argv != 0
           a0 = _audio_alloc_cstr "loadfile"
@@ -707,7 +775,7 @@ def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:b
           ffi.write_i64 argv 8 a1
           ffi.write_i64 argv 16 a2
           ffi.write_i64 argv 24 0
-          rc = _audio_sext32 (ffi.call2 fn_cmd p.ctx argv)
+          rc = _audio_sext32 (ffi.call2 p.fn_mpv_cmd p.ctx argv)
           ok = (rc == 0)
           if a0 != 0
             ffi.free a0
@@ -716,85 +784,79 @@ def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:b
           if a2 != 0
             ffi.free a2
           ffi.free argv
-    _mpv_set_prop p.lib_handle p.ctx "pause" "no"
+    _mpv_set_prop_p p "pause" "no"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
       is_net = (url.starts_with "http://") or (url.starts_with "https://")
-      mut fn_mnew: i64 = 0
-      if is_net
-        fn_mnew = ffi.dlsym p.lib_handle "libvlc_media_new_location"
-      else
-        fn_mnew = ffi.dlsym p.lib_handle "libvlc_media_new_path"
-      fn_setm = ffi.dlsym p.lib_handle "libvlc_media_player_set_media"
-      fn_mrel = ffi.dlsym p.lib_handle "libvlc_media_release"
-      fn_play = ffi.dlsym p.lib_handle "libvlc_media_player_play"
-      if fn_mnew != 0 and fn_setm != 0 and fn_play != 0
+      fn_mnew = if is_net then p.fn_vlc_mnew_loc else p.fn_vlc_mnew_path
+      if fn_mnew != 0 and p.fn_vlc_set_media != 0 and p.fn_vlc_play != 0
         m = ffi.call2 fn_mnew p.ctx (ffi.cstr url)
         if m != 0
-          _ = ffi.call2 fn_setm p.vlc_player m
-          if fn_mrel != 0
-            _ = ffi.call1 fn_mrel m
-          rc = _audio_sext32 (ffi.call1 fn_play p.vlc_player)
+          _ = ffi.call2 p.fn_vlc_set_media p.vlc_player m
+          if p.fn_vlc_mrel != 0
+            _ = ffi.call1 p.fn_vlc_mrel m
+          rc = _audio_sext32 (ffi.call1 p.fn_vlc_play p.vlc_player)
           ok = (rc == 0)
+          if ok and start_sec > 0.5 and p.fn_vlc_set_time != 0
+            _ = ffi.call2 p.fn_vlc_set_time p.vlc_player (((start_sec * 1000.0) + 0.5) as i64)
   player_set_volume p vol_pct muted leveling
   ok
+
+def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
+  player_play_at p url vol_pct muted leveling track_key 0.0
 
 def player_pause inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
-    _mpv_set_prop p.lib_handle p.ctx "pause" "yes"
+    _mpv_set_prop_p p "pause" "yes"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
-      fn_sp = ffi.dlsym p.lib_handle "libvlc_media_player_set_pause"
-      if fn_sp != 0
-        _ = ffi.call2 fn_sp p.vlc_player 1
+      if p.fn_vlc_set_pause != 0
+        _ = ffi.call2 p.fn_vlc_set_pause p.vlc_player 1
 
 def player_resume inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
-    _mpv_set_prop p.lib_handle p.ctx "pause" "no"
+    _mpv_set_prop_p p "pause" "no"
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
-      fn_sp = ffi.dlsym p.lib_handle "libvlc_media_player_set_pause"
-      if fn_sp != 0
-        _ = ffi.call2 fn_sp p.vlc_player 0
+      if p.fn_vlc_set_pause != 0
+        _ = ffi.call2 p.fn_vlc_set_pause p.vlc_player 0
 
 def player_stop inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
     unsafe
-      fn_cs = ffi.dlsym p.lib_handle "mpv_command_string"
-      if fn_cs != 0
-        _ = ffi.call2 fn_cs p.ctx (ffi.cstr "stop")
+      if p.fn_mpv_cmd_str != 0
+        _ = ffi.call2 p.fn_mpv_cmd_str p.ctx (ffi.cstr "stop")
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
-      fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_stop"
-      if fn_st != 0
-        _ = ffi.call1 fn_st p.vlc_player
+      if p.fn_vlc_stop != 0
+        _ = ffi.call1 p.fn_vlc_stop p.vlc_player
 
-def player_seek inout p:AudioPlayer sec:i64 -> ()
+pub def player_seek_f inout p:AudioPlayer sec:f64 -> ()
   if not p.started
     return ()
   mut s = sec
-  if s < 0
-    s = 0
+  if s < 0.0
+    s = 0.0
   if p.backend == 1
+    s_str = _fmt_sec_1dp s
     unsafe
-      fn_cmd = ffi.dlsym p.lib_handle "mpv_command"
-      if fn_cmd != 0
+      if p.fn_mpv_cmd != 0
         argv = ffi.alloc 32
         if argv != 0
           a0 = _audio_alloc_cstr "seek"
-          a1 = _audio_alloc_cstr "$s"
+          a1 = _audio_alloc_cstr s_str
           a2 = _audio_alloc_cstr "absolute"
           ffi.write_i64 argv 0 a0
           ffi.write_i64 argv 8 a1
           ffi.write_i64 argv 16 a2
           ffi.write_i64 argv 24 0
-          _ = ffi.call2 fn_cmd p.ctx argv
+          _ = ffi.call2 p.fn_mpv_cmd p.ctx argv
           if a0 != 0
             ffi.free a0
           if a1 != 0
@@ -802,12 +864,14 @@ def player_seek inout p:AudioPlayer sec:i64 -> ()
           if a2 != 0
             ffi.free a2
           ffi.free argv
-    _mpv_set_prop p.lib_handle p.ctx "time-pos" "$s"
+    _mpv_set_prop_p p "time-pos" s_str
   elif p.backend == 2 and p.vlc_player != 0
     unsafe
-      fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_set_time"
-      if fn_st != 0
-        _ = ffi.call2 fn_st p.vlc_player (s * 1000)
+      if p.fn_vlc_set_time != 0
+        _ = ffi.call2 p.fn_vlc_set_time p.vlc_player (((s * 1000.0) + 0.5) as i64)
+
+def player_seek inout p:AudioPlayer sec:i64 -> ()
+  player_seek_f p (sec as f64)
 
 ## Pure in-memory band step (zero disk/file I/O — safe to call at 30 Hz on UI thread).
 def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
@@ -925,13 +989,13 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
   mut t_ms: i64 = -1
   mut l_ms: i64 = -1
   if p.backend == 1
-    idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
-    eof_s = _mpv_get_prop p.lib_handle p.ctx "eof-reached"
-    pause_s = _mpv_get_prop p.lib_handle p.ctx "pause"
-    cache_s = _mpv_get_prop p.lib_handle p.ctx "paused-for-cache"
-    core_idle = _mpv_get_prop p.lib_handle p.ctx "core-idle"
-    t_ms = _parse_ms_str (_mpv_get_prop p.lib_handle p.ctx "time-pos")
-    l_ms = _parse_ms_str (_mpv_get_prop p.lib_handle p.ctx "duration")
+    idle_s = _mpv_get_prop_p p "idle-active"
+    eof_s = _mpv_get_prop_p p "eof-reached"
+    pause_s = _mpv_get_prop_p p "pause"
+    cache_s = _mpv_get_prop_p p "paused-for-cache"
+    core_idle = _mpv_get_prop_p p "core-idle"
+    t_ms = _parse_ms_str (_mpv_get_prop_p p "time-pos")
+    l_ms = _parse_ms_str (_mpv_get_prop_p p "duration")
     if eof_s == "yes"
       st = 0
     elif idle_s == "yes"
@@ -945,15 +1009,12 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
   elif p.backend == 2 and p.vlc_player != 0
     st = 3
     unsafe
-      fn_pl = ffi.dlsym p.lib_handle "libvlc_media_player_is_playing"
-      fn_gt = ffi.dlsym p.lib_handle "libvlc_media_player_get_time"
-      fn_gl = ffi.dlsym p.lib_handle "libvlc_media_player_get_length"
-      if fn_pl != 0 and _audio_sext32 (ffi.call1 fn_pl p.vlc_player) != 0
+      if p.fn_vlc_is_playing != 0 and _audio_sext32 (ffi.call1 p.fn_vlc_is_playing p.vlc_player) != 0
         st = 1
-      if fn_gt != 0
-        t_ms = ffi.call1 fn_gt p.vlc_player
-      if fn_gl != 0
-        l_ms = ffi.call1 fn_gl p.vlc_player
+      if p.fn_vlc_get_time != 0
+        t_ms = ffi.call1 p.fn_vlc_get_time p.vlc_player
+      if p.fn_vlc_get_len != 0
+        l_ms = ffi.call1 p.fn_vlc_get_len p.vlc_player
   if st == 1
     player_step_bands p tick
   else
@@ -969,55 +1030,47 @@ def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   player_step_bands p tick
   _store_live_bands p.bands
   if p.backend == 1
-    idle_s = _mpv_get_prop p.lib_handle p.ctx "idle-active"
-    pause_s = _mpv_get_prop p.lib_handle p.ctx "pause"
+    idle_s = _mpv_get_prop_p p "idle-active"
+    pause_s = _mpv_get_prop_p p "pause"
     mut is_pl: i64 = 0
     if idle_s != "yes" and pause_s != "yes"
       is_pl = 1
-    t_sec = _parse_sec_str (_mpv_get_prop p.lib_handle p.ctx "time-pos")
-    l_sec = _parse_sec_str (_mpv_get_prop p.lib_handle p.ctx "duration")
+    t_sec = _parse_sec_str (_mpv_get_prop_p p "time-pos")
+    l_sec = _parse_sec_str (_mpv_get_prop_p p "duration")
     return [is_pl, t_sec, l_sec]
   elif p.backend == 2 and p.vlc_player != 0
     mut is_pl: i64 = 0
     mut t_sec: i64 = -1
     mut l_sec: i64 = -1
     unsafe
-      fn_pl = ffi.dlsym p.lib_handle "libvlc_media_player_is_playing"
-      fn_gt = ffi.dlsym p.lib_handle "libvlc_media_player_get_time"
-      fn_gl = ffi.dlsym p.lib_handle "libvlc_media_player_get_length"
-      if fn_pl != 0
-        if _audio_sext32 (ffi.call1 fn_pl p.vlc_player) != 0
+      if p.fn_vlc_is_playing != 0
+        if _audio_sext32 (ffi.call1 p.fn_vlc_is_playing p.vlc_player) != 0
           is_pl = 1
-      if fn_gt != 0
-        ms = ffi.call1 fn_gt p.vlc_player
+      if p.fn_vlc_get_time != 0
+        ms = ffi.call1 p.fn_vlc_get_time p.vlc_player
         if ms >= 0
           t_sec = ms / 1000
-      if fn_gl != 0
-        ms = ffi.call1 fn_gl p.vlc_player
+      if p.fn_vlc_get_len != 0
+        ms = ffi.call1 p.fn_vlc_get_len p.vlc_player
         if ms >= 0
           l_sec = ms / 1000
     return [is_pl, t_sec, l_sec]
   [0, -1, -1]
 
 def player_shutdown inout p:AudioPlayer -> ()
-  if p.backend == 1 and p.ctx != 0 and p.lib_handle != 0
+  if p.backend == 1 and p.ctx != 0
     unsafe
-      fn_destroy = ffi.dlsym p.lib_handle "mpv_terminate_destroy"
-      if fn_destroy != 0
-        _ = ffi.call1 fn_destroy p.ctx
-  elif p.backend == 2 and p.lib_handle != 0
+      if p.fn_mpv_destroy != 0
+        _ = ffi.call1 p.fn_mpv_destroy p.ctx
+  elif p.backend == 2
     unsafe
       if p.vlc_player != 0
-        fn_st = ffi.dlsym p.lib_handle "libvlc_media_player_stop"
-        fn_mpr = ffi.dlsym p.lib_handle "libvlc_media_player_release"
-        if fn_st != 0
-          _ = ffi.call1 fn_st p.vlc_player
-        if fn_mpr != 0
-          _ = ffi.call1 fn_mpr p.vlc_player
-      if p.ctx != 0
-        fn_vr = ffi.dlsym p.lib_handle "libvlc_release"
-        if fn_vr != 0
-          _ = ffi.call1 fn_vr p.ctx
+        if p.fn_vlc_stop != 0
+          _ = ffi.call1 p.fn_vlc_stop p.vlc_player
+        if p.fn_vlc_mp_rel != 0
+          _ = ffi.call1 p.fn_vlc_mp_rel p.vlc_player
+      if p.ctx != 0 and p.fn_vlc_rel != 0
+        _ = ffi.call1 p.fn_vlc_rel p.ctx
   p.ctx = 0
   p.vlc_player = 0
   p.backend = 0

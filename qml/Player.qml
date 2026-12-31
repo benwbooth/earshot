@@ -76,7 +76,11 @@ QtObject {
     property bool radioLoading: false
     property bool radioWaiting: false   // the queue ended while more songs were on their way
     onRadioChanged: {
-        settings.radio = radio
+        if (settingsReady && !restoring) {
+            settings.radio = radio
+            if (Backend.allowStatePersistence())
+                settings.sync()
+        }
         if (radio && current && index >= queue.length - 2)
             extendRadio()
     }
@@ -97,10 +101,11 @@ QtObject {
     // Saved when the queue or song changes, every few seconds while playing,
     // and on quit (saveSession()).
     function saveSession() {
-        if (restoring || closed || !engine)
+        if (!settingsReady || restoring || closed || !engine || !Backend.allowStatePersistence())
             return
         if (!current) {
             settings.session = ""
+            settings.sync()
             return
         }
         settings.session = JSON.stringify({
@@ -109,10 +114,14 @@ QtObject {
             index: index,
             context: context,
             contextRoute: contextRoute,
-            position: Math.floor(position)
+            position: Math.round(position * 10) / 10,
+            playing: wantPlaying,
+            muted: muted
         })
+        settings.sync()
     }
     property bool restoring: false
+    property bool settingsReady: false
     // Saved for the last time as Earshot quits, before its player goes away.
     property bool closed: false
     function closeSession() {
@@ -135,33 +144,44 @@ QtObject {
     }
     onQueueChanged: sessionSoon.restart()
     onIndexChanged: sessionSoon.restart()
-    // Picks the last session back up, paused at the same place: play carries on from there.
+    // Picks the last session back up synchronously before Frame 0: resumes
+    // playing automatically if it was playing, or stays paused at the saved timestamp.
     function restoreSession() {
-        if (!settings.session || current)
+        if (!Backend.allowStatePersistence() || !settings.session || current) {
+            settingsReady = true
             return
+        }
         let saved
         try {
             saved = JSON.parse(settings.session)
         } catch (e) {
+            settingsReady = true
             return
         }
         const list = (saved.queue || []).filter(t => t && t.key)
-        if (list.length === 0 || !(saved.index >= 0 && saved.index < list.length))
+        if (list.length === 0 || !(saved.index >= 0 && saved.index < list.length)) {
+            settingsReady = true
             return
+        }
         restoring = true
         originalQueue = (saved.originalQueue || list).filter(t => t && t.key)
         context = saved.context || ""
         contextRoute = saved.contextRoute || null
         queue = list
         index = saved.index
+        muted = !!saved.muted
         started = false
         loading = false
-        wantPlaying = false
-        resumeAt = Math.max(0, saved.position || 0)
+        const savedPos = Math.max(0, Number(saved.position) || 0)
+        resumeAt = savedPos
+        wantPlaying = !!saved.playing
+        if (engine)
+            engine.position = trackStart + savedPos
         restoring = false
+        settingsReady = true
+        if (wantPlaying)
+            resolveCurrent()
     }
-    // Later, once the settings have been read.
-    Component.onCompleted: Qt.callLater(restoreSession)
 
     function extendRadio() {
         if (!radio || radioLoading || !current)
@@ -213,13 +233,32 @@ QtObject {
         onTriggered: player.levels = Backend.waveformLevels().split(",").map(Number)
     }
 
-    onShuffleChanged: settings.shuffle = shuffle
-    onRepeatChanged: settings.repeat = repeat
+    onShuffleChanged: {
+        if (settingsReady && !restoring) {
+            settings.shuffle = shuffle
+            if (Backend.allowStatePersistence())
+                settings.sync()
+        }
+    }
+    onRepeatChanged: {
+        if (settingsReady && !restoring) {
+            settings.repeat = repeat
+            if (Backend.allowStatePersistence())
+                settings.sync()
+        }
+    }
     onVolumeChanged: {
-        settings.volume = volume
+        if (settingsReady && !restoring) {
+            settings.volume = volume
+            if (Backend.allowStatePersistence())
+                settings.sync()
+        }
         applyVolume()
     }
-    onMutedChanged: applyVolume()
+    onMutedChanged: {
+        applyVolume()
+        saveSession()
+    }
     onEngineChanged: applyVolume()
 
     function applyVolume() {
@@ -236,7 +275,11 @@ QtObject {
     property real levelTarget: 0    // what the song playing should have
     property string levelFor: ""    // the video or stream it's for
     onLevelingChanged: {
-        settings.leveling = leveling
+        if (settingsReady && !restoring) {
+            settings.leveling = leveling
+            if (Backend.allowStatePersistence())
+                settings.sync()
+        }
         updateLevel()
     }
     onLevelGainChanged: applyVolume()
@@ -754,16 +797,20 @@ QtObject {
         if (playing) {
             wantPlaying = false
             engine.pause()
+            saveSession()
         } else if (loading || skipTimer.running) {
             halt()
         } else if (engine.playerState === 3) {
             wantPlaying = false
             engine.pause()
+            saveSession()
         } else if (!started || error !== "") {
             resolveCurrent()
+            saveSession()
         } else {
             wantPlaying = true
             engine.play()
+            saveSession()
         }
     }
 
@@ -779,6 +826,7 @@ QtObject {
         started = false
         wantPlaying = false
         engine.pause()
+        saveSession()
     }
 
     function next(automatic) {
@@ -817,12 +865,14 @@ QtObject {
         // Not loaded yet (left from last time): it'll start from there.
         if (current && !started && !loading) {
             resumeAt = Math.max(0, seconds)
-            sessionSoon.restart()
+            if (engine)
+                engine.position = trackStart + resumeAt
+            saveSession()
             return
         }
-        sessionSoon.restart()
         if (engine)
             engine.seek(trackStart + Math.max(0, seconds))
+        saveSession()
     }
 
     function setShuffle(on) {

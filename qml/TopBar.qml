@@ -30,6 +30,8 @@ Rectangle {
         return ["gnome", "windows", "mac"].indexOf(desktop) >= 0 ? desktop : "kde"
     }
 
+    property bool ready: false
+    Component.onCompleted: ready = true
     // Search history, newest first, kept between runs.
     Settings {
         id: history
@@ -51,12 +53,18 @@ Rectangle {
         // A longer search replaces the half-typed one it grew from.
         const kept = items.filter(item => !query.toLowerCase().startsWith(item.toLowerCase()))
         history.recent = JSON.stringify([query].concat(kept).slice(0, 30))
+        if (ready && Backend.allowStatePersistence())
+            history.sync()
     }
     function removeHistory(query) {
         history.recent = JSON.stringify(historyItems.filter(item => item !== query))
+        if (ready && Backend.allowStatePersistence())
+            history.sync()
     }
     function clearHistory() {
         history.recent = "[]"
+        if (ready && Backend.allowStatePersistence())
+            history.sync()
     }
     function pickHistory(query) {
         if (!query)

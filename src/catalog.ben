@@ -9,6 +9,7 @@ import http_net
 import radio
 import random
 import string
+import sync
 import theme
 
 struct Track
@@ -58,6 +59,7 @@ struct AlbumDetail
   genres: Array[String]
   page_url: String
   tracks: Array[Track]
+  tags: Array[String] = []
 
 struct Artist
   id: String
@@ -437,7 +439,7 @@ def album_detail_to_json d:AlbumDetail -> String
     json.kv "releaseDate" d.release_date,
     json.kv "pageUrl" d.page_url,
     "\"genres\":${json.arr gen_items}",
-    "\"tags\":[]",
+    "\"tags\":${json.arr d.tags}",
     "\"tracks\":${json.arr tr_items}"
   ]
 
@@ -811,11 +813,17 @@ def fetch_bandcamp_tracks query:String -> Array[Track]
         })
   out
 
+static mut G_SC_CID_MTX: Mutex[String] = Mutex.new ""
+
 def _soundcloud_client_id -> String
+  cached_mem = G_SC_CID_MTX.get
+  if cached_mem.length >= 20
+    return cached_mem
   cache_p = "/tmp/earshot_sc_cid.txt"
   if fs.path_exists cache_p
     c = ((fs.read_text cache_p) ?? "").trim
     if c.length >= 20
+      G_SC_CID_MTX.set c
       return c
   home = curl_get "https://soundcloud.com/" 5
   if home.is_empty
@@ -833,13 +841,19 @@ def _soundcloud_client_id -> String
       if cid_p.length > 1
         cid = (cid_p[1].split "\"")[0]
         if cid.length >= 20
-          _ = fs.write_text cache_p cid
+          G_SC_CID_MTX.set cid
+          tmp_p = "${cache_p}.${time_unix_millis}.tmp"
+          _ = fs.write_text tmp_p cid
+          _ = fs.rename tmp_p cache_p
           return cid
       cid_p2 = js.split "client_id=\""
       if cid_p2.length > 1
         cid = (cid_p2[1].split "\"")[0]
         if cid.length >= 20
-          _ = fs.write_text cache_p cid
+          G_SC_CID_MTX.set cid
+          tmp_p = "${cache_p}.${time_unix_millis}.tmp"
+          _ = fs.write_text tmp_p cid
+          _ = fs.rename tmp_p cache_p
           return cid
     pi -= 1
     tries += 1
@@ -1002,7 +1016,7 @@ def save_tracks_cache path:String tracks:Array[Track] -> ()
       json.kv "u" t.page_url,
       json.kv "c" t.cover
     ])
-  tmp = "${path}.tmp"
+  tmp = "${path}.${time_unix_millis}.tmp"
   _ = fs.write_text tmp (json.arr objs)
   _ = fs.rename tmp path
   ()
@@ -1050,7 +1064,7 @@ def save_albums_cache path:String albums:Array[Album] -> ()
       json.kv "s" a.service,
       json.kv "c" a.cover
     ])
-  tmp = "${path}.tmp"
+  tmp = "${path}.${time_unix_millis}.tmp"
   _ = fs.write_text tmp (json.arr objs)
   _ = fs.rename tmp path
   ()
@@ -1118,19 +1132,20 @@ def today_local_day -> i64
   secs = time_unix_secs + gmtoff
   secs / 86400
 
-static mut G_YT_VISITOR_DATA: String = ""
+static mut G_YT_VISITOR_DATA: Mutex[String] = Mutex.new ""
 
 def _yt_visionos_ua -> String = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 
 def _yt_get_visitor_data -> String
-  if not G_YT_VISITOR_DATA.is_empty
-    return G_YT_VISITOR_DATA
+  cached = G_YT_VISITOR_DATA.get
+  if not cached.is_empty
+    return cached
   raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false" "{\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"hl\":\"en\",\"gl\":\"US\"}}}" ["Content-Type: application/json", "User-Agent: ${_yt_visionos_ua ()}"] 5
   if not raw.is_empty
     if let Ok(root) = json.try_parse raw
       vd = ((root.get "responseContext").get "visitorData").to_str
       if not vd.is_empty
-        G_YT_VISITOR_DATA = vd
+        G_YT_VISITOR_DATA.set vd
         return vd
   ""
 
@@ -1654,22 +1669,10 @@ def resolve_stream_url t:Track -> String
     u = soundcloud_stream_url t.key[3:]
     if not u.is_empty
       return u
-  elif (t.key.starts_with "bc:") or (t.page_url.contains "bandcamp.com")
-    mut url = t.page_url
-    if url.is_empty and t.key.starts_with "bc:"
-      url = t.key[3:]
-    if not url.is_empty
-      html = curl_get url 5
-      parts = html.split "mp3-128&quot;:&quot;"
-      if parts.length > 1
-        s = (parts[1].split "&quot;")[0]
-        if s.starts_with "https://"
-          return (s.replace "&amp;" "&").replace "\\/" "/"
-      parts2 = html.split "\"mp3-128\":\""
-      if parts2.length > 1
-        s = (parts2[1].split "\"")[0]
-        if s.starts_with "https://"
-          return (s.replace "&amp;" "&").replace "\\/" "/"
+  elif t.service == "bandcamp" or (t.key.starts_with "bc:") or (t.page_url.contains "bandcamp.com")
+    bu = resolve_bandcamp_stream t 0
+    if not bu.is_empty
+      return bu
   ## Fallback for SoundCloud, Mixcloud, Reddit, or unresolved Bandcamp: resolve full audio via YouTube Innertube
   q_fb = "${t.artist} ${t.title}".trim
   if not q_fb.is_empty
@@ -1685,54 +1688,10 @@ def resolve_stream_url t:Track -> String
 def import_playlist_url url:String -> Mix
   u = url.trim
   if u.contains "bandcamp.com"
-    html = curl_get u 6
-    if html.is_empty
-      return Mix { id: "", title: "", subtitle: "Could not fetch Bandcamp page", tint_idx: 0, tracks: [] }
-    mut pl_title = "Bandcamp Release"
-    tparts = html.split "<title>"
-    if tparts.length > 1
-      raw_t = (tparts[1].split "</title>")[0].trim
-      if not raw_t.is_empty
-        pl_title = raw_t.replace "&amp;" "&"
-    mut artist = "Bandcamp"
-    bar = pl_title.split "|"
-    if bar.length >= 2
-      pl_title = bar[0].trim
-      artist = bar[1].trim
-    mut trs: Array[Track] = []
-    ## Extract trackinfo JSON from data-tralbum attribute
-    tr_split = html.split "trackinfo&quot;:["
-    if tr_split.length > 1
-      raw_ti = "[${(tr_split[1].split "]&quot;")[0]}]"
-      unesc = (((raw_ti.replace "&quot;" "\"").replace "&amp;" "&").replace "&#39;" "'")
-      mut idx: i64 = 0
-      for item in split_json_array unesc
-        tt = jstr item "title"
-        fobj = extract_json_block item "file" 123 125
-        mp3 = jstr fobj "mp3-128"
-        if not tt.is_empty
-          trs.push (Track {
-            key: "bc:${u}:${idx}",
-            title: tt,
-            artist: artist,
-            artist_id: "",
-            album: pl_title,
-            album_id: "bc:$u",
-            duration: jint item "duration",
-            explicit: false,
-            service: "bandcamp",
-            page_url: u,
-            cover: "",
-            cover_big: "",
-            stream_url: mp3,
-            track_number: idx + 1,
-            start_sec: 0,
-            end_sec: 0
-          })
-          idx += 1
-    if trs.is_empty
+    det = _fetch_bandcamp_album_detail "bc:${u}"
+    if det.tracks.is_empty
       return Mix { id: "", title: "", subtitle: "No playable tracks found on that Bandcamp page", tint_idx: 0, tracks: [] }
-    return Mix { id: "import", title: pl_title, subtitle: "Imported from Bandcamp", tint_idx: 1, tracks: trs }
+    return Mix { id: "import", title: det.title, subtitle: "Imported from Bandcamp", tint_idx: 1, tracks: det.tracks }
 
   elif u.contains "archive.org/details/"
     seg = (u.split "archive.org/details/")[1]
@@ -2043,18 +2002,896 @@ def fetch_deezer_genres -> Array[Genre]
     return all_genres
   out
 
+## ── Real Bandcamp Discover, Tags, Tag-Browse, Album & Stream Support ────────
+
+struct BcCacheEntry
+  ts_secs: i64
+  data: String
+
+static mut G_BC_TAGS_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
+static mut G_BC_FEATURED_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
+
+def _bc_art art_id:i64 size:i64 -> String
+  if art_id <= 0
+    return ""
+  "https://f4.bcbits.com/img/a${_pad10 art_id}_${size}.jpg"
+
+def _bc_picture image_id:i64 size:i64 -> String
+  if image_id <= 0
+    return ""
+  "https://f4.bcbits.com/img/${_pad10 image_id}_${size}.jpg"
+
+def _bc_page_root url:String -> String
+  scheme = url.index_of "://"
+  start = if scheme >= 0 then (scheme + 3) else 0
+  if start >= url.length
+    return url
+  rest = url[start:]
+  slash = rest.index_of "/"
+  if slash >= 0
+    return url[0:(start + slash)]
+  url
+
+def _bc_encode_utf8 cp:i64 -> String
+  if cp <= 0
+    return ""
+  if cp <= 127
+    return str_from_byte cp
+  if cp <= 2047
+    b0 = 192 | ((cp >> 6) & 31)
+    b1 = 128 | (cp & 63)
+    return (str_from_byte b0) + (str_from_byte b1)
+  if cp <= 65535
+    b0 = 224 | ((cp >> 12) & 15)
+    b1 = 128 | ((cp >> 6) & 63)
+    b2 = 128 | (cp & 63)
+    return (str_from_byte b0) + (str_from_byte b1) + (str_from_byte b2)
+  b0 = 240 | ((cp >> 18) & 7)
+  b1 = 128 | ((cp >> 12) & 63)
+  b2 = 128 | ((cp >> 6) & 63)
+  b3 = 128 | (cp & 63)
+  (str_from_byte b0) + (str_from_byte b1) + (str_from_byte b2) + (str_from_byte b3)
+
+def _bc_hex_digit b:i64 -> i64
+  if b >= 48 and b <= 57
+    return b - 48
+  if b >= 65 and b <= 70
+    return b - 55
+  if b >= 97 and b <= 102
+    return b - 87
+  -1
+
+def _bc_parse_entity ent:String -> String
+  if ent == "quot"
+    return "\""
+  if ent == "amp"
+    return "&"
+  if ent == "lt"
+    return "<"
+  if ent == "gt"
+    return ">"
+  if ent == "apos"
+    return "'"
+  if ent == "nbsp"
+    return " "
+  if ent == "hellip"
+    return _bc_encode_utf8 8230
+  if ent == "rsquo"
+    return _bc_encode_utf8 8217
+  if ent == "lsquo"
+    return _bc_encode_utf8 8216
+  if ent == "rdquo"
+    return _bc_encode_utf8 8221
+  if ent == "ldquo"
+    return _bc_encode_utf8 8220
+  if ent == "mdash"
+    return _bc_encode_utf8 8212
+  if ent == "ndash"
+    return _bc_encode_utf8 8211
+  if ent.starts_with "#x" or ent.starts_with "#X"
+    mut v: i64 = 0
+    mut i: i64 = 2
+    mut ok = ent.length > 2
+    while i < ent.length
+      d = _bc_hex_digit (str_byte_at ent i)
+      if d < 0
+        ok = false
+        break
+      v = (v << 4) | d
+      i += 1
+    if ok and v > 0
+      return _bc_encode_utf8 v
+  elif ent.starts_with "#"
+    mut v: i64 = 0
+    mut i: i64 = 1
+    mut ok = ent.length > 1
+    while i < ent.length
+      b = str_byte_at ent i
+      if b < 48 or b > 57
+        ok = false
+        break
+      v = v * 10 + (b - 48)
+      i += 1
+    if ok and v > 0
+      return _bc_encode_utf8 v
+  ""
+
+## Single-pass O(N) HTML entity decoder (named + numeric &#DEC; / &#xHEX;).
+def _bc_unescape_html s:String -> String
+  n = s.length
+  if n == 0
+    return ""
+  mut parts: Array[String] = []
+  mut run_start: i64 = 0
+  mut i: i64 = 0
+  while i < n
+    if (str_byte_at s i) == 38
+      mut j = i + 1
+      mut semi: i64 = -1
+      while j < n and j <= i + 12
+        b = str_byte_at s j
+        if b == 59
+          semi = j
+          break
+        if b == 38 or b == 32 or b == 60 or b == 62
+          break
+        j += 1
+      if semi > i + 1
+        dec = _bc_parse_entity s[(i + 1):semi]
+        if not dec.is_empty
+          if i > run_start
+            parts.push s[run_start:i]
+          parts.push dec
+          i = semi + 1
+          run_start = i
+          continue
+    i += 1
+  if parts.is_empty
+    return s
+  if n > run_start
+    parts.push s[run_start:n]
+  parts.join ""
+
+## Bandcamp's tag slug for some words: "Dragon Quest" -> "dragon-quest".
+def bandcamp_tag_slug words:String -> String
+  low = words.trim.to_lower
+  mut parts: Array[String] = []
+  mut last_dash = false
+  n = low.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at low i
+    is_alnum = (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b >= 128
+    if is_alnum
+      parts.push low[i:(i + 1)]
+      last_dash = false
+    elif not last_dash and not parts.is_empty
+      parts.push "-"
+      last_dash = true
+    i += 1
+  while not parts.is_empty and parts[parts.length - 1] == "-"
+    parts.truncate (parts.length - 1)
+  parts.join ""
+
+def _bc_tag_label slug:String -> String
+  slug.replace "-" " "
+
+## "06 Nov 2026 14:20:15 GMT" -> "06 Nov 2026".
+def _bc_short_date date:String -> String
+  mut words: Array[String] = []
+  for w in date.trim.split " "
+    wt = w.trim
+    if not wt.is_empty
+      words.push wt
+      if words.length >= 3
+        break
+  words.join " "
+
+## Extracts and parses JSON from an HTML attribute like data-blob="{&quot;..." or data-tralbum="...".
+def _bc_attribute_json page:String attribute:String -> Result[json.Json, String]
+  marker = "${attribute}=\""
+  idx = page.index_of marker
+  if idx < 0
+    if page.contains "Client Challenge"
+      return Err "Bandcamp asked for a browser check instead of showing this page. Try again in a little while."
+    return Err "This Bandcamp page has no music on it."
+  start = idx + marker.length
+  n = page.length
+  mut end = start
+  while end < n and (str_byte_at page end) != 34
+    end += 1
+  if end >= n
+    return Err "Couldn't read this Bandcamp page."
+  raw_json = _bc_unescape_html page[start:end]
+  json.try_parse raw_json
+
+## Extracts tags from a Bandcamp album/track HTML page ("class=\"tag\" href=\"https://bandcamp.com/discover/...").
+def _bc_page_tags page:String -> Array[String]
+  marker = "class=\"tag\" href=\"https://bandcamp.com/discover/"
+  parts = page.split marker
+  mut seen: Array[String] = []
+  mut out: Array[String] = []
+  mut pi: i64 = 1
+  while pi < parts.length
+    seg = parts[pi]
+    mut cut = seg.length
+    q1 = seg.index_of "?"
+    q2 = seg.index_of "\""
+    if q1 >= 0 and q1 < cut
+      cut = q1
+    if q2 >= 0 and q2 < cut
+      cut = q2
+    slug = seg[0:cut].trim
+    if not slug.is_empty
+      mut dup = false
+      for s in seen
+        if s == slug
+          dup = true
+          break
+      if not dup
+        seen.push slug
+        out.push (json.obj [json.kv "slug" slug, json.kv "label" (_bc_tag_label slug)])
+    pi += 1
+  out
+
+## Text inside the first `<tag>...</tag>` in `xml` (CDATA unwrapped).
+def _bc_xml_text xml:String tag:String -> String
+  open = "<${tag}>"
+  close = "</${tag}>"
+  si = xml.index_of open
+  if si < 0
+    return ""
+  start = si + open.length
+  rest = xml[start:]
+  ei = rest.index_of close
+  if ei < 0
+    return ""
+  mut text = rest[0:ei].trim
+  if text.starts_with "<![CDATA[" and text.ends_with "]]>"
+    text = text[9:(text.length - 3)]
+  text
+
+## Strips HTML tags, decodes HTML entities, and collapses whitespace runs.
+def _bc_plain_text html:String -> String
+  n = html.length
+  mut raw_parts: Array[String] = []
+  mut inside = false
+  mut run_start: i64 = 0
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at html i
+    if b == 60
+      if not inside and i > run_start
+        raw_parts.push html[run_start:i]
+      inside = true
+    elif b == 62
+      inside = false
+      run_start = i + 1
+    i += 1
+  if not inside and n > run_start
+    raw_parts.push html[run_start:n]
+  dec = _bc_unescape_html (raw_parts.join "")
+  mut words: Array[String] = []
+  mut cur_start: i64 = -1
+  dn = dec.length
+  mut di: i64 = 0
+  while di < dn
+    b = str_byte_at dec di
+    is_ws = b == 32 or b == 9 or b == 10 or b == 13
+    if is_ws
+      if cur_start >= 0
+        words.push dec[cur_start:di]
+        cur_start = -1
+    elif cur_start < 0
+      cur_start = di
+    di += 1
+  if cur_start >= 0
+    words.push dec[cur_start:dn]
+  words.join " "
+
+## Parses genres and subgenres from `https://bandcamp.com/tags` (`data-blob` -> `signup_params`).
+def _bc_tags_from_tags_page page:String -> Result[String, String]
+  blob = (_bc_attribute_json page "data-blob")?
+  lists = blob.get "signup_params"
+  if not lists.found or not lists.is_object
+    return Err "Couldn't read Bandcamp's list of genres."
+  g_items = (lists.get "genres").items
+  sub_map = lists.get "subgenres"
+  mut genres_j: Array[String] = []
+  mut subgenres_j: Array[String] = []
+  for g in g_items
+    slug = g.s "value"
+    label = g.s "name"
+    if not slug.is_empty and not label.is_empty
+      genres_j.push (json.obj [json.kv "slug" slug, json.kv "label" label])
+      for sub in (sub_map.get slug).items
+        s_slug = sub.s "value"
+        s_label = sub.s "name"
+        if not s_slug.is_empty and not s_label.is_empty
+          subgenres_j.push (json.obj [json.kv "slug" s_slug, json.kv "label" s_label, json.kv "parent" slug])
+  if genres_j.is_empty
+    return Err "Couldn't read Bandcamp's list of genres."
+  Ok (json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":${json.arr subgenres_j}"])
+
+## Fallback parser for `https://bandcamp.com/discover` (`data-blob` -> `appData.initialState`).
+def _bc_tags_from_discover_page page:String -> Result[String, String]
+  blob = (_bc_attribute_json page "data-blob")?
+  state = (blob.get "appData").get "initialState"
+  if not state.found or not state.is_object
+    return Err "Couldn't read Bandcamp's list of genres."
+  mut genres_j: Array[String] = []
+  for g in (state.get "genres").items
+    slug = g.s "slug"
+    label = g.s "label"
+    if not slug.is_empty and not label.is_empty
+      genres_j.push (json.obj [json.kv "slug" slug, json.kv "label" label])
+  mut subgenres_j: Array[String] = []
+  for sub in (state.get "subgenres").items
+    s_slug = sub.s "slug"
+    s_label = sub.s "label"
+    parent = sub.s "parentSlug"
+    if not s_slug.is_empty and not s_label.is_empty
+      subgenres_j.push (json.obj [json.kv "slug" s_slug, json.kv "label" s_label, json.kv "parent" parent])
+  if genres_j.is_empty
+    return Err "Couldn't read Bandcamp's list of genres."
+  Ok (json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":${json.arr subgenres_j}"])
+
+## Clean fallback genre list if live Bandcamp tags fetch fails (uses "label", never "name").
+def _bc_tags_fallback_json -> String
+  pairs = [
+    ("electronic", "Electronic"),
+    ("rock", "Rock"),
+    ("metal", "Metal"),
+    ("alternative", "Alternative"),
+    ("hip-hop-rap", "Hip-Hop/Rap"),
+    ("experimental", "Experimental"),
+    ("punk", "Punk"),
+    ("folk", "Folk"),
+    ("pop", "Pop"),
+    ("ambient", "Ambient"),
+    ("soundtrack", "Soundtrack"),
+    ("world", "World"),
+    ("jazz", "Jazz"),
+    ("acoustic", "Acoustic"),
+    ("funk", "Funk"),
+    ("r-b-soul", "R&B/Soul"),
+    ("classical", "Classical"),
+    ("reggae", "Reggae"),
+    ("country", "Country"),
+    ("blues", "Blues"),
+    ("latin", "Latin")
+  ]
+  mut genres_j: Array[String] = []
+  for pr in pairs
+    genres_j.push (json.obj [json.kv "slug" pr.0, json.kv "label" pr.1])
+  json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":[]"]
+
+## Live Bandcamp genres and subgenres (cached 1 hour behind a Mutex, with clean fallback).
+def fetch_bandcamp_tags_json -> String
+  now = time_unix_secs
+  cached = G_BC_TAGS_CACHE.get
+  if not cached.data.is_empty and (now - cached.ts_secs) < 3600
+    return cached.data
+  page = curl_get "https://bandcamp.com/tags" 8
+  if not page.is_empty
+    if let Ok(parsed) = _bc_tags_from_tags_page page
+      mut g = G_BC_TAGS_CACHE.raw_lock
+      g.ts_secs = time_unix_secs
+      g.data = parsed
+      G_BC_TAGS_CACHE.raw_store g
+      G_BC_TAGS_CACHE.unlock
+      return parsed
+  dpage = curl_get "https://bandcamp.com/discover" 8
+  if not dpage.is_empty
+    if let Ok(parsed2) = _bc_tags_from_discover_page dpage
+      mut g = G_BC_TAGS_CACHE.raw_lock
+      g.ts_secs = time_unix_secs
+      g.data = parsed2
+      G_BC_TAGS_CACHE.raw_store g
+      G_BC_TAGS_CACHE.unlock
+      return parsed2
+  _bc_tags_fallback_json ()
+
+## Tags matching a search query (matches `bandcamp.rs::matching_tags`).
+def bandcamp_matching_tags_json query:String -> String
+  wanted = bandcamp_tag_slug query
+  if wanted.is_empty
+    return "[]"
+  mut seen: Array[String] = [wanted]
+  mut found: Array[String] = [json.obj [json.kv "slug" wanted, json.kv "label" (_bc_tag_label wanted)]]
+  known_raw = fetch_bandcamp_tags_json ()
+  if let Ok(root) = json.try_parse known_raw
+    for key in ["genres", "subgenres"]
+      for tag in (root.get key).items
+        if found.length >= 12
+          break
+        slug = tag.s "slug"
+        label = tag.s "label"
+        fits = (not slug.is_empty) and ((slug.contains wanted) or (wanted.length > 3 and slug.length > 3 and (wanted.contains slug)))
+        if fits
+          mut dup = false
+          for s in seen
+            if s == slug
+              dup = true
+              break
+          if not dup
+            seen.push slug
+            found.push (json.obj [json.kv "slug" slug, json.kv "label" label])
+  json.arr found
+
+def _bc_discover_raw tags:Array[String] slice:String cursor:String size:i64 -> String
+  mut tag_items: Array[String] = []
+  for tg in tags
+    if not tg.is_empty
+      tag_items.push (json.quote tg)
+  sl = if slice.trim.is_empty then "top" else slice.trim
+  cur = if cursor.trim.is_empty then "*" else cursor.trim
+  body = json.obj [
+    json.kv_int "category_id" 0,
+    "\"tag_norm_names\":${json.arr tag_items}",
+    json.kv_int "geoname_id" 0,
+    json.kv "slice" sl,
+    "\"time_facet_id\":null",
+    json.kv "cursor" cur,
+    json.kv_int "size" size,
+    "\"include_result_types\":[\"a\"]"
+  ]
+  curl_post_json "https://bandcamp.com/api/discover/1/discover_web" body 8
+
+## One album from Bandcamp's discover API (handles both snake_case and camelCase).
+def _bc_album_from_discover_json item:json.Json -> String
+  mut raw_url = item.s "item_url"
+  if raw_url.is_empty
+    raw_url = item.s "itemUrl"
+  url = (raw_url.split "?")[0]
+  if url.is_empty
+    return ""
+  mut image_id = (item.get "primary_image").i "image_id"
+  if image_id <= 0
+    image_id = (item.get "primaryImage").i "imageId"
+  if image_id <= 0
+    image_id = item.i "art_id"
+  if image_id <= 0
+    image_id = item.i "artId"
+  mut artist = item.s "album_artist"
+  if artist.is_empty
+    artist = item.s "albumArtist"
+  if artist.is_empty
+    artist = item.s "band_name"
+  if artist.is_empty
+    artist = item.s "bandName"
+  mut loc = item.s "band_location"
+  if loc.is_empty
+    loc = item.s "bandLocation"
+  json.obj [
+    json.kv "id" "bc:${url}",
+    json.kv "title" (item.s "title"),
+    json.kv "artist" artist,
+    json.kv "artistId" "",
+    json.kv "cover" (_bc_art image_id 2),
+    json.kv "coverBig" (_bc_art image_id 16),
+    json.kv "year" "",
+    json.kv "kind" "bandcamp",
+    json.kv "location" loc
+  ]
+
+def _bc_parse_discover_albums raw:String -> (Array[String], String)
+  mut albums_j: Array[String] = []
+  mut next_cur = ""
+  if raw.is_empty
+    return (albums_j, next_cur)
+  if let Ok(root) = json.try_parse raw
+    for item in (root.get "results").items
+      aj = _bc_album_from_discover_json item
+      if not aj.is_empty
+        albums_j.push aj
+    if not albums_j.is_empty
+      next_cur = root.s "cursor"
+  (albums_j, next_cur)
+
+## Real Bandcamp tag browse via `discover_web` (slices: "top", "new", "rand").
+def fetch_bandcamp_tag_json tag:String slice:String next_cursor:String -> Result[String, String]
+  slug = bandcamp_tag_slug tag
+  if slug.is_empty
+    return Err "No Bandcamp tag given."
+  sl = if slice.trim.is_empty then "top" else slice.trim
+  raw = _bc_discover_raw [slug] sl next_cursor 24
+  if raw.is_empty
+    return Err "Couldn't reach Bandcamp."
+  parsed = _bc_parse_discover_albums raw
+  Ok (json.obj [
+    json.kv "slug" slug,
+    json.kv "label" (_bc_tag_label slug),
+    "\"albums\":${json.arr parsed.0}",
+    json.kv "next" parsed.1
+  ])
+
+def _bc_pick_from_json item:json.Json -> (String, String, String)
+  player = item.get "playerData"
+  release = player.get "album"
+  mut raw_url = release.s "url"
+  if raw_url.is_empty
+    raw_url = player.s "url"
+  url = (raw_url.split "?")[0]
+  if url.is_empty
+    return ("", "", "")
+  mut title = release.s "title"
+  if title.is_empty
+    title = player.s "title"
+  mut artist = player.s "artistName"
+  if artist.is_empty
+    artist = (item.get "attribution").s "name"
+  mut art_id = release.i "artId"
+  if art_id <= 0
+    art_id = player.i "artId"
+  if art_id <= 0
+    art_id = item.i "imageId"
+  raw_item_url = item.s "itemUrl"
+  article = if raw_item_url.contains "daily.bandcamp.com" then raw_item_url else ""
+  genre = item.s "genre"
+  blurb = (item.s "description").trim
+  date_s = _bc_short_date (item.s "date")
+  cov = _bc_art art_id 2
+  cov_big = _bc_art art_id 16
+  album_id = "bc:${url}"
+  album_j = json.obj [
+    json.kv "id" album_id,
+    json.kv "title" title,
+    json.kv "artist" artist,
+    json.kv "artistId" "",
+    json.kv "cover" cov,
+    json.kv "coverBig" cov_big,
+    json.kv "year" "",
+    json.kv "kind" "bandcamp",
+    json.kv "note" genre,
+    json.kv "genre" genre,
+    json.kv "blurb" blurb,
+    json.kv "article" article,
+    json.kv "date" date_s
+  ]
+  mut song_key = ""
+  mut song_j = ""
+  song_page = player.s "url"
+  disabled = ((player.get "isStreamingDisabled").as_bool) ?? false
+  if not song_page.is_empty and not disabled
+    song_key = "bc:${song_page}"
+    tid = player.i "id"
+    dur_f = player.f "duration"
+    dur = if dur_f > 0.0 then ((dur_f + 0.5) as i64) else 0
+    song_j = json.obj [
+      json.kv "key" song_key,
+      json.kv "service" "bandcamp",
+      json.kv "pageUrl" song_page,
+      json.kv "url" song_page,
+      json.kv_int "bandcampTrackId" tid,
+      json.kv "title" (player.s "title"),
+      json.kv "artist" artist,
+      json.kv "artistId" "",
+      json.kv "album" title,
+      json.kv "albumId" album_id,
+      json.kv "cover" cov,
+      json.kv "coverBig" cov_big,
+      json.kv_int "duration" dur,
+      json.kv "streamUrl" ""
+    ]
+  (album_j, song_key, song_j)
+
+def _bc_parse_picks raw:String -> (Array[String], Array[String], Array[String])
+  mut albums_j: Array[String] = []
+  mut song_keys: Array[String] = []
+  mut songs_j: Array[String] = []
+  if raw.is_empty
+    return (albums_j, song_keys, songs_j)
+  if let Ok(root) = json.try_parse raw
+    for item in (root.get "items").items
+      pk = _bc_pick_from_json item
+      if not pk.0.is_empty
+        albums_j.push pk.0
+        song_keys.push pk.1
+        songs_j.push pk.2
+  (albums_j, song_keys, songs_j)
+
+def _bc_parse_selling raw:String count:i64 -> Array[String]
+  mut albums_j: Array[String] = []
+  mut seen_ids: Array[String] = []
+  if raw.is_empty
+    return albums_j
+  if let Ok(root) = json.try_parse raw
+    events = ((root.get "feed_data").get "events").items
+    mut ei = events.length - 1
+    while ei >= 0 and albums_j.length < count
+      ev_items = (events[ei].get "items").items
+      for sale in ev_items
+        if albums_j.length >= count
+          break
+        itype = sale.s "item_type"
+        if itype != "a" and itype != "t"
+          continue
+        art_id = sale.i "art_id"
+        mut url = sale.s "url"
+        if art_id <= 0 or url.is_empty
+          continue
+        if url.starts_with "//"
+          url = "https:${url}"
+        id = "bc:${url}"
+        mut dup = false
+        for sid in seen_ids
+          if sid == id
+            dup = true
+            break
+        if dup
+          continue
+        seen_ids.push id
+        paid = sale.s "amount_paid_fmt"
+        country = sale.s "country"
+        mut note = ""
+        if not paid.is_empty and not country.is_empty
+          note = "${paid} in ${country}"
+        elif not paid.is_empty
+          note = paid
+        elif not country.is_empty
+          note = "In ${country}"
+        albums_j.push (json.obj [
+          json.kv "id" id,
+          json.kv "title" (sale.s "item_description"),
+          json.kv "artist" (sale.s "artist_name"),
+          json.kv "artistId" "",
+          json.kv "cover" (_bc_art art_id 2),
+          json.kv "coverBig" (_bc_art art_id 16),
+          json.kv "year" "",
+          json.kv "kind" "bandcamp",
+          json.kv "note" note
+        ])
+      ei -= 1
+  albums_j
+
+def _bc_parse_daily_stories feed:String count:i64 -> Array[String]
+  mut stories: Array[String] = []
+  if feed.is_empty
+    return stories
+  items = feed.split "<item>"
+  mut ii: i64 = 1
+  while ii < items.length and stories.length < count
+    item = items[ii]
+    category = _bc_plain_text (_bc_xml_text item "category")
+    if category != "Album of the Day"
+      desc = _bc_xml_text item "description"
+      mut image_id: i64 = 0
+      img_parts = desc.split "/img/"
+      if img_parts.length > 1
+        id_s = ((img_parts[1].split "_")[0]).trim
+        image_id = id_s.to_i64 ?? 0
+      mut blurb = ""
+      for para in desc.split "<p>"
+        pt = _bc_plain_text para
+        if not pt.is_empty and not (pt.starts_with "Read full story")
+          blurb = pt
+          break
+      url = _bc_plain_text (_bc_xml_text item "link")
+      if not url.is_empty
+        pub_raw = _bc_plain_text (_bc_xml_text item "pubDate")
+        mut date_s = ""
+        cidx = pub_raw.index_of ", "
+        if cidx >= 0
+          date_s = _bc_short_date pub_raw[(cidx + 2):]
+        else
+          date_s = _bc_short_date pub_raw
+        stories.push (json.obj [
+          json.kv "title" (_bc_plain_text (_bc_xml_text item "title")),
+          json.kv "blurb" blurb,
+          json.kv "image" (_bc_picture image_id 16),
+          json.kv "url" url,
+          json.kv "category" category,
+          json.kv "author" (_bc_plain_text (_bc_xml_text item "dc:creator")),
+          json.kv "date" date_s
+        ])
+    ii += 1
+  stories
+
+def _bc_parse_weekly_show raw:String -> String
+  if raw.is_empty
+    return ""
+  if let Ok(root) = json.try_parse raw
+    show = root.get "weekly"
+    url = show.s "url"
+    if not url.is_empty
+      return json.obj [
+        json.kv "title" "Bandcamp Weekly",
+        json.kv "blurb" ((show.s "title").trim),
+        json.kv "image" (_bc_picture (show.i "imageId") 16),
+        json.kv "url" url,
+        json.kv "category" "Bandcamp Radio",
+        json.kv "author" "",
+        json.kv "date" ""
+      ]
+  ""
+
+def _bc_section_json id:String title:String about:String link:String rows:i64 albums_j:Array[String] tracks_j:Array[String] articles_j:Array[String] -> String
+  json.obj [
+    json.kv "id" id,
+    json.kv "title" title,
+    json.kv "about" about,
+    json.kv "link" link,
+    json.kv_int "rows" rows,
+    "\"albums\":${json.arr albums_j}",
+    "\"tracks\":${json.arr tracks_j}",
+    "\"articles\":${json.arr articles_j}"
+  ]
+
+## Real Bandcamp Discover front page (all 7 live endpoints fetched in parallel, cached 30 min behind a Mutex).
+def fetch_bandcamp_featured_json -> Result[String, String]
+  now = time_unix_secs
+  cached = G_BC_FEATURED_CACHE.get
+  if not cached.data.is_empty and (now - cached.ts_secs) < 1800
+    return Ok cached.data
+
+  http_client.init_curl ()
+
+  t_aotd = spawn (fn () -> String = curl_post_json "https://bandcamp.com/api/editorial/3/get_aotd" "{\"page_size\":13,\"next_cursor\":null}" 8)
+  t_notable = spawn (fn () -> String = curl_post_json "https://bandcamp.com/api/editorial/3/get_new_and_notable" "{\"page_size\":24,\"next_cursor\":null}" 8)
+  t_selling = spawn (fn () -> String = curl_get "https://bandcamp.com/api/salesfeed/1/get_initial" 8)
+  t_top = spawn (fn () -> String = _bc_discover_raw [] "top" "*" 24)
+  t_new = spawn (fn () -> String = _bc_discover_raw [] "new" "*" 24)
+  t_weekly = spawn (fn () -> String = curl_post_json "https://bandcamp.com/api/design_system/1/editorial_recommendations" "{}" 8)
+  t_daily = spawn (fn () -> String = curl_get "https://daily.bandcamp.com/feed" 8)
+
+  raw_aotd = t_aotd.join
+  raw_notable = t_notable.join
+  raw_selling = t_selling.join
+  raw_top = t_top.join
+  raw_new = t_new.join
+  raw_weekly = t_weekly.join
+  raw_daily = t_daily.join
+
+  aotd = _bc_parse_picks raw_aotd
+  notable = _bc_parse_picks raw_notable
+  selling = _bc_parse_selling raw_selling 24
+  top = (_bc_parse_discover_albums raw_top).0
+  fresh = (_bc_parse_discover_albums raw_new).0
+  weekly = _bc_parse_weekly_show raw_weekly
+  daily = _bc_parse_daily_stories raw_daily 12
+
+  aotd_ok = not aotd.0.is_empty
+  notable_ok = not notable.0.is_empty
+  selling_ok = not selling.is_empty
+  top_ok = not top.is_empty
+  new_ok = not fresh.is_empty
+  daily_ok = not daily.is_empty
+  weekly_ok = not weekly.is_empty
+  complete = aotd_ok and notable_ok and selling_ok and top_ok and new_ok and daily_ok and weekly_ok
+
+  mut highlight = "null"
+  mut sections: Array[String] = []
+
+  if not aotd.0.is_empty
+    highlight = aotd.0[0]
+    if aotd.0.length > 1
+      mut earlier: Array[String] = []
+      mut ai: i64 = 1
+      while ai < aotd.0.length
+        earlier.push aotd.0[ai]
+        ai += 1
+      sections.push (_bc_section_json "aotd" "Albums of the Day" "Bandcamp Daily's pick of the day, every weekday." "https://daily.bandcamp.com/album-of-the-day" 1 earlier [] [])
+
+  if not notable.0.is_empty
+    sections.push (_bc_section_json "notable" "New & Notable" "New releases hand-picked by Bandcamp's editors." "" 2 notable.0 [] [])
+
+  ## A song from each pick, notable and aotd woven together, deduplicated by key, capped at 20.
+  mut songs_j: Array[String] = []
+  mut seen_song_keys: Array[String] = []
+  max_len = if notable.2.length > aotd.2.length then notable.2.length else aotd.2.length
+  mut si: i64 = 0
+  while si < max_len and songs_j.length < 20
+    if si < notable.2.length and not notable.2[si].is_empty
+      sk = notable.1[si]
+      mut dup = false
+      for ex in seen_song_keys
+        if ex == sk
+          dup = true
+          break
+      if not dup
+        seen_song_keys.push sk
+        songs_j.push notable.2[si]
+    if songs_j.length < 20 and si < aotd.2.length and not aotd.2[si].is_empty
+      sk2 = aotd.1[si]
+      mut dup2 = false
+      for ex in seen_song_keys
+        if ex == sk2
+          dup2 = true
+          break
+      if not dup2
+        seen_song_keys.push sk2
+        songs_j.push aotd.2[si]
+    si += 1
+  if not songs_j.is_empty
+    sections.push (_bc_section_json "songs" "Songs from the picks" "A song from each of the editors' picks." "" 1 [] songs_j [])
+
+  if not selling.is_empty
+    sections.push (_bc_section_json "selling" "Selling right now" "What fans around the world are buying on Bandcamp this minute." "https://bandcamp.com/" 1 selling [] [])
+
+  if not top.is_empty
+    sections.push (_bc_section_json "top" "Best-selling" "The most-bought albums on all of Bandcamp." "https://bandcamp.com/discover" 2 top [] [])
+
+  if not fresh.is_empty
+    sections.push (_bc_section_json "new" "New arrivals" "Just released on Bandcamp, from every genre." "https://bandcamp.com/discover" 1 fresh [] [])
+
+  mut stories: Array[String] = []
+  if not weekly.is_empty
+    stories.push weekly
+  for st in daily
+    stories.push st
+  if not stories.is_empty
+    sections.push (_bc_section_json "daily" "Bandcamp Daily" "Stories, reviews and guides from Bandcamp's editors (they open on the web)." "https://daily.bandcamp.com/" 1 [] [] stories)
+
+  if sections.is_empty and highlight == "null"
+    return Err "Couldn't reach Bandcamp."
+
+  out = json.obj ["\"highlight\":${highlight}", "\"sections\":${json.arr sections}"]
+  if complete
+    mut g = G_BC_FEATURED_CACHE.raw_lock
+    g.ts_secs = time_unix_secs
+    g.data = out
+    G_BC_FEATURED_CACHE.raw_store g
+    G_BC_FEATURED_CACHE.unlock
+  Ok out
+
+## Resolves a fresh Bandcamp mp3-128 stream URL from a track/album page (matching bandcampTrackId when given).
+def resolve_bandcamp_stream t:Track wanted_track_id:i64 -> String
+  mut url = t.page_url
+  if url.is_empty and t.key.starts_with "bc:"
+    url = t.key[3:]
+  if url.is_empty
+    return ""
+  html = curl_get url 6
+  if html.is_empty
+    return ""
+  if let Ok(data) = _bc_attribute_json html "data-tralbum"
+    songs = (data.get "trackinfo").items
+    mut fallback = ""
+    for song in songs
+      mp3 = (song.get "file").s "mp3-128"
+      if mp3.starts_with "https://" or mp3.starts_with "http://"
+        if wanted_track_id > 0 and (song.i "track_id") == wanted_track_id
+          return mp3
+        if fallback.is_empty
+          fallback = mp3
+    if not fallback.is_empty
+      return fallback
+  parts = html.split "mp3-128&quot;:&quot;"
+  if parts.length > 1
+    s = (parts[1].split "&quot;")[0]
+    if s.starts_with "https://"
+      return (s.replace "&amp;" "&").replace "\\/" "/"
+  parts2 = html.split "\"mp3-128\":\""
+  if parts2.length > 1
+    s = (parts2[1].split "\"")[0]
+    if s.starts_with "https://"
+      return (s.replace "&amp;" "&").replace "\\/" "/"
+  ""
+
 def fetch_bandcamp_tag_albums tag:String -> Array[Album]
-  slug = tag.trim.to_lower.replace " " "-"
+  slug = bandcamp_tag_slug tag
+  if not slug.is_empty
+    raw = _bc_discover_raw [slug] "top" "*" 24
+    parsed = _bc_parse_discover_albums raw
+    if not parsed.0.is_empty
+      mut d_out: Array[Album] = []
+      for aj in parsed.0
+        a = album_from_json aj
+        if not a.title.is_empty
+          d_out.push a
+      if not d_out.is_empty
+        return d_out
   body = json.obj [
     json.kv "search_text" (tag.trim),
     json.kv "search_filter" "a",
     json.kv_bool "full_page" true
   ]
-  raw = curl_post_json "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic" body 6
+  raw2 = curl_post_json "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic" body 6
   mut out: Array[Album] = []
-  if raw.is_empty
+  if raw2.is_empty
     return out
-  auto_obj = extract_json_block raw "auto" 123 125
+  auto_obj = extract_json_block raw2 "auto" 123 125
   arr = extract_json_block auto_obj "results" 91 93
   for item in split_json_array arr
     if out.length >= 24
@@ -2065,11 +2902,8 @@ def fetch_bandcamp_tag_albums tag:String -> Array[Album]
       artist = "Bandcamp"
     url_p = jstr item "item_url_path"
     art_id = jint item "art_id"
-    mut cov = ""
-    mut cov_big = ""
-    if art_id > 0
-      cov = "https://f4.bcbits.com/img/a${_pad10 art_id}_2.jpg"
-      cov_big = "https://f4.bcbits.com/img/a${_pad10 art_id}_16.jpg"
+    cov = _bc_art art_id 2
+    cov_big = _bc_art art_id 16
     if not name.is_empty and not url_p.is_empty
       out.push (Album { id: "bc:$url_p", title: name, artist, artist_id: "", year: "", track_count: 0, service: "bandcamp", kind: "bandcamp", cover: cov, cover_big: cov_big })
   out
@@ -2078,7 +2912,31 @@ def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
   fetch_bandcamp_tracks (tag.trim.replace "-" " ")
 
 def fetch_service_featured svc:String -> Array[FeaturedSection]
-  if svc == "youtube"
+  if svc == "bandcamp"
+    mut secs: Array[FeaturedSection] = []
+    if let Ok(feat_raw) = fetch_bandcamp_featured_json ()
+      if let Ok(root) = json.try_parse feat_raw
+        for sec in (root.get "sections").items
+          mut albs: Array[Album] = []
+          for aj in (sec.get "albums").items
+            a = album_from_json aj.raw
+            if not a.title.is_empty
+              albs.push a
+          mut trs: Array[Track] = []
+          for tj in (sec.get "tracks").items
+            t = track_from_json tj.raw
+            if not t.title.is_empty
+              trs.push t
+          if not albs.is_empty or not trs.is_empty
+            secs.push (FeaturedSection {
+              id: sec.s "id",
+              title: sec.s "title",
+              subtitle: sec.s "about",
+              albums: albs,
+              tracks: trs
+            })
+    return secs
+  elif svc == "youtube"
     t1 = fetch_youtube_tracks "electronic music" true
     mut secs: Array[FeaturedSection] = []
     if not t1.is_empty
@@ -2783,50 +3641,121 @@ def _fetch_youtube_video_detail album_id:String vid:String -> AlbumDetail
 
 def _fetch_bandcamp_album_detail album_id:String -> AlbumDetail
   url = album_id[3:]
-  imp = import_playlist_url url
+  html = if not url.is_empty then (curl_get url 6) else ""
+  mut title = ""
+  mut artist = ""
   mut cov = ""
   mut cov_big = ""
-  mut artist = ""
-  if not imp.tracks.is_empty
-    artist = imp.tracks[0].artist
-    cov = imp.tracks[0].cover
-    cov_big = imp.tracks[0].cover_big
-  ## Extract art_id from Bandcamp page if cover is empty
-  if cov.is_empty and not url.is_empty
-    html = curl_get url 5
-    ap = html.split "art_id&quot;:"
-    if ap.length > 1
-      aid_s = ((ap[1].split ",")[0]).trim
-      aid_n = aid_s.to_i64 ?? 0
-      if aid_n > 0
-        cov = "https://f4.bcbits.com/img/a${_pad10 aid_n}_2.jpg"
-        cov_big = "https://f4.bcbits.com/img/a${_pad10 aid_n}_16.jpg"
+  mut year = ""
+  mut release_date = ""
+  mut trs: Array[Track] = []
   mut total_dur: i64 = 0
-  mut filled: Array[Track] = []
-  for t in imp.tracks
-    mut ft = t
-    if ft.cover.is_empty
-      ft.cover = cov
-      ft.cover_big = cov_big
-    total_dur += ft.duration
-    filled.push ft
+  tags = if not html.is_empty then (_bc_page_tags html) else []
+  if not html.is_empty
+    if let Ok(data) = _bc_attribute_json html "data-tralbum"
+      title = (data.get "current").s "title"
+      artist = data.s "artist"
+      art_id = data.i "art_id"
+      if art_id > 0
+        cov = _bc_art art_id 2
+        cov_big = _bc_art art_id 16
+      mut raw_date = data.s "album_release_date"
+      if raw_date.is_empty
+        raw_date = (data.get "current").s "release_date"
+      if not raw_date.is_empty
+        release_date = (raw_date.split " 00:")[0].trim
+        dwords = raw_date.trim.split " "
+        if dwords.length >= 3
+          year = dwords[2].trim
+      root = _bc_page_root url
+      mut idx: i64 = 0
+      for tr in (data.get "trackinfo").items
+        fobj = tr.get "file"
+        mp3 = fobj.s "mp3-128"
+        if not fobj.is_object and mp3.is_empty
+          continue
+        t_link = tr.s "title_link"
+        mut page = url
+        if not t_link.is_empty
+          page = if t_link.starts_with "http" then t_link else "${root}${t_link}"
+        tt = tr.s "title"
+        mut t_art = tr.s "artist"
+        if t_art.is_empty
+          t_art = artist
+        dur_f = tr.f "duration"
+        dur = if dur_f > 0.0 then ((dur_f + 0.5) as i64) else 0
+        mut tnum = tr.i "track_num"
+        if tnum <= 0
+          tnum = idx + 1
+        if not tt.is_empty
+          tkey = if page != url then "bc:${page}" else "bc:${url}#${tnum}"
+          trs.push (Track {
+            key: tkey,
+            title: tt,
+            artist: t_art,
+            artist_id: "",
+            album: title,
+            album_id: album_id,
+            duration: dur,
+            explicit: false,
+            service: "bandcamp",
+            page_url: page,
+            cover: cov,
+            cover_big: cov_big,
+            stream_url: mp3,
+            track_number: tnum,
+            start_sec: 0,
+            end_sec: 0
+          })
+          total_dur += dur
+          idx += 1
+    ## Fallback title / art_id extraction from the same single HTML fetch if data-tralbum was incomplete
+    if title.is_empty
+      tparts = html.split "<title>"
+      if tparts.length > 1
+        raw_t = _bc_unescape_html ((tparts[1].split "</title>")[0].trim)
+        bar = raw_t.split "|"
+        if bar.length >= 2
+          title = bar[0].trim
+          if artist.is_empty
+            artist = bar[1].trim
+        elif not raw_t.is_empty
+          title = raw_t
+    if cov.is_empty
+      ap = html.split "art_id&quot;:"
+      if ap.length > 1
+        aid_n = (((ap[1].split ",")[0]).trim).to_i64 ?? 0
+        if aid_n > 0
+          cov = _bc_art aid_n 2
+          cov_big = _bc_art aid_n 16
+          mut patched: Array[Track] = []
+          for t in trs
+            mut ft = t
+            if ft.cover.is_empty
+              ft.cover = cov
+              ft.cover_big = cov_big
+            patched.push ft
+          trs = patched
+  if title.is_empty
+    title = "Album"
   AlbumDetail {
     id: album_id,
-    title: imp.title,
+    title: title,
     artist,
     artist_id: "",
     cover: cov,
     cover_big: cov_big,
-    year: "",
+    year: year,
     kind: "bandcamp",
     source: "bandcamp",
-    track_count: filled.length,
+    track_count: trs.length,
     duration: total_dur,
     label: "On Bandcamp",
-    release_date: "",
+    release_date: release_date,
     genres: [],
     page_url: url,
-    tracks: filled
+    tracks: trs,
+    tags: tags
   }
 
 def _fetch_archive_album_detail album_id:String -> AlbumDetail
@@ -3047,4 +3976,25 @@ def verify_catalog -> String
   chaps = parse_description_chapters "Tracklist:\n0:00:00 1. Opening\n0:00:26 2. Title Screen\n0:01:19 3. Select Screen\n" 300
   if chaps.length != 3 or chaps[0] != "0|Opening" or chaps[1] != "26|Title Screen" or chaps[2] != "79|Select Screen"
     return "youtube description chapter parse failed"
+  ## Bandcamp helpers: art padding, tag slugs, tags page parsing, Daily RSS parsing, page tags
+  if (_bc_art 392901771 2) != "https://f4.bcbits.com/img/a0392901771_2.jpg"
+    return "bc art padding failed"
+  if (_bc_picture 48423610 16) != "https://f4.bcbits.com/img/0048423610_16.jpg"
+    return "bc picture padding failed"
+  if (bandcamp_tag_slug "Dragon Quest") != "dragon-quest" or (bandcamp_tag_slug "  hip-hop/rap ") != "hip-hop-rap"
+    return "bc tag slug failed"
+  if (_bc_page_root "https://band.bandcamp.com/album/x") != "https://band.bandcamp.com"
+    return "bc page root failed"
+  tags_html = "<div id=\"pagedata\" data-blob=\"{&quot;signup_params&quot;:{&quot;genres&quot;:[{&quot;id&quot;:10,&quot;name&quot;:&quot;electronic&quot;,&quot;value&quot;:&quot;electronic&quot;},{&quot;id&quot;:14,&quot;name&quot;:&quot;hip-hop/rap&quot;,&quot;value&quot;:&quot;hip-hop-rap&quot;}],&quot;subgenres&quot;:{&quot;electronic&quot;:[{&quot;name&quot;:&quot;chiptune&quot;,&quot;value&quot;:&quot;chiptune&quot;}]}}}\"></div>"
+  if let Ok(tj) = _bc_tags_from_tags_page tags_html
+    if not (tj.contains "\"label\":\"hip-hop/rap\"") or not (tj.contains "\"parent\":\"electronic\"")
+      return "bc tags parse failed: ${tj}"
+  else
+    return "bc tags parse returned Err"
+  rss_sample = "<rss><channel><item><title>Test &amp; &#8220;Story&#8221;</title><link>https://daily.bandcamp.com/features/x</link><description><![CDATA[<p><img src=\"https://f4.bcbits.com/img/0048423610_10.jpg\"></p><p>The band&#8217;s studio sessions.</p><p>Read full story on Bandcamp Daily.</p>]]></description><category>Features</category><pubDate>Fri, 06 Nov 2026 16:36:04 -0000</pubDate><dc:creator>Erick Bradshaw</dc:creator></item><item><title>Skip AOTD</title><link>https://daily.bandcamp.com/album-of-the-day/p</link><category>Album of the Day</category></item></channel></rss>"
+  stories = _bc_parse_daily_stories rss_sample 10
+  if stories.length != 1
+    return "bc daily stories len failed"
+  if not (stories[0].contains "\"image\":\"https://f4.bcbits.com/img/0048423610_16.jpg\"") or not (stories[0].contains "\"date\":\"06 Nov 2026\"") or not (stories[0].contains "\"category\":\"Features\"")
+    return "bc daily story fields failed: ${stories[0]}"
   "ok"

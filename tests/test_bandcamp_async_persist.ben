@@ -1,0 +1,443 @@
+## Repeatable BenLang Regression Test for Earshot Bandcamp Discover, Concurrency/WAL, Async Bridge, Audio Start Offset & Settings Persistence.
+## Build & run:
+##   BEN_NO_CRASH_UI=1 ben lang build /home/ben/src/earshot/tests/test_bandcamp_async_persist.ben -o /tmp/earshot_bandcamp_async_persist -I /home/ben/src/earshot/src && BEN_NO_CRASH_UI=1 /tmp/earshot_bandcamp_async_persist
+
+import audio
+import bridge
+import catalog
+import env
+import fs
+import json
+import library
+import math
+import server
+import sqlite
+import string
+import sync
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+from catalog import Track, Album
+from library import LibraryStore
+
+def _write_3s_wav path:String -> bool
+  ## 16-bit mono PCM WAV, 16000 Hz, 3.0 seconds (48000 samples) of 440Hz tone
+  nsamp: i64 = 48000
+  data_sz = nsamp * 2
+  file_sz = 36 + data_sz
+  mut bytes: Array[u8] = [
+    82, 73, 70, 70,
+    ((file_sz & 255) as u8),
+    (((file_sz >> 8) & 255) as u8),
+    (((file_sz >> 16) & 255) as u8),
+    (((file_sz >> 24) & 255) as u8),
+    87, 65, 86, 69,
+    102, 109, 116, 32,
+    16, 0, 0, 0,
+    1, 0,
+    1, 0,
+    128, 62, 0, 0,
+    0, 125, 0, 0,
+    2, 0,
+    16, 0,
+    100, 97, 116, 97,
+    ((data_sz & 255) as u8),
+    (((data_sz >> 8) & 255) as u8),
+    (((data_sz >> 16) & 255) as u8),
+    (((data_sz >> 24) & 255) as u8)
+  ]
+  two_pi = 6.283185307179586
+  mut i: i64 = 0
+  while i < nsamp
+    t = (i as f64) / 16000.0
+    v = 0.25 * (math.sin (two_pi * 440.0 * t))
+    mut s16 = (v * 28000.0) as i64
+    if s16 < 0
+      s16 = s16 + 65536
+    bytes.push ((s16 & 255) as u8)
+    bytes.push (((s16 >> 8) & 255) as u8)
+    i += 1
+  (fs.write_bytes path bytes).is_ok
+
+def _concurrent_worker store:LibraryStore wid:i64 -> i64
+  mut errs: i64 = 0
+  mut iter: i64 = 0
+  while iter < 4
+    k = "qa:track:${wid}:${iter}"
+    tr = Track {
+      key: k,
+      title: "Concurrent Track ${wid}-${iter}",
+      artist: "QA Artist ${wid}",
+      artist_id: "ar-${wid}",
+      album: "QA Album ${wid}",
+      album_id: "alb-${wid}",
+      duration: 180 + iter,
+      explicit: false,
+      service: "bandcamp",
+      page_url: "https://example.bandcamp.com/track/${wid}-${iter}",
+      cover: "https://f4.bcbits.com/img/a0000000001_16.jpg",
+      cover_big: "https://f4.bcbits.com/img/a0000000001_10.jpg",
+      stream_url: "",
+      track_number: iter + 1,
+      start_sec: 0,
+      end_sec: 0
+    }
+    library.set_liked store tr true
+    library.record_history store tr
+    if iter == 0
+      pid = "qa-pl-${wid}"
+      _ = library.create_playlist_with_id store pid "QA Playlist ${wid}" [tr]
+      alb = Album {
+        id: "qa-alb-${wid}",
+        title: "QA Album ${wid}",
+        artist: "QA Artist ${wid}",
+        artist_id: "ar-${wid}",
+        year: "2026",
+        track_count: 4,
+        service: "bandcamp",
+        kind: "bandcamp",
+        cover: "https://f4.bcbits.com/img/a0000000001_16.jpg",
+        cover_big: "https://f4.bcbits.com/img/a0000000001_10.jpg"
+      }
+      library.set_album_saved store alb true
+    r_pl = server.handle_api_status store "playlists" "{}"
+    if r_pl.0 != 200 or not (r_pl.1.contains "Liked songs")
+      errs += 1
+    r_al = server.handle_api_status store "savedAlbums" "{}"
+    if r_al.0 != 200
+      errs += 1
+    r_un = server.handle_api_status store "setUnplayable" "{\"key\":\"qa:unp:${wid}:${iter}\"}"
+    if r_un.0 != 200
+      errs += 1
+    r_hi = server.handle_api_status store "history" "{}"
+    if r_hi.0 != 200
+      errs += 1
+    iter += 1
+  errs
+
+def main -> i64
+  mut fails: i64 = 0
+
+  tdir = "/tmp/earshot_qa_bandcamp_async_db"
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  store = library.open_library_at tdir
+
+  ## 1. Bandcamp Featured: HTTP 200, non-null highlight, 7 sections with integer rows
+  r_feat = server.handle_api_status store "bandcampFeatured" "{}"
+  mut sample_album_id = ""
+  if r_feat.0 != 200
+    print "FAIL bandcampFeatured: status=${r_feat.0} body=${r_feat.1[0:200]}"
+    fails += 1
+  else
+    match json.try_parse r_feat.1
+      Err e ->
+        print "FAIL bandcampFeatured: invalid JSON: ${e}"
+        fails += 1
+      Ok root ->
+        hl = root.get "highlight"
+        hl_id = hl.s "id"
+        hl_title = hl.s "title"
+        hl_artist = hl.s "artist"
+        hl_cover = if not (hl.s "coverBig").is_empty then hl.s "coverBig" else hl.s "cover"
+        secs = root.arr "sections"
+        mut bad_rows: i64 = 0
+        mut sec_titles: Array[String] = []
+        for s in secs
+          st = s.s "title"
+          sr = s.i "rows"
+          sec_titles.push "${st}(rows=${sr})"
+          if st.is_empty or sr < 1
+            bad_rows += 1
+        if hl_id.is_empty or hl_title.is_empty or hl_artist.is_empty or hl_cover.is_empty
+          print "FAIL bandcampFeatured: highlight missing fields id='${hl_id}' title='${hl_title}' artist='${hl_artist}' cover='${hl_cover}'"
+          fails += 1
+        elif secs.length != 7 or bad_rows > 0
+          print "FAIL bandcampFeatured: expected 7 sections with int rows>=1, got count=${secs.length} bad_rows=${bad_rows} titles=[${sec_titles.join ", "}]"
+          fails += 1
+        else
+          sample_album_id = hl_id
+          print "PASS bandcampFeatured: highlight='${hl_title}' by '${hl_artist}' (id=${hl_id}), sections=${secs.length}: [${sec_titles.join ", "}]"
+
+  ## 2. Bandcamp Tags: HTTP 200, 20+ genres with `label` (NOT `name`), 200+ subgenres
+  r_tags = server.handle_api_status store "bandcampTags" "{}"
+  if r_tags.0 != 200
+    print "FAIL bandcampTags: status=${r_tags.0}"
+    fails += 1
+  else
+    match json.try_parse r_tags.1
+      Err e ->
+        print "FAIL bandcampTags: invalid JSON: ${e}"
+        fails += 1
+      Ok root ->
+        genres = root.arr "genres"
+        subgenres = root.arr "subgenres"
+        mut missing_label: i64 = 0
+        mut has_name_field: i64 = 0
+        for g in genres
+          if (g.s "label").is_empty or (g.s "slug").is_empty
+            missing_label += 1
+          if not (g.s "name").is_empty
+            has_name_field += 1
+        if genres.length < 20 or subgenres.length < 200 or missing_label > 0 or has_name_field > 0
+          print "FAIL bandcampTags: genres=${genres.length} subgenres=${subgenres.length} missing_label=${missing_label} has_name_field=${has_name_field}"
+          fails += 1
+        else
+          print "PASS bandcampTags: genres=${genres.length} (first='${genres[0].s "label"}'), subgenres=${subgenres.length}, all use label (not name)"
+
+  ## 3. Bandcamp Tag: slices (top, new, rand) + pagination via `next` cursor
+  mut next_cursor = ""
+  r_top1 = server.handle_api_status store "bandcampTag" "{\"tag\":\"electronic\",\"slice\":\"top\",\"next\":\"\"}"
+  if r_top1.0 != 200
+    print "FAIL bandcampTag(top p1): status=${r_top1.0}"
+    fails += 1
+  else
+    match json.try_parse r_top1.1
+      Err e ->
+        print "FAIL bandcampTag(top p1): invalid JSON: ${e}"
+        fails += 1
+      Ok root ->
+        albs = root.arr "albums"
+        next_cursor = root.s "next"
+        if albs.is_empty or next_cursor.is_empty
+          print "FAIL bandcampTag(top p1): albums=${albs.length} next='${next_cursor}'"
+          fails += 1
+        else
+          if sample_album_id.is_empty
+            sample_album_id = albs[0].s "id"
+          print "PASS bandcampTag(top p1): albums=${albs.length} first='${albs[0].s "title"}' next_len=${next_cursor.length}"
+
+  if not next_cursor.is_empty
+    p2_body = json.obj [json.kv "tag" "electronic", json.kv "slice" "top", json.kv "next" next_cursor]
+    r_top2 = server.handle_api_status store "bandcampTag" p2_body
+    if r_top2.0 != 200
+      print "FAIL bandcampTag(top p2): status=${r_top2.0}"
+      fails += 1
+    else
+      match json.try_parse r_top2.1
+        Err e ->
+          print "FAIL bandcampTag(top p2): invalid JSON: ${e}"
+          fails += 1
+        Ok root ->
+          albs2 = root.arr "albums"
+          if albs2.is_empty
+            print "FAIL bandcampTag(top p2): empty paginated albums"
+            fails += 1
+          else
+            print "PASS bandcampTag(top p2 pagination): albums=${albs2.length} first='${albs2[0].s "title"}'"
+
+  for sl in ["new", "rand"]
+    r_sl = server.handle_api_status store "bandcampTag" "{\"tag\":\"ambient\",\"slice\":\"${sl}\",\"next\":\"\"}"
+    if r_sl.0 != 200
+      print "FAIL bandcampTag(${sl}): status=${r_sl.0}"
+      fails += 1
+    else
+      match json.try_parse r_sl.1
+        Err e ->
+          print "FAIL bandcampTag(${sl}): invalid JSON: ${e}"
+          fails += 1
+        Ok root ->
+          albs_s = root.arr "albums"
+          if albs_s.is_empty
+            print "FAIL bandcampTag(${sl}): 0 albums"
+            fails += 1
+          else
+            print "PASS bandcampTag(ambient/${sl}): albums=${albs_s.length} first='${albs_s[0].s "title"}'"
+
+  ## 4. Bandcamp album detail & stream URL
+  if sample_album_id.is_empty
+    print "FAIL bandcamp album/stream: no sample_album_id available"
+    fails += 1
+  else
+    r_alb = server.handle_api_status store "album" (json.obj [json.kv "id" sample_album_id])
+    if r_alb.0 != 200
+      print "FAIL bandcamp album(${sample_album_id}): status=${r_alb.0}"
+      fails += 1
+    else
+      match json.try_parse r_alb.1
+        Err e ->
+          print "FAIL bandcamp album: invalid JSON: ${e}"
+          fails += 1
+        Ok aroot ->
+          atitle = aroot.s "title"
+          aartist = aroot.s "artist"
+          atracks = aroot.arr "tracks"
+          if atitle.is_empty or aartist.is_empty or atracks.is_empty
+            print "FAIL bandcamp album: missing metadata title='${atitle}' artist='${aartist}' tracks=${atracks.length}"
+            fails += 1
+          else
+            print "PASS bandcamp album: title='${atitle}' artist='${aartist}' tracks=${atracks.length}"
+            t0 = atracks[0]
+            s_req = json.obj [
+              json.kv "key" (t0.s "key"),
+              json.kv "title" (t0.s "title"),
+              json.kv "artist" (t0.s "artist"),
+              json.kv "service" "bandcamp",
+              json.kv "pageUrl" (t0.s "pageUrl"),
+              json.kv "streamUrl" (t0.s "streamUrl"),
+              json.kv_int "bandcampTrackId" (t0.i "bandcampTrackId")
+            ]
+            r_str = server.handle_api_status store "stream" s_req
+            if r_str.0 != 200
+              print "FAIL bandcamp stream: status=${r_str.0} body=${r_str.1}"
+              fails += 1
+            else
+              surl = catalog.jstr r_str.1 "url"
+              if not (surl.starts_with "http")
+                print "FAIL bandcamp stream: invalid url='${surl}'"
+                fails += 1
+              else
+                print "PASS bandcamp stream: resolved url_len=${surl.length} prefix='${surl[0:48]}'"
+
+  ## 5. Concurrent multi-thread server.handle_api_status + LibraryStore WAL/Mutex & persistence across reopen
+  jm_rows = sqlite.query store.db "PRAGMA journal_mode;"
+  jm = if jm_rows.length > 0 and jm_rows[0].length > 0 then jm_rows[0][0].to_lower else ""
+  if jm != "wal"
+    print "FAIL sqlite WAL mode: got journal_mode='${jm}'"
+    fails += 1
+  else
+    print "PASS sqlite WAL mode: journal_mode=${jm}"
+
+  mut workers: Array[Task[i64]] = []
+  mut wi: i64 = 0
+  while wi < 6
+    id_copy = wi
+    workers.push (spawn (fn () -> i64 = _concurrent_worker store id_copy))
+    wi += 1
+  mut total_worker_errs: i64 = 0
+  for w in workers
+    total_worker_errs += w.join
+  if total_worker_errs != 0
+    print "FAIL concurrent workers: total_worker_errs=${total_worker_errs}"
+    fails += 1
+  else
+    print "PASS concurrent workers: 6 threads x 4 iterations completed with 0 errors"
+
+  ## Reopen SQLite DB from disk and verify persistence
+  store2 = library.open_library_at tdir
+  liked2 = library.liked_keys store2
+  pls2 = library.playlists store2
+  albs2_saved = library.saved_albums store2
+  hist2 = library.history_tracks store2 100
+  if liked2.length != 24 or pls2.length < 7 or albs2_saved.length != 6 or hist2.length < 24 or not (library.is_unplayable store2 "qa:unp:5:3")
+    print "FAIL DB reopen persistence: liked=${liked2.length} (exp 24) playlists=${pls2.length} (exp >=7) saved_albums=${albs2_saved.length} (exp 6) history=${hist2.length} (exp >=24) unp=${library.is_unplayable store2 "qa:unp:5:3"}"
+    fails += 1
+  else
+    print "PASS DB reopen persistence: liked=${liked2.length}, playlists=${pls2.length}, saved_albums=${albs2_saved.length}, history=${hist2.length}, unplayable=true"
+
+  ## 6. UI-thread non-blocking behavior + Settings persistence
+  cfg_dir = "/tmp/earshot_qa_settings_cfg"
+  _ = fs.remove_file "${cfg_dir}/earshot-qa/player.json"
+  _ = fs.remove_file "${cfg_dir}/earshot-qa/window.json"
+  _ = fs.mkdir_p cfg_dir
+  orig_xdg = env.get "XDG_CONFIG_HOME" ?? ""
+  orig_restore = env.get "BEN_TEST_RESTORE" ?? ""
+  env.set_env "XDG_CONFIG_HOME" cfg_dir
+  env.set_env "BEN_TEST_RESTORE" "1"
+
+  ui_controls_basic.init ()
+  qt_app = ui_items.qt_application_obj ()
+  if qt_app >= 0 and (ui_core.alive qt_app)
+    ui_core.write_raw qt_app "name" (ui_js.str "earshot-qa")
+  bridge.set_store store2
+  bridge.register_backend ()
+  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+
+  ## Non-blocking timing check on Backend API dispatch & library mutation
+  t0_ms = time_unix_millis
+  req1 = ui_js.to_i64 (ui_js.call_method be_val "call" [(ui_js.str "bandcampFeatured"), (ui_js.str "{}")])
+  req2 = ui_js.to_i64 (ui_js.call_method be_val "bandcampTags" [])
+  _ = ui_js.call_method be_val "setLiked" [(ui_js.str "{\"key\":\"qa:ui:1\",\"title\":\"NonBlock\",\"artist\":\"QA\",\"duration\":120}"), (ui_js.bool true)]
+  elapsed_ms = time_unix_millis - t0_ms
+  if req1 <= 0 or req2 <= 0 or elapsed_ms > 200
+    print "FAIL UI non-blocking dispatch: req1=${req1} req2=${req2} elapsed_ms=${elapsed_ms}"
+    fails += 1
+  else
+    print "PASS UI non-blocking dispatch: req1=${req1} req2=${req2} elapsed_ms=${elapsed_ms}ms (<200ms)"
+
+  ## Drain async replies cleanly
+  mut waited: i64 = 0
+  while waited < 40
+    bridge.drain_async ()
+    sync.sleep_ms 50
+    waited += 1
+
+  ## Settings persistence round-trip via ui_items Settings subclass (matches QML Settings { category: "player"; ... })
+  ui_core.register_type "QaPlayerSettings" "Settings" false [
+    ui_core.prop "category" "string" (ui_js.str "player"),
+    ui_core.prop "session" "string" (ui_js.str ""),
+    ui_core.prop "volume" "real" (ui_js.num 0.8)
+  ]
+  s1 = ui_core.create "QaPlayerSettings" (ui_core.root_ctx ()) -1
+  _ = ui_js.call_method (ui_js.Val.Ref s1) "setValue" [(ui_js.str "session"), (ui_js.str "{\"position\":42.5,\"playing\":false}")]
+  ui_core.write_raw s1 "volume" (ui_js.num 0.65)
+  _ = ui_js.call_method (ui_js.Val.Ref s1) "sync" []
+
+  pjson_path = "${cfg_dir}/earshot-qa/player.json"
+  pjson_txt = (fs.read_text pjson_path) ?? ""
+  if not (pjson_txt.contains "42.5") or not (pjson_txt.contains "0.65")
+    print "FAIL Settings persistence: player.json missing saved data: ${pjson_txt}"
+    fails += 1
+  else
+    ## Load into a brand-new Settings object to verify restore from disk
+    s2 = ui_core.create "QaPlayerSettings" (ui_core.root_ctx ()) -1
+    ui_core.write_raw s2 "volume" (ui_js.num 0.1)
+    ui_items.settings_load_obj s2
+    got_sess = ui_core.peek_str s2 "session"
+    got_vol = ui_core.peek_num s2 "volume"
+    if not (got_sess.contains "42.5") or got_vol < 0.6 or got_vol > 0.7
+      print "FAIL Settings reload: got_sess='${got_sess}' got_vol=${got_vol}"
+      fails += 1
+    else
+      print "PASS Settings persistence: saved & reloaded player.json (session=${got_sess}, volume=${got_vol})"
+
+  ## 7. Audio start offset test (`audio.player_play_at` with local 3s WAV at start_sec=1.5)
+  wav_p = "/tmp/earshot_qa_start_offset.wav"
+  _ = fs.remove_file wav_p
+  if not (_write_3s_wav wav_p)
+    print "FAIL audio start_sec: could not write 3s WAV"
+    fails += 1
+  else
+    mut ap = audio.player_new
+    ok_play = audio.player_play_at ap wav_p 0 true false "qa:wav:offset" 1.5
+    if not ok_play
+      print "FAIL audio start_sec: player_play_at returned false (backend=${ap.backend})"
+      fails += 1
+    else
+      mut max_pos_ms: i64 = -1
+      mut pi: i64 = 0
+      while pi < 12
+        sync.sleep_ms 60
+        pr = audio.player_poll_detailed ap pi
+        if pr[1] > max_pos_ms
+          max_pos_ms = pr[1]
+        if pr[0] == 1 and pr[1] >= 1200
+          break
+        pi += 1
+      audio.player_shutdown ap
+      if max_pos_ms < 1200
+        print "FAIL audio start_sec: expected playback to start near 1500ms (>=1200ms), got max_pos_ms=${max_pos_ms}"
+        fails += 1
+      else
+        print "PASS audio start_sec: player_play_at(1.5s) started at pos_ms=${max_pos_ms}"
+    _ = fs.remove_file wav_p
+
+  bridge.shutdown_audio ()
+  bridge.shutdown_db ()
+  if not orig_xdg.is_empty
+    env.set_env "XDG_CONFIG_HOME" orig_xdg
+  env.set_env "BEN_TEST_RESTORE" orig_restore
+  _ = fs.remove_file "${tdir}/earshot.db"
+  _ = fs.remove_file "${tdir}/earshot.db-wal"
+  _ = fs.remove_file "${tdir}/earshot.db-shm"
+  _ = fs.remove_file "${cfg_dir}/earshot-qa/player.json"
+
+  if fails == 0
+    print "ALL_BANDCAMP_ASYNC_PERSIST_TESTS_PASSED"
+    return 0
+  print "BANDCAMP_ASYNC_PERSIST_TESTS_FAILED: ${fails}"
+  1
+
+exit main

@@ -90,7 +90,7 @@ ApplicationWindow {
             window.showMaximized()
     }
     function savePlace() {
-        if (!window.visible || window.visibility === Window.Minimized || window.visibility === Window.Hidden)
+        if (!Backend.allowStatePersistence() || !window.visible || window.visibility === Window.Minimized || window.visibility === Window.Hidden)
             return
         windowSettings.maximized = window.visibility === Window.Maximized
         if (window.visibility === Window.Windowed) {
@@ -105,11 +105,12 @@ ApplicationWindow {
         }
         windowSettings.sync()
     }
-    onXChanged: placeTimer.restart()
-    onYChanged: placeTimer.restart()
-    onWidthChanged: placeTimer.restart()
-    onHeightChanged: placeTimer.restart()
-    onVisibilityChanged: placeTimer.restart()
+    property bool ready: false
+    onXChanged: if (ready) placeTimer.restart()
+    onYChanged: if (ready) placeTimer.restart()
+    onWidthChanged: if (ready) placeTimer.restart()
+    onHeightChanged: if (ready) placeTimer.restart()
+    onVisibilityChanged: if (ready) placeTimer.restart()
     // The menu's address goes on the window's surface, which exists only while
     // the window is shown.
     onVisibleChanged: if (visible) Qt.callLater(globalMenu.attach)
@@ -125,6 +126,8 @@ ApplicationWindow {
             if (typeof tray.showMessage === "function")
                 tray.showMessage("Earshot is still playing", "It's in the system tray. Right-click the headphones icon to quit.", Platform.SystemTrayIcon.Information, 4000)
                 trayHint.shown = true
+                if (Backend.allowStatePersistence())
+                    trayHint.sync()
             }
         }
     }
@@ -276,7 +279,7 @@ ApplicationWindow {
     Settings { id: viewSettings; category: "location" }
     property bool keepView: true
     // A page's own choices worth keeping, where it has them.
-    readonly property var viewProperties: ["tab", "sort", "discography", "slice", "selected", "newestFirst", "openSection"]
+    readonly property var viewProperties: ["tab", "sort", "discography", "slice", "selected", "newestFirst", "openSection", "station", "tagLabel", "tag", "tagFilter"]
     // Scroll and choices still to put back, by place in the stack (pages under the
     // top one are only made when Back reaches them).
     property var pendingViews: []
@@ -310,15 +313,19 @@ ApplicationWindow {
         let pages = []
         try { pages = JSON.parse(viewSettings.value("pages", "[]")) } catch (e) { pages = [] }
         pages = (pages || []).filter(p => p && window.pages[p.page])
-        if (pages.length === 0 || (pages.length === 1 && pages[0].page === "home" && !pages[0].y && !pages[0].args.mix)) {
+        if (pages.length === 0) {
             viewRestored = true
-            return
+            return false
         }
         pendingViews = pages
         stack.clear()
-        for (const p of pages)
+        for (const p of pages) {
             stack.push(window.pages[p.page], { args: p.args || {} })
+            if (p.page === "search" && p.args && p.args.query && topBar.searchField.text !== p.args.query)
+                topBar.searchField.text = p.args.query
+        }
         viewRestored = true
+        return true
     }
 
     // Puts back a page's choices, then its scroll once there's that much to
@@ -365,7 +372,7 @@ ApplicationWindow {
         }
     }
 
-    Connections { target: Qt.application; function onAboutToQuit() { window.saveView() } }
+    Connections { target: Qt.application; function onAboutToQuit() { window.savePlace(); window.saveView(); Player.closeSession() } }
     Timer { id: placeSave; interval: 1000; onTriggered: window.saveView() }
     Timer { interval: 30000; repeat: true; running: window.keepView; onTriggered: window.saveView() }
     Connections {
@@ -374,7 +381,15 @@ ApplicationWindow {
         function onContentYChanged() { if (!scrollRestore.running) placeSave.restart() }
         function onTabChanged() { placeSave.restart() }
         function onSortChanged() { placeSave.restart() }
+        function onDiscographyChanged() { placeSave.restart() }
+        function onSliceChanged() { placeSave.restart() }
         function onSelectedChanged() { placeSave.restart() }
+        function onNewestFirstChanged() { placeSave.restart() }
+        function onOpenSectionChanged() { placeSave.restart() }
+        function onStationChanged() { placeSave.restart() }
+        function onTagChanged() { placeSave.restart() }
+        function onTagLabelChanged() { placeSave.restart() }
+        function onTagFilterChanged() { placeSave.restart() }
         function onQueryChanged() { placeSave.restart() }
     }
 
@@ -490,7 +505,7 @@ ApplicationWindow {
                 StackView {
                     id: stack
                     anchors.fill: parent
-                    initialItem: forYouPage
+                    initialItem: null
                     onCurrentItemChanged: window.syncNav()
                     pushEnter: Transition {
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 }
@@ -687,7 +702,7 @@ ApplicationWindow {
             { id: "zoom", icon: "window-maximize", text: "Zoom", enabled: window.visible },
             { separator: true },
             { id: "mini", icon: "view-restore", text: "Mini Player", shortcut: "Ctrl+M", checkable: true, checked: miniPlayer.visible } ] },
-        { title: "Help", icon: "help-contents", items: [
+        { title: "Help", icon: "help-about", items: [
             { id: "website", icon: "folder-git", text: "Earshot on GitHub" } ] }
     ]
 
@@ -876,11 +891,22 @@ ApplicationWindow {
     // --screenshot=file.png saves the window and quits (--keep-view: from the saved page, and saving it).
     Component.onCompleted: {
         restorePlace()
+        if (!Player.engine)
+            Player.engine = youtube
         const args = Qt.application.arguments
         // The testing aids choose the page themselves (and leave the saved one alone).
-        window.keepView = args.includes("--keep-view") || !args.some(a => /^--(page|search|screenshot|play-first)/.test(a))
-        if (window.keepView)
-            restoreSavedView()
+        const explicitPage = args.some(a => /^--(page|search|play-first)/.test(a))
+        window.keepView = Backend.allowStatePersistence() && (args.includes("--keep-view") || !explicitPage)
+        if (window.keepView) {
+            Player.restoreSession()
+            if (!restoreSavedView())
+                stack.push(forYouPage, { args: {} })
+        } else {
+            Player.settingsReady = true
+            viewRestored = true
+            stack.push(forYouPage, { args: {} })
+        }
+        ready = true
         for (let i = 0; i < args.length; ++i) {
             const arg = args[i]
             if (arg.startsWith("--page=")) {

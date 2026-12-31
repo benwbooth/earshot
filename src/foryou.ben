@@ -65,6 +65,17 @@ def _musicbrainz_artist_id name:String -> String
       return mbid
   ""
 
+static mut G_FORYOU_SAVE_MTX: Mutex[i64] = Mutex.new 0
+
+def _atomic_write_foryou path:String content:String -> ()
+  mut seq = G_FORYOU_SAVE_MTX.raw_lock
+  seq += 1
+  tmp = "${path}.${time_unix_millis}_${seq}.tmp"
+  _ = fs.write_text tmp content
+  _ = fs.rename tmp path
+  G_FORYOU_SAVE_MTX.raw_store seq
+  G_FORYOU_SAVE_MTX.unlock
+
 def _save_foryou_json fy:ForYouData -> ()
   ddir = catalog.data_dir
   _ = fs.mkdir_p ddir
@@ -75,7 +86,7 @@ def _save_foryou_json fy:ForYouData -> ()
       json.kv_bool "needMore" true,
       json.kv_int "generated" now_ms
     ]
-    _ = fs.write_text fy_path doc
+    _atomic_write_foryou fy_path doc
     return ()
 
   mut weekly_json = "null"
@@ -123,7 +134,7 @@ def _save_foryou_json fy:ForYouData -> ()
     "\"radar\":${radar_j}",
     "\"albums\":${rec_j}"
   ]
-  _ = fs.write_text fy_path doc
+  _atomic_write_foryou fy_path doc
 
 def build_or_load store:LibraryStore force_refresh:bool=false -> ForYouData
   cached = catalog.load_cached_foryou_data

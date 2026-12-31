@@ -12,6 +12,7 @@ Flickable {
     property var args: ({})        // { id: "youtube" | "soundcloud" | "mixcloud" | "archive" }
     property string tag: ""
     property string tagLabel: ""
+    property string _loadedTag: ""
     property var found: null
     property bool loading: false
     property string error: ""
@@ -61,6 +62,7 @@ Flickable {
     function genreLabel(genre) { return Array.isArray(genre) ? genre[1] : genre }
 
     function show(newTag, label) {
+        _loadedTag = newTag
         tag = newTag
         tagLabel = label
         found = null
@@ -92,6 +94,8 @@ Flickable {
             page.featuredError = message
         })
     }
+
+    onTagChanged: if (tag !== "" && tag !== _loadedTag) show(tag, tagLabel || tag)
 
     Component.onCompleted: {
         loadFeatured()

@@ -52,38 +52,49 @@ Flickable {
             emptyIcon: "queue"
         }
 
-        SectionHeader {
-            visible: Player.current !== null
-            title: "Now playing" + (Player.context ? " · from " + Player.context : "")
-        }
-        TrackRow {
+        ColumnLayout {
             visible: Player.current !== null
             Layout.fillWidth: true
-            track: Player.current || ({ key: "", title: "", artist: "" })
-            showNumber: false
-            onActivated: Player.toggle()
-            onMenuRequested: anchor => {
-                menu.queueIndex = -1
-                menu.openFor([Player.current], anchor)
+            spacing: 6
+            SectionHeader {
+                title: "Now playing" + (Player.context ? " · from " + Player.context : "")
+            }
+            TrackRow {
+                Layout.fillWidth: true
+                track: Player.current || ({ key: "", title: "", artist: "" })
+                showNumber: false
+                onActivated: Player.toggle()
+                onMenuRequested: anchor => {
+                    menu.queueIndex = -1
+                    menu.openFor([Player.current], anchor)
+                }
             }
         }
 
-        SectionHeader {
+        ColumnLayout {
             visible: Player.index + 1 < Player.queue.length
-            title: "Up next"
-        }
-        Repeater {
-            model: Player.queue.slice(Player.index + 1)
-            delegate: TrackRow {
-                required property var modelData
-                required property int index
+            Layout.fillWidth: true
+            spacing: 6
+            SectionHeader {
+                title: "Up next"
+            }
+            ColumnLayout {
                 Layout.fillWidth: true
-                track: modelData
-                number: index + 1
-                onActivated: Player.jump(Player.index + 1 + index)
-                onMenuRequested: anchor => {
-                    menu.queueIndex = Player.index + 1 + index
-                    menu.openFor([modelData], anchor)
+                spacing: 2
+                Repeater {
+                    model: Player.queue.slice(Player.index + 1)
+                    delegate: TrackRow {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        track: modelData
+                        number: index + 1
+                        onActivated: Player.jump(Player.index + 1 + index)
+                        onMenuRequested: anchor => {
+                            menu.queueIndex = Player.index + 1 + index
+                            menu.openFor([modelData], anchor)
+                        }
+                    }
                 }
             }
         }

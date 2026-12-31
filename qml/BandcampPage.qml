@@ -17,6 +17,8 @@ Flickable {
     property var featured: null
     property bool featuredLoading: false
     property string featuredError: ""
+    property string tagFilter: ""
+    onTagFilterChanged: if (tagField.text !== tagFilter) tagField.text = tagFilter
 
     readonly property var tints: ["#ff5f7e", "#7a5cff", "#3db8ff", "#3ddc97", "#ff8a3d", "#f5c542", "#e05cff", "#5c8aff"]
 
@@ -335,6 +337,7 @@ Flickable {
             color: Theme.text
             font.pixelSize: Theme.fontBody + 1
             selectByMouse: true
+            onTextChanged: page.tagFilter = text
             onAccepted: page.openTag(text)
             background: Rectangle {
                 radius: height / 2

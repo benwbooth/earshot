@@ -219,124 +219,8 @@ def ensure_cover_ppm url:String -> String
   _ = fs.write_text err_p "1"
   ""
 
-## Non-blocking cover art queue: render loop NEVER blocks on HTTP downloads.
-def _cover_q_path -> String = "${_cover_cache_dir}/pending_urls.txt"
-
-def queue_cover_url url:String -> ()
-  if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
-    return ()
-  h = theme.str_hash url
-  cdir = _cover_cache_dir
-  if (fs.path_exists "${cdir}/c_${h}.ppm") or (fs.path_exists "${cdir}/c_${h}.err")
-    return ()
-  qp = _cover_q_path
-  prev = (fs.read_text qp) ?? ""
-  if prev.contains url
-    return ()
-  lines = prev.split "\n"
-  if lines.length >= 256
-    return ()
-  _ = fs.write_text qp "${prev}${url}\n"
-  ()
-
-def has_pending_covers -> bool
-  prev = ((fs.read_text _cover_q_path) ?? "").trim
-  not prev.is_empty
-
-def fetch_one_pending_cover -> bool
-  qp = _cover_q_path
-  prev = ((fs.read_text qp) ?? "").trim
-  if prev.is_empty
-    return false
-  lines = prev.split "\n"
-  mut target = ""
-  mut rest: Array[String] = []
-  for ln in lines
-    t = ln.trim
-    if t.is_empty
-      continue
-    if target.is_empty
-      target = t
-    else
-      rest.push t
-  if rest.is_empty
-    _ = fs.remove_file qp
-  else
-    _ = fs.write_text qp "${rest.join "\n"}\n"
-  if target.is_empty
-    return false
-  ppm = ensure_cover_ppm target
-  not ppm.is_empty
-
-def covers_rev_str -> String
-  ((fs.read_text "${_cover_cache_dir}/covers_rev") ?? "").trim
-
-def fetch_all_pending_covers -> ()
-  lock_p = "${_cover_cache_dir}/covers_worker.lock"
-  rev_p = "${_cover_cache_dir}/covers_rev"
-  _ = fs.write_text lock_p "${time_unix_secs}"
-  mut n: i64 = 0
-  while has_pending_covers and n < 256
-    if fetch_one_pending_cover
-      _ = fs.write_text rev_p "${time_unix_secs}_${n}"
-    n += 1
-  _ = fs.remove_file lock_p
-  ()
-
-static mut G_COVER_WORKER_PID: i64 = 0
-
-def _waitpid_once pid:i64 opts:i64 -> i64
-  if pid <= 0
-    return -1
-  mut rc: i64 = -1
-  unsafe
-    h = ffi.dlopen ""
-    fn_wp = ffi.dlsym h "waitpid"
-    if fn_wp != 0
-      raw = ffi.call3 fn_wp pid 0 opts
-      u = raw & 4294967295
-      rc = if u >= 2147483648 then u - 4294967296 else u
-  rc
-
-def stop_cover_worker -> ()
-  pid = G_COVER_WORKER_PID
-  if pid > 0
-    G_COVER_WORKER_PID = 0
-    if _waitpid_once pid 1 == 0
-      _ = process.kill_pid pid 15
-      mut tries: i64 = 0
-      mut reaped = false
-      while tries < 15
-        if _waitpid_once pid 1 != 0
-          reaped = true
-          break
-        process.sleep_ms 10
-        tries += 1
-      if not reaped
-        _ = process.kill_pid pid 9
-        _ = _waitpid_once pid 0
-    lock_p = "${_cover_cache_dir}/covers_worker.lock"
-    _ = fs.remove_file lock_p
-  ()
-
-def start_cover_worker -> ()
-  if G_COVER_WORKER_PID > 0
-    if _waitpid_once G_COVER_WORKER_PID 1 != 0
-      G_COVER_WORKER_PID = 0
-  if not has_pending_covers
-    return ()
-  lock_p = "${_cover_cache_dir}/covers_worker.lock"
-  if fs.path_exists lock_p
-    ts = (((fs.read_text lock_p) ?? "0").trim.to_i64) ?? 0
-    if time_unix_secs - ts < 15
-      return ()
-  _ = fs.write_text lock_p "${time_unix_secs}"
-  pid = process.spawn_detached "/home/ben/.local/bin/earshot" ["--fetch-covers"]
-  if pid > 0
-    G_COVER_WORKER_PID = pid
-  ()
-
-## Draws real cached cover artwork from `url` if already cached on disk; otherwise draws instant gradient and queues background fetch.
+## Cover art is loaded asynchronously via ui_canvas's built-in HTTP + decode thread pool.
+## Draws real cached cover artwork from `url` if already cached on disk; otherwise draws instant gradient.
 def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String icon_name:String="music" -> ()
   if lw <= 0 or lh <= 0
     return ()
@@ -365,7 +249,6 @@ def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:Str
     else
       _w64 tab (slot * 2) h
       _w64 tab (slot * 2 + 1) 2
-      queue_cover_url url
   draw_cover c lx ly lw lh rad seed icon_name
 
 ## Draws a modern horizontal Seek/Volume slider track + progress fill + thumb.

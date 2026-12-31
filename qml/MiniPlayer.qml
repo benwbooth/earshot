@@ -19,12 +19,24 @@ Window {
     // Its own title (not the main window's), so window rules can tell them apart.
     title: Player.current ? Player.current.title + " — Earshot mini player" : "Earshot mini player"
 
+    property bool ready: false
+    Component.onCompleted: ready = true
     Settings {
+        id: miniSettings
         category: "mini"
         property alias x: mini.x
         property alias y: mini.y
         property alias width: mini.width
     }
+    function syncPlace() {
+        if (ready && Backend.allowStatePersistence())
+            miniSettings.sync()
+    }
+    Timer { id: miniPlaceTimer; interval: 400; onTriggered: mini.syncPlace() }
+    onXChanged: if (ready) miniPlaceTimer.restart()
+    onYChanged: if (ready) miniPlaceTimer.restart()
+    onWidthChanged: if (ready) miniPlaceTimer.restart()
+    onClosing: syncPlace()
 
     readonly property var track: Player.current
 

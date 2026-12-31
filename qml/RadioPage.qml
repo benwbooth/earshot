@@ -10,6 +10,7 @@ Flickable {
     property var args: ({})
     readonly property var groups: JSON.parse(Backend.radioStations())
     property string station: args.station || Api.lastStation
+    property string _loadedStation: ""
     property var tracks: Api.radioCache[station] || null
     property bool loading: false
     property string error: ""
@@ -61,6 +62,7 @@ Flickable {
     }
 
     function load(name, force) {
+        _loadedStation = name
         station = name
         Api.lastStation = name
         error = ""
@@ -117,6 +119,8 @@ Flickable {
         if (tracks && tracks.length > 0)
             Player.playTracks(tracks, 0, "r/" + station)
     }
+
+    onStationChanged: if (station !== "" && station !== _loadedStation) load(station, false)
 
     Component.onCompleted: {
         load(station, false)
