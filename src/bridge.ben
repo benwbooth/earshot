@@ -1201,7 +1201,7 @@ def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
 
 def _player_handle -> i64
   pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
-  pl_h = ui_js.raw_ref pl_s
+  pl_h = ui_core.resolve_target_obj (ui_js.raw_ref pl_s)
   if pl_h >= 0 and (ui_core.alive pl_h)
     return pl_h
   -1

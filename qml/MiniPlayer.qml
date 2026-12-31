@@ -8,19 +8,43 @@ import Earshot
 // window that stays on top. Drag it anywhere; the arrows bring back the full window.
 Window {
     id: mini
+    objectName: "mini"
+    property string appId: "earshot-mini"
     signal expandRequested()
 
     width: 420
-    height: Math.max(112, miniText.implicitHeight + 28)
+    height: 112
     minimumWidth: 320
+    maximumWidth: 640
     minimumHeight: 112
+    maximumHeight: 112
     flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: "transparent"
     // Its own title (not the main window's), so window rules can tell them apart.
     title: Player.current ? Player.current.title + " — Earshot mini player" : "Earshot mini player"
 
+    function clampSize() {
+        let changed = false
+        const w = (mini.width > 0) ? mini.width : 420
+        const clampedW = Math.max(minimumWidth, Math.min(maximumWidth, w))
+        if (mini.width !== clampedW) {
+            mini.width = clampedW
+            changed = true
+        }
+        if (mini.height !== 112) {
+            mini.height = 112
+            changed = true
+        }
+        return changed
+    }
+
     property bool ready: false
-    Component.onCompleted: ready = true
+    Component.onCompleted: {
+        const healed = clampSize()
+        ready = true
+        if (healed)
+            syncPlace()
+    }
     Settings {
         id: miniSettings
         category: "mini"
@@ -29,16 +53,25 @@ Window {
         property alias width: mini.width
     }
     function syncPlace() {
+        clampSize()
         if (ready && Backend.allowStatePersistence())
             miniSettings.sync()
     }
     Timer { id: miniPlaceTimer; interval: 400; onTriggered: mini.syncPlace() }
     onXChanged: if (ready) miniPlaceTimer.restart()
     onYChanged: if (ready) miniPlaceTimer.restart()
-    onWidthChanged: if (ready) miniPlaceTimer.restart()
+    onWidthChanged: {
+        clampSize()
+        if (ready) miniPlaceTimer.restart()
+    }
+    onHeightChanged: clampSize()
+    onVisibleChanged: if (visible) clampSize()
     onClosing: syncPlace()
 
     readonly property var track: Player.current
+
+    Shortcut { sequence: "Ctrl+M"; onActivated: mini.expandRequested() }
+    Shortcut { sequence: "Space"; onActivated: Player.toggle() }
 
     Rectangle {
         id: card

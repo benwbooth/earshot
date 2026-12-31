@@ -158,7 +158,7 @@ def _run_interactive_ui_tests -> i64
   bridge.register_backend
   ui.qml_registry.register_all
   api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
-  api_h = ui_js.raw_ref api_s
+  api_h = ui_core.resolve_target_obj (ui_js.raw_ref api_s)
   if api_h >= 0
     conn_h = ui_core.peek_ref api_h "connections"
     if conn_h >= 0
@@ -166,7 +166,7 @@ def _run_interactive_ui_tests -> i64
       _ = ui_core.read conn_h "enabled"
       ui_items.rebind_connections conn_h
   pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
-  pl_h = ui_js.raw_ref pl_s
+  pl_h = ui_core.resolve_target_obj (ui_js.raw_ref pl_s)
   if pl_h >= 0
     for cname in ["quitting", "engineEvents", "explicitSetting"]
       ch = ui_core.peek_ref pl_h cname
@@ -340,7 +340,7 @@ def main_run -> i64
   bridge.register_backend
   ui.qml_registry.register_all
   api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
-  api_h = ui_js.raw_ref api_s
+  api_h = ui_core.resolve_target_obj (ui_js.raw_ref api_s)
   if api_h >= 0
     conn_h = ui_core.peek_ref api_h "connections"
     if conn_h >= 0
@@ -348,7 +348,7 @@ def main_run -> i64
       _ = ui_core.read conn_h "enabled"
       ui_items.rebind_connections conn_h
   pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
-  pl_h = ui_js.raw_ref pl_s
+  pl_h = ui_core.resolve_target_obj (ui_js.raw_ref pl_s)
   if pl_h >= 0
     for cname in ["quitting", "engineEvents", "explicitSetting"]
       ch = ui_core.peek_ref pl_h cname

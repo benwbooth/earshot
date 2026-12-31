@@ -48,13 +48,26 @@ ApplicationWindow {
         placeholderText: Theme.textFaint
     }
 
+    property bool sidebarShown: true
+    property int sidebarWidth: 248
+    property bool sidebarDragging: false
+    property real sidebarReveal: sidebarShown ? 1.0 : 0.0
+    Behavior on sidebarReveal {
+        enabled: window.ready && !window.sidebarDragging
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+    function toggleSidebar() {
+        window.sidebarShown = !window.sidebarShown
+    }
+
     Settings {
         id: windowSettings
         category: "window"
         // The normal (not maximised) size, noted while the window is a normal one.
         property int width: 1320
         property int height: 860
-        property alias sidebarWidth: sidebar.width
+        property int sidebarWidth: 248
+        property bool sidebarShown: true
         property int x: -100000
         property int y: -100000
         property bool maximized: false
@@ -70,6 +83,11 @@ ApplicationWindow {
             window.width = windowSettings.width
             window.height = windowSettings.height
         }
+        const savedSidebarW = Math.round(windowSettings.sidebarWidth || 248)
+        const maxSidebarW = Math.max(248, Math.round(window.width * 0.45))
+        if (savedSidebarW >= 180 && savedSidebarW <= maxSidebarW)
+            window.sidebarWidth = savedSidebarW
+        window.sidebarShown = windowSettings.sidebarShown !== false
         if (wayland) {
             // (Every start: it also brings an earlier version's rule up to date.
             // KWin puts the window back where it was and maximises it if it was.)
@@ -90,17 +108,21 @@ ApplicationWindow {
             window.showMaximized()
     }
     function savePlace() {
-        if (!Backend.allowStatePersistence() || !window.visible || window.visibility === Window.Minimized || window.visibility === Window.Hidden)
+        if (!Backend.allowStatePersistence())
             return
-        windowSettings.maximized = window.visibility === Window.Maximized
-        if (window.visibility === Window.Windowed) {
-            // (While maximising or leaving full screen the size passes through
-            // the screen's; by now it has settled.)
-            windowSettings.width = window.width
-            windowSettings.height = window.height
-            if (!wayland) {
-                windowSettings.x = window.x
-                windowSettings.y = window.y
+        windowSettings.sidebarWidth = Math.round(window.sidebarWidth)
+        windowSettings.sidebarShown = window.sidebarShown
+        if (window.visible && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden) {
+            windowSettings.maximized = window.visibility === Window.Maximized
+            if (window.visibility === Window.Windowed) {
+                // (While maximising or leaving full screen the size passes through
+                // the screen's; by now it has settled.)
+                windowSettings.width = window.width
+                windowSettings.height = window.height
+                if (!wayland) {
+                    windowSettings.x = window.x
+                    windowSettings.y = window.y
+                }
             }
         }
         windowSettings.sync()
@@ -111,6 +133,11 @@ ApplicationWindow {
     onWidthChanged: if (ready) placeTimer.restart()
     onHeightChanged: if (ready) placeTimer.restart()
     onVisibilityChanged: if (ready) placeTimer.restart()
+    onSidebarShownChanged: if (ready && Backend.allowStatePersistence()) {
+        windowSettings.sidebarShown = window.sidebarShown
+        windowSettings.sync()
+    }
+    onSidebarWidthChanged: if (ready && !sidebarDragging) placeTimer.restart()
     // The menu's address goes on the window's surface, which exists only while
     // the window is shown.
     onVisibleChanged: if (visible) Qt.callLater(globalMenu.attach)
@@ -154,6 +181,7 @@ ApplicationWindow {
 
     // Compact mode: swap the full window for the small always-on-top player.
     function enterMini() {
+        savePlace()
         window.hide()
         miniPlayer.show()
         miniPlayer.raise()
@@ -448,74 +476,132 @@ ApplicationWindow {
             window: window
             canGoBack: stack.depth > 1
             onBackClicked: stack.pop()
+            sidebarShown: window.sidebarShown
+            sidebarWidth: window.sidebarWidth
+            sidebarReveal: window.sidebarReveal
+            onToggleSidebarClicked: window.toggleSidebar()
             menuShown: appMenu.visible || settingsMenu.visible
             onMenuClicked: appMenu.openBelow(topBar.menuButton)
         }
 
-        RowLayout {
+        Item {
+            id: bodyArea
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
 
-            Sidebar {
-                id: sidebar
-                width: 248
-                Layout.preferredWidth: width
-                Layout.fillHeight: true
+            RowLayout {
+                anchors.fill: parent
+                spacing: 0
 
-                // Drag the side pane's edge to make it wider or narrower.
                 Item {
-                    anchors.right: parent.right
-                    anchors.rightMargin: -4
-                    width: 8
-                    height: parent.height
-                    z: 10
-                    HoverHandler { id: edgeHover; cursorShape: Qt.SizeHorCursor }
-                    DragHandler {
-                        id: edgeDrag
-                        target: null
-                        xAxis.enabled: true
-                        yAxis.enabled: false
-                        cursorShape: Qt.SizeHorCursor
-                        property real startWidth: 0
-                        onActiveChanged: if (active) startWidth = sidebar.width
-                        onTranslationChanged: if (active) sidebar.width = Math.round(Math.max(180, Math.min(window.width * 0.45, startWidth + translation.x)))
+                    id: sidebarWrap
+                    Layout.preferredWidth: Math.round(window.sidebarWidth * window.sidebarReveal)
+                    Layout.minimumWidth: Math.round(window.sidebarWidth * window.sidebarReveal)
+                    Layout.maximumWidth: Math.round(window.sidebarWidth * window.sidebarReveal)
+                    Layout.fillHeight: true
+                    visible: window.sidebarReveal > 0.005
+                    clip: true
+
+                    Sidebar {
+                        id: sidebar
+                        x: Math.round(sidebarWrap.width - window.sidebarWidth)
+                        y: 0
+                        width: window.sidebarWidth
+                        height: sidebarWrap.height
                     }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
                     Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 2
-                        height: parent.height
-                        color: Theme.accent
-                        opacity: edgeDrag.active ? 0.8 : edgeHover.hovered ? 0.4 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        anchors.fill: parent
+                        color: Theme.background
+                    }
+
+                    StackView {
+                        id: stack
+                        anchors.fill: parent
+                        initialItem: null
+                        onCurrentItemChanged: window.syncNav()
+                        pushEnter: Transition {
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 }
+                            NumberAnimation { property: "y"; from: 12; to: 0; duration: 200; easing.type: Easing.OutCubic }
+                        }
+                        pushExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
+                        popEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
+                        popExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
+                        replaceEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
+                        replaceExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 100 } }
                     }
                 }
             }
 
+            // Drag the side pane's edge to make it wider or narrower; double-click to reset to 248px.
             Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
+                id: sidebarSplitter
+                visible: window.sidebarShown && window.sidebarReveal > 0.95
+                x: sidebarWrap.width - 4
+                y: 0
+                width: 8
+                height: bodyArea.height
+                z: 10
 
                 Rectangle {
-                    anchors.fill: parent
-                    color: Theme.background
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 2
+                    height: parent.height
+                    color: Theme.accent
+                    opacity: edgeMouse.pressed ? 0.85 : (edgeMouse.containsMouse ? 0.45 : 0)
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
                 }
 
-                StackView {
-                    id: stack
+                MouseArea {
+                    id: edgeMouse
                     anchors.fill: parent
-                    initialItem: null
-                    onCurrentItemChanged: window.syncNav()
-                    pushEnter: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 }
-                        NumberAnimation { property: "y"; from: 12; to: 0; duration: 200; easing.type: Easing.OutCubic }
+                    hoverEnabled: true
+                    cursorShape: Qt.SplitHCursor
+                    property real startX: 0
+                    property real startWidth: 248
+                    property bool justReset: false
+                    onPressed: m => {
+                        justReset = false
+                        startX = mapToItem(bodyArea, m.x, 0).x
+                        startWidth = window.sidebarWidth
+                        window.sidebarDragging = true
                     }
-                    pushExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
-                    popEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
-                    popExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
-                    replaceEnter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
-                    replaceExit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 100 } }
+                    onPositionChanged: m => {
+                        if (!pressed || justReset)
+                            return
+                        const curX = mapToItem(bodyArea, m.x, 0).x
+                        const maxW = Math.max(248, Math.round(window.width * 0.45))
+                        window.sidebarWidth = Math.round(Math.max(180, Math.min(maxW, startWidth + (curX - startX))))
+                    }
+                    onReleased: {
+                        window.sidebarDragging = false
+                        if (window.ready && Backend.allowStatePersistence()) {
+                            windowSettings.sidebarWidth = Math.round(window.sidebarWidth)
+                            windowSettings.sync()
+                        }
+                    }
+                    onCanceled: {
+                        window.sidebarDragging = false
+                    }
+                    onDoubleClicked: {
+                        justReset = true
+                        window.sidebarDragging = false
+                        window.sidebarWidth = 248
+                        if (window.ready && Backend.allowStatePersistence()) {
+                            windowSettings.sidebarWidth = 248
+                            windowSettings.sync()
+                        }
+                    }
+
+                    ToolTip.visible: containsMouse && !pressed
+                    ToolTip.text: "Drag to resize · double-click to reset"
+                    ToolTip.delay: 600
                 }
             }
         }
@@ -657,6 +743,7 @@ ApplicationWindow {
             { id: "clear-history", icon: "edit-clear-history", text: "Clear Recent Searches", enabled: topBar.historyItems.length > 0 } ] },
         { title: "View", icon: "view-visible", items: [
             { id: "back", icon: "go-previous", text: "Back", shortcut: "Alt+Left", enabled: stack.depth > 1 },
+            { id: "toggle-sidebar", icon: "sidebar-show-symbolic", text: "Show Sidebar", shortcut: "Ctrl+Alt+S", checkable: true, checked: window.sidebarShown },
             { separator: true },
             { id: "go-home", icon: "go-home", text: "Home", checkable: true, checked: window.showing("home") },
             { id: "go-search", icon: "system-search", text: "Search", checkable: true, checked: window.showing("search") },
@@ -757,6 +844,7 @@ ApplicationWindow {
         case "clear-search": topBar.searchField.text = ""; Nav.search(""); break
         case "clear-history": topBar.clearHistory(); break
         case "back": front(); if (stack.depth > 1) stack.pop(); break
+        case "toggle-sidebar": front(); window.toggleSidebar(); break
         case "album-list": Api.albumList = !Api.albumList; break
         case "play": Player.toggle(); break
         case "next": Player.next(false); break
@@ -872,6 +960,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Right"; onActivated: Player.next(false) }
     Shortcut { sequence: "Ctrl+Left"; onActivated: Player.previous() }
     Shortcut { sequence: "Ctrl+S"; onActivated: Player.setShuffle(!Player.shuffle) }
+    Shortcut { sequence: "Ctrl+Alt+S"; onActivated: window.toggleSidebar() }
     Shortcut { sequence: "Ctrl+R"; onActivated: Player.cycleRepeat() }
     Shortcut { sequence: "Ctrl+N"; onActivated: Nav.askNewPlaylist([]) }
     Shortcut {
