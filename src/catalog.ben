@@ -1140,7 +1140,7 @@ def _yt_get_visitor_data -> String
   cached = G_YT_VISITOR_DATA.get
   if not cached.is_empty
     return cached
-  raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false" "{\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"hl\":\"en\",\"gl\":\"US\"}}}" ["Content-Type: application/json", "User-Agent: ${_yt_visionos_ua ()}"] 5
+  raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false" "{\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"hl\":\"en\",\"gl\":\"US\"}}}" ["Content-Type: application/json", "User-Agent: ${_yt_visionos_ua}"] 5
   if not raw.is_empty
     if let Ok(root) = json.try_parse raw
       vd = ((root.get "responseContext").get "visitorData").to_str
@@ -1166,7 +1166,7 @@ def youtube_audio_url video_id:String -> String
   ## 100% native YouTube Innertube HLS audio resolution (zero Python / zero yt-dlp / zero PO token):
   ## VISIONOS + visitorData returns an unauthenticated hlsManifestUrl with audio-only AAC/Opus HLS playlists
   ## that libmpv streams cleanly from 0:00 to end with full seeking and zero 403s.
-  vd = _yt_get_visitor_data ()
+  vd = _yt_get_visitor_data
   if not vd.is_empty
     v_body = "{\"videoId\":\"${video_id}\",\"contentCheckOk\":true,\"racyCheckOk\":true,\"context\":{\"client\":{\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.02\",\"deviceMake\":\"Apple\",\"deviceModel\":\"RealityDevice17,1\",\"osName\":\"visionOS\",\"osVersion\":\"26.5.23O471\",\"hl\":\"en\",\"gl\":\"US\",\"visitorData\":\"${vd}\"}}}"
     v_hdrs = [
@@ -1174,7 +1174,7 @@ def youtube_audio_url video_id:String -> String
       "X-YouTube-Client-Name: 101",
       "X-YouTube-Client-Version: 1.02",
       "X-Goog-Visitor-Id: ${vd}",
-      "User-Agent: ${_yt_visionos_ua ()}"
+      "User-Agent: ${_yt_visionos_ua}"
     ]
     v_raw = http_net.post_json_headers "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" v_body v_hdrs 6
     if not v_raw.is_empty
@@ -1313,7 +1313,7 @@ def soundcloud_encrypted track_id:String -> bool
     tid = tid[3:]
   if tid.is_empty
     return false
-  cid = _soundcloud_client_id ()
+  cid = _soundcloud_client_id
   if cid.is_empty
     return false
   raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}?client_id=${cid}" 5
@@ -1326,7 +1326,7 @@ def fetch_soundcloud_related track_id:String -> Array[Track]
   mut out: Array[Track] = []
   if tid.is_empty
     return out
-  cid = _soundcloud_client_id ()
+  cid = _soundcloud_client_id
   if cid.is_empty
     return out
   raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}/related?client_id=${cid}&limit=15" 6
@@ -1600,7 +1600,7 @@ def soundcloud_stream_url track_id:String -> String
     tid = tid[3:]
   if tid.is_empty
     return ""
-  cid = _soundcloud_client_id ()
+  cid = _soundcloud_client_id
   if cid.is_empty
     return ""
   raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}?client_id=${cid}" 5
@@ -2390,7 +2390,7 @@ def fetch_bandcamp_tags_json -> String
       G_BC_TAGS_CACHE.raw_store g
       G_BC_TAGS_CACHE.unlock
       return parsed2
-  _bc_tags_fallback_json ()
+  _bc_tags_fallback_json
 
 ## Tags matching a search query (matches `bandcamp.rs::matching_tags`).
 def bandcamp_matching_tags_json query:String -> String
@@ -2399,7 +2399,7 @@ def bandcamp_matching_tags_json query:String -> String
     return "[]"
   mut seen: Array[String] = [wanted]
   mut found: Array[String] = [json.obj [json.kv "slug" wanted, json.kv "label" (_bc_tag_label wanted)]]
-  known_raw = fetch_bandcamp_tags_json ()
+  known_raw = fetch_bandcamp_tags_json
   if let Ok(root) = json.try_parse known_raw
     for key in ["genres", "subgenres"]
       for tag in (root.get key).items
@@ -2725,7 +2725,7 @@ def fetch_bandcamp_featured_json -> Result[String, String]
   if not cached.data.is_empty and (now - cached.ts_secs) < 1800
     return Ok cached.data
 
-  http_client.init_curl ()
+  http_client.init_curl
 
   t_aotd = spawn (fn () -> String = curl_post_json "https://bandcamp.com/api/editorial/3/get_aotd" "{\"page_size\":13,\"next_cursor\":null}" 8)
   t_notable = spawn (fn () -> String = curl_post_json "https://bandcamp.com/api/editorial/3/get_new_and_notable" "{\"page_size\":24,\"next_cursor\":null}" 8)
@@ -2914,7 +2914,7 @@ def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
 def fetch_service_featured svc:String -> Array[FeaturedSection]
   if svc == "bandcamp"
     mut secs: Array[FeaturedSection] = []
-    if let Ok(feat_raw) = fetch_bandcamp_featured_json ()
+    if let Ok(feat_raw) = fetch_bandcamp_featured_json
       if let Ok(root) = json.try_parse feat_raw
         for sec in (root.get "sections").items
           mut albs: Array[Album] = []

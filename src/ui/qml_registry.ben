@@ -65,67 +65,67 @@ import Player
 import Theme
 
 pub def register_all -> ()
-  AlbumCard.register ()
-  AlbumPage.register ()
-  AppMenu.register ()
-  ArtViewer.register ()
-  ArtistPage.register ()
-  BandcampPage.register ()
-  BandcampTagPage.register ()
-  BrowseSections.register ()
-  ChartPage.register ()
-  ChromeButtons.register ()
-  ChromeResizeEdges.register ()
-  ChromeTitleArea.register ()
-  Cover.register ()
-  ForYouPage.register ()
-  HistoryPage.register ()
-  HomePage.register ()
-  HorizontalShelf.register ()
-  Icon.register ()
-  IconButton.register ()
-  KineticScroll.register ()
-  LibraryAlbumsPage.register ()
-  MacComboBox.register ()
-  MacComboItem.register ()
-  MacComboPopup.register ()
-  MacMenu.register ()
-  MacMenuBackground.register ()
-  MacMenuButton.register ()
-  MacMenuIcon.register ()
-  MacMenuItem.register ()
-  MacMenuSeparator.register ()
-  MacMenuStyle.register ()
-  Main.register ()
-  Marquee.register ()
-  MiniPlayer.register ()
-  NotificationLayerShell.register ()
-  NowPlayingPopup.register ()
-  PillButton.register ()
-  PlayerBar.register ()
-  PlaylistPage.register ()
-  QueuePage.register ()
-  RadioPage.register ()
-  ResizeEdges.register ()
-  SearchPage.register ()
-  SectionHeader.register ()
-  SeekSlider.register ()
-  ServicePage.register ()
-  Sidebar.register ()
-  Spinner.register ()
-  StatusView.register ()
-  TagChips.register ()
-  TextPrompt.register ()
-  TileCard.register ()
-  TopBar.register ()
-  TrackList.register ()
-  TrackMenu.register ()
-  TrackRow.register ()
-  Waveform.register ()
-  WindowButtons.register ()
-  YouTubeEngine.register ()
-  EarshotScrollBar.register ()
-  Api.register ()
-  Nav.register ()
-  Player.register ()
-  Theme.register ()
+  AlbumCard.register
+  AlbumPage.register
+  AppMenu.register
+  ArtViewer.register
+  ArtistPage.register
+  BandcampPage.register
+  BandcampTagPage.register
+  BrowseSections.register
+  ChartPage.register
+  ChromeButtons.register
+  ChromeResizeEdges.register
+  ChromeTitleArea.register
+  Cover.register
+  ForYouPage.register
+  HistoryPage.register
+  HomePage.register
+  HorizontalShelf.register
+  Icon.register
+  IconButton.register
+  KineticScroll.register
+  LibraryAlbumsPage.register
+  MacComboBox.register
+  MacComboItem.register
+  MacComboPopup.register
+  MacMenu.register
+  MacMenuBackground.register
+  MacMenuButton.register
+  MacMenuIcon.register
+  MacMenuItem.register
+  MacMenuSeparator.register
+  MacMenuStyle.register
+  Main.register
+  Marquee.register
+  MiniPlayer.register
+  NotificationLayerShell.register
+  NowPlayingPopup.register
+  PillButton.register
+  PlayerBar.register
+  PlaylistPage.register
+  QueuePage.register
+  RadioPage.register
+  ResizeEdges.register
+  SearchPage.register
+  SectionHeader.register
+  SeekSlider.register
+  ServicePage.register
+  Sidebar.register
+  Spinner.register
+  StatusView.register
+  TagChips.register
+  TextPrompt.register
+  TileCard.register
+  TopBar.register
+  TrackList.register
+  TrackMenu.register
+  TrackRow.register
+  Waveform.register
+  WindowButtons.register
+  YouTubeEngine.register
+  EarshotScrollBar.register
+  Api.register
+  Nav.register
+  Player.register
+  Theme.register

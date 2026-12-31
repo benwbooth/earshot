@@ -337,13 +337,13 @@ def main -> i64
   env.set_env "XDG_CONFIG_HOME" cfg_dir
   env.set_env "BEN_TEST_RESTORE" "1"
 
-  ui_controls_basic.init ()
-  qt_app = ui_items.qt_application_obj ()
+  ui_controls_basic.init
+  qt_app = ui_items.qt_application_obj
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot-qa")
   bridge.set_store store2
-  bridge.register_backend ()
-  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+  bridge.register_backend
+  be_val = ui_core.lookup ui_core.root_ctx -1 "Backend"
 
   ## Non-blocking timing check on Backend API dispatch & library mutation
   t0_ms = time_unix_millis
@@ -360,7 +360,7 @@ def main -> i64
   ## Drain async replies cleanly
   mut waited: i64 = 0
   while waited < 40
-    bridge.drain_async ()
+    bridge.drain_async
     sync.sleep_ms 50
     waited += 1
 
@@ -370,7 +370,7 @@ def main -> i64
     ui_core.prop "session" "string" (ui_js.str ""),
     ui_core.prop "volume" "real" (ui_js.num 0.8)
   ]
-  s1 = ui_core.create "QaPlayerSettings" (ui_core.root_ctx ()) -1
+  s1 = ui_core.create "QaPlayerSettings" ui_core.root_ctx -1
   _ = ui_js.call_method (ui_js.Val.Ref s1) "setValue" [(ui_js.str "session"), (ui_js.str "{\"position\":42.5,\"playing\":false}")]
   ui_core.write_raw s1 "volume" (ui_js.num 0.65)
   _ = ui_js.call_method (ui_js.Val.Ref s1) "sync" []
@@ -382,7 +382,7 @@ def main -> i64
     fails += 1
   else
     ## Load into a brand-new Settings object to verify restore from disk
-    s2 = ui_core.create "QaPlayerSettings" (ui_core.root_ctx ()) -1
+    s2 = ui_core.create "QaPlayerSettings" ui_core.root_ctx -1
     ui_core.write_raw s2 "volume" (ui_js.num 0.1)
     ui_items.settings_load_obj s2
     got_sess = ui_core.peek_str s2 "session"
@@ -424,8 +424,8 @@ def main -> i64
         print "PASS audio start_sec: player_play_at(1.5s) started at pos_ms=${max_pos_ms}"
     _ = fs.remove_file wav_p
 
-  bridge.shutdown_audio ()
-  bridge.shutdown_db ()
+  bridge.shutdown_audio
+  bridge.shutdown_db
   if not orig_xdg.is_empty
     env.set_env "XDG_CONFIG_HOME" orig_xdg
   env.set_env "BEN_TEST_RESTORE" orig_restore

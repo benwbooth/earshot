@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -46,24 +46,24 @@ def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_a
   ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
 
 def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   return (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "originY") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "topMargin"))
   ui_js.Val.Undef
 
 def _q_hdl_1 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "top" (_q_env_call _q_ctx _q_scope _q_env "minY" [])
   return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(_q_env_get _q_ctx _q_scope _q_env "top"), (ui_js.add (ui_js.sub (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "originY") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "contentHeight")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "height")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "bottomMargin"))])
   ui_js.Val.Undef
 
 def _q_hdl_2 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "span" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 1.0), (ui_js.sub (_q_env_call _q_ctx _q_scope _q_env "maxY" []) (_q_env_call _q_ctx _q_scope _q_env "minY" []))])
   return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.7), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 1.5), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "sqrt" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "span") (ui_js.num 2400.0))])])])
   ui_js.Val.Undef
 
 def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "delta" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "top" (_q_env_call _q_ctx _q_scope _q_env "minY" [])
   ui_js.obj_put _q_env "bottom" (_q_env_call _q_ctx _q_scope _q_env "maxY" [])
@@ -76,7 +76,7 @@ def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "bar"))
     return ui_js.Val.Undef
   _ = (ui_js.set (_q_env_get _q_ctx _q_scope _q_env "bar") "active" (ui_js.bool true))
@@ -84,14 +84,14 @@ def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_5 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "speed" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "maxV" (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "maximumSpeed") (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.num 1.25), (_q_env_call _q_ctx _q_scope _q_env "contentScale" [])]))
   return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.neg (_q_env_get _q_ctx _q_scope _q_env "maxV")), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(_q_env_get _q_ctx _q_scope _q_env "maxV"), (_q_env_get _q_ctx _q_scope _q_env "speed")])])
   ui_js.Val.Undef
 
 def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "velocity" (ui_js.num 0.0))
   _ = (_q_env_set _q_ctx _q_scope _q_env "boost" (ui_js.num 1.0))
   _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelTime" (ui_js.num 0.0))
@@ -101,7 +101,7 @@ def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "steps" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "now" (ui_js.arg _q_args 1)
   if ui_js.truthy (ui_js.le (_q_env_call _q_ctx _q_scope _q_env "maxY" []) (_q_env_call _q_ctx _q_scope _q_env "minY" []))
@@ -129,7 +129,7 @@ def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "pixels" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "now" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "synthesize" (ui_js.arg _q_args 2)
@@ -172,7 +172,7 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_9 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "lastPixelTime" (ui_js.num 0.0))
   ui_js.obj_put _q_env "speed" (_q_env_get _q_ctx _q_scope _q_env "pixelVelocity")
   _ = (_q_env_set _q_ctx _q_scope _q_env "pixelVelocity" (ui_js.num 0.0))
@@ -185,7 +185,7 @@ def _q_hdl_9 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t4 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "view")
     _q_t4 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "view") "ScrollBar") "vertical")
@@ -194,7 +194,7 @@ def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_t4
 
 def _q_hdl_11 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "bar" (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "kinetic") "bar")
   if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "bar"))
     return ui_js.Val.Undef
@@ -214,12 +214,12 @@ def _q_hdl_11 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "kinetic") "touchpadLifted" [])
   ui_js.Val.Undef
 
 def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   if ui_js.truthy (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "kinetic") "view"))
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "kinetic") "stop" [])
     return ui_js.Val.Undef
@@ -239,15 +239,15 @@ def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "Vertical")
 
 def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.bor (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "Mouse") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "PointerDevice") "TouchPad"))
 
 def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "event" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.band (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "event") "modifiers") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "ControlModifier"))
     return ui_js.Val.Undef
@@ -326,7 +326,7 @@ def build_KineticScroll _q_req:ui_core.BuildReq -> i64
   ui_core.declare_method _q_o0 "wheelNotches" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_7 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "touchpadMove" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_8 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "touchpadLifted" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_9 _q_ctx _q_o0 _q_call.args)
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.set_value _q_o0 "notchSpeed" (ui_js.num 1000.0)
   ui_core.set_value _q_o0 "maximumBoost" (ui_js.num 3.0)
   ui_core.set_value _q_o0 "maximumSpeed" (ui_js.num 12000.0)
@@ -349,9 +349,9 @@ def build_KineticScroll _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o0 "orientation" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o0)
   ui_core.bind _q_o0 "acceptedDevices" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o0)
   ui_core.on _q_o0 "wheel" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_16 _q_ctx _q_o0 _q_args)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
+  ui_items.init
   ui_core.register_component "KineticScroll" "WheelHandler" build_KineticScroll

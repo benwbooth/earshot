@@ -117,7 +117,7 @@ def main -> i64
   ## Ensure real PipeWire/PulseAudio playback and real monitor tap (NOT dummy mode)
   env.set_env "EARSHOT_AUDIO_DUMMY" ""
 
-  pactl_bin = _find_pactl ()
+  pactl_bin = _find_pactl
   wav_a = "/tmp/earshot_pause_release_a.wav"
   wav_b = "/tmp/earshot_pause_release_b.wav"
   if not (_write_long_wav wav_a 440.0 0.25 20)
@@ -133,7 +133,7 @@ def main -> i64
   ## 1. Start playing track A with real AO + live monitor tap + simulated /api/levels SSE listener
   ok_a = audio.player_play_at ap wav_a 40 false false "test:pause_a" 0.0
   audio.set_waveform_active true
-  audio.add_waveform_listener ()
+  audio.add_waveform_listener
   if not ok_a or ap.is_dummy
     print "FAIL step1: player_play_at failed or dummy mode active (ok=${ok_a} is_dummy=${ap.is_dummy})"
     fails += 1
@@ -256,7 +256,7 @@ def main -> i64
   ## 6. Stop playback -> 0 Earshot sink-inputs and 0 Earshot source-outputs
   audio.player_stop ap
   audio.set_waveform_active false
-  audio.remove_waveform_listener ()
+  audio.remove_waveform_listener
   sync.sleep_ms 200
   si_stop = _count_earshot_in_pactl (_run_pactl pactl_bin "list sink-inputs")
   so_stop = _count_earshot_in_pactl (_run_pactl pactl_bin "list source-outputs")

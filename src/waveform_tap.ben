@@ -89,8 +89,8 @@ def _empty_pa_api -> PaApi
 
 def _try_load_libpulse h:i64 -> PaApi
   if h == 0
-    return _empty_pa_api ()
-  mut api = _empty_pa_api ()
+    return _empty_pa_api
+  mut api = _empty_pa_api
   unsafe
     f_ml_new = ffi.dlsym h "pa_mainloop_new"
     f_ml_free = ffi.dlsym h "pa_mainloop_free"
@@ -153,7 +153,7 @@ def _find_libpulse_from_maps -> String
   ""
 
 def _load_libpulse -> PaApi
-  mut api = _empty_pa_api ()
+  mut api = _empty_pa_api
   unsafe
     ## 1. Global symbol table (already linked via libmpv) or standard dynamic linker
     api = _try_load_libpulse (ffi.dlopen "")
@@ -183,7 +183,7 @@ def _load_libpulse -> PaApi
             api = _try_load_libpulse (ffi.dlopen bp)
     ## 4. Already-mapped libpulse.so in /proc/self/maps
     if not api.loaded
-      mp = _find_libpulse_from_maps ()
+      mp = _find_libpulse_from_maps
       if not mp.is_empty
         api = _try_load_libpulse (ffi.dlopen mp)
     ## 5. Known NixOS store fallbacks
@@ -376,14 +376,14 @@ def _publish_analyzed_block state:i64 inout an:TapAnalyser samples:Array[f64] ->
         b += 1
 
 def _tap_worker state:i64 -> ()
-  api = _load_libpulse ()
+  api = _load_libpulse
   if not api.loaded
     unsafe
       ffi.write_i64 state 8 0
     _zero_state_bands state
     return ()
 
-  mut an = tap_analyser_new ()
+  mut an = tap_analyser_new
   mut samples: Array[f64] = []
   mut si: i64 = 0
   while si < 1024

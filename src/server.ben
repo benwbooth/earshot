@@ -429,7 +429,7 @@ def _sse_events_worker cfd:i64 db_path:String start_rev:i64 -> i64
   while true
     if _sse_peer_closed cfd 100
       break
-    cur_rev = library_rev ()
+    cur_rev = library_rev
     cur_sig = (_file_sig db_path) + (_file_sig "${db_path}-wal")
     if cur_rev != last_rev or cur_sig != last_sig
       last_rev = cur_rev
@@ -453,7 +453,7 @@ def _sse_levels_worker cfd:i64 -> i64
     return 0
   use_tap = (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
   if use_tap
-    audio.add_waveform_listener ()
+    audio.add_waveform_listener
   while true
     bands = audio.read_live_bands
     csv = audio.format_levels_csv bands
@@ -462,7 +462,7 @@ def _sse_levels_worker cfd:i64 -> i64
     if _sse_peer_closed cfd 40
       break
   if use_tap
-    audio.remove_waveform_listener ()
+    audio.remove_waveform_listener
   net.net_close cfd
   0
 
@@ -626,7 +626,7 @@ pub def compute_envelope_sse id:String title:String artist:String dur_str:String
   else
     return "event: failed\ndata: Not a YouTube video.\n\n"
 
-  tmp_p = "/tmp/earshot_env_${time_unix_millis}_${_next_env_seq ()}.audio"
+  tmp_p = "/tmp/earshot_env_${time_unix_millis}_${_next_env_seq}.audio"
   _ = fs.remove_file tmp_p
   mut frames: Array[Array[i64]] = []
   dl_rc = http_client.http_download target_url tmp_p [] 20000
@@ -730,10 +730,10 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     cached_h = G_HOME_CACHE_MTX.get
     if not cached_h.data.is_empty and (now_h - cached_h.ts_secs) < 900
       return (200, cached_h.data)
-    http_client.init_curl ()
+    http_client.init_curl
     t_tr = spawn (fn () -> Array[Track] = catalog.fetch_deezer_chart "0")
     t_al = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums "0")
-    t_gn = spawn (fn () -> Array[Genre] = catalog.fetch_deezer_genres ())
+    t_gn = spawn (fn () -> Array[Genre] = catalog.fetch_deezer_genres)
     tracks = t_tr.join
     albums = t_al.join
     genres = t_gn.join
@@ -814,14 +814,14 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     sub = (json.get body "subreddit") ?? ""
     if not sub.trim.is_empty
       library.add_custom_station store sub
-      bump_library_rev ()
+      bump_library_rev
       return (200, json.obj [json.kv_bool "saved" true, json.kv "subreddit" sub.trim])
     return (200, json.obj [json.kv_bool "saved" false])
   elif method == "removeStation"
     sub = (json.get body "subreddit") ?? ""
     if not sub.trim.is_empty
       library.remove_custom_station store sub
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "genre"
     gid = (json.get body "id") ?? "0"
@@ -830,7 +830,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       if g.id == gid
         title = g.name
         break
-    http_client.init_curl ()
+    http_client.init_curl
     t_trs = spawn (fn () -> Array[Track] = catalog.fetch_deezer_chart gid)
     t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums gid)
     trs = t_trs.join
@@ -843,7 +843,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "era"
     eid = (json.get body "id") ?? "2020s"
-    http_client.init_curl ()
+    http_client.init_curl
     t_trs = spawn (fn () -> Array[Track] = catalog.fetch_era_tracks eid)
     t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_chart_albums "0")
     trs = t_trs.join
@@ -856,7 +856,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "artist"
     aid = (json.get body "id") ?? "27"
-    http_client.init_curl ()
+    http_client.init_curl
     t_ar = spawn (fn () -> Artist = catalog.fetch_deezer_artist aid)
     t_top = spawn (fn () -> Array[Track] = catalog.fetch_deezer_artist_top aid)
     t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_artist_albums aid)
@@ -902,7 +902,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     return (200, catalog.album_detail_to_json det)
   elif method == "search"
     q = (json.get body "query") ?? ""
-    http_client.init_curl ()
+    http_client.init_curl
     t_trs = spawn (fn () -> Array[Track] = catalog.fetch_deezer_search q)
     t_albs = spawn (fn () -> Array[Album] = catalog.fetch_deezer_search_albums q)
     t_arts = spawn (fn () -> Array[Artist] = catalog.fetch_deezer_search_artists q)
@@ -916,7 +916,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     ])
   elif method == "searchBandcamp"
     q = (json.get body "query") ?? "electronic"
-    http_client.init_curl ()
+    http_client.init_curl
     t_trs = spawn (fn () -> Array[Track] = catalog.fetch_bandcamp_tracks q)
     t_albs = spawn (fn () -> Array[Album] = catalog.fetch_bandcamp_tag_albums q)
     t_tgs = spawn (fn () -> String = catalog.bandcamp_matching_tags_json q)
@@ -942,7 +942,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     trs = catalog.fetch_youtube_tracks q pref
     return (200, json.obj ["\"tracks\":${_tracks_json trs}", "\"albums\":[]", json.kv "next" ""])
   elif method == "bandcampFeatured"
-    match catalog.fetch_bandcamp_featured_json ()
+    match catalog.fetch_bandcamp_featured_json
       Ok(feat_j) -> return (200, feat_j)
       Err(msg) -> return (502, json.obj [json.kv "error" msg])
   elif method == "featured"
@@ -959,7 +959,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       ])
     return (200, json.obj ["\"sections\":${json.arr sj}"])
   elif method == "bandcampTags"
-    return (200, catalog.fetch_bandcamp_tags_json ())
+    return (200, catalog.fetch_bandcamp_tags_json)
   elif method == "bandcampTag"
     tg = (json.get body "tag") ?? "electronic"
     sl = (json.get body "slice") ?? "top"
@@ -1007,47 +1007,47 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
   elif method == "createPlaylist"
     pname = (json.get body "name") ?? "New Playlist"
     pid = library.create_playlist store pname []
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv "id" pid, json.kv "name" pname])
   elif method == "renamePlaylist"
     pid = (json.get body "id") ?? ""
     pname = (json.get body "name") ?? ""
     library.rename_playlist store pid pname
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "deletePlaylist"
     pid = (json.get body "id") ?? ""
     library.delete_playlist store pid
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "addToPlaylist"
     pid = (json.get body "id") ?? ""
     t = _extract_track_from_body body
     if not pid.is_empty and not t.key.is_empty
       library.add_to_playlist store pid t
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "removeFromPlaylist"
     pid = (json.get body "id") ?? ""
     idx = ((json.get body "index") ?? "-1").to_i64 ?? -1
     if not pid.is_empty and idx >= 0
       library.remove_from_playlist store pid idx
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "recordPlay"
     t = _extract_track_from_body body
     if not t.key.is_empty
       library.record_history store t
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "clearHistory"
     library.clear_history store
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "forgetPlay"
     k = (json.get body "key") ?? ""
     library.forget_play store k
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "isLiked"
     k = (json.get body "key") ?? ""
@@ -1057,7 +1057,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     t = _extract_track_from_body body
     if not t.key.is_empty
       library.set_liked store t liked_v
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "savedAlbums"
     return (200, _albums_json (library.saved_albums store))
@@ -1067,7 +1067,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
   elif method == "toggleSaveAlbum"
     a = catalog.album_from_json body
     saved = library.toggle_save_album store a
-    bump_library_rev ()
+    bump_library_rev
     return (200, json.obj [json.kv_bool "saved" saved])
   elif method == "library"
     pls = library.playlists store
@@ -1144,7 +1144,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     flag = unp_raw != "false"
     if not k.is_empty
       library.set_unplayable store k flag
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true, json.kv_bool "unplayable" flag])
   elif method == "moveInPlaylist"
     pid = (json.get body "id") ?? ""
@@ -1152,14 +1152,14 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     t_idx = ((json.get body "to") ?? "-1").to_i64 ?? -1
     if not pid.is_empty and f_idx >= 0 and t_idx >= 0
       library.move_in_playlist store pid f_idx t_idx
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "setAlbumSaved"
     a = catalog.album_from_json body
     want = ((json.get body "saved") ?? "false") == "true"
     if not a.id.is_empty and (library.is_album_saved store a.id) != want
       _ = library.toggle_save_album store a
-      bump_library_rev ()
+      bump_library_rev
     return (200, json.obj [json.kv_bool "saved" want])
   elif method == "rememberVideo"
     return (200, "null")
@@ -1211,7 +1211,7 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
     resp = SrvHttpResponse { status: 204, content_type: "text/plain", extra_headers: "", body: "" }
   elif path == "/api/events"
     db_p = store.db_path
-    s_rev = library_rev ()
+    s_rev = library_rev
     _ = spawn (fn () -> i64 = _sse_events_worker cfd db_p s_rev)
     return ()
   elif path == "/api/levels"
@@ -1251,7 +1251,7 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
   net.net_close cfd
 
 pub def handle_conn_for_test store:LibraryStore web_dir:String cfd:i64 -> ()
-  _ignore_sigpipe ()
+  _ignore_sigpipe
   _handle_conn store web_dir cfd
 
 def _handle_conn_worker store:LibraryStore web_dir:String cfd:i64 -> i64
@@ -1259,8 +1259,8 @@ def _handle_conn_worker store:LibraryStore web_dir:String cfd:i64 -> i64
   0
 
 def run_server listen_addr:String -> i64
-  _ignore_sigpipe ()
-  http_client.init_curl ()
+  _ignore_sigpipe
+  http_client.init_curl
   store = library.open_library
   web_dir = find_web_dir
   hp = _parse_listen listen_addr

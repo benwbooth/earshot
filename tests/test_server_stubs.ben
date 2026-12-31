@@ -232,9 +232,9 @@ def main -> i64
   _ = fs.mkdir_p kdir
   orig_xdg = env.get "XDG_CONFIG_HOME" ?? ""
   env.set_env "XDG_CONFIG_HOME" kdir
-  ui_controls_basic.init ()
-  bridge.register_backend ()
-  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+  ui_controls_basic.init
+  bridge.register_backend
+  be_val = ui_core.lookup ui_core.root_ctx -1 "Backend"
   r_kde1 = ui_js.truthy (ui_js.call_method be_val "rememberWindowWithKde" [])
   r_kde2 = ui_js.truthy (ui_js.call_method be_val "rememberWindowWithKde" [])
   rc_txt = (fs.read_text "${kdir}/kwinrulesrc") ?? ""
@@ -260,7 +260,7 @@ def main -> i64
     _ = net.net_write c1 "POST /api/report HTTP/1.1\r\nHost: 127.0.0.1\r\nUser-Agent: TestBrowser/1.0 Engine/2.0\r\nContent-Length: 14\r\n\r\nhello\nreport!\r"
     r1 = net.net_read c1 4096
     net.net_close c1
-    reps = server.recent_reports ()
+    reps = server.recent_reports
     if not (r1.contains "204 No Content") or reps.is_empty or not (reps[reps.length - 1].contains "helloreport!")
       print "FAIL: /api/report expected 204 + sanitized log, got '${r1}'"
       fails += 1
@@ -309,7 +309,7 @@ def main -> i64
     _ = net.net_write c4 "GET /api/events HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
     sync.sleep_ms 80
     hdr4 = net.net_read c4 4096
-    server.bump_library_rev ()
+    server.bump_library_rev
     sync.sleep_ms 200
     ev4 = net.net_read c4 4096
     net.net_close c4

@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -66,8 +66,8 @@ def _q_fn_1 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js
     _q_t1 = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mix") "tracks") "some" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_2 _q_ctx _q_scope _q_env _q_call.args))])
   mut _q_t3 = ui_js.Val.Undef
   if ui_js.truthy _q_t1
-    _q_t4 = ui_js.new_obj ()
-    _q_t5 = ui_js.new_obj ()
+    _q_t4 = ui_js.new_obj
+    _q_t5 = ui_js.new_obj
     ui_js.obj_put _q_t5 "tracks" (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "mix") "tracks") "filter" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_3 _q_ctx _q_scope _q_env _q_call.args))])
     _q_t3 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Object") "assign" [(ui_js.Val.Obj _q_t4), (_q_env_get _q_ctx _q_scope _q_env "mix"), (ui_js.Val.Obj _q_t5)])
   else
@@ -75,7 +75,7 @@ def _q_fn_1 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js
   _q_t3
 
 def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   defer
     ui_js.obj_clear _q_env
   ui_js.obj_put _q_env "key" (ui_js.arg _q_args 0)
@@ -86,8 +86,8 @@ def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   if ui_js.truthy _q_t0
     return ui_js.Val.Undef
   ui_js.obj_put _q_env "without" (ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_1 _q_ctx _q_scope _q_env _q_call.args))
-  _q_t6 = ui_js.new_obj ()
-  _q_t7 = ui_js.new_obj ()
+  _q_t6 = ui_js.new_obj
+  _q_t7 = ui_js.new_obj
   ui_js.obj_put _q_t7 "weekly" (_q_env_call _q_ctx _q_scope _q_env "without" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "made") "weekly")])
   mut _q_t8 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "made") "daily")
   if not (ui_js.truthy _q_t8)
@@ -102,9 +102,9 @@ def _q_fn_5 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js
   (ui_js.lnot (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "known") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "tag") "slug")))
 
 def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "list" (ui_js.arg _q_args 0)
-  _q_t9 = ui_js.new_obj ()
+  _q_t9 = ui_js.new_obj
   ui_js.obj_put _q_env "known" (ui_js.Val.Obj _q_t9)
   for _q_t10 in ui_js.for_of_values (_q_env_get _q_ctx _q_scope _q_env "seenBandcampTags")
     ui_js.obj_put _q_env "tag" _q_t10
@@ -118,7 +118,7 @@ def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   mut _q_t12 = (_q_env_get _q_ctx _q_scope _q_env "ready")
   if ui_js.truthy _q_t12
     _q_t12 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "allowStatePersistence" [])
@@ -127,7 +127,7 @@ def _q_hdl_6 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "url" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "sizes" (ui_js.arr [])
   ui_js.obj_put _q_env "youtube" (ui_js.call_method (ui_js.new_regexp "^(https?:\\/\\/i\\d?\\.ytimg\\.com\\/vi(?:_webp)?\\/[^/]+\\/)[^/?]+" "") "exec" [(_q_env_get _q_ctx _q_scope _q_env "url")])
@@ -155,7 +155,7 @@ def _q_hdl_7 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "track" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "track"))
     return (ui_js.str "")
@@ -184,7 +184,7 @@ def _q_hdl_8 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_9 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "album" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "album"))
     return (ui_js.str "")
@@ -204,26 +204,26 @@ def _q_hdl_9 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_10 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "track" (ui_js.arg _q_args 0)
-  _q_t19 = ui_js.new_obj ()
-  _q_t20 = ui_js.new_obj ()
+  _q_t19 = ui_js.new_obj
+  _q_t20 = ui_js.new_obj
   ui_js.obj_put _q_t20 "name" (ui_js.str "Bandcamp")
   ui_js.obj_put _q_t20 "logo" (ui_js.str "source-bandcamp")
   ui_js.obj_put _q_t19 "bandcamp" (ui_js.Val.Obj _q_t20)
-  _q_t21 = ui_js.new_obj ()
+  _q_t21 = ui_js.new_obj
   ui_js.obj_put _q_t21 "name" (ui_js.str "SoundCloud")
   ui_js.obj_put _q_t21 "logo" (ui_js.str "source-soundcloud")
   ui_js.obj_put _q_t19 "soundcloud" (ui_js.Val.Obj _q_t21)
-  _q_t22 = ui_js.new_obj ()
+  _q_t22 = ui_js.new_obj
   ui_js.obj_put _q_t22 "name" (ui_js.str "Mixcloud")
   ui_js.obj_put _q_t22 "logo" (ui_js.str "source-mixcloud")
   ui_js.obj_put _q_t19 "mixcloud" (ui_js.Val.Obj _q_t22)
-  _q_t23 = ui_js.new_obj ()
+  _q_t23 = ui_js.new_obj
   ui_js.obj_put _q_t23 "name" (ui_js.str "Internet Archive")
   ui_js.obj_put _q_t23 "logo" (ui_js.str "source-archive")
   ui_js.obj_put _q_t19 "archive" (ui_js.Val.Obj _q_t23)
-  _q_t24 = ui_js.new_obj ()
+  _q_t24 = ui_js.new_obj
   ui_js.obj_put _q_t24 "name" (ui_js.str "Reddit")
   ui_js.obj_put _q_t24 "logo" (ui_js.str "source-reddit")
   ui_js.obj_put _q_t19 "reddit" (ui_js.Val.Obj _q_t24)
@@ -233,7 +233,7 @@ def _q_hdl_10 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     _q_t26 = (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "services") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "track") "service"))
   mut _q_t25 = _q_t26
   if not (ui_js.truthy _q_t25)
-    _q_t27 = ui_js.new_obj ()
+    _q_t27 = ui_js.new_obj
     ui_js.obj_put _q_t27 "name" (ui_js.str "YouTube")
     ui_js.obj_put _q_t27 "logo" (ui_js.str "source-youtube")
     _q_t25 = (ui_js.Val.Obj _q_t27)
@@ -241,7 +241,7 @@ def _q_hdl_10 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_11 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "url" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "sites" (ui_js.arr [(ui_js.arr [(ui_js.str "youtube.com"), (ui_js.str "YouTube")]), (ui_js.arr [(ui_js.str "soundcloud.com"), (ui_js.str "SoundCloud")]), (ui_js.arr [(ui_js.str "bandcamp.com"), (ui_js.str "Bandcamp")]), (ui_js.arr [(ui_js.str "mixcloud.com"), (ui_js.str "Mixcloud")]), (ui_js.arr [(ui_js.str "archive.org"), (ui_js.str "the Internet Archive")]), (ui_js.arr [(ui_js.str "deezer.com"), (ui_js.str "Deezer")]), (ui_js.arr [(ui_js.str "reddit.com"), (ui_js.str "Reddit")])])
   for _q_t28 in ui_js.for_of_values (_q_env_get _q_ctx _q_scope _q_env "sites")
@@ -281,7 +281,7 @@ def _q_fn_14 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
   ui_js.Val.Undef
 
 def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "track" (ui_js.arg _q_args 0)
   if ui_js.truthy (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "track"))
     return ui_js.Val.Undef
@@ -300,7 +300,7 @@ def _q_hdl_12 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "url" (ui_js.arg _q_args 0)
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "url")
     _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "openUrlExternally" [(_q_env_get _q_ctx _q_scope _q_env "url")])
@@ -309,9 +309,9 @@ def _q_hdl_15 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 def _q_fn_17 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_new _q_penv
   ui_js.obj_put _q_env "album" (ui_js.arg _q_args 0)
-  _q_t37 = ui_js.new_obj ()
+  _q_t37 = ui_js.new_obj
   ui_js.obj_put _q_t37 "page" (ui_js.str "album")
-  _q_t38 = ui_js.new_obj ()
+  _q_t38 = ui_js.new_obj
   ui_js.obj_put _q_t38 "id" (_q_env_get _q_ctx _q_scope _q_env "id")
   ui_js.obj_put _q_t37 "args" (ui_js.Val.Obj _q_t38)
   ui_js.obj_put _q_env "route" (ui_js.Val.Obj _q_t37)
@@ -328,7 +328,7 @@ def _q_fn_18 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_j
   ui_js.Val.Undef
 
 def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "title" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "shuffle" (ui_js.arg _q_args 2)
@@ -340,11 +340,11 @@ def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_19 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "requestId" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "onReply" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "onError" (ui_js.arg _q_args 2)
-  _q_t39 = ui_js.new_obj ()
+  _q_t39 = ui_js.new_obj
   ui_js.obj_put _q_t39 "ok" (_q_env_get _q_ctx _q_scope _q_env "onReply")
   ui_js.obj_put _q_t39 "fail" (_q_env_get _q_ctx _q_scope _q_env "onError")
   _ = (ui_js.set_idx (_q_env_get _q_ctx _q_scope _q_env "pending") (_q_env_get _q_ctx _q_scope _q_env "requestId") (ui_js.Val.Obj _q_t39))
@@ -352,38 +352,38 @@ def _q_hdl_19 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "requestId" (ui_js.arg _q_args 0)
   _ = (ui_js.del (_q_env_get _q_ctx _q_scope _q_env "pending") (ui_js.to_str (_q_env_get _q_ctx _q_scope _q_env "requestId")))
   ui_js.Val.Undef
 
 def _q_hdl_21 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "parse" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "playlists" [])])
   ui_js.Val.Undef
 
 def _q_hdl_22 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 0)
   return (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "parse" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "playlist" [(_q_env_get _q_ctx _q_scope _q_env "id")])])
   ui_js.Val.Undef
 
 def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
-  _q_t45 = ui_js.new_obj ()
+  _q_env = _q_env_root
+  _q_t45 = ui_js.new_obj
   (ui_js.Val.Obj _q_t45)
 
 def _q_bind_24 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
-  _q_t46 = ui_js.new_obj ()
+  _q_env = _q_env_root
+  _q_t46 = ui_js.new_obj
   (ui_js.Val.Obj _q_t46)
 
 def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (ui_js.arr [])
 
 def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   (_q_env_get _q_ctx _q_scope _q_env "Backend")
 
 def _q_try_28 _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] -> ui_js.Val
@@ -398,7 +398,7 @@ def _q_try_29 _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_27 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "request" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "json" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "handler" (ui_js.get_idx (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "api") "pending") (_q_env_get _q_ctx _q_scope _q_env "request"))
@@ -409,8 +409,8 @@ def _q_hdl_27 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "@try_ft" (ui_js.bool false)
   _q_t47 = _q_try_28 _q_ctx _q_scope _q_env
   mut _q_t48 = false
-  if ui_js.throwing ()
-    _q_t49 = ui_js.catch_value ()
+  if ui_js.throwing
+    _q_t49 = ui_js.catch_value
     ui_js.obj_put _q_env "error" _q_t49
     if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "handler") "fail")
       _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "handler") "fail" [(ui_js.str "Unexpected answer")])
@@ -422,8 +422,8 @@ def _q_hdl_27 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "@try_ft" (ui_js.bool false)
   _q_t50 = _q_try_29 _q_ctx _q_scope _q_env
   mut _q_t51 = false
-  if ui_js.throwing ()
-    _q_t52 = ui_js.catch_value ()
+  if ui_js.throwing
+    _q_t52 = ui_js.catch_value
     ui_js.obj_put _q_env "error" _q_t52
     if ui_js.truthy (ui_js.lnot (ui_js.instance_of (_q_env_get _q_ctx _q_scope _q_env "error") (_q_env_get _q_ctx _q_scope _q_env "TypeError")))
       _ = ui_js.throw (_q_env_get _q_ctx _q_scope _q_env "error")
@@ -441,7 +441,7 @@ def _q_try_31 _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_30 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "request" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "message" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "handler" (ui_js.get_idx (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "api") "pending") (_q_env_get _q_ctx _q_scope _q_env "request"))
@@ -451,8 +451,8 @@ def _q_hdl_30 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.obj_put _q_env "@try_ft" (ui_js.bool false)
   _q_t53 = _q_try_31 _q_ctx _q_scope _q_env
   mut _q_t54 = false
-  if ui_js.throwing ()
-    _q_t55 = ui_js.catch_value ()
+  if ui_js.throwing
+    _q_t55 = ui_js.catch_value
     ui_js.obj_put _q_env "error" _q_t55
     if ui_js.truthy (ui_js.lnot (ui_js.instance_of (_q_env_get _q_ctx _q_scope _q_env "error") (_q_env_get _q_ctx _q_scope _q_env "TypeError")))
       _ = ui_js.throw (_q_env_get _q_ctx _q_scope _q_env "error")
@@ -464,32 +464,32 @@ def _q_hdl_30 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_32 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_set _q_ctx _q_scope _q_env "ready" (ui_js.bool true))
   ui_js.Val.Undef
 
 def _q_hdl_33 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "syncViewSettings" [])
   ui_js.Val.Undef
 
 def _q_hdl_34 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "syncViewSettings" [])
   ui_js.Val.Undef
 
 def _q_hdl_35 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "syncViewSettings" [])
   ui_js.Val.Undef
 
 def _q_hdl_36 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "syncViewSettings" [])
   ui_js.Val.Undef
 
 def _q_hdl_37 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   _ = (_q_env_call _q_ctx _q_scope _q_env "syncViewSettings" [])
   ui_js.Val.Undef
 
@@ -557,7 +557,7 @@ def build_Api _q_req:ui_core.BuildReq -> i64
     ui_core.alias _q_o1 "preferMusic" (ui_core.peek_ref _q_o1 "api") "preferMusic"
   else
     ui_core.alias _q_o1 "preferMusic" _q_t44 "preferMusic"
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.bind _q_o0 "pending" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o0)
   ui_core.set_value _q_o0 "homeCache" (ui_js.Val.Null)
   ui_core.bind _q_o0 "radioCache" (fn () -> ui_js.Val = _q_bind_24 _q_ctx _q_o0)
@@ -585,12 +585,12 @@ def build_Api _q_req:ui_core.BuildReq -> i64
   ui_core.on _q_o0 "desktopNoticesChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_35 _q_ctx _q_o0 _q_args)
   ui_core.on _q_o0 "hideExplicitChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_36 _q_ctx _q_o0 _q_args)
   ui_core.on _q_o0 "preferMusicChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_37 _q_ctx _q_o0 _q_args)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
-  ui_core.begin_create ()
-  _q_s = build_Api (ui_core.BuildReq { ctx: ui_core.root_ctx (), parent: -1, into: -1 })
+  ui_items.init
+  ui_core.begin_create
+  _q_s = build_Api (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
   ui_core.register_singleton "Api" _q_s
-  ui_core.end_create ()
+  ui_core.end_create

@@ -234,10 +234,10 @@ def set_waveform_active active:bool -> ()
     G_LIVE_BANDS_SET = false
 
 def add_waveform_listener -> ()
-  waveform_tap.earshot_tap_add_listener ()
+  waveform_tap.earshot_tap_add_listener
 
 def remove_waveform_listener -> ()
-  waveform_tap.earshot_tap_remove_listener ()
+  waveform_tap.earshot_tap_remove_listener
   if waveform_tap.earshot_tap_wanted == 0
     G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
     G_LIVE_BANDS_SET = false

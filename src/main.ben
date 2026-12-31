@@ -149,15 +149,15 @@ def _run_interactive_ui_tests -> i64
   store = library.open_library_at tdir
   bridge.set_store store
 
-  http_client.init_curl ()
+  http_client.init_curl
   ui_scene.set_app_id "earshot"
-  ui_controls_basic.init ()
-  qt_app = ui_items.qt_application_obj ()
+  ui_controls_basic.init
+  qt_app = ui_items.qt_application_obj
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot-test")
-  bridge.register_backend ()
-  ui.qml_registry.register_all ()
-  api_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Api"
+  bridge.register_backend
+  ui.qml_registry.register_all
+  api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
   api_h = ui_js.raw_ref api_s
   if api_h >= 0
     conn_h = ui_core.peek_ref api_h "connections"
@@ -165,7 +165,7 @@ def _run_interactive_ui_tests -> i64
       _ = ui_core.read conn_h "target"
       _ = ui_core.read conn_h "enabled"
       ui_items.rebind_connections conn_h
-  pl_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Player"
+  pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
   pl_h = ui_js.raw_ref pl_s
   if pl_h >= 0
     for cname in ["quitting", "engineEvents", "explicitSetting"]
@@ -175,9 +175,9 @@ def _run_interactive_ui_tests -> i64
         _ = ui_core.read ch "enabled"
         ui_items.rebind_connections ch
 
-  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  win = ui_core.create "Main" ui_core.root_ctx -1
   ui_items.polish_all
-  bridge.drain_async ()
+  bridge.drain_async
   ui_items.polish_all
 
   mut fails: i64 = 0
@@ -200,8 +200,8 @@ def _run_interactive_ui_tests -> i64
     ui_scene.paint_window win cid
     ui_canvas.canvas_free cid
 
-  bridge.shutdown_audio ()
-  bridge.shutdown_db ()
+  bridge.shutdown_audio
+  bridge.shutdown_db
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"
   _ = fs.remove_file "${tdir}/earshot.db-shm"
@@ -331,15 +331,15 @@ def main_run -> i64
     if _run_background_tray store
       return 0
 
-  http_client.init_curl ()
+  http_client.init_curl
   ui_scene.set_app_id "earshot"
-  ui_controls_basic.init ()
-  qt_app = ui_items.qt_application_obj ()
+  ui_controls_basic.init
+  qt_app = ui_items.qt_application_obj
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot")
-  bridge.register_backend ()
-  ui.qml_registry.register_all ()
-  api_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Api"
+  bridge.register_backend
+  ui.qml_registry.register_all
+  api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
   api_h = ui_js.raw_ref api_s
   if api_h >= 0
     conn_h = ui_core.peek_ref api_h "connections"
@@ -347,7 +347,7 @@ def main_run -> i64
       _ = ui_core.read conn_h "target"
       _ = ui_core.read conn_h "enabled"
       ui_items.rebind_connections conn_h
-  pl_s = ui_core.lookup (ui_core.root_ctx ()) -1 "Player"
+  pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
   pl_h = ui_js.raw_ref pl_s
   if pl_h >= 0
     for cname in ["quitting", "engineEvents", "explicitSetting"]
@@ -357,13 +357,16 @@ def main_run -> i64
         _ = ui_core.read ch "enabled"
         ui_items.rebind_connections ch
 
-  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  win = ui_core.create "Main" ui_core.root_ctx -1
   ui_items.polish_all
-  ui_scene.add_wake_hook (fn () -> () = bridge.drain_async ())
+  bridge.set_main_window win
+  bridge.start_mpris
+  ui_scene.add_wake_hook (fn () -> () = bridge.drain_async)
 
   rc_run = ui_scene.run win
-  bridge.shutdown_audio ()
-  bridge.shutdown_db ()
+  bridge.shutdown_mpris
+  bridge.shutdown_audio
+  bridge.shutdown_db
   rc_run as i64
 
 exit main_run

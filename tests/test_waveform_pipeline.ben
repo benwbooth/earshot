@@ -141,8 +141,8 @@ def main -> i64
     print "PASS goertzel selectivity(7000Hz): m(7000)=$t_m7000 m(70)=$t_m70 m(1100)=$t_m1100"
 
   ## 3. DSP silence -> strictly [0, 0, 0, 0, 0, 0] (exact Rust `silence_gives_flat_bars`)
-  mut an_sil = waveform_tap.tap_analyser_new ()
-  sil = _make_silence ()
+  mut an_sil = waveform_tap.tap_analyser_new
+  sil = _make_silence
   mut b_sil: Array[i64] = []
   mut fi: i64 = 0
   while fi < 5
@@ -155,7 +155,7 @@ def main -> i64
     print "PASS dsp silence: [${_fmt_arr b_sil}]"
 
   ## 4. Real-volume (rms=0.25) multi-band 1/f roll-off -> ALL 6 bands respond strongly (>= 180)
-  mut an_real = waveform_tap.tap_analyser_new ()
+  mut an_real = waveform_tap.tap_analyser_new
   mut b_real: Array[i64] = []
   fi = 0
   while fi < 10
@@ -169,7 +169,7 @@ def main -> i64
 
   ## 5. Low-volume PipeWire post-volume monitor level (rms=0.003, 1/f roll-off across bass/mid/treble)
   ##    Proves ALL 6 bands including treble bands 4 & 5 respond strongly (>= 180) with exact Rust 1e-4 floor
-  mut an_low = waveform_tap.tap_analyser_new ()
+  mut an_low = waveform_tap.tap_analyser_new
   mut b_low: Array[i64] = []
   fi = 0
   while fi < 10
@@ -182,7 +182,7 @@ def main -> i64
     print "PASS dsp low-volume(rms=0.003) 6-band: [${_fmt_arr b_low}] -> ${audio.format_levels_csv b_low}"
 
   ## 6. DSP dynamic multi-band music response (loud -> softer -> silence decay)
-  mut an_dyn = waveform_tap.tap_analyser_new ()
+  mut an_dyn = waveform_tap.tap_analyser_new
   mut b_loud: Array[i64] = []
   fi = 0
   while fi < 8
@@ -214,13 +214,13 @@ def main -> i64
   sync.sleep_ms 250
   w_on = waveform_tap.earshot_tap_wanted
   act_on = waveform_tap.earshot_tap_active
-  waveform_tap.earshot_tap_add_listener ()
+  waveform_tap.earshot_tap_add_listener
   lc_1 = waveform_tap.earshot_tap_listener_count
   waveform_tap.earshot_tap_set_active false
   sync.sleep_ms 100
   w_paused = waveform_tap.earshot_tap_wanted
   act_paused = waveform_tap.earshot_tap_active
-  waveform_tap.earshot_tap_remove_listener ()
+  waveform_tap.earshot_tap_remove_listener
   sync.sleep_ms 50
   lc_0 = waveform_tap.earshot_tap_listener_count
   w_off = waveform_tap.earshot_tap_wanted
@@ -255,9 +255,9 @@ def main -> i64
   tmp_dir = "/tmp/earshot_wave_nodisk_test"
   _ = fs.remove_file "${tmp_dir}/live_levels.csv"
   env.set_env "EARSHOT_DATA_DIR" tmp_dir
-  ui_controls_basic.init ()
-  bridge.register_backend ()
-  be_val = ui_core.lookup (ui_core.root_ctx ()) -1 "Backend"
+  ui_controls_basic.init
+  bridge.register_backend
+  be_val = ui_core.lookup ui_core.root_ctx -1 "Backend"
   lv_off = ui_js.to_str (ui_js.call_method be_val "waveformLevels" [])
   if lv_off != "0.000,0.000,0.000,0.000,0.000,0.000"
     print "FAIL bridge waveformLevels(inactive): got '$lv_off'"
