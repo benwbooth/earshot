@@ -1,338 +1,333 @@
+from ui_values import orDefault
 ## Generated from ui/Api.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_clear, obj_put, arg, lookup, lnot, truthy
+from ui_values import undefined, Call, childScope, get, seq, call_method, fun, new_obj
+from ui_values import sne, object, invoke, arr, assign, new_regexp, for_of_values, str
+from ui_values import add, get_idx, num, gt, destr_idx, ge, Object, set_idx
+from ui_values import bool, del, to_str, nullValue, throwing, catch_value, obj_get, instance_of
+from ui_values import throw
 
 
-pub def _q_fn_1 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "mix" (dataValue.arg arguments 0)
-  mut _q_t2 = (dataValue.lookup context scopeObject locals "mix")
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "mix") "tracks")
-  mut _q_t1 = _q_t2
-  if dataValue.truthy _q_t1
-    onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-      callbackScope1 = dataValue.childScope locals
-      dataValue.obj_put callbackScope1 "t" (dataValue.arg inputs1.args 0)
-      (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "t") "key") (dataValue.lookup context scopeObject callbackScope1 "key"))
-    _q_t1 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "mix") "tracks") "some" [(dataValue.fun "" onResult1)])
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy _q_t1
-    _q_t4 = dataValue.new_obj
-    _q_t5 = dataValue.new_obj
-    onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-      callbackScope2 = dataValue.childScope locals
-      dataValue.obj_put callbackScope2 "t" (dataValue.arg inputs2.args 0)
-      (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "t") "key") (dataValue.lookup context scopeObject callbackScope2 "key"))
-    dataValue.obj_put _q_t5 "tracks" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "mix") "tracks") "filter" [(dataValue.fun "" onResult2)])
-    _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "assign" [(dataValue.object _q_t4), (dataValue.lookup context scopeObject locals "mix"), (dataValue.object _q_t5)])
-  else
-    _q_t3 = (dataValue.lookup context scopeObject locals "mix")
-  _q_t3
-
-pub def dropFromMixes context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
+pub def dropFromMixes context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
   defer
-    dataValue.obj_clear locals
-  dataValue.obj_put locals "key" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "made" (dataValue.lookup context scopeObject locals "forYouCache")
-  mut _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "made"))
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.lnot (dataValue.lookup context scopeObject locals "key"))
-  if dataValue.truthy _q_t0
-    return dataValue.undefined
-  dataValue.obj_put locals "without" (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = _q_fn_1 context scopeObject locals invocation.args))
-  _q_t6 = dataValue.new_obj
-  _q_t7 = dataValue.new_obj
-  dataValue.obj_put _q_t7 "weekly" (dataValue.invoke context scopeObject locals "without" [(dataValue.get (dataValue.lookup context scopeObject locals "made") "weekly")])
-  mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "made") "daily")
-  if not (dataValue.truthy _q_t8)
-    _q_t8 = (dataValue.arr [])
-  dataValue.obj_put _q_t7 "daily" (dataValue.call_method _q_t8 "map" [(dataValue.lookup context scopeObject locals "without")])
-  _ = (dataValue.assign context scopeObject locals "forYouCache" (dataValue.call_method (dataValue.lookup context scopeObject locals "Object") "assign" [(dataValue.object _q_t6), (dataValue.lookup context scopeObject locals "made"), (dataValue.object _q_t7)]))
-  dataValue.undefined
-
-pub def bigArt context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "url" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "sizes" (dataValue.arr [])
-  dataValue.obj_put locals "youtube" (dataValue.call_method (dataValue.new_regexp "^(https?:\\/\\/i\\d?\\.ytimg\\.com\\/vi(?:_webp)?\\/[^/]+\\/)[^/?]+" "") "exec" [(dataValue.lookup context scopeObject locals "url")])
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "youtube")
-    for _q_t13 in dataValue.for_of_values (dataValue.arr [(dataValue.str "maxresdefault.jpg"), (dataValue.str "sddefault.jpg"), (dataValue.str "hqdefault.jpg")])
-      dataValue.obj_put locals "name" _q_t13
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.add (dataValue.call_method (dataValue.get_idx (dataValue.lookup context scopeObject locals "youtube") (dataValue.num 1.0)) "replace" [(dataValue.str "/vi_webp/"), (dataValue.str "/vi/")]) (dataValue.lookup context scopeObject locals "name"))])
-  else
-    if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "bcbits\\.com\\/img\\/.+_\\d+\\.jpg\$" "") "test" [(dataValue.lookup context scopeObject locals "url")])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "url") "replace" [(dataValue.new_regexp "_\\d+\\.jpg\$" ""), (dataValue.str "_10.jpg")])])
+    obj_clear locals
+  obj_put locals "key" (arg arguments 0)
+  obj_put locals "made" (lookup context scopeObject locals "forYouCache")
+  mut value0 = (lnot (lookup context scopeObject locals "made"))
+  if not (truthy value0)
+    value0 = (lnot (lookup context scopeObject locals "key"))
+  if truthy value0
+    return undefined
+  onResultStage11 = fn (replyStage11:Call) -> Value
+    replyScopeStage11 = childScope locals
+    obj_put replyScopeStage11 "mix" (arg replyStage11.args 0)
+    mut value2 = (lookup context scopeObject replyScopeStage11 "mix")
+    if truthy value2
+      value2 = (get (lookup context scopeObject replyScopeStage11 "mix") "tracks")
+    mut value1 = value2
+    if truthy value1
+      onResult1 = fn (inputs1:Call) -> Value
+        callbackScope1 = childScope replyScopeStage11
+        obj_put callbackScope1 "t" (arg inputs1.args 0)
+        (seq (get (lookup context scopeObject callbackScope1 "t") "key") (lookup context scopeObject callbackScope1 "key"))
+      value1 = (call_method (get (lookup context scopeObject replyScopeStage11 "mix") "tracks") "some" [(fun "" onResult1)])
+    mut value3 = undefined
+    if truthy value1
+      value4 = new_obj
+      value5 = new_obj
+      onResult2 = fn (inputs2:Call) -> Value
+        callbackScope2 = childScope replyScopeStage11
+        obj_put callbackScope2 "t" (arg inputs2.args 0)
+        (sne (get (lookup context scopeObject callbackScope2 "t") "key") (lookup context scopeObject callbackScope2 "key"))
+      obj_put value5 "tracks" (call_method (get (lookup context scopeObject replyScopeStage11 "mix") "tracks") "filter" [(fun "" onResult2)])
+      value3 = (call_method (lookup context scopeObject replyScopeStage11 "Object") "assign" [(object value4), (lookup context scopeObject replyScopeStage11 "mix"), (object value5)])
     else
-      if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "sndcdn\\.com" "") "test" [(dataValue.lookup context scopeObject locals "url")])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "url") "replace" [(dataValue.new_regexp "-(large|t\\d+x\\d+|crop|small|badge|tiny|mini)\\." ""), (dataValue.str "-t500x500.")])])
+      value3 = (lookup context scopeObject replyScopeStage11 "mix")
+    value3
+  obj_put locals "without" (fun "" onResultStage11)
+  value6 = new_obj
+  value7 = new_obj
+  obj_put value7 "weekly" (invoke context scopeObject locals "without" [(get (lookup context scopeObject locals "made") "weekly")])
+  mut value8 = (get (lookup context scopeObject locals "made") "daily")
+  if not (truthy value8)
+    value8 = (arr [])
+  obj_put value7 "daily" (call_method value8 "map" [(lookup context scopeObject locals "without")])
+  assign context scopeObject locals "forYouCache" (call_method (lookup context scopeObject locals "Object") "assign" [(object value6), (lookup context scopeObject locals "made"), (object value7)])
+  undefined
+
+pub def bigArt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "url" (arg arguments 0)
+  obj_put locals "sizes" (arr [])
+  obj_put locals "youtube" (call_method (new_regexp "^(https?:\\/\\/i\\d?\\.ytimg\\.com\\/vi(?:_webp)?\\/[^/]+\\/)[^/?]+" "") "exec" [(lookup context scopeObject locals "url")])
+  if truthy (lookup context scopeObject locals "youtube")
+    for value13 in for_of_values (arr [(str "maxresdefault.jpg"), (str "sddefault.jpg"), (str "hqdefault.jpg")])
+      obj_put locals "name" value13
+      call_method (lookup context scopeObject locals "sizes") "push" [(add (call_method (get_idx (lookup context scopeObject locals "youtube") (num 1.0)) "replace" [(str "/vi_webp/"), (str "/vi/")]) (lookup context scopeObject locals "name"))]
+  else
+    if truthy (call_method (new_regexp "bcbits\\.com\\/img\\/.+_\\d+\\.jpg\$" "") "test" [(lookup context scopeObject locals "url")])
+      call_method (lookup context scopeObject locals "sizes") "push" [(call_method (lookup context scopeObject locals "url") "replace" [(new_regexp "_\\d+\\.jpg\$" ""), (str "_10.jpg")])]
+    else
+      if truthy (call_method (new_regexp "sndcdn\\.com" "") "test" [(lookup context scopeObject locals "url")])
+        call_method (lookup context scopeObject locals "sizes") "push" [(call_method (lookup context scopeObject locals "url") "replace" [(new_regexp "-(large|t\\d+x\\d+|crop|small|badge|tiny|mini)\\." ""), (str "-t500x500.")])]
       else
-        if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "dzcdn\\.net\\/images\\/" "") "test" [(dataValue.lookup context scopeObject locals "url")])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "url") "replace" [(dataValue.new_regexp "\\/\\d+x\\d+-" ""), (dataValue.str "/1000x1000-")])])
+        if truthy (call_method (new_regexp "dzcdn\\.net\\/images\\/" "") "test" [(lookup context scopeObject locals "url")])
+          call_method (lookup context scopeObject locals "sizes") "push" [(call_method (lookup context scopeObject locals "url") "replace" [(new_regexp "\\/\\d+x\\d+-" ""), (str "/1000x1000-")])]
         else
-          if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "googleusercontent\\.com|ggpht\\.com" "") "test" [(dataValue.lookup context scopeObject locals "url")])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "url") "replace" [(dataValue.new_regexp "=w\\d+-h\\d+" ""), (dataValue.str "=w1200-h1200")]) "replace" [(dataValue.new_regexp "=s\\d+" ""), (dataValue.str "=s1200")])])
+          if truthy (call_method (new_regexp "googleusercontent\\.com|ggpht\\.com" "") "test" [(lookup context scopeObject locals "url")])
+            call_method (lookup context scopeObject locals "sizes") "push" [(call_method (call_method (lookup context scopeObject locals "url") "replace" [(new_regexp "=w\\d+-h\\d+" ""), (str "=w1200-h1200")]) "replace" [(new_regexp "=s\\d+" ""), (str "=s1200")])]
           else
-            if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "thumbnailer\\.mixcloud\\.com\\/unsafe\\/\\d+x\\d+\\/" "") "test" [(dataValue.lookup context scopeObject locals "url")])
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.call_method (dataValue.lookup context scopeObject locals "url") "replace" [(dataValue.new_regexp "\\/unsafe\\/\\d+x\\d+\\/" ""), (dataValue.str "/unsafe/1000x1000/")])])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sizes") "push" [(dataValue.lookup context scopeObject locals "url")])
-  return (dataValue.lookup context scopeObject locals "sizes")
-  dataValue.undefined
+            if truthy (call_method (new_regexp "thumbnailer\\.mixcloud\\.com\\/unsafe\\/\\d+x\\d+\\/" "") "test" [(lookup context scopeObject locals "url")])
+              call_method (lookup context scopeObject locals "sizes") "push" [(call_method (lookup context scopeObject locals "url") "replace" [(new_regexp "\\/unsafe\\/\\d+x\\d+\\/" ""), (str "/unsafe/1000x1000/")])]
+  call_method (lookup context scopeObject locals "sizes") "push" [(lookup context scopeObject locals "url")]
+  return (lookup context scopeObject locals "sizes")
+  undefined
 
-pub def songPage context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "track" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "track"))
-    return (dataValue.str "")
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "track") "pageUrl")
-    return (dataValue.get (dataValue.lookup context scopeObject locals "track") "pageUrl")
-  mut _q_t14 = (dataValue.get (dataValue.lookup context scopeObject locals "track") "youtubeId")
-  if not (dataValue.truthy _q_t14)
-    mut _q_t15 = (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "Player") "found") (dataValue.get (dataValue.lookup context scopeObject locals "track") "key"))
-    if dataValue.truthy _q_t15
-      _q_t15 = (dataValue.get_idx (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "Player") "found") (dataValue.get (dataValue.lookup context scopeObject locals "track") "key")) (dataValue.num 0.0))
-    _q_t14 = _q_t15
-  dataValue.obj_put locals "video" _q_t14
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "video")
-    mut _q_t16 = dataValue.undefined
-    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "track") "start") (dataValue.num 0.0))
-      _q_t16 = (dataValue.add (dataValue.add (dataValue.str "&t=") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.get (dataValue.lookup context scopeObject locals "track") "start")])) (dataValue.str "s"))
+pub def songPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "track" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "track"))
+    return (str "")
+  if truthy (get (lookup context scopeObject locals "track") "pageUrl")
+    return (get (lookup context scopeObject locals "track") "pageUrl")
+  mut value14 = (get (lookup context scopeObject locals "track") "youtubeId")
+  if not (truthy value14)
+    mut value15 = (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key"))
+    if truthy value15
+      value15 = (get_idx (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key")) (num 0.0))
+    value14 = value15
+  obj_put locals "video" value14
+  if truthy (lookup context scopeObject locals "video")
+    value16 = if truthy (gt (get (lookup context scopeObject locals "track") "start") (num 0.0)) then (add (add (str "&t=") (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "track") "start")])) (str "s")) else (str "")
+    return (add (add (str "https://www.youtube.com/watch?v=") (lookup context scopeObject locals "video")) value16)
+  mut value17 = (get (lookup context scopeObject locals "track") "key")
+  if truthy value17
+    value17 = (seq (call_method (get (lookup context scopeObject locals "track") "key") "indexOf" [(str "dz:")]) (num 0.0))
+  if truthy value17
+    return (add (str "https://www.deezer.com/track/") (call_method (get (lookup context scopeObject locals "track") "key") "substring" [(num 3.0)]))
+  return (str "")
+  undefined
+
+pub def albumPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "album" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "album"))
+    return (str "")
+  if truthy (get (lookup context scopeObject locals "album") "pageUrl")
+    return (get (lookup context scopeObject locals "album") "pageUrl")
+  value18 = orDefault (get (lookup context scopeObject locals "album") "id") (str "")
+  obj_put locals "id" (invoke context scopeObject locals "String" [value18])
+  if truthy (seq (call_method (lookup context scopeObject locals "id") "indexOf" [(str "yt:pl:")]) (num 0.0))
+    return (add (str "https://www.youtube.com/playlist?list=") (call_method (lookup context scopeObject locals "id") "substring" [(num 6.0)]))
+  if truthy (seq (call_method (lookup context scopeObject locals "id") "indexOf" [(str "yt:v:")]) (num 0.0))
+    return (add (str "https://www.youtube.com/watch?v=") (call_method (lookup context scopeObject locals "id") "substring" [(num 5.0)]))
+  if truthy (call_method (new_regexp "^\\d+\$" "") "test" [(lookup context scopeObject locals "id")])
+    return (add (str "https://www.deezer.com/album/") (lookup context scopeObject locals "id"))
+  return (str "")
+  undefined
+
+pub def source context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "track" (arg arguments 0)
+  value19 = new_obj
+  value20 = new_obj
+  obj_put value20 "name" (str "Bandcamp")
+  obj_put value20 "logo" (str "source-bandcamp")
+  obj_put value19 "bandcamp" (object value20)
+  value21 = new_obj
+  obj_put value21 "name" (str "SoundCloud")
+  obj_put value21 "logo" (str "source-soundcloud")
+  obj_put value19 "soundcloud" (object value21)
+  value22 = new_obj
+  obj_put value22 "name" (str "Mixcloud")
+  obj_put value22 "logo" (str "source-mixcloud")
+  obj_put value19 "mixcloud" (object value22)
+  value23 = new_obj
+  obj_put value23 "name" (str "Internet Archive")
+  obj_put value23 "logo" (str "source-archive")
+  obj_put value19 "archive" (object value23)
+  value24 = new_obj
+  obj_put value24 "name" (str "Reddit")
+  obj_put value24 "logo" (str "source-reddit")
+  obj_put value19 "reddit" (object value24)
+  obj_put locals "services" (object value19)
+  mut value26 = (lookup context scopeObject locals "track")
+  if truthy value26
+    value26 = (get_idx (lookup context scopeObject locals "services") (get (lookup context scopeObject locals "track") "service"))
+  mut value25 = value26
+  if not (truthy value25)
+    value27 = new_obj
+    obj_put value27 "name" (str "YouTube")
+    obj_put value27 "logo" (str "source-youtube")
+    value25 = (object value27)
+  return value25
+  undefined
+
+pub def siteName context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "url" (arg arguments 0)
+  obj_put locals "sites" (arr [(arr [(str "youtube.com"), (str "YouTube")]), (arr [(str "soundcloud.com"), (str "SoundCloud")]), (arr [(str "bandcamp.com"), (str "Bandcamp")]), (arr [(str "mixcloud.com"), (str "Mixcloud")]), (arr [(str "archive.org"), (str "the Internet Archive")]), (arr [(str "deezer.com"), (str "Deezer")]), (arr [(str "reddit.com"), (str "Reddit")])])
+  for value28 in for_of_values (lookup context scopeObject locals "sites")
+    value29 = value28
+    obj_put locals "host" (destr_idx value29 0)
+    obj_put locals "name" (destr_idx value29 1)
+    if truthy (ge (call_method (lookup context scopeObject locals "url") "indexOf" [(lookup context scopeObject locals "host")]) (num 0.0))
+      return (lookup context scopeObject locals "name")
+  return (str "the web")
+  undefined
+
+pub def openSongPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "track" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "track"))
+    return undefined
+  obj_put locals "page" (invoke context scopeObject locals "songPage" [(lookup context scopeObject locals "track")])
+  mut value30 = (lookup context scopeObject locals "page")
+  if truthy value30
+    mut value31 = (sne (get (invoke context scopeObject locals "source" [(lookup context scopeObject locals "track")]) "name") (str "YouTube"))
+    if not (truthy value31)
+      value31 = (ge (call_method (lookup context scopeObject locals "page") "indexOf" [(str "youtube.com")]) (num 0.0))
+    value30 = value31
+  if truthy value30
+    invoke context scopeObject locals "openWeb" [(lookup context scopeObject locals "page")]
+    return undefined
+  onResult3 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    mut value32 = (lookup context scopeObject callbackScope3 "page")
+    if not (truthy value32)
+      value33 = orDefault (get (lookup context scopeObject callbackScope3 "track") "artist") (str "")
+      value34 = orDefault (get (lookup context scopeObject callbackScope3 "track") "title") (str "")
+      value32 = (add (str "https://www.youtube.com/results?search_query=") (invoke context scopeObject callbackScope3 "encodeURIComponent" [(call_method (add (add value33 (str " ")) value34) "trim" [])]))
+    invoke context scopeObject callbackScope3 "openWeb" [value32]
+    undefined
+  obj_put locals "fallback" (fun "" onResult3)
+  onResult4 = fn (inputs4:Call) -> Value
+    callbackScope4 = childScope locals
+    obj_put callbackScope4 "result" (arg inputs4.args 0)
+    call_method (lookup context scopeObject callbackScope4 "Player") "remember" [(lookup context scopeObject callbackScope4 "result")]
+    mut value35 = (get (lookup context scopeObject callbackScope4 "result") "videos")
+    if truthy value35
+      value35 = (gt (get (get (lookup context scopeObject callbackScope4 "result") "videos") "length") (num 0.0))
+    if truthy value35
+      invoke context scopeObject callbackScope4 "openWeb" [(invoke context scopeObject callbackScope4 "songPage" [(lookup context scopeObject callbackScope4 "track")])]
     else
-      _q_t16 = (dataValue.str "")
-    return (dataValue.add (dataValue.add (dataValue.str "https://www.youtube.com/watch?v=") (dataValue.lookup context scopeObject locals "video")) _q_t16)
-  mut _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "track") "key")
-  if dataValue.truthy _q_t17
-    _q_t17 = (dataValue.seq (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "track") "key") "indexOf" [(dataValue.str "dz:")]) (dataValue.num 0.0))
-  if dataValue.truthy _q_t17
-    return (dataValue.add (dataValue.str "https://www.deezer.com/track/") (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "track") "key") "substring" [(dataValue.num 3.0)]))
-  return (dataValue.str "")
-  dataValue.undefined
+      invoke context scopeObject callbackScope4 "fallback" []
+    undefined
+  invoke context scopeObject locals "call" [(call_method (lookup context scopeObject locals "Backend") "resolve" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(lookup context scopeObject locals "track")])]), (fun "" onResult4), (lookup context scopeObject locals "fallback")]
+  undefined
 
-pub def albumPage context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "album" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "album"))
-    return (dataValue.str "")
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "album") "pageUrl")
-    return (dataValue.get (dataValue.lookup context scopeObject locals "album") "pageUrl")
-  mut _q_t18 = (dataValue.get (dataValue.lookup context scopeObject locals "album") "id")
-  if not (dataValue.truthy _q_t18)
-    _q_t18 = (dataValue.str "")
-  dataValue.obj_put locals "id" (dataValue.invoke context scopeObject locals "String" [_q_t18])
-  if dataValue.truthy (dataValue.seq (dataValue.call_method (dataValue.lookup context scopeObject locals "id") "indexOf" [(dataValue.str "yt:pl:")]) (dataValue.num 0.0))
-    return (dataValue.add (dataValue.str "https://www.youtube.com/playlist?list=") (dataValue.call_method (dataValue.lookup context scopeObject locals "id") "substring" [(dataValue.num 6.0)]))
-  if dataValue.truthy (dataValue.seq (dataValue.call_method (dataValue.lookup context scopeObject locals "id") "indexOf" [(dataValue.str "yt:v:")]) (dataValue.num 0.0))
-    return (dataValue.add (dataValue.str "https://www.youtube.com/watch?v=") (dataValue.call_method (dataValue.lookup context scopeObject locals "id") "substring" [(dataValue.num 5.0)]))
-  if dataValue.truthy (dataValue.call_method (dataValue.new_regexp "^\\d+\$" "") "test" [(dataValue.lookup context scopeObject locals "id")])
-    return (dataValue.add (dataValue.str "https://www.deezer.com/album/") (dataValue.lookup context scopeObject locals "id"))
-  return (dataValue.str "")
-  dataValue.undefined
-
-pub def source context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "track" (dataValue.arg arguments 0)
-  _q_t19 = dataValue.new_obj
-  _q_t20 = dataValue.new_obj
-  dataValue.obj_put _q_t20 "name" (dataValue.str "Bandcamp")
-  dataValue.obj_put _q_t20 "logo" (dataValue.str "source-bandcamp")
-  dataValue.obj_put _q_t19 "bandcamp" (dataValue.object _q_t20)
-  _q_t21 = dataValue.new_obj
-  dataValue.obj_put _q_t21 "name" (dataValue.str "SoundCloud")
-  dataValue.obj_put _q_t21 "logo" (dataValue.str "source-soundcloud")
-  dataValue.obj_put _q_t19 "soundcloud" (dataValue.object _q_t21)
-  _q_t22 = dataValue.new_obj
-  dataValue.obj_put _q_t22 "name" (dataValue.str "Mixcloud")
-  dataValue.obj_put _q_t22 "logo" (dataValue.str "source-mixcloud")
-  dataValue.obj_put _q_t19 "mixcloud" (dataValue.object _q_t22)
-  _q_t23 = dataValue.new_obj
-  dataValue.obj_put _q_t23 "name" (dataValue.str "Internet Archive")
-  dataValue.obj_put _q_t23 "logo" (dataValue.str "source-archive")
-  dataValue.obj_put _q_t19 "archive" (dataValue.object _q_t23)
-  _q_t24 = dataValue.new_obj
-  dataValue.obj_put _q_t24 "name" (dataValue.str "Reddit")
-  dataValue.obj_put _q_t24 "logo" (dataValue.str "source-reddit")
-  dataValue.obj_put _q_t19 "reddit" (dataValue.object _q_t24)
-  dataValue.obj_put locals "services" (dataValue.object _q_t19)
-  mut _q_t26 = (dataValue.lookup context scopeObject locals "track")
-  if dataValue.truthy _q_t26
-    _q_t26 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "services") (dataValue.get (dataValue.lookup context scopeObject locals "track") "service"))
-  mut _q_t25 = _q_t26
-  if not (dataValue.truthy _q_t25)
-    _q_t27 = dataValue.new_obj
-    dataValue.obj_put _q_t27 "name" (dataValue.str "YouTube")
-    dataValue.obj_put _q_t27 "logo" (dataValue.str "source-youtube")
-    _q_t25 = (dataValue.object _q_t27)
-  return _q_t25
-  dataValue.undefined
-
-pub def siteName context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "url" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "sites" (dataValue.arr [(dataValue.arr [(dataValue.str "youtube.com"), (dataValue.str "YouTube")]), (dataValue.arr [(dataValue.str "soundcloud.com"), (dataValue.str "SoundCloud")]), (dataValue.arr [(dataValue.str "bandcamp.com"), (dataValue.str "Bandcamp")]), (dataValue.arr [(dataValue.str "mixcloud.com"), (dataValue.str "Mixcloud")]), (dataValue.arr [(dataValue.str "archive.org"), (dataValue.str "the Internet Archive")]), (dataValue.arr [(dataValue.str "deezer.com"), (dataValue.str "Deezer")]), (dataValue.arr [(dataValue.str "reddit.com"), (dataValue.str "Reddit")])])
-  for _q_t28 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "sites")
-    _q_t29 = _q_t28
-    dataValue.obj_put locals "host" (dataValue.destr_idx _q_t29 0)
-    dataValue.obj_put locals "name" (dataValue.destr_idx _q_t29 1)
-    if dataValue.truthy (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "url") "indexOf" [(dataValue.lookup context scopeObject locals "host")]) (dataValue.num 0.0))
-      return (dataValue.lookup context scopeObject locals "name")
-  return (dataValue.str "the web")
-  dataValue.undefined
-
-pub def openSongPage context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "track" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "track"))
-    return dataValue.undefined
-  dataValue.obj_put locals "page" (dataValue.invoke context scopeObject locals "songPage" [(dataValue.lookup context scopeObject locals "track")])
-  mut _q_t30 = (dataValue.lookup context scopeObject locals "page")
-  if dataValue.truthy _q_t30
-    mut _q_t31 = (dataValue.sne (dataValue.get (dataValue.invoke context scopeObject locals "source" [(dataValue.lookup context scopeObject locals "track")]) "name") (dataValue.str "YouTube"))
-    if not (dataValue.truthy _q_t31)
-      _q_t31 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "page") "indexOf" [(dataValue.str "youtube.com")]) (dataValue.num 0.0))
-    _q_t30 = _q_t31
-  if dataValue.truthy _q_t30
-    _ = (dataValue.invoke context scopeObject locals "openWeb" [(dataValue.lookup context scopeObject locals "page")])
-    return dataValue.undefined
-  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    mut _q_t32 = (dataValue.lookup context scopeObject callbackScope3 "page")
-    if not (dataValue.truthy _q_t32)
-      mut _q_t33 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "track") "artist")
-      if not (dataValue.truthy _q_t33)
-        _q_t33 = (dataValue.str "")
-      mut _q_t34 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "track") "title")
-      if not (dataValue.truthy _q_t34)
-        _q_t34 = (dataValue.str "")
-      _q_t32 = (dataValue.add (dataValue.str "https://www.youtube.com/results?search_query=") (dataValue.invoke context scopeObject callbackScope3 "encodeURIComponent" [(dataValue.call_method (dataValue.add (dataValue.add _q_t33 (dataValue.str " ")) _q_t34) "trim" [])]))
-    _ = (dataValue.invoke context scopeObject callbackScope3 "openWeb" [_q_t32])
-    dataValue.undefined
-  dataValue.obj_put locals "fallback" (dataValue.fun "" onResult3)
-  onResult4 = fn (inputs4:dataValue.Call) -> dataValue.Value
-    callbackScope4 = dataValue.childScope locals
-    dataValue.obj_put callbackScope4 "result" (dataValue.arg inputs4.args 0)
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "Player") "remember" [(dataValue.lookup context scopeObject callbackScope4 "result")])
-    mut _q_t35 = (dataValue.get (dataValue.lookup context scopeObject callbackScope4 "result") "videos")
-    if dataValue.truthy _q_t35
-      _q_t35 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope4 "result") "videos") "length") (dataValue.num 0.0))
-    if dataValue.truthy _q_t35
-      _ = (dataValue.invoke context scopeObject callbackScope4 "openWeb" [(dataValue.invoke context scopeObject callbackScope4 "songPage" [(dataValue.lookup context scopeObject callbackScope4 "track")])])
-    else
-      _ = (dataValue.invoke context scopeObject callbackScope4 "fallback" [])
-    dataValue.undefined
-  _ = (dataValue.invoke context scopeObject locals "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "resolve" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.lookup context scopeObject locals "track")])]), (dataValue.fun "" onResult4), (dataValue.lookup context scopeObject locals "fallback")])
-  dataValue.undefined
-
-pub def api_playAlbumCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "album" (dataValue.arg arguments 0)
-  _q_t37 = dataValue.new_obj
-  dataValue.obj_put _q_t37 "page" (dataValue.str "album")
-  _q_t38 = dataValue.new_obj
-  dataValue.obj_put _q_t38 "id" (dataValue.lookup context scopeObject locals "id")
-  dataValue.obj_put _q_t37 "args" (dataValue.object _q_t38)
-  dataValue.obj_put locals "route" (dataValue.object _q_t37)
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "shuffle")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "shuffleTracks" [(dataValue.get (dataValue.lookup context scopeObject locals "album") "tracks"), (dataValue.get (dataValue.lookup context scopeObject locals "album") "title"), (dataValue.lookup context scopeObject locals "route")])
+pub def api_playAlbumCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "album" (arg arguments 0)
+  value37 = new_obj
+  obj_put value37 "page" (str "album")
+  value38 = new_obj
+  obj_put value38 "id" (lookup context scopeObject locals "id")
+  obj_put value37 "args" (object value38)
+  obj_put locals "route" (object value37)
+  if truthy (lookup context scopeObject locals "shuffle")
+    call_method (lookup context scopeObject locals "Player") "shuffleTracks" [(get (lookup context scopeObject locals "album") "tracks"), (get (lookup context scopeObject locals "album") "title"), (lookup context scopeObject locals "route")]
   else
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "playTracks" [(dataValue.get (dataValue.lookup context scopeObject locals "album") "tracks"), (dataValue.num 0.0), (dataValue.get (dataValue.lookup context scopeObject locals "album") "title"), (dataValue.lookup context scopeObject locals "route")])
-  dataValue.undefined
+    call_method (lookup context scopeObject locals "Player") "playTracks" [(get (lookup context scopeObject locals "album") "tracks"), (num 0.0), (get (lookup context scopeObject locals "album") "title"), (lookup context scopeObject locals "route")]
+  undefined
 
-pub def api_playAlbumCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "message" (dataValue.arg arguments 0)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "notify" [(dataValue.lookup context scopeObject locals "message")])
-  dataValue.undefined
+pub def api_playAlbumCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "message" (arg arguments 0)
+  call_method (lookup context scopeObject locals "Nav") "notify" [(lookup context scopeObject locals "message")]
+  undefined
 
-pub def call context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "requestId" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "onReply" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "onError" (dataValue.arg arguments 2)
-  _q_t39 = dataValue.new_obj
-  dataValue.obj_put _q_t39 "ok" (dataValue.lookup context scopeObject locals "onReply")
-  dataValue.obj_put _q_t39 "fail" (dataValue.lookup context scopeObject locals "onError")
-  _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "pending") (dataValue.lookup context scopeObject locals "requestId") (dataValue.object _q_t39))
-  return (dataValue.lookup context scopeObject locals "requestId")
-  dataValue.undefined
+pub def call context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "requestId" (arg arguments 0)
+  obj_put locals "onReply" (arg arguments 1)
+  obj_put locals "onError" (arg arguments 2)
+  value39 = new_obj
+  obj_put value39 "ok" (lookup context scopeObject locals "onReply")
+  obj_put value39 "fail" (lookup context scopeObject locals "onError")
+  set_idx (lookup context scopeObject locals "pending") (lookup context scopeObject locals "requestId") (object value39)
+  return (lookup context scopeObject locals "requestId")
+  undefined
 
-pub def playlists context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "playlists" [])])
-  dataValue.undefined
+pub def playlists context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  return (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "Backend") "playlists" [])])
+  undefined
 
-pub def playlist context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "playlist" [(dataValue.lookup context scopeObject locals "id")])])
-  dataValue.undefined
+pub def playlist context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  return (call_method (lookup context scopeObject locals "JSON") "parse" [(call_method (lookup context scopeObject locals "Backend") "playlist" [(lookup context scopeObject locals "id")])])
+  undefined
 
-pub def handle_reply_27Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  _ = (dataValue.assign context scopeObject locals "data" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "json")]))
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def handle_reply_27Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  assign context scopeObject locals "data" (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "json")])
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def handle_reply_27Attempt2 context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "handler") "ok")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "handler") "ok" [(dataValue.lookup context scopeObject locals "data")])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def handle_reply_27Attempt2 context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  if truthy (get (lookup context scopeObject locals "handler") "ok")
+    call_method (lookup context scopeObject locals "handler") "ok" [(lookup context scopeObject locals "data")]
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def handle_failed_30Attempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "handler") "fail")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "handler") "fail" [(dataValue.lookup context scopeObject locals "message")])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def handle_failed_30Attempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  if truthy (get (lookup context scopeObject locals "handler") "fail")
+    call_method (lookup context scopeObject locals "handler") "fail" [(lookup context scopeObject locals "message")]
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
 pub def build_Api buildRequest:ui_core.BuildReq -> i64
   ui.mount "Api" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.id "api"
-    ui.property "pending" "var" (dataValue.undefined)
-    ui.property "homeCache" "var" (dataValue.undefined)
-    ui.property "radioCache" "var" (dataValue.undefined)
-    ui.property "lastSearch" "string" (dataValue.str "")
-    ui.property "lastStation" "string" (dataValue.str "")
-    ui.property "bandcampTags" "var" (dataValue.undefined)
-    ui.property "forYouCache" "var" (dataValue.undefined)
-    ui.property "forYouDay" "int" (dataValue.num 0.0)
-    ui.property "seenBandcampTags" "var" (dataValue.undefined)
-    ui.property "albumList" "bool" (dataValue.bool false)
-    ui.property "nowPlayingCard" "string" (dataValue.str "")
-    ui.property "desktopNotices" "bool" (dataValue.bool false)
-    ui.property "hideExplicit" "bool" (dataValue.bool false)
-    ui.property "preferMusic" "bool" (dataValue.bool false)
-    ui.property "view" "var" (dataValue.undefined)
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.property "connections" "var" (dataValue.undefined)
+  QtObject
+    @id api
+    @property pending: var = (undefined)
+    @property homeCache: var = (undefined)
+    @property radioCache: var = (undefined)
+    @property lastSearch: string = (str "")
+    @property lastStation: string = (str "")
+    @property bandcampTags: var = (undefined)
+    @property forYouCache: var = (undefined)
+    @property forYouDay: int = (num 0.0)
+    @property seenBandcampTags: var = (undefined)
+    @property albumList: bool = (bool false)
+    @property nowPlayingCard: string = (str "")
+    @property desktopNotices: bool = (bool false)
+    @property hideExplicit: bool = (bool false)
+    @property preferMusic: bool = (bool false)
+    @property view: var = (undefined)
+    @property ready: bool = (bool false)
+    @property connections: var = (undefined)
     ui.method "dropFromMixes" dropFromMixes
     ui.method "rememberBandcampTags" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "list" (dataValue.arg arguments 0)
-      _q_t9 = dataValue.new_obj
-      dataValue.obj_put locals "known" (dataValue.object _q_t9)
-      for _q_t10 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "seenBandcampTags")
-        dataValue.obj_put locals "tag" _q_t10
-        _ = (dataValue.set_idx (dataValue.lookup context scopeObject locals "known") (dataValue.get (dataValue.lookup context scopeObject locals "tag") "slug") (dataValue.bool true))
-      mut _q_t11 = (dataValue.lookup context scopeObject locals "list")
-      if not (dataValue.truthy _q_t11)
-        _q_t11 = (dataValue.arr [])
-      dataValue.obj_put locals "added" (dataValue.call_method _q_t11 "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.lnot (dataValue.get_idx (dataValue.lookup context scopeObject locals "known") (dataValue.get (dataValue.arg invocation.args 0) "slug")))))])
-      if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "added") "length") (dataValue.num 0.0))
-        _ = (dataValue.assign context scopeObject locals "seenBandcampTags" (dataValue.call_method (dataValue.lookup context scopeObject locals "seenBandcampTags") "concat" [(dataValue.lookup context scopeObject locals "added")]))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "list" (arg arguments 0)
+      value9 = new_obj
+      obj_put locals "known" (object value9)
+      for value10 in for_of_values (lookup context scopeObject locals "seenBandcampTags")
+        obj_put locals "tag" value10
+        set_idx (lookup context scopeObject locals "known") (get (lookup context scopeObject locals "tag") "slug") (bool true)
+      mut value11 = (lookup context scopeObject locals "list")
+      if not (truthy value11)
+        value11 = (arr [])
+      obj_put locals "added" (call_method value11 "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (get_idx (lookup context scopeObject locals "known") (get (arg invocation.args 0) "slug")))))])
+      if truthy (gt (get (lookup context scopeObject locals "added") "length") (num 0.0))
+        assign context scopeObject locals "seenBandcampTags" (call_method (lookup context scopeObject locals "seenBandcampTags") "concat" [(lookup context scopeObject locals "added")])
+      undefined
     ui.method "syncViewSettings" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t12 = (dataValue.lookup context scopeObject locals "ready")
-      if dataValue.truthy _q_t12
-        _q_t12 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-      if dataValue.truthy _q_t12
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "sync" [])
-      dataValue.undefined
+      locals = rootScope
+      mut value12 = (lookup context scopeObject locals "ready")
+      if truthy value12
+        value12 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      if truthy value12
+        call_method (lookup context scopeObject locals "view") "sync" []
+      undefined
     ui.method "bigArt" bigArt
     ui.method "songPage" songPage
     ui.method "albumPage" albumPage
@@ -340,146 +335,144 @@ def view1 -> ui.Entry
     ui.method "siteName" siteName
     ui.method "openSongPage" openSongPage
     ui.method "openWeb" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "url" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "url")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "openUrlExternally" [(dataValue.lookup context scopeObject locals "url")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "url" (arg arguments 0)
+      if truthy (lookup context scopeObject locals "url")
+        call_method (lookup context scopeObject locals "Qt") "openUrlExternally" [(lookup context scopeObject locals "url")]
+      undefined
     ui.method "playAlbum" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "title" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "shuffle" (dataValue.arg arguments 2)
-      mut _q_t36 = (dataValue.lookup context scopeObject locals "title")
-      if not (dataValue.truthy _q_t36)
-        _q_t36 = (dataValue.str "album")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "notify" [(dataValue.add (dataValue.add (dataValue.str "Loading ") _q_t36) (dataValue.str "…"))])
-      _ = (dataValue.invoke context scopeObject locals "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "album" [(dataValue.lookup context scopeObject locals "id")]), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = api_playAlbumCallback context scopeObject locals invocation.args)), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = api_playAlbumCallback2 context scopeObject locals invocation.args))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      obj_put locals "title" (arg arguments 1)
+      obj_put locals "shuffle" (arg arguments 2)
+      value36 = orDefault (lookup context scopeObject locals "title") (str "album")
+      call_method (lookup context scopeObject locals "Nav") "notify" [(add (add (str "Loading ") value36) (str "…"))]
+      invoke context scopeObject locals "call" [(call_method (lookup context scopeObject locals "Backend") "album" [(lookup context scopeObject locals "id")]), (fun "" (fn (invocation:Call) -> Value = api_playAlbumCallback context scopeObject locals invocation.args)), (fun "" (fn (invocation:Call) -> Value = api_playAlbumCallback2 context scopeObject locals invocation.args))]
+      undefined
     ui.method "call" call
     ui.method "cancel" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "requestId" (dataValue.arg arguments 0)
-      _ = (dataValue.del (dataValue.lookup context scopeObject locals "pending") (dataValue.to_str (dataValue.lookup context scopeObject locals "requestId")))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "requestId" (arg arguments 0)
+      del (lookup context scopeObject locals "pending") (to_str (lookup context scopeObject locals "requestId"))
+      undefined
     ui.method "playlists" playlists
     ui.method "playlist" playlist
-    ui.live "pending" fn (s:ui.Scope) -> ui.Value
-      _q_t45 = dataValue.new_obj
-      (dataValue.object _q_t45)
-    ui.value "homeCache" (dataValue.nullValue)
-    ui.live "radioCache" fn (s:ui.Scope) -> ui.Value
-      _q_t46 = dataValue.new_obj
-      (dataValue.object _q_t46)
-    ui.text "lastSearch" ""
-    ui.text "lastStation" "listentothis"
-    ui.value "bandcampTags" (dataValue.nullValue)
-    ui.value "forYouCache" (dataValue.nullValue)
-    ui.num "forYouDay" 0.0
-    ui.live "seenBandcampTags" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.flag "albumList" false
-    ui.text "nowPlayingCard" "never"
-    ui.flag "desktopNotices" false
-    ui.flag "hideExplicit" false
-    ui.flag "preferMusic" true
+    pending:
+      value45 = new_obj
+      (object value45)
+    ui.value "homeCache" (nullValue)
+    radioCache:
+      value46 = new_obj
+      (object value46)
+    lastSearch: ""
+    lastStation: "listentothis"
+    ui.value "bandcampTags" (nullValue)
+    ui.value "forYouCache" (nullValue)
+    forYouDay: 0.0
+    seenBandcampTags: arr []
+    albumList: false
+    nowPlayingCard: "never"
+    desktopNotices: false
+    hideExplicit: false
+    preferMusic: true
     ui.reference "view" 1
-    ui.flag "ready" false
+    ready: false
     ui.reference "connections" 2
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "ready" (bool true)
+      undefined
     ui.on "albumListChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncViewSettings" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncViewSettings" []
+      undefined
     ui.on "nowPlayingCardChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncViewSettings" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncViewSettings" []
+      undefined
     ui.on "desktopNoticesChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncViewSettings" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncViewSettings" []
+      undefined
     ui.on "hideExplicitChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncViewSettings" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "syncViewSettings" []
+      undefined
     ui.on "preferMusicChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncViewSettings" [])
-      dataValue.undefined
-    ui.Widget "Settings"
+      locals = rootScope
+      invoke context scopeObject locals "syncViewSettings" []
+      undefined
+    Settings
       ui.alias "albumList" "api" "albumList"
       ui.alias "songCard" "api" "nowPlayingCard"
       ui.alias "desktopNotices" "api" "desktopNotices"
       ui.alias "hideExplicit" "api" "hideExplicit"
       ui.alias "preferMusic" "api" "preferMusic"
-      ui.text "category" "view"
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "Backend")
-      ui.connection "reply" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "request" (dataValue.arg arguments 0)
-        dataValue.obj_put locals "json" (dataValue.arg arguments 1)
-        dataValue.obj_put locals "handler" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "api") "pending") (dataValue.lookup context scopeObject locals "request"))
-        if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "handler"))
-          return dataValue.undefined
-        _ = (dataValue.del (dataValue.get (dataValue.lookup context scopeObject locals "api") "pending") (dataValue.to_str (dataValue.lookup context scopeObject locals "request")))
-        dataValue.obj_put locals "data" dataValue.nullValue
-        dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-        _q_t47 = handle_reply_27Attempt context scopeObject locals
-        mut _q_t48 = false
-        if dataValue.throwing
-          _q_t49 = dataValue.catch_value
-          dataValue.obj_put locals "error" _q_t49
-          if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "handler") "fail")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "handler") "fail" [(dataValue.str "Unexpected answer")])
-          return dataValue.undefined
-        elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-          _q_t48 = true
-        if _q_t48
-          return _q_t47
-        dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-        _q_t50 = handle_reply_27Attempt2 context scopeObject locals
-        mut _q_t51 = false
-        if dataValue.throwing
-          _q_t52 = dataValue.catch_value
-          dataValue.obj_put locals "error" _q_t52
-          if dataValue.truthy (dataValue.lnot (dataValue.instance_of (dataValue.lookup context scopeObject locals "error") (dataValue.lookup context scopeObject locals "TypeError")))
-            _ = dataValue.throw (dataValue.lookup context scopeObject locals "error")
-            return dataValue.undefined
-        elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-          _q_t51 = true
-        if _q_t51
-          return _q_t50
-        dataValue.undefined
-      ui.connection "failed" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "request" (dataValue.arg arguments 0)
-        dataValue.obj_put locals "message" (dataValue.arg arguments 1)
-        dataValue.obj_put locals "handler" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "api") "pending") (dataValue.lookup context scopeObject locals "request"))
-        if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "handler"))
-          return dataValue.undefined
-        _ = (dataValue.del (dataValue.get (dataValue.lookup context scopeObject locals "api") "pending") (dataValue.to_str (dataValue.lookup context scopeObject locals "request")))
-        dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-        _q_t53 = handle_failed_30Attempt context scopeObject locals
-        mut _q_t54 = false
-        if dataValue.throwing
-          _q_t55 = dataValue.catch_value
-          dataValue.obj_put locals "error" _q_t55
-          if dataValue.truthy (dataValue.lnot (dataValue.instance_of (dataValue.lookup context scopeObject locals "error") (dataValue.lookup context scopeObject locals "TypeError")))
-            _ = dataValue.throw (dataValue.lookup context scopeObject locals "error")
-            return dataValue.undefined
-        elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-          _q_t54 = true
-        if _q_t54
-          return _q_t53
-        dataValue.undefined
+      category: "view"
+    Connections
+      target: ui.lookup s "Backend"
+      ui.connection "reply" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        obj_put locals "request" (arg arguments 0)
+        obj_put locals "json" (arg arguments 1)
+        obj_put locals "handler" (get_idx (get (lookup context scopeObject locals "api") "pending") (lookup context scopeObject locals "request"))
+        if truthy (lnot (lookup context scopeObject locals "handler"))
+          return undefined
+        del (get (lookup context scopeObject locals "api") "pending") (to_str (lookup context scopeObject locals "request"))
+        obj_put locals "data" nullValue
+        obj_put locals "@try_ft" (bool false)
+        value47 = handle_reply_27Attempt context scopeObject locals
+        mut value48 = false
+        if throwing
+          value49 = catch_value
+          obj_put locals "error" value49
+          if truthy (get (lookup context scopeObject locals "handler") "fail")
+            call_method (lookup context scopeObject locals "handler") "fail" [(str "Unexpected answer")]
+          return undefined
+        elif not (truthy (obj_get locals "@try_ft"))
+          value48 = true
+        if value48
+          return value47
+        obj_put locals "@try_ft" (bool false)
+        value50 = handle_reply_27Attempt2 context scopeObject locals
+        mut value51 = false
+        if throwing
+          value52 = catch_value
+          obj_put locals "error" value52
+          if truthy (lnot (instance_of (lookup context scopeObject locals "error") (lookup context scopeObject locals "TypeError")))
+            throw (lookup context scopeObject locals "error")
+            return undefined
+        elif not (truthy (obj_get locals "@try_ft"))
+          value51 = true
+        if value51
+          return value50
+        undefined
+      ui.connection "failed" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        obj_put locals "request" (arg arguments 0)
+        obj_put locals "message" (arg arguments 1)
+        obj_put locals "handler" (get_idx (get (lookup context scopeObject locals "api") "pending") (lookup context scopeObject locals "request"))
+        if truthy (lnot (lookup context scopeObject locals "handler"))
+          return undefined
+        del (get (lookup context scopeObject locals "api") "pending") (to_str (lookup context scopeObject locals "request"))
+        obj_put locals "@try_ft" (bool false)
+        value53 = handle_failed_30Attempt context scopeObject locals
+        mut value54 = false
+        if throwing
+          value55 = catch_value
+          obj_put locals "error" value55
+          if truthy (lnot (instance_of (lookup context scopeObject locals "error") (lookup context scopeObject locals "TypeError")))
+            throw (lookup context scopeObject locals "error")
+            return undefined
+        elif not (truthy (obj_get locals "@try_ft"))
+          value54 = true
+        if value54
+          return value53
+        undefined
 
 pub def register -> ()
   ui_items.init
   ui_core.begin_create
-  _q_s = build_Api (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
-  ui_core.register_singleton "Api" _q_s
+  local_s = build_Api (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
+  ui_core.register_singleton "Api" local_s
   ui_core.end_create

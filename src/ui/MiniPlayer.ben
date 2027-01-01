@@ -1,370 +1,323 @@
+from ui_values import orDefault
 ## Generated from ui/MiniPlayer.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, bool, truthy, gt, get, lookup
+from ui_values import num, call_method, sne, set, assign, undefined, add, sub
+from ui_values import new_obj, object, str, invoke, bor, nullValue, lnot, div
 
 
-pub def clampSize context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "changed" (dataValue.bool false)
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "mini") "width") (dataValue.num 0.0))
-    _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "mini") "width")
-  else
-    _q_t0 = (dataValue.num 420.0)
-  dataValue.obj_put locals "w" _q_t0
-  dataValue.obj_put locals "clampedW" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minimumWidth"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maximumWidth"), (dataValue.lookup context scopeObject locals "w")])])
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mini") "width") (dataValue.lookup context scopeObject locals "clampedW"))
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "mini") "width" (dataValue.lookup context scopeObject locals "clampedW"))
-    _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool true))
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mini") "height") (dataValue.num 112.0))
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "mini") "height" (dataValue.num 112.0))
-    _ = (dataValue.assign context scopeObject locals "changed" (dataValue.bool true))
-  return (dataValue.lookup context scopeObject locals "changed")
-  dataValue.undefined
+pub def clampSize context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "changed" (bool false)
+  value0 = if truthy (gt (get (lookup context scopeObject locals "mini") "width") (num 0.0)) then (get (lookup context scopeObject locals "mini") "width") else (num 420.0)
+  obj_put locals "w" value0
+  obj_put locals "clampedW" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "minimumWidth"), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maximumWidth"), (lookup context scopeObject locals "w")])])
+  if truthy (sne (get (lookup context scopeObject locals "mini") "width") (lookup context scopeObject locals "clampedW"))
+    set (lookup context scopeObject locals "mini") "width" (lookup context scopeObject locals "clampedW")
+    assign context scopeObject locals "changed" (bool true)
+  if truthy (sne (get (lookup context scopeObject locals "mini") "height") (num 112.0))
+    set (lookup context scopeObject locals "mini") "height" (num 112.0)
+    assign context scopeObject locals "changed" (bool true)
+  return (lookup context scopeObject locals "changed")
+  undefined
 
-pub def Marquee_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def Marquee_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
-pub def Marquee_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Marquee_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_features context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t26 = dataValue.new_obj
-  dataValue.obj_put _q_t26 "tnum" (dataValue.num 1.0)
-  (dataValue.object _q_t26)
+pub def Text_font_features context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value26 = new_obj
+  obj_put value26 "tnum" (num 1.0)
+  (object value26)
 
 pub def build_MiniPlayer buildRequest:ui_core.BuildReq -> i64
   ui.mount "MiniPlayer" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "mini"
-    ui.property "appId" "string" (dataValue.str "")
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.readonly "track" "var" (dataValue.undefined)
+  Window
+    @id mini
+    @property appId: string = (str "")
+    @property ready: bool = (bool false)
+    @readonly track: var = (undefined)
     ui.signal "expandRequested" []
     ui.method "clampSize" clampSize
     ui.method "syncPlace" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "clampSize" [])
-      mut _q_t1 = (dataValue.lookup context scopeObject locals "ready")
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-      if dataValue.truthy _q_t1
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "miniSettings") "sync" [])
-      dataValue.undefined
-    ui.text "appId" "earshot-mini"
-    ui.flag "ready" false
-    ui.live "track" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Player") "current")
-    ui.text "objectName" "mini"
-    ui.explicit "width"
-    ui.num "width" 420.0
-    ui.explicit "height"
-    ui.num "height" 112.0
-    ui.num "minimumWidth" 320.0
-    ui.num "maximumWidth" 640.0
-    ui.num "minimumHeight" 112.0
-    ui.num "maximumHeight" 112.0
-    ui.live "flags" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.bor (dataValue.get (ui.lookup s "Qt") "Window") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint")) (dataValue.get (ui.lookup s "Qt") "WindowStaysOnTopHint"))
-    ui.text "color" "transparent"
-    ui.live "title" fn (s:ui.Scope) -> ui.Value
-      mut _q_t6 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "Player") "current")
-        _q_t6 = (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "Player") "current") "title") (dataValue.str " — Earshot mini player"))
-      else
-        _q_t6 = (dataValue.str "Earshot mini player")
-      _q_t6
+      locals = rootScope
+      invoke context scopeObject locals "clampSize" []
+      mut value1 = (lookup context scopeObject locals "ready")
+      if truthy value1
+        value1 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      if truthy value1
+        call_method (lookup context scopeObject locals "miniSettings") "sync" []
+      undefined
+    appId: "earshot-mini"
+    ready: false
+    track: get (ui.lookup s "Player") "current"
+    objectName: "mini"
+    width: 420.0
+    height: 112.0
+    minimumWidth: 320.0
+    maximumWidth: 640.0
+    minimumHeight: 112.0
+    maximumHeight: 112.0
+    flags:
+      (bor (bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint")) (get (ui.lookup s "Qt") "WindowStaysOnTopHint"))
+    color: "transparent"
+    title:
+      value6 = if truthy (get (ui.lookup s "Player") "current") then (add (get (get (ui.lookup s "Player") "current") "title") (str " — Earshot mini player")) else (str "Earshot mini player")
+      value6
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "healed" (dataValue.invoke context scopeObject locals "clampSize" [])
-      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "healed")
-        _ = (dataValue.invoke context scopeObject locals "syncPlace" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "healed" (invoke context scopeObject locals "clampSize" [])
+      assign context scopeObject locals "ready" (bool true)
+      if truthy (lookup context scopeObject locals "healed")
+        invoke context scopeObject locals "syncPlace" []
+      undefined
     ui.on "xChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "ready")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "miniPlaceTimer") "restart" [])
-      dataValue.undefined
+      locals = rootScope
+      if truthy (lookup context scopeObject locals "ready")
+        call_method (lookup context scopeObject locals "miniPlaceTimer") "restart" []
+      undefined
     ui.on "yChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "ready")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "miniPlaceTimer") "restart" [])
-      dataValue.undefined
+      locals = rootScope
+      if truthy (lookup context scopeObject locals "ready")
+        call_method (lookup context scopeObject locals "miniPlaceTimer") "restart" []
+      undefined
     ui.on "widthChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "clampSize" [])
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "ready")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "miniPlaceTimer") "restart" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "clampSize" []
+      if truthy (lookup context scopeObject locals "ready")
+        call_method (lookup context scopeObject locals "miniPlaceTimer") "restart" []
+      undefined
     ui.on "heightChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "clampSize" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "clampSize" []
+      undefined
     ui.on "visibleChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
-        _ = (dataValue.invoke context scopeObject locals "clampSize" [])
-      dataValue.undefined
+      locals = rootScope
+      if truthy (lookup context scopeObject locals "visible")
+        invoke context scopeObject locals "clampSize" []
+      undefined
     ui.on "closing" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "syncPlace" [])
-      dataValue.undefined
-    ui.Widget "Settings"
-      ui.id "miniSettings"
+      locals = rootScope
+      invoke context scopeObject locals "syncPlace" []
+      undefined
+    Settings
+      @id miniSettings
       ui.alias "x" "mini" "x"
       ui.alias "y" "mini" "y"
       ui.alias "width" "mini" "width"
-      ui.text "category" "mini"
-    ui.Widget "Timer"
-      ui.id "miniPlaceTimer"
-      ui.num "interval" 400.0
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "mini") "syncPlace" []))
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Ctrl+M"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "mini") "expandRequested" []))
-    ui.Widget "Shortcut"
-      ui.text "sequence" "Space"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "toggle" []))
+      category: "mini"
+    Timer
+      @id miniPlaceTimer
+      interval: 400.0
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "mini") "syncPlace" []))
+    Shortcut
+      sequence: "Ctrl+M"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "mini") "expandRequested" []))
+    Shortcut
+      sequence: "Space"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "toggle" []))
     ui.Content "contentItem"
-      ui.Widget "Rectangle"
-        ui.id "card"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "radius" 14.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surface")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-        ui.flag "clip" true
-        ui.Widget "DragHandler"
-          ui.value "target" (dataValue.nullValue)
+      Rectangle
+        @id card
+        anchors.fill: ui.lookup s "parent"
+        radius: 14.0
+        color: get (ui.lookup s "Theme") "surface"
+        border.color: get (ui.lookup s "Theme") "border"
+        clip: true
+        DragHandler
+          ui.value "target" (nullValue)
           ui.on "activeChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.lookup context scopeObject locals "active")
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "mini") "startSystemMove" [])
-            dataValue.undefined
-        ui.Widget "TapHandler"
-          ui.action "doubleTapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "mini") "expandRequested" []))
-        ui.Widget "HoverHandler"
-          ui.id "hover"
-        ui.Widget "Cover"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.num "radius" 14.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t7 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-              mut _q_t8 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "cover")
-              if not (dataValue.truthy _q_t8)
-                _q_t8 = (dataValue.str "")
-              _q_t7 = _q_t8
+            locals = rootScope
+            if truthy (lookup context scopeObject locals "active")
+              call_method (lookup context scopeObject locals "mini") "startSystemMove" []
+            undefined
+        TapHandler
+          ui.action "doubleTapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "mini") "expandRequested" []))
+        HoverHandler
+          @id hover
+        Cover
+          anchors.fill: ui.lookup s "parent"
+          radius: 14.0
+          source:
+            mut value7 = undefined
+            if truthy (get (ui.lookup s "mini") "track")
+              value8 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
+              value7 = value8
             else
-              _q_t7 = (dataValue.str "")
-            _q_t7
-          ui.live "seed" fn (s:ui.Scope) -> ui.Value
-            mut _q_t9 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-              _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "key")
-            else
-              _q_t9 = (dataValue.str "")
-            _q_t9
-          ui.num "opacity" 0.12
-        ui.Widget "RowLayout"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.value "margins" (dataValue.num 10.0) "anchors"
-          ui.value "bottomMargin" (dataValue.num 14.0) "anchors"
-          ui.num "spacing" 12.0
-          ui.Widget "Cover"
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 84.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 84.0
-            ui.num "radius" 10.0
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t12 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-                mut _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "cover")
-                if not (dataValue.truthy _q_t13)
-                  _q_t13 = (dataValue.str "")
-                _q_t12 = _q_t13
+              value7 = (str "")
+            value7
+          seed:
+            value9 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
+            value9
+          opacity: 0.12
+        RowLayout
+          anchors.fill: ui.lookup s "parent"
+          ui.value "margins" (num 10.0) "anchors"
+          ui.value "bottomMargin" (num 14.0) "anchors"
+          spacing: 12.0
+          Cover
+            @attached Layout
+              preferredWidth: 84.0
+            @attached Layout
+              preferredHeight: 84.0
+            radius: 10.0
+            source:
+              mut value12 = undefined
+              if truthy (get (ui.lookup s "mini") "track")
+                value13 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
+                value12 = value13
               else
-                _q_t12 = (dataValue.str "")
-              _q_t12
-            ui.live "seed" fn (s:ui.Scope) -> ui.Value
-              mut _q_t14 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-                _q_t14 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "key")
-              else
-                _q_t14 = (dataValue.str "")
-              _q_t14
-          ui.Widget "ColumnLayout"
-            ui.id "miniText"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.num "spacing" 2.0
-            ui.Widget "Marquee"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
-                mut _q_t17 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-                  _q_t17 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "title")
-                else
-                  _q_t17 = (dataValue.str "Nothing playing")
-                _q_t17
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-              ui.live "fadeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surface")
+                value12 = (str "")
+              value12
+            seed:
+              value14 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
+              value14
+          ColumnLayout
+            @id miniText
+            @attached Layout
+              fillWidth: true
+            spacing: 2.0
+            Marquee
+              @attached Layout
+                fillWidth: true
+              text:
+                value17 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "title") else (str "Nothing playing")
+                value17
+              color: get (ui.lookup s "Theme") "text"
+              fadeColor: get (ui.lookup s "Theme") "surface"
               ui.bind "pixelSize" Marquee_font_pixelSize "font"
-              ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-            ui.Widget "Marquee"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
-                mut _q_t19 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "mini") "track")
-                  _q_t19 = (dataValue.get (dataValue.get (ui.lookup s "mini") "track") "artist")
-                else
-                  _q_t19 = (dataValue.str "Earshot")
-                _q_t19
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-              ui.live "fadeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surface")
+              font.weight: get (ui.lookup s "Font") "DemiBold"
+            Marquee
+              @attached Layout
+                fillWidth: true
+              text:
+                value19 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "artist") else (str "Earshot")
+                value19
+              color: get (ui.lookup s "Theme") "textMuted"
+              fadeColor: get (ui.lookup s "Theme") "surface"
               ui.bind "pixelSize" Marquee_font_pixelSize2 "font"
-            ui.Widget "RowLayout"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.num "spacing" 2.0
-              ui.Attached "Layout"
-                ui.num "topMargin" 4.0
-              ui.Widget "IconButton"
-                ui.text "iconName" "previous"
-                ui.num "iconSize" 16.0
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-                ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mini") "track") dataValue.nullValue)
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "previous" []))
-              ui.Widget "Item"
-                ui.num "implicitWidth" 38.0
-                ui.num "implicitHeight" 38.0
-                ui.Widget "IconButton"
-                  ui.id "playButton"
-                  ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                  ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "Player") "loading"))
-                  ui.live "iconName" fn (s:ui.Scope) -> ui.Value
-                    mut _q_t22 = dataValue.undefined
-                    if dataValue.truthy (dataValue.get (ui.lookup s "Player") "playing")
-                      _q_t22 = (dataValue.str "pause")
-                    else
-                      _q_t22 = (dataValue.str "play")
-                    _q_t22
-                  ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mini") "track") dataValue.nullValue)
+            RowLayout
+              @attached Layout
+                fillWidth: true
+              spacing: 2.0
+              @attached Layout
+                topMargin: 4.0
+              IconButton
+                iconName: "previous"
+                iconSize: 16.0
+                color: get (ui.lookup s "Theme") "text"
+                enabled: sne (get (ui.lookup s "mini") "track") nullValue
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "previous" []))
+              Item
+                implicitWidth: 38.0
+                implicitHeight: 38.0
+                IconButton
+                  @id playButton
+                  anchors.fill: ui.lookup s "parent"
+                  visible: lnot (get (ui.lookup s "Player") "loading")
+                  iconName:
+                    value22 = if truthy (get (ui.lookup s "Player") "playing") then (str "pause") else (str "play")
+                    value22
+                  enabled: sne (get (ui.lookup s "mini") "track") nullValue
                   ui.reference "background" 19
                   ui.reference "contentItem" 20
-                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "toggle" []))
-                  ui.Widget "Rectangle"
-                    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-                    ui.text "color" "#ffffff"
-                    ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-                      mut _q_t23 = dataValue.undefined
-                      if dataValue.truthy (dataValue.get (ui.lookup s "playButton") "enabled")
-                        _q_t23 = (dataValue.num 1.0)
-                      else
-                        _q_t23 = (dataValue.num 0.4)
-                      _q_t23
-                  ui.Widget "Item"
-                    ui.Widget "Icon"
-                      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                      ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "playButton") "iconName")
-                      ui.num "size" 16.0
-                      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "background")
-                ui.Widget "Spinner"
-                  ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                  ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Player") "loading")
-              ui.Widget "IconButton"
-                ui.text "iconName" "next"
-                ui.num "iconSize" 16.0
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-                ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Player") "hasNext")
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "next" [(dataValue.bool false)]))
-              ui.Widget "Item"
-                ui.Attached "Layout"
-                  ui.flag "fillWidth" true
-              ui.Widget "Text"
-                ui.live "text" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t25 = dataValue.undefined
-                  if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "Player") "length") (dataValue.num 0.0))
-                    _q_t25 = (dataValue.call_method (ui.lookup s "Theme") "duration" [(dataValue.get (ui.lookup s "Player") "length")])
-                  else
-                    _q_t25 = (dataValue.str "-:--")
-                  (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "Theme") "duration" [(dataValue.get (ui.lookup s "Player") "position")]) (dataValue.str " / ")) _q_t25)
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "toggle" []))
+                  Rectangle
+                    radius: div (ui.lookup s "width") (num 2.0)
+                    color: "#ffffff"
+                    opacity:
+                      value23 = if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
+                      value23
+                  Item
+                    Icon
+                      anchors.centerIn: ui.lookup s "parent"
+                      name: get (ui.lookup s "playButton") "iconName"
+                      size: 16.0
+                      color: get (ui.lookup s "Theme") "background"
+                Spinner
+                  anchors.fill: ui.lookup s "parent"
+                  visible: get (ui.lookup s "Player") "loading"
+              IconButton
+                iconName: "next"
+                iconSize: 16.0
+                color: get (ui.lookup s "Theme") "text"
+                enabled: get (ui.lookup s "Player") "hasNext"
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "next" [(bool false)]))
+              Item
+                @attached Layout
+                  fillWidth: true
+              Text
+                text:
+                  value25 = if truthy (gt (get (ui.lookup s "Player") "length") (num 0.0)) then (call_method (ui.lookup s "Theme") "duration" [(get (ui.lookup s "Player") "length")]) else (str "-:--")
+                  (add (add (call_method (ui.lookup s "Theme") "duration" [(get (ui.lookup s "Player") "position")]) (str " / ")) value25)
+                color: get (ui.lookup s "Theme") "textFaint"
                 ui.bind "pixelSize" Text_font_pixelSize "font"
                 ui.bind "features" Text_font_features "font"
-        ui.Widget "Row"
-          ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-          ui.value "margins" (dataValue.num 4.0) "anchors"
-          ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-            mut _q_t27 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-              _q_t27 = (dataValue.num 1.0)
-            else
-              _q_t27 = (dataValue.num 0.0)
-            _q_t27
-          ui.Widget "Behavior"
+        Row
+          anchors.top: get (ui.lookup s "parent") "top"
+          anchors.right: get (ui.lookup s "parent") "right"
+          ui.value "margins" (num 4.0) "anchors"
+          opacity:
+            value27 = if truthy (get (ui.lookup s "hover") "hovered") then (num 1.0) else (num 0.0)
+            value27
+          Behavior
             ui.reference "animation" 28
-            ui.Widget "NumberAnimation"
-              ui.num "duration" 120.0
+            NumberAnimation
+              duration: 120.0
               ui.reference "target" 26
-              ui.text "property" "opacity"
-          ui.Widget "IconButton"
-            ui.text "iconName" "expand"
-            ui.num "iconSize" 14.0
-            ui.text "tip" "Full window"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "mini") "expandRequested" []))
-          ui.Widget "IconButton"
-            ui.text "iconName" "close"
-            ui.num "iconSize" 14.0
-            ui.text "tip" "Hide to tray"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "mini") "hide" []))
-        ui.Widget "SeekSlider"
-          ui.id "miniSeek"
-          ui.property "dragValue" "real" (dataValue.num 0.0)
-          ui.num "dragValue" 0.0
-          ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-          ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-          ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-          ui.value "rightMargin" (dataValue.num 10.0) "anchors"
-          ui.value "bottomMargin" (dataValue.num 2.0) "anchors"
-          ui.num "from" 0.0
-          ui.live "to" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.get (ui.lookup s "Player") "length")])
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            mut _q_t28 = (dataValue.sne (dataValue.get (ui.lookup s "mini") "track") dataValue.nullValue)
-            if dataValue.truthy _q_t28
-              _q_t28 = (dataValue.gt (dataValue.get (ui.lookup s "Player") "length") (dataValue.num 0.0))
-            _q_t28
-          ui.live "value" fn (s:ui.Scope) -> ui.Value
-            mut _q_t29 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "miniSeek") "pressed")
-              _q_t29 = (dataValue.get (ui.lookup s "miniSeek") "dragValue")
-            else
-              _q_t29 = (dataValue.get (ui.lookup s "Player") "position")
-            _q_t29
-          ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "miniSeek") "dragValue" (dataValue.get (ui.lookup s "miniSeek") "value")))
+              property: "opacity"
+          IconButton
+            iconName: "expand"
+            iconSize: 14.0
+            tip: "Full window"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "mini") "expandRequested" []))
+          IconButton
+            iconName: "close"
+            iconSize: 14.0
+            tip: "Hide to tray"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "mini") "hide" []))
+        SeekSlider
+          @id miniSeek
+          @property dragValue: real = (num 0.0)
+          dragValue: 0.0
+          anchors.left: get (ui.lookup s "parent") "left"
+          anchors.right: get (ui.lookup s "parent") "right"
+          anchors.bottom: get (ui.lookup s "parent") "bottom"
+          ui.value "leftMargin" (num 10.0) "anchors"
+          ui.value "rightMargin" (num 10.0) "anchors"
+          ui.value "bottomMargin" (num 2.0) "anchors"
+          from: 0.0
+          to:
+            (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (ui.lookup s "Player") "length")])
+          enabled:
+            mut value28 = (sne (get (ui.lookup s "mini") "track") nullValue)
+            if truthy value28
+              value28 = (gt (get (ui.lookup s "Player") "length") (num 0.0))
+            value28
+          value:
+            value29 = if truthy (get (ui.lookup s "miniSeek") "pressed") then (get (ui.lookup s "miniSeek") "dragValue") else (get (ui.lookup s "Player") "position")
+            value29
+          ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "miniSeek") "dragValue" (get (ui.lookup s "miniSeek") "value")))
           ui.on "pressedChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "miniSeek") "pressed")
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "miniSeek") "dragValue" (dataValue.get (dataValue.lookup context scopeObject locals "miniSeek") "value"))
+            locals = rootScope
+            if truthy (get (lookup context scopeObject locals "miniSeek") "pressed")
+              set (lookup context scopeObject locals "miniSeek") "dragValue" (get (lookup context scopeObject locals "miniSeek") "value")
             else
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "seek" [(dataValue.get (dataValue.lookup context scopeObject locals "miniSeek") "dragValue")])
-            dataValue.undefined
+              call_method (lookup context scopeObject locals "Player") "seek" [(get (lookup context scopeObject locals "miniSeek") "dragValue")]
+            undefined
 
 pub def register -> ()
   ui_items.init

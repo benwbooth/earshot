@@ -1,272 +1,247 @@
+from ui_values import orDefault
 ## Generated from ui/NowPlayingPopup.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lnot, lookup, undefined, obj_put, call_method
+from ui_values import str, seq, get, new_obj, object, sub, num, add
+from ui_values import bool, arg, assign, invoke, nullValue, set, bor, sne
 
 
-pub def popup_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "wayland"))
-    return dataValue.undefined
-  dataValue.obj_put locals "helper" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "createComponent" [(dataValue.str "qrc:/Earshot/NotificationLayerShell.benui")])
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "helper") "status") (dataValue.get (dataValue.lookup context scopeObject locals "Component") "Ready"))
-    _q_t1 = dataValue.new_obj
-    dataValue.obj_put _q_t1 "target" (dataValue.lookup context scopeObject locals "popup")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "helper") "createObject" [(dataValue.lookup context scopeObject locals "popup"), (dataValue.object _q_t1)])
-  dataValue.undefined
+pub def popup_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "wayland"))
+    return undefined
+  obj_put locals "helper" (call_method (lookup context scopeObject locals "Qt") "createComponent" [(str "qrc:/Earshot/NotificationLayerShell.benui")])
+  if truthy (seq (get (lookup context scopeObject locals "helper") "status") (get (lookup context scopeObject locals "Component") "Ready"))
+    value1 = new_obj
+    obj_put value1 "target" (lookup context scopeObject locals "popup")
+    call_method (lookup context scopeObject locals "helper") "createObject" [(lookup context scopeObject locals "popup"), (object value1)]
+  undefined
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
-pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_NowPlayingPopup buildRequest:ui_core.BuildReq -> i64
   ui.mount "NowPlayingPopup" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Window"
-    ui.id "popup"
-    ui.property "track" "var" (dataValue.undefined)
-    ui.property "message" "string" (dataValue.str "")
-    ui.property "margin" "int" (dataValue.num 0.0)
-    ui.readonly "wayland" "bool" (dataValue.bool false)
+  Window
+    @id popup
+    @property track: var = (undefined)
+    @property message: string = (str "")
+    @property margin: int = (num 0.0)
+    @readonly wayland: bool = (bool false)
     ui.signal "openRequested" []
     ui.method "announce" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "newTrack" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "track" (dataValue.lookup context scopeObject locals "newTrack"))
-      _ = (dataValue.assign context scopeObject locals "message" (dataValue.str ""))
-      _ = (dataValue.invoke context scopeObject locals "appear" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "newTrack" (arg arguments 0)
+      assign context scopeObject locals "track" (lookup context scopeObject locals "newTrack")
+      assign context scopeObject locals "message" (str "")
+      invoke context scopeObject locals "appear" []
+      undefined
     ui.method "notify" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "text" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "track" dataValue.nullValue)
-      _ = (dataValue.assign context scopeObject locals "message" (dataValue.lookup context scopeObject locals "text"))
-      _ = (dataValue.invoke context scopeObject locals "appear" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "text" (arg arguments 0)
+      assign context scopeObject locals "track" nullValue
+      assign context scopeObject locals "message" (lookup context scopeObject locals "text")
+      invoke context scopeObject locals "appear" []
+      undefined
     ui.method "appear" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 0.0))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "offset" (dataValue.num 24.0))
-      _ = (dataValue.invoke context scopeObject locals "show" [])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 1.0))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "offset" (dataValue.num 0.0))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "hideTimer") "restart" [])
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "card") "opacity" (num 0.0)
+      set (lookup context scopeObject locals "card") "offset" (num 24.0)
+      invoke context scopeObject locals "show" []
+      set (lookup context scopeObject locals "card") "opacity" (num 1.0)
+      set (lookup context scopeObject locals "card") "offset" (num 0.0)
+      call_method (lookup context scopeObject locals "hideTimer") "restart" []
+      undefined
     ui.method "dismiss" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 0.0))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "closeTimer") "restart" [])
-      dataValue.undefined
-    ui.value "track" (dataValue.nullValue)
-    ui.text "message" ""
-    ui.num "margin" 16.0
-    ui.live "wayland" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "Qt") "platform") "pluginName") "indexOf" [(dataValue.str "wayland")]) (dataValue.num 0.0))
-    ui.explicit "width"
-    ui.num "width" 380.0
-    ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 96.0), (dataValue.add (dataValue.get (ui.lookup s "body") "implicitHeight") (dataValue.num 24.0))])
-    ui.text "color" "transparent"
-    ui.live "flags" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.bor (dataValue.bor (dataValue.get (ui.lookup s "Qt") "Tool") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint")) (dataValue.get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (dataValue.get (ui.lookup s "Qt") "WindowDoesNotAcceptFocus"))
-    ui.text "title" "Earshot — now playing"
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "Screen") "desktopAvailableX") (dataValue.get (ui.lookup s "Screen") "desktopAvailableWidth")) (ui.lookup s "width")) (ui.lookup s "margin"))
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
-      (dataValue.sub (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "Screen") "desktopAvailableY") (dataValue.get (ui.lookup s "Screen") "desktopAvailableHeight")) (ui.lookup s "height")) (ui.lookup s "margin"))
+      locals = rootScope
+      set (lookup context scopeObject locals "card") "opacity" (num 0.0)
+      call_method (lookup context scopeObject locals "closeTimer") "restart" []
+      undefined
+    ui.value "track" (nullValue)
+    message: ""
+    margin: 16.0
+    wayland:
+      (seq (call_method (get (get (ui.lookup s "Qt") "platform") "pluginName") "indexOf" [(str "wayland")]) (num 0.0))
+    width: 380.0
+    height:
+      (call_method (ui.lookup s "Math") "max" [(num 96.0), (add (get (ui.lookup s "body") "implicitHeight") (num 24.0))])
+    color: "transparent"
+    flags:
+      (bor (bor (bor (get (ui.lookup s "Qt") "Tool") (get (ui.lookup s "Qt") "FramelessWindowHint")) (get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (get (ui.lookup s "Qt") "WindowDoesNotAcceptFocus"))
+    title: "Earshot — now playing"
+    x:
+      (sub (sub (add (get (ui.lookup s "Screen") "desktopAvailableX") (get (ui.lookup s "Screen") "desktopAvailableWidth")) (ui.lookup s "width")) (ui.lookup s "margin"))
+    y:
+      (sub (sub (add (get (ui.lookup s "Screen") "desktopAvailableY") (get (ui.lookup s "Screen") "desktopAvailableHeight")) (ui.lookup s "height")) (ui.lookup s "margin"))
     ui.on "completed" popup_completed
-    ui.Widget "Timer"
-      ui.id "hideTimer"
-      ui.num "interval" 5000.0
+    Timer
+      @id hideTimer
+      interval: 5000.0
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "hover") "hovered"))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "dismiss" [])
+        locals = rootScope
+        if truthy (lnot (get (lookup context scopeObject locals "hover") "hovered"))
+          call_method (lookup context scopeObject locals "popup") "dismiss" []
         else
-          _ = (dataValue.invoke context scopeObject locals "restart" [])
-        dataValue.undefined
-    ui.Widget "Timer"
-      ui.id "closeTimer"
-      ui.num "interval" 220.0
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "popup") "hide" []))
+          invoke context scopeObject locals "restart" []
+        undefined
+    Timer
+      @id closeTimer
+      interval: 220.0
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "popup") "hide" []))
     ui.Content "contentItem"
-      ui.Widget "Rectangle"
-        ui.id "card"
-        ui.property "offset" "real" (dataValue.num 0.0)
-        ui.num "offset" 0.0
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-        ui.live "y" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "offset")
-        ui.num "radius" 16.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-        ui.num "opacity" 0.0
-        ui.Widget "Behavior"
+      Rectangle
+        @id card
+        @property offset: real = (num 0.0)
+        offset: 0.0
+        width: get (ui.lookup s "parent") "width"
+        height: get (ui.lookup s "parent") "height"
+        y: ui.lookup s "offset"
+        radius: 16.0
+        color: get (ui.lookup s "Theme") "surfaceRaised"
+        border.color: get (ui.lookup s "Theme") "border"
+        opacity: 0.0
+        Behavior
           ui.reference "animation" 5
-          ui.Widget "NumberAnimation"
-            ui.num "duration" 200.0
+          NumberAnimation
+            duration: 200.0
             ui.reference "target" 3
-            ui.text "property" "opacity"
-        ui.Widget "Behavior"
+            property: "opacity"
+        Behavior
           ui.reference "animation" 7
-          ui.Widget "NumberAnimation"
-            ui.num "duration" 260.0
-            ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutCubic") "easing"
+          NumberAnimation
+            duration: 260.0
+            easing.type: get (ui.lookup s "Easing") "OutCubic"
             ui.reference "target" 3
-            ui.text "property" "offset"
-        ui.Widget "HoverHandler"
-          ui.id "hover"
-          ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-        ui.Widget "TapHandler"
+            property: "offset"
+        HoverHandler
+          @id hover
+          cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+        TapHandler
           ui.on "tapped" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "openRequested" [])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "dismiss" [])
-            dataValue.undefined
-        ui.Widget "Cover"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.num "radius" 16.0
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t2 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-              mut _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "cover")
-              if not (dataValue.truthy _q_t3)
-                _q_t3 = (dataValue.str "")
-              _q_t2 = _q_t3
+            locals = rootScope
+            call_method (lookup context scopeObject locals "popup") "openRequested" []
+            call_method (lookup context scopeObject locals "popup") "dismiss" []
+            undefined
+        Cover
+          anchors.fill: ui.lookup s "parent"
+          radius: 16.0
+          source:
+            mut value2 = undefined
+            if truthy (get (ui.lookup s "popup") "track")
+              value3 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
+              value2 = value3
             else
-              _q_t2 = (dataValue.str "")
-            _q_t2
-          ui.live "seed" fn (s:ui.Scope) -> ui.Value
-            mut _q_t4 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-              _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "key")
-            else
-              _q_t4 = (dataValue.str "")
-            _q_t4
-          ui.num "opacity" 0.12
-        ui.Widget "RowLayout"
-          ui.id "body"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.value "margins" (dataValue.num 12.0) "anchors"
-          ui.num "spacing" 14.0
-          ui.Widget "Image"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (ui.lookup s "Theme") "icon" [(dataValue.str "earshot-app")])
-            ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.num 80.0), (dataValue.num 80.0)])
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 40.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 40.0
-            ui.Attached "Layout"
-              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignVCenter")
-          ui.Widget "Cover"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
-            ui.Attached "Layout"
-              ui.num "preferredWidth" 72.0
-            ui.Attached "Layout"
-              ui.num "preferredHeight" 72.0
-            ui.Attached "Layout"
-              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
-            ui.num "radius" 10.0
-            ui.live "source" fn (s:ui.Scope) -> ui.Value
-              mut _q_t11 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-                mut _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "cover")
-                if not (dataValue.truthy _q_t12)
-                  _q_t12 = (dataValue.str "")
-                _q_t11 = _q_t12
+              value2 = (str "")
+            value2
+          seed:
+            value4 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
+            value4
+          opacity: 0.12
+        RowLayout
+          @id body
+          anchors.fill: ui.lookup s "parent"
+          ui.value "margins" (num 12.0) "anchors"
+          spacing: 14.0
+          Image
+            visible: sne (get (ui.lookup s "popup") "message") (str "")
+            source:
+              (call_method (ui.lookup s "Theme") "icon" [(str "earshot-app")])
+            sourceSize:
+              (call_method (ui.lookup s "Qt") "size" [(num 80.0), (num 80.0)])
+            @attached Layout
+              preferredWidth: 40.0
+            @attached Layout
+              preferredHeight: 40.0
+            @attached Layout
+              alignment: get (ui.lookup s "Qt") "AlignVCenter"
+          Cover
+            visible: seq (get (ui.lookup s "popup") "message") (str "")
+            @attached Layout
+              preferredWidth: 72.0
+            @attached Layout
+              preferredHeight: 72.0
+            @attached Layout
+              alignment: get (ui.lookup s "Qt") "AlignTop"
+            radius: 10.0
+            source:
+              mut value11 = undefined
+              if truthy (get (ui.lookup s "popup") "track")
+                value12 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
+                value11 = value12
               else
-                _q_t11 = (dataValue.str "")
-              _q_t11
-            ui.live "seed" fn (s:ui.Scope) -> ui.Value
-              mut _q_t13 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-                _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "key")
-              else
-                _q_t13 = (dataValue.str "")
-              _q_t13
-          ui.Widget "ColumnLayout"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.Attached "Layout"
-              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignVCenter")
-            ui.num "spacing" 3.0
-            ui.Widget "RowLayout"
-              ui.num "spacing" 8.0
-              ui.Widget "Waveform"
-                ui.live "shown" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t16 = (dataValue.seq (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
-                  if dataValue.truthy _q_t16
-                    _q_t16 = (dataValue.get (ui.lookup s "Player") "playing")
-                  _q_t16
-                ui.Attached "Layout"
-                  ui.num "preferredHeight" 12.0
-                ui.num "barWidth" 2.5
-                ui.num "gap" 1.5
-              ui.Widget "Text"
-                ui.live "text" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t18 = dataValue.undefined
-                  if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
-                    _q_t18 = (dataValue.str "EARSHOT")
-                  else
-                    _q_t18 = (dataValue.str "NOW PLAYING")
-                  _q_t18
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
+                value11 = (str "")
+              value11
+            seed:
+              value13 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
+              value13
+          ColumnLayout
+            @attached Layout
+              fillWidth: true
+            @attached Layout
+              alignment: get (ui.lookup s "Qt") "AlignVCenter"
+            spacing: 3.0
+            RowLayout
+              spacing: 8.0
+              Waveform
+                shown:
+                  mut value16 = (seq (get (ui.lookup s "popup") "message") (str ""))
+                  if truthy value16
+                    value16 = (get (ui.lookup s "Player") "playing")
+                  value16
+                @attached Layout
+                  preferredHeight: 12.0
+                barWidth: 2.5
+                gap: 1.5
+              Text
+                text:
+                  value18 = if truthy (sne (get (ui.lookup s "popup") "message") (str "")) then (str "EARSHOT") else (str "NOW PLAYING")
+                  value18
+                color: get (ui.lookup s "Theme") "accent"
                 ui.bind "pixelSize" Text_font_pixelSize "font"
-                ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-                ui.value "letterSpacing" (dataValue.num 1.0) "font"
-            ui.Widget "Text"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
-                mut _q_t20 = dataValue.undefined
-                if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
-                  _q_t20 = (dataValue.get (ui.lookup s "popup") "message")
+                font.weight: get (ui.lookup s "Font") "DemiBold"
+                ui.value "letterSpacing" (num 1.0) "font"
+            Text
+              @attached Layout
+                fillWidth: true
+              text:
+                mut value20 = undefined
+                if truthy (sne (get (ui.lookup s "popup") "message") (str ""))
+                  value20 = (get (ui.lookup s "popup") "message")
                 else
-                  mut _q_t21 = dataValue.undefined
-                  if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-                    _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "title")
-                  else
-                    _q_t21 = (dataValue.str "")
-                  _q_t20 = _q_t21
-                _q_t20
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+                  value21 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "title") else (str "")
+                  value20 = value21
+                value20
+              color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Text_font_pixelSize2 "font"
-              ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-            ui.Widget "Text"
-              ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
-                mut _q_t23 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
-                  mut _q_t24 = dataValue.undefined
-                  if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "album")
-                    _q_t24 = (dataValue.add (dataValue.str " · ") (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "album"))
-                  else
-                    _q_t24 = (dataValue.str "")
-                  _q_t23 = (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "artist") _q_t24)
+              font.weight: get (ui.lookup s "Font") "DemiBold"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+            Text
+              @attached Layout
+                fillWidth: true
+              text:
+                mut value23 = undefined
+                if truthy (get (ui.lookup s "popup") "track")
+                  value24 = if truthy (get (get (ui.lookup s "popup") "track") "album") then (add (str " · ") (get (get (ui.lookup s "popup") "track") "album")) else (str "")
+                  value23 = (add (get (get (ui.lookup s "popup") "track") "artist") value24)
                 else
-                  _q_t23 = (dataValue.str "")
-                _q_t23
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+                  value23 = (str "")
+                value23
+              color: get (ui.lookup s "Theme") "textMuted"
               ui.bind "pixelSize" Text_font_pixelSize3 "font"
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+              wrapMode: get (ui.lookup s "Text") "Wrap"
 
 pub def register -> ()
   ui_items.init

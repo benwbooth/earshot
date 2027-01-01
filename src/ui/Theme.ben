@@ -1,122 +1,113 @@
+from ui_values import orDefault
 ## Generated from ui/Theme.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, lookup, truthy, num, assign
+from ui_values import call_method, div, mod, lt, add, str, gt, undefined
+from ui_values import ge, color
 
 
-pub def duration context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
-  mut _q_t0 = (dataValue.lookup context scopeObject locals "seconds")
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.num 0.0)
-  _ = (dataValue.assign context scopeObject locals "seconds" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [_q_t0])]))
-  dataValue.obj_put locals "h" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 3600.0))])
-  dataValue.obj_put locals "m" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.mod (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 3600.0)) (dataValue.num 60.0))])
-  dataValue.obj_put locals "s" (dataValue.mod (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 60.0))
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "s") (dataValue.num 10.0))
-    _q_t1 = (dataValue.add (dataValue.str "0") (dataValue.lookup context scopeObject locals "s"))
-  else
-    _q_t1 = (dataValue.add (dataValue.str "") (dataValue.lookup context scopeObject locals "s"))
-  dataValue.obj_put locals "ss" _q_t1
-  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "h") (dataValue.num 0.0))
-    mut _q_t2 = dataValue.undefined
-    if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "m") (dataValue.num 10.0))
-      _q_t2 = (dataValue.add (dataValue.str "0") (dataValue.lookup context scopeObject locals "m"))
-    else
-      _q_t2 = (dataValue.lookup context scopeObject locals "m")
-    return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "h") (dataValue.str ":")) _q_t2) (dataValue.str ":")) (dataValue.lookup context scopeObject locals "ss"))
-  return (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "m") (dataValue.str ":")) (dataValue.lookup context scopeObject locals "ss"))
-  dataValue.undefined
+pub def duration context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "seconds" (arg arguments 0)
+  value0 = orDefault (lookup context scopeObject locals "seconds") (num 0.0)
+  assign context scopeObject locals "seconds" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (call_method (lookup context scopeObject locals "Math") "floor" [value0])])
+  obj_put locals "h" (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "seconds") (num 3600.0))])
+  obj_put locals "m" (call_method (lookup context scopeObject locals "Math") "floor" [(div (mod (lookup context scopeObject locals "seconds") (num 3600.0)) (num 60.0))])
+  obj_put locals "s" (mod (lookup context scopeObject locals "seconds") (num 60.0))
+  value1 = if truthy (lt (lookup context scopeObject locals "s") (num 10.0)) then (add (str "0") (lookup context scopeObject locals "s")) else (add (str "") (lookup context scopeObject locals "s"))
+  obj_put locals "ss" value1
+  if truthy (gt (lookup context scopeObject locals "h") (num 0.0))
+    value2 = if truthy (lt (lookup context scopeObject locals "m") (num 10.0)) then (add (str "0") (lookup context scopeObject locals "m")) else (lookup context scopeObject locals "m")
+    return (add (add (add (add (lookup context scopeObject locals "h") (str ":")) value2) (str ":")) (lookup context scopeObject locals "ss"))
+  return (add (add (lookup context scopeObject locals "m") (str ":")) (lookup context scopeObject locals "ss"))
+  undefined
 
-pub def longDuration context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
-  mut _q_t3 = (dataValue.lookup context scopeObject locals "seconds")
-  if not (dataValue.truthy _q_t3)
-    _q_t3 = (dataValue.num 0.0)
-  dataValue.obj_put locals "minutes" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.div _q_t3 (dataValue.num 60.0))])
-  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))
-    return (dataValue.add (dataValue.lookup context scopeObject locals "minutes") (dataValue.str " min"))
-  return (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))]) (dataValue.str " hr ")) (dataValue.mod (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))) (dataValue.str " min"))
-  dataValue.undefined
+pub def longDuration context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "seconds" (arg arguments 0)
+  value3 = orDefault (lookup context scopeObject locals "seconds") (num 0.0)
+  obj_put locals "minutes" (call_method (lookup context scopeObject locals "Math") "round" [(div value3 (num 60.0))])
+  if truthy (lt (lookup context scopeObject locals "minutes") (num 60.0))
+    return (add (lookup context scopeObject locals "minutes") (str " min"))
+  return (add (add (add (call_method (lookup context scopeObject locals "Math") "floor" [(div (lookup context scopeObject locals "minutes") (num 60.0))]) (str " hr ")) (mod (lookup context scopeObject locals "minutes") (num 60.0))) (str " min"))
+  undefined
 
-pub def icon context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
-  mut _q_t4 = (dataValue.lookup context scopeObject locals "name")
-  if dataValue.truthy _q_t4
-    mut _q_t5 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "indexOf" [(dataValue.str "-symbolic")]) (dataValue.num 0.0))
-    if not (dataValue.truthy _q_t5)
-      _q_t5 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "indexOf" [(dataValue.str "|")]) (dataValue.num 0.0))
-    _q_t4 = _q_t5
-  if dataValue.truthy _q_t4
-    return (dataValue.add (dataValue.str "image://icon/") (dataValue.lookup context scopeObject locals "name"))
-  return (dataValue.add (dataValue.add (dataValue.str "qrc:/Earshot/icons/") (dataValue.lookup context scopeObject locals "name")) (dataValue.str ".svg"))
-  dataValue.undefined
+pub def icon context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "name" (arg arguments 0)
+  mut value4 = (lookup context scopeObject locals "name")
+  if truthy value4
+    mut value5 = (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "-symbolic")]) (num 0.0))
+    if not (truthy value5)
+      value5 = (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "|")]) (num 0.0))
+    value4 = value5
+  if truthy value4
+    return (add (str "image://icon/") (lookup context scopeObject locals "name"))
+  return (add (add (str "qrc:/Earshot/icons/") (lookup context scopeObject locals "name")) (str ".svg"))
+  undefined
 
 pub def build_Theme buildRequest:ui_core.BuildReq -> i64
   ui.mount "Theme" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.readonly "background" "color" (dataValue.color 0)
-    ui.readonly "sidebar" "color" (dataValue.color 0)
-    ui.readonly "surface" "color" (dataValue.color 0)
-    ui.readonly "surfaceRaised" "color" (dataValue.color 0)
-    ui.readonly "surfaceHover" "color" (dataValue.color 0)
-    ui.readonly "border" "color" (dataValue.color 0)
-    ui.readonly "text" "color" (dataValue.color 0)
-    ui.readonly "textMuted" "color" (dataValue.color 0)
-    ui.readonly "textFaint" "color" (dataValue.color 0)
-    ui.readonly "accent" "color" (dataValue.color 0)
-    ui.readonly "accentHover" "color" (dataValue.color 0)
-    ui.readonly "accent2" "color" (dataValue.color 0)
-    ui.readonly "success" "color" (dataValue.color 0)
-    ui.readonly "danger" "color" (dataValue.color 0)
-    ui.readonly "fontFamily" "string" (dataValue.str "")
-    ui.readonly "fontSmall" "int" (dataValue.num 0.0)
-    ui.readonly "fontBody" "int" (dataValue.num 0.0)
-    ui.readonly "fontLarge" "int" (dataValue.num 0.0)
-    ui.readonly "fontTitle" "int" (dataValue.num 0.0)
-    ui.readonly "fontHero" "int" (dataValue.num 0.0)
-    ui.readonly "radius" "int" (dataValue.num 0.0)
-    ui.readonly "radiusLarge" "int" (dataValue.num 0.0)
-    ui.readonly "pagePadding" "int" (dataValue.num 0.0)
-    ui.readonly "gap" "int" (dataValue.num 0.0)
+  QtObject
+    @readonly background: color = (color 0)
+    @readonly sidebar: color = (color 0)
+    @readonly surface: color = (color 0)
+    @readonly surfaceRaised: color = (color 0)
+    @readonly surfaceHover: color = (color 0)
+    @readonly border: color = (color 0)
+    @readonly text: color = (color 0)
+    @readonly textMuted: color = (color 0)
+    @readonly textFaint: color = (color 0)
+    @readonly accent: color = (color 0)
+    @readonly accentHover: color = (color 0)
+    @readonly accent2: color = (color 0)
+    @readonly success: color = (color 0)
+    @readonly danger: color = (color 0)
+    @readonly fontFamily: string = (str "")
+    @readonly fontSmall: int = (num 0.0)
+    @readonly fontBody: int = (num 0.0)
+    @readonly fontLarge: int = (num 0.0)
+    @readonly fontTitle: int = (num 0.0)
+    @readonly fontHero: int = (num 0.0)
+    @readonly radius: int = (num 0.0)
+    @readonly radiusLarge: int = (num 0.0)
+    @readonly pagePadding: int = (num 0.0)
+    @readonly gap: int = (num 0.0)
     ui.method "duration" duration
     ui.method "longDuration" longDuration
     ui.method "icon" icon
-    ui.text "background" "#0d0f14"
-    ui.text "sidebar" "#090b0f"
-    ui.text "surface" "#151821"
-    ui.text "surfaceRaised" "#1c2030"
-    ui.text "surfaceHover" "#232838"
-    ui.text "border" "#262b3a"
-    ui.text "text" "#f2f3f7"
-    ui.text "textMuted" "#9aa1b5"
-    ui.text "textFaint" "#636a80"
-    ui.text "accent" "#ff5f7e"
-    ui.text "accentHover" "#ff7a93"
-    ui.text "accent2" "#7a5cff"
-    ui.text "success" "#3ddc97"
-    ui.text "danger" "#ff6b6b"
-    ui.text "fontFamily" "Inter, Noto Sans, Cantarell, sans-serif"
-    ui.num "fontSmall" 12.0
-    ui.num "fontBody" 14.0
-    ui.num "fontLarge" 16.0
-    ui.num "fontTitle" 22.0
-    ui.num "fontHero" 40.0
-    ui.num "radius" 10.0
-    ui.num "radiusLarge" 16.0
-    ui.num "pagePadding" 32.0
-    ui.num "gap" 16.0
+    background: "#0d0f14"
+    sidebar: "#090b0f"
+    surface: "#151821"
+    surfaceRaised: "#1c2030"
+    surfaceHover: "#232838"
+    border: "#262b3a"
+    text: "#f2f3f7"
+    textMuted: "#9aa1b5"
+    textFaint: "#636a80"
+    accent: "#ff5f7e"
+    accentHover: "#ff7a93"
+    accent2: "#7a5cff"
+    success: "#3ddc97"
+    danger: "#ff6b6b"
+    fontFamily: "Inter, Noto Sans, Cantarell, sans-serif"
+    fontSmall: 12.0
+    fontBody: 14.0
+    fontLarge: 16.0
+    fontTitle: 22.0
+    fontHero: 40.0
+    radius: 10.0
+    radiusLarge: 16.0
+    pagePadding: 32.0
+    gap: 16.0
 
 pub def register -> ()
   ui_items.init
   ui_core.begin_create
-  _q_s = build_Theme (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
-  ui_core.register_singleton "Theme" _q_s
+  local_s = build_Theme (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
+  ui_core.register_singleton "Theme" local_s
   ui_core.end_create

@@ -1,327 +1,271 @@
+from ui_values import orDefault
 ## Generated from ui/ChartPage.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, lookup, get, arr, undefined, Object
+from ui_values import childScope, obj_put, arg, set, bool, call_method, add, num
+from ui_values import str, assign, seq, fun, Call, new_obj, object, nullValue
+from ui_values import invoke, sub, mul, gt, get_idx, neg, lnot, ref
 
 
-pub def firstTracks context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "data_")
-    _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "data_") "tracks")
-  else
-    _q_t0 = (dataValue.arr [])
-  return _q_t0
-  dataValue.undefined
+pub def firstTracks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  value0 = if truthy (lookup context scopeObject locals "data_") then (get (lookup context scopeObject locals "data_") "tracks") else (arr [])
+  return value0
+  undefined
 
-pub def page_loadCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "result" (dataValue.arg arguments 0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "page") "data_" (dataValue.lookup context scopeObject locals "result"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "page") "loading" (dataValue.bool false))
-  dataValue.undefined
+pub def page_loadCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "result" (arg arguments 0)
+  set (lookup context scopeObject locals "page") "data_" (lookup context scopeObject locals "result")
+  set (lookup context scopeObject locals "page") "loading" (bool false)
+  undefined
 
-pub def page_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "message" (dataValue.arg arguments 0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "page") "loading" (dataValue.bool false))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "page") "error" (dataValue.lookup context scopeObject locals "message"))
-  dataValue.undefined
+pub def page_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "message" (arg arguments 0)
+  set (lookup context scopeObject locals "page") "loading" (bool false)
+  set (lookup context scopeObject locals "page") "error" (lookup context scopeObject locals "message")
+  undefined
 
 pub def buildAlbumCard_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "AlbumCard"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "albumShelf") "cardWidth")
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "title")
-    ui.live "subtitle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "artist")
-    ui.live "image" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = (dataValue.get (ui.lookup s "modelData") "coverBig")
-      if not (dataValue.truthy _q_t2)
-        _q_t2 = (dataValue.get (ui.lookup s "modelData") "cover")
-      _q_t2
-    ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "id")
-    ui.live "albumId" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "id")
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "album" [(dataValue.get (ui.lookup s "modelData") "id")]))
+  AlbumCard
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "albumShelf") "cardWidth"
+    title: get (ui.lookup s "modelData") "title"
+    subtitle: get (ui.lookup s "modelData") "artist"
+    image:
+      mut value2 = (get (ui.lookup s "modelData") "coverBig")
+      if not (truthy value2)
+        value2 = (get (ui.lookup s "modelData") "cover")
+      value2
+    seed: get (ui.lookup s "modelData") "id"
+    albumId: get (ui.lookup s "modelData") "id"
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
     ui.on "playClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "playAlbum" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id"), (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "title")])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (lookup context scopeObject locals "modelData") "id"), (get (lookup context scopeObject locals "modelData") "title")]
+      undefined
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
 pub def build_ChartPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "ChartPage" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Flickable"
-    ui.id "page"
-    ui.readonly "pageName" "string" (dataValue.str "")
-    ui.property "args" "var" (dataValue.undefined)
-    ui.property "data_" "var" (dataValue.undefined)
-    ui.property "loading" "bool" (dataValue.bool false)
-    ui.property "error" "string" (dataValue.str "")
+  Flickable
+    @id page
+    @readonly pageName: string = (str "")
+    @property args: var = (undefined)
+    @property data_: var = (undefined)
+    @property loading: bool = (bool false)
+    @property error: string = (str "")
     ui.method "firstTracks" firstTracks
     ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "loading" (dataValue.bool true))
-      _ = (dataValue.assign context scopeObject locals "error" (dataValue.str ""))
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "args") "kind") (dataValue.str "era"))
-        _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "era" [(dataValue.get (dataValue.lookup context scopeObject locals "args") "id")])
-      else
-        _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "genre" [(dataValue.get (dataValue.lookup context scopeObject locals "args") "id")])
-      dataValue.obj_put locals "request" _q_t1
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.lookup context scopeObject locals "request"), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = page_loadCallback context scopeObject locals invocation.args)), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = page_loadCallback2 context scopeObject locals invocation.args))])
-      dataValue.undefined
-    ui.text "pageName" "chart"
-    ui.live "args" fn (s:ui.Scope) -> ui.Value
-      _q_t3 = dataValue.new_obj
-      (dataValue.object _q_t3)
-    ui.value "data_" (dataValue.nullValue)
-    ui.flag "loading" false
-    ui.text "error" ""
-    ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-    ui.live "contentHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "content") "y") (dataValue.get (ui.lookup s "content") "implicitHeight")) (dataValue.num 64.0))
-    ui.flag "clip" true
-    ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-    ui.Attached "ScrollBar"
+      locals = rootScope
+      assign context scopeObject locals "loading" (bool true)
+      assign context scopeObject locals "error" (str "")
+      value1 = if truthy (seq (get (lookup context scopeObject locals "args") "kind") (str "era")) then (call_method (lookup context scopeObject locals "Backend") "era" [(get (lookup context scopeObject locals "args") "id")]) else (call_method (lookup context scopeObject locals "Backend") "genre" [(get (lookup context scopeObject locals "args") "id")])
+      obj_put locals "request" value1
+      call_method (lookup context scopeObject locals "Api") "call" [(lookup context scopeObject locals "request"), (fun "" (fn (invocation:Call) -> Value = page_loadCallback context scopeObject locals invocation.args)), (fun "" (fn (invocation:Call) -> Value = page_loadCallback2 context scopeObject locals invocation.args))]
+      undefined
+    pageName: "chart"
+    args:
+      value3 = new_obj
+      (object value3)
+    ui.value "data_" (nullValue)
+    loading: false
+    error: ""
+    contentWidth: ui.lookup s "width"
+    contentHeight:
+      (add (add (get (ui.lookup s "content") "y") (get (ui.lookup s "content") "implicitHeight")) (num 64.0))
+    clip: true
+    boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+    @attached ScrollBar
       ui.reference "vertical" 1
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.invoke context scopeObject locals "load" [])
-      dataValue.undefined
+      locals = rootScope
+      invoke context scopeObject locals "load" []
+      undefined
     ui.leaf "EarshotScrollBar"
-    ui.Widget "KineticScroll"
-      ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "page")
-    ui.Widget "Rectangle"
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.explicit "height"
-      ui.num "height" 380.0
+    KineticScroll
+      view: ui.lookup s "page"
+    Rectangle
+      width: get (ui.lookup s "parent") "width"
+      height: 380.0
       ui.reference "gradient" 4
-      ui.Widget "Gradient"
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            mut _q_t5 = (dataValue.get (ui.lookup s "page") "data_")
-            if dataValue.truthy _q_t5
-              _q_t5 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "color")
-            mut _q_t6 = dataValue.undefined
-            if dataValue.truthy _q_t5
-              _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "color")
+      Gradient
+        GradientStop
+          position: 0.0
+          color:
+            mut value5 = (get (ui.lookup s "page") "data_")
+            if truthy value5
+              value5 = (get (get (ui.lookup s "page") "data_") "color")
+            value6 = if truthy value5 then (get (get (ui.lookup s "page") "data_") "color") else (get (ui.lookup s "Theme") "accent2")
+            (call_method (ui.lookup s "Qt") "alpha" [value6, (num 0.45)])
+        GradientStop
+          position: 1.0
+          color: "transparent"
+    ColumnLayout
+      @id content
+      x: get (ui.lookup s "Theme") "pagePadding"
+      y: 64.0
+      width:
+        (sub (get (ui.lookup s "page") "width") (mul (get (ui.lookup s "Theme") "pagePadding") (num 2.0)))
+      spacing: 20.0
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        spacing: 28.0
+        Cover
+          @attached Layout
+            preferredWidth: 200.0
+          @attached Layout
+            preferredHeight: 200.0
+          radius: get (ui.lookup s "Theme") "radius"
+          source:
+            mut value10 = (get (ui.lookup s "page") "data_")
+            if truthy value10
+              value10 = (get (get (ui.lookup s "page") "data_") "picture")
+            mut value11 = undefined
+            if truthy value10
+              value11 = (get (get (ui.lookup s "page") "data_") "picture")
             else
-              _q_t6 = (dataValue.get (ui.lookup s "Theme") "accent2")
-            (dataValue.call_method (ui.lookup s "Qt") "alpha" [_q_t6, (dataValue.num 0.45)])
-        ui.Widget "GradientStop"
-          ui.num "position" 1.0
-          ui.text "color" "transparent"
-    ui.Widget "ColumnLayout"
-      ui.id "content"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "pagePadding")
-      ui.num "y" 64.0
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "page") "width") (dataValue.mul (dataValue.get (ui.lookup s "Theme") "pagePadding") (dataValue.num 2.0)))
-      ui.num "spacing" 20.0
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 28.0
-        ui.Widget "Cover"
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 200.0
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 200.0
-          ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            mut _q_t10 = (dataValue.get (ui.lookup s "page") "data_")
-            if dataValue.truthy _q_t10
-              _q_t10 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "picture")
-            mut _q_t11 = dataValue.undefined
-            if dataValue.truthy _q_t10
-              _q_t11 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "picture")
-            else
-              mut _q_t12 = (dataValue.get (ui.lookup s "page") "data_")
-              if dataValue.truthy _q_t12
-                _q_t12 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "tracks") "length") (dataValue.num 0.0))
-              mut _q_t13 = dataValue.undefined
-              if dataValue.truthy _q_t12
-                _q_t13 = (dataValue.get (dataValue.get_idx (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "tracks") (dataValue.num 0.0)) "coverBig")
-              else
-                _q_t13 = (dataValue.str "")
-              _q_t11 = _q_t13
-            _q_t11
-          ui.live "seed" fn (s:ui.Scope) -> ui.Value
-            mut _q_t14 = (dataValue.get (dataValue.get (ui.lookup s "page") "args") "id")
-            if not (dataValue.truthy _q_t14)
-              _q_t14 = (dataValue.str "")
-            _q_t14
-          ui.text "placeholderIcon" "music"
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 8.0
-          ui.Widget "Text"
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
-              mut _q_t16 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "page") "args") "kind") (dataValue.str "era"))
-                _q_t16 = (dataValue.str "ERA")
-              else
-                _q_t16 = (dataValue.str "CHART")
-              _q_t16
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
-            ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-            ui.value "letterSpacing" (dataValue.num 1.5) "font"
-          ui.Widget "Text"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
-              mut _q_t18 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "page") "data_")
-                mut _q_t19 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "page") "args") "kind") (dataValue.str "era"))
-                  _q_t19 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "title")
+              mut value12 = (get (ui.lookup s "page") "data_")
+              if truthy value12
+                value12 = (gt (get (get (get (ui.lookup s "page") "data_") "tracks") "length") (num 0.0))
+              value13 = if truthy value12 then (get (get_idx (get (get (ui.lookup s "page") "data_") "tracks") (num 0.0)) "coverBig") else (str "")
+              value11 = value13
+            value11
+          seed:
+            value14 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
+            value14
+          placeholderIcon: "music"
+        ColumnLayout
+          @attached Layout
+            fillWidth: true
+          spacing: 8.0
+          Text
+            text:
+              value16 = if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era")) then (str "ERA") else (str "CHART")
+              value16
+            color: get (ui.lookup s "Theme") "textMuted"
+            font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
+            font.weight: get (ui.lookup s "Font") "DemiBold"
+            ui.value "letterSpacing" (num 1.5) "font"
+          Text
+            @attached Layout
+              fillWidth: true
+            text:
+              mut value18 = undefined
+              if truthy (get (ui.lookup s "page") "data_")
+                mut value19 = undefined
+                if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era"))
+                  value19 = (get (get (ui.lookup s "page") "data_") "title")
                 else
-                  mut _q_t20 = dataValue.undefined
-                  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "title") (dataValue.str "All"))
-                    _q_t20 = (dataValue.str "Top songs")
-                  else
-                    _q_t20 = (dataValue.add (dataValue.str "Top ") (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "title"))
-                  _q_t19 = _q_t20
-                _q_t18 = _q_t19
+                  value20 = if truthy (seq (get (get (ui.lookup s "page") "data_") "title") (str "All")) then (str "Top songs") else (add (str "Top ") (get (get (ui.lookup s "page") "data_") "title"))
+                  value19 = value20
+                value18 = value19
               else
-                _q_t18 = (dataValue.str " ")
-              _q_t18
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-            ui.value "pixelSize" (dataValue.num 56.0) "font"
-            ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Black") "font"
-            ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.2)) "font"
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.Widget "Text"
-            ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
-              mut _q_t22 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "page") "data_")
-                _q_t22 = (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "subtitle") (dataValue.str " · ")) (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "tracks") "length")) (dataValue.str " songs"))
-              else
-                _q_t22 = (dataValue.str "")
-              _q_t22
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+                value18 = (str " ")
+              value18
+            color: get (ui.lookup s "Theme") "text"
+            ui.value "pixelSize" (num 56.0) "font"
+            font.weight: get (ui.lookup s "Font") "Black"
+            font.letterSpacing: neg (num 1.2)
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+          Text
+            @attached Layout
+              fillWidth: true
+            text:
+              value22 = if truthy (get (ui.lookup s "page") "data_") then (add (add (add (get (get (ui.lookup s "page") "data_") "subtitle") (str " · ")) (get (get (get (ui.lookup s "page") "data_") "tracks") "length")) (str " songs")) else (str "")
+              value22
+            color: get (ui.lookup s "Theme") "textMuted"
             ui.bind "pixelSize" Text_font_pixelSize "font"
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.Widget "RowLayout"
-        ui.num "spacing" 14.0
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "page") "data_")))
-        ui.Widget "IconButton"
-          ui.readonly "pause" "bool" (dataValue.bool false)
-          ui.live "pause" fn (s:ui.Scope) -> ui.Value
-            mut _q_t24 = (dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "page") "data_")))
-            if dataValue.truthy _q_t24
-              mut _q_t25 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "title")
-              if not (dataValue.truthy _q_t25)
-                _q_t25 = (dataValue.str "Chart")
-              _q_t24 = (dataValue.call_method (ui.lookup s "Player") "playingFrom" [_q_t25, (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "tracks")])
-            mut _q_t23 = _q_t24
-            if dataValue.truthy _q_t23
-              _q_t23 = (dataValue.get (ui.lookup s "Player") "busy")
-            _q_t23
-          ui.flag "filled" true
-          ui.live "iconName" fn (s:ui.Scope) -> ui.Value
-            mut _q_t26 = dataValue.undefined
-            if dataValue.truthy (ui.lookup s "pause")
-              _q_t26 = (dataValue.str "pause")
-            else
-              _q_t26 = (dataValue.str "play")
-            _q_t26
-          ui.num "iconSize" 24.0
-          ui.live "tip" fn (s:ui.Scope) -> ui.Value
-            mut _q_t27 = dataValue.undefined
-            if dataValue.truthy (ui.lookup s "pause")
-              _q_t27 = (dataValue.str "Pause")
-            else
-              _q_t27 = (dataValue.str "Play")
-            _q_t27
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+      RowLayout
+        spacing: 14.0
+        visible: lnot (lnot (get (ui.lookup s "page") "data_"))
+        IconButton
+          @readonly pause: bool = (bool false)
+          pause:
+            mut value24 = (lnot (lnot (get (ui.lookup s "page") "data_")))
+            if truthy value24
+              value25 = orDefault (get (get (ui.lookup s "page") "data_") "title") (str "Chart")
+              value24 = (call_method (ui.lookup s "Player") "playingFrom" [value25, (get (get (ui.lookup s "page") "data_") "tracks")])
+            mut value23 = value24
+            if truthy value23
+              value23 = (get (ui.lookup s "Player") "busy")
+            value23
+          filled: true
+          iconName:
+            value26 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
+            value26
+          iconSize: 24.0
+          tip:
+            value27 = if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play")
+            value27
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t28 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "data_") "title")
-            if not (dataValue.truthy _q_t28)
-              _q_t28 = (dataValue.str "Chart")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "playOrToggle" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "data_") "tracks"), _q_t28])
-            dataValue.undefined
-        ui.Widget "PillButton"
-          ui.text "text" "Shuffle"
-          ui.text "iconName" "shuffle"
+            locals = rootScope
+            value28 = orDefault (get (get (lookup context scopeObject locals "page") "data_") "title") (str "Chart")
+            call_method (lookup context scopeObject locals "Player") "playOrToggle" [(get (get (lookup context scopeObject locals "page") "data_") "tracks"), value28]
+            undefined
+        PillButton
+          text: "Shuffle"
+          iconName: "shuffle"
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t29 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "data_") "title")
-            if not (dataValue.truthy _q_t29)
-              _q_t29 = (dataValue.str "Chart")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "shuffleTracks" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "data_") "tracks"), _q_t29])
-            dataValue.undefined
-        ui.Widget "IconButton"
-          ui.text "iconName" "more"
-          ui.text "tip" "More"
+            locals = rootScope
+            value29 = orDefault (get (get (lookup context scopeObject locals "page") "data_") "title") (str "Chart")
+            call_method (lookup context scopeObject locals "Player") "shuffleTracks" [(get (get (lookup context scopeObject locals "page") "data_") "tracks"), value29]
+            undefined
+        IconButton
+          iconName: "more"
+          tip: "More"
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "openFor" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "data_") "tracks"), (dataValue.ref scopeObject)])
-            dataValue.undefined
-      ui.Widget "StatusView"
-        ui.live "loading" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "page") "loading")
-        ui.live "error" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "page") "error")
-        ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "page") "load" []))
-      ui.Widget "TrackList"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "page") "data_")))
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "tracks" fn (s:ui.Scope) -> ui.Value
-          mut _q_t31 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "page") "data_")
-            _q_t31 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "tracks")
-          else
-            _q_t31 = (dataValue.arr [])
-          _q_t31
-        ui.live "context" fn (s:ui.Scope) -> ui.Value
-          mut _q_t32 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "page") "data_")
-            _q_t32 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "title")
-          else
-            _q_t32 = (dataValue.str "")
-          _q_t32
-      ui.Widget "SectionHeader"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t33 = (dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "page") "data_")))
-          if dataValue.truthy _q_t33
-            _q_t33 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "albums") "length") (dataValue.num 0.0))
-          _q_t33
-        ui.text "title" "Popular albums"
-      ui.Widget "HorizontalShelf"
-        ui.id "albumShelf"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t34 = (dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "page") "data_")))
-          if dataValue.truthy _q_t34
-            _q_t34 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "albums") "length") (dataValue.num 0.0))
-          _q_t34
-        ui.Widget "Repeater"
-          ui.live "model" fn (s:ui.Scope) -> ui.Value
-            mut _q_t35 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "page") "data_")
-              _q_t35 = (dataValue.get (dataValue.get (ui.lookup s "page") "data_") "albums")
-            else
-              _q_t35 = (dataValue.arr [])
-            _q_t35
+            locals = rootScope
+            call_method (lookup context scopeObject locals "menu") "openFor" [(get (get (lookup context scopeObject locals "page") "data_") "tracks"), (ref scopeObject)]
+            undefined
+      StatusView
+        loading: get (ui.lookup s "page") "loading"
+        error: get (ui.lookup s "page") "error"
+        ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "page") "load" []))
+      TrackList
+        visible: lnot (lnot (get (ui.lookup s "page") "data_"))
+        @attached Layout
+          fillWidth: true
+        tracks:
+          value31 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "tracks") else (arr [])
+          value31
+        context:
+          value32 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "title") else (str "")
+          value32
+      SectionHeader
+        visible:
+          mut value33 = (lnot (lnot (get (ui.lookup s "page") "data_")))
+          if truthy value33
+            value33 = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0))
+          value33
+        title: "Popular albums"
+      HorizontalShelf
+        @id albumShelf
+        visible:
+          mut value34 = (lnot (lnot (get (ui.lookup s "page") "data_")))
+          if truthy value34
+            value34 = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0))
+          value34
+        Repeater
+          model:
+            value35 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "albums") else (arr [])
+            value35
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate
-    ui.Widget "TrackMenu"
-      ui.id "menu"
+    TrackMenu
+      @id menu
 
 pub def register -> ()
   ui_items.init

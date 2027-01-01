@@ -2,132 +2,131 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, num, color, bool, get, undefined, truthy, add
+from ui_values import mul, sne, div, call_method, lnot
 
 
 pub def build_IconButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "IconButton" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "AbstractButton"
-    ui.id "root"
-    ui.property "iconName" "string" (dataValue.str "")
-    ui.property "iconSize" "int" (dataValue.num 0.0)
-    ui.property "color" "color" (dataValue.color 0)
-    ui.property "hoverColor" "color" (dataValue.color 0)
-    ui.property "active" "bool" (dataValue.bool false)
-    ui.property "filled" "bool" (dataValue.bool false)
-    ui.property "tip" "string" (dataValue.str "")
-    ui.num "iconSize" 20.0
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-    ui.live "hoverColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-    ui.flag "active" false
-    ui.flag "filled" false
-    ui.text "tip" ""
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "filled")
-        _q_t0 = (dataValue.add (dataValue.mul (ui.lookup s "iconSize") (dataValue.num 2.0)) (dataValue.num 8.0))
+  AbstractButton
+    @id root
+    @property iconName: string = (str "")
+    @property iconSize: int = (num 0.0)
+    @property color: color = (color 0)
+    @property hoverColor: color = (color 0)
+    @property active: bool = (bool false)
+    @property filled: bool = (bool false)
+    @property tip: string = (str "")
+    iconSize: 20.0
+    color: get (ui.lookup s "Theme") "textMuted"
+    hoverColor: get (ui.lookup s "Theme") "text"
+    active: false
+    filled: false
+    tip: ""
+    implicitWidth:
+      mut value0 = undefined
+      if truthy (ui.lookup s "filled")
+        value0 = (add (mul (ui.lookup s "iconSize") (num 2.0)) (num 8.0))
       else
-        _q_t0 = (dataValue.add (ui.lookup s "iconSize") (dataValue.num 16.0))
-      _q_t0
-    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "implicitWidth")
-    ui.flag "hoverEnabled" true
-    ui.live "focusPolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "NoFocus")
-    ui.Attached "ToolTip"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t2 = (dataValue.sne (ui.lookup s "tip") (dataValue.str ""))
-        if dataValue.truthy _q_t2
-          _q_t2 = (ui.lookup s "hovered")
-        _q_t2
-    ui.Attached "ToolTip"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "tip")
-    ui.Attached "ToolTip"
-      ui.num "delay" 600.0
+        value0 = (add (ui.lookup s "iconSize") (num 16.0))
+      value0
+    implicitHeight: ui.lookup s "implicitWidth"
+    hoverEnabled: true
+    focusPolicy: get (ui.lookup s "Qt") "NoFocus"
+    @attached ToolTip
+      visible:
+        mut value2 = (sne (ui.lookup s "tip") (str ""))
+        if truthy value2
+          value2 = (ui.lookup s "hovered")
+        value2
+    @attached ToolTip
+      text: ui.lookup s "tip"
+    @attached ToolTip
+      delay: 600.0
     ui.reference "background" 1
     ui.reference "contentItem" 6
-    ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "filled")
-          mut _q_t6 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-            _q_t6 = (dataValue.get (ui.lookup s "Theme") "accentHover")
+    Rectangle
+      radius: div (ui.lookup s "width") (num 2.0)
+      color:
+        mut value5 = undefined
+        if truthy (get (ui.lookup s "root") "filled")
+          mut value6 = undefined
+          if truthy (get (ui.lookup s "root") "hovered")
+            value6 = (get (ui.lookup s "Theme") "accentHover")
           else
-            _q_t6 = (dataValue.get (ui.lookup s "Theme") "accent")
-          _q_t5 = _q_t6
+            value6 = (get (ui.lookup s "Theme") "accent")
+          value5 = value6
         else
-          mut _q_t7 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-            _q_t7 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.08)])
+          mut value7 = undefined
+          if truthy (get (ui.lookup s "root") "hovered")
+            value7 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)])
           else
-            _q_t7 = (dataValue.str "transparent")
-          _q_t5 = _q_t7
-        _q_t5
-      ui.live "scale" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "pressed")
-          _q_t8 = (dataValue.num 0.94)
+            value7 = (str "transparent")
+          value5 = value7
+        value5
+      scale:
+        mut value8 = undefined
+        if truthy (get (ui.lookup s "root") "pressed")
+          value8 = (num 0.94)
         else
-          _q_t8 = (dataValue.num 1.0)
-        _q_t8
-      ui.Widget "Behavior"
+          value8 = (num 1.0)
+        value8
+      Behavior
         ui.reference "animation" 3
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 80.0
+        NumberAnimation
+          duration: 80.0
           ui.reference "target" 1
-          ui.text "property" "scale"
-      ui.Widget "Behavior"
+          property: "scale"
+      Behavior
         ui.reference "animation" 5
-        ui.Widget "ColorAnimation"
-          ui.num "duration" 120.0
+        ColorAnimation
+          duration: 120.0
           ui.reference "target" 1
-          ui.text "property" "color"
-    ui.Widget "Item"
-      ui.Widget "Icon"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "iconName")
-        ui.live "size" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "iconSize")
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t9 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "filled")
-            _q_t9 = (dataValue.str "#ffffff")
+          property: "color"
+    Item
+      Icon
+        anchors.centerIn: ui.lookup s "parent"
+        name: get (ui.lookup s "root") "iconName"
+        size: get (ui.lookup s "root") "iconSize"
+        color:
+          mut value9 = undefined
+          if truthy (get (ui.lookup s "root") "filled")
+            value9 = (str "#ffffff")
           else
-            mut _q_t10 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "active")
-              _q_t10 = (dataValue.get (ui.lookup s "Theme") "accent")
+            mut value10 = undefined
+            if truthy (get (ui.lookup s "root") "active")
+              value10 = (get (ui.lookup s "Theme") "accent")
             else
-              mut _q_t11 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-                _q_t11 = (dataValue.get (ui.lookup s "root") "hoverColor")
+              mut value11 = undefined
+              if truthy (get (ui.lookup s "root") "hovered")
+                value11 = (get (ui.lookup s "root") "hoverColor")
               else
-                _q_t11 = (dataValue.get (ui.lookup s "root") "color")
-              _q_t10 = _q_t11
-            _q_t9 = _q_t10
-          _q_t9
-        ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-          mut _q_t12 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "enabled")
-            _q_t12 = (dataValue.num 1.0)
+                value11 = (get (ui.lookup s "root") "color")
+              value10 = value11
+            value9 = value10
+          value9
+        opacity:
+          mut value12 = undefined
+          if truthy (get (ui.lookup s "root") "enabled")
+            value12 = (num 1.0)
           else
-            _q_t12 = (dataValue.num 0.35)
-          _q_t12
-      ui.Widget "Rectangle"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t13 = (dataValue.get (ui.lookup s "root") "active")
-          if dataValue.truthy _q_t13
-            _q_t13 = (dataValue.lnot (dataValue.get (ui.lookup s "root") "filled"))
-          _q_t13
-        ui.explicit "width"
-        ui.num "width" 4.0
-        ui.explicit "height"
-        ui.num "height" 4.0
-        ui.num "radius" 2.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-        ui.live "horizontalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "horizontalCenter") "anchors"
-        ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-        ui.value "bottomMargin" (dataValue.num 1.0) "anchors"
+            value12 = (num 0.35)
+          value12
+      Rectangle
+        visible:
+          mut value13 = (get (ui.lookup s "root") "active")
+          if truthy value13
+            value13 = (lnot (get (ui.lookup s "root") "filled"))
+          value13
+        width: 4.0
+        height: 4.0
+        radius: 2.0
+        color: get (ui.lookup s "Theme") "accent"
+        anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+        anchors.bottom: get (ui.lookup s "parent") "bottom"
+        ui.value "bottomMargin" (num 1.0) "anchors"
 
 pub def register -> ()
   ui_items.init

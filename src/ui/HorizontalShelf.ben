@@ -2,74 +2,76 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, lookup, truthy, arr, call_method
+from ui_values import num, undefined, bool, neg, get, div, add, sub
+from ui_values import mul, gt
 
 
-pub def take context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "list" (dataValue.arg arguments 0)
-  mut _q_t0 = (dataValue.lookup context scopeObject locals "list")
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.arr [])
-  return (dataValue.call_method _q_t0 "slice" [(dataValue.num 0.0), (dataValue.lookup context scopeObject locals "limit")])
-  dataValue.undefined
+pub def take context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "list" (arg arguments 0)
+  mut value0 = (lookup context scopeObject locals "list")
+  if not (truthy value0)
+    value0 = (arr [])
+  return (call_method value0 "slice" [(num 0.0), (lookup context scopeObject locals "limit")])
+  undefined
 
 pub def build_HorizontalShelf buildRequest:ui_core.BuildReq -> i64
   ui.mount "HorizontalShelf" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Grid"
-    ui.id "shelf"
-    ui.property "minCardWidth" "int" (dataValue.num 0.0)
-    ui.property "minRowWidth" "int" (dataValue.num 0.0)
-    ui.property "spacing" "int" (dataValue.num 0.0)
-    ui.property "maxRows" "int" (dataValue.num 0.0)
-    ui.property "albums" "bool" (dataValue.bool false)
-    ui.readonly "listMode" "bool" (dataValue.bool false)
-    ui.readonly "gridColumns" "int" (dataValue.num 0.0)
-    ui.readonly "fitColumns" "int" (dataValue.num 0.0)
-    ui.readonly "cardWidth" "real" (dataValue.num 0.0)
-    ui.readonly "limit" "int" (dataValue.num 0.0)
+  Grid
+    @id shelf
+    @property minCardWidth: int = (num 0.0)
+    @property minRowWidth: int = (num 0.0)
+    @property spacing: int = (num 0.0)
+    @property maxRows: int = (num 0.0)
+    @property albums: bool = (bool false)
+    @readonly listMode: bool = (bool false)
+    @readonly gridColumns: int = (num 0.0)
+    @readonly fitColumns: int = (num 0.0)
+    @readonly cardWidth: real = (num 0.0)
+    @readonly limit: int = (num 0.0)
     ui.method "take" take
-    ui.num "minCardWidth" 168.0
-    ui.num "minRowWidth" 380.0
-    ui.num "spacing" 24.0
-    ui.live "maxRows" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.flag "albums" true
-    ui.live "listMode" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (ui.lookup s "albums")
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.get (ui.lookup s "Api") "albumList")
-      _q_t1
-    ui.live "gridColumns" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.add (ui.lookup s "width") (ui.lookup s "spacing")) (dataValue.add (ui.lookup s "minCardWidth") (ui.lookup s "spacing")))])])
-    ui.live "fitColumns" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        _q_t2 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.add (ui.lookup s "width") (ui.lookup s "spacing")) (dataValue.add (ui.lookup s "minRowWidth") (ui.lookup s "spacing")))])])
+    minCardWidth: 168.0
+    minRowWidth: 380.0
+    spacing: 24.0
+    maxRows: neg (num 1.0)
+    albums: true
+    listMode:
+      mut value1 = (ui.lookup s "albums")
+      if truthy value1
+        value1 = (get (ui.lookup s "Api") "albumList")
+      value1
+    gridColumns:
+      (call_method (ui.lookup s "Math") "max" [(num 1.0), (call_method (ui.lookup s "Math") "floor" [(div (add (ui.lookup s "width") (ui.lookup s "spacing")) (add (ui.lookup s "minCardWidth") (ui.lookup s "spacing")))])])
+    fitColumns:
+      mut value2 = undefined
+      if truthy (ui.lookup s "listMode")
+        value2 = (call_method (ui.lookup s "Math") "max" [(num 1.0), (call_method (ui.lookup s "Math") "floor" [(div (add (ui.lookup s "width") (ui.lookup s "spacing")) (add (ui.lookup s "minRowWidth") (ui.lookup s "spacing")))])])
       else
-        _q_t2 = (ui.lookup s "gridColumns")
-      _q_t2
-    ui.live "cardWidth" fn (s:ui.Scope) -> ui.Value
-      (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.mul (dataValue.sub (ui.lookup s "fitColumns") (dataValue.num 1.0)) (ui.lookup s "spacing"))) (ui.lookup s "fitColumns"))
-    ui.live "limit" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (ui.lookup s "maxRows") (dataValue.num 0.0))
-        _q_t3 = (dataValue.mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows"))
+        value2 = (ui.lookup s "gridColumns")
+      value2
+    cardWidth:
+      (div (sub (ui.lookup s "width") (mul (sub (ui.lookup s "fitColumns") (num 1.0)) (ui.lookup s "spacing"))) (ui.lookup s "fitColumns"))
+    limit:
+      mut value3 = undefined
+      if truthy (gt (ui.lookup s "maxRows") (num 0.0))
+        value3 = (mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows"))
       else
-        _q_t3 = (dataValue.num 100000.0)
-      _q_t3
-    ui.live "columns" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "fitColumns")
-    ui.live "columnSpacing" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "spacing")
-    ui.live "rowSpacing" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        _q_t5 = (dataValue.num 8.0)
+        value3 = (num 100000.0)
+      value3
+    columns: ui.lookup s "fitColumns"
+    columnSpacing: ui.lookup s "spacing"
+    rowSpacing:
+      mut value5 = undefined
+      if truthy (ui.lookup s "listMode")
+        value5 = (num 8.0)
       else
-        _q_t5 = (dataValue.add (ui.lookup s "spacing") (dataValue.num 8.0))
-      _q_t5
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
+        value5 = (add (ui.lookup s "spacing") (num 8.0))
+      value5
+    @attached Layout
+      fillWidth: true
 
 pub def register -> ()
   ui_items.init

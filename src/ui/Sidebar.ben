@@ -1,341 +1,313 @@
+from ui_values import orDefault
 ## Generated from ui/Sidebar.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, get, lookup, str, undefined, bool
+from ui_values import new_obj, object, seq, sne, call_method, num, add, obj_put
+from ui_values import gt, sub, get_idx, arr, fun, Call, lnot, arg
 
 
-pub def Text_font_weight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t12 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "item") "selected")
-    _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "Font") "DemiBold")
-  else
-    _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "Font") "Medium")
-  _q_t12
+pub def Text_font_weight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value12 = if truthy (get (lookup context scopeObject locals "item") "selected") then (get (lookup context scopeObject locals "Font") "DemiBold") else (get (lookup context scopeObject locals "Font") "Medium")
+  value12
 
-pub def buildSidebar__NavItem_NavItem buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavItem_NavItem buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "item"
-    ui.property "iconName" "string" (dataValue.str "")
-    ui.property "label" "string" (dataValue.str "")
-    ui.property "page" "string" (dataValue.str "")
-    ui.property "args" "var" (dataValue.undefined)
-    ui.property "detail" "string" (dataValue.str "")
-    ui.property "coverSeed" "string" (dataValue.str "")
-    ui.readonly "selected" "bool" (dataValue.bool false)
-    ui.live "args" fn (s:ui.Scope) -> ui.Value
-      _q_t0 = dataValue.new_obj
-      (dataValue.object _q_t0)
-    ui.text "detail" ""
-    ui.text "coverSeed" ""
-    ui.live "selected" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.seq (dataValue.get (ui.lookup s "Nav") "current") (ui.lookup s "page"))
-      if dataValue.truthy _q_t1
-        mut _q_t3 = (dataValue.sne (ui.lookup s "page") (dataValue.str "playlist"))
-        if dataValue.truthy _q_t3
-          _q_t3 = (dataValue.sne (ui.lookup s "page") (dataValue.str "service"))
-        mut _q_t2 = _q_t3
-        if not (dataValue.truthy _q_t2)
-          _q_t2 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "Nav") "currentArgs") "id") (dataValue.get (ui.lookup s "args") "id"))
-        _q_t1 = _q_t2
-      _q_t1
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 36.0), (dataValue.add (dataValue.get (ui.lookup s "itemRow") "implicitHeight") (dataValue.num 12.0))])
-    ui.num "radius" 8.0
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "selected")
-        _q_t5 = (dataValue.get (ui.lookup s "Theme") "surfaceRaised")
+  Rectangle
+    @id item
+    @property iconName: string = (str "")
+    @property label: string = (str "")
+    @property page: string = (str "")
+    @property args: var = (undefined)
+    @property detail: string = (str "")
+    @property coverSeed: string = (str "")
+    @readonly selected: bool = (bool false)
+    args:
+      value0 = new_obj
+      (object value0)
+    detail: ""
+    coverSeed: ""
+    selected:
+      mut value1 = (seq (get (ui.lookup s "Nav") "current") (ui.lookup s "page"))
+      if truthy value1
+        mut value3 = (sne (ui.lookup s "page") (str "playlist"))
+        if truthy value3
+          value3 = (sne (ui.lookup s "page") (str "service"))
+        mut value2 = value3
+        if not (truthy value2)
+          value2 = (seq (get (get (ui.lookup s "Nav") "currentArgs") "id") (get (ui.lookup s "args") "id"))
+        value1 = value2
+      value1
+    @attached Layout
+      fillWidth: true
+    implicitHeight:
+      (call_method (ui.lookup s "Math") "max" [(num 36.0), (add (get (ui.lookup s "itemRow") "implicitHeight") (num 12.0))])
+    radius: 8.0
+    color:
+      mut value5 = undefined
+      if truthy (ui.lookup s "selected")
+        value5 = (get (ui.lookup s "Theme") "surfaceRaised")
       else
-        mut _q_t6 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-          _q_t6 = (dataValue.get (ui.lookup s "Theme") "surface")
-        else
-          _q_t6 = (dataValue.str "transparent")
-        _q_t5 = _q_t6
-      _q_t5
-    ui.Widget "HoverHandler"
-      ui.id "hover"
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-    ui.Widget "TapHandler"
-      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "open" [(dataValue.get (ui.lookup s "item") "page"), (dataValue.get (ui.lookup s "item") "args")]))
-    ui.Widget "RowLayout"
-      ui.id "itemRow"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 12.0) "anchors"
-      ui.num "spacing" 12.0
-      ui.Widget "Icon"
-        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "iconName")
-        ui.num "size" 18.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t7 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "item") "selected")
-            _q_t7 = (dataValue.get (ui.lookup s "Theme") "accent")
+        value6 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surface") else (str "transparent")
+        value5 = value6
+      value5
+    HoverHandler
+      @id hover
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+    TapHandler
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "open" [(get (ui.lookup s "item") "page"), (get (ui.lookup s "item") "args")]))
+    RowLayout
+      @id itemRow
+      anchors.fill: ui.lookup s "parent"
+      ui.value "leftMargin" (num 12.0) "anchors"
+      ui.value "rightMargin" (num 12.0) "anchors"
+      spacing: 12.0
+      Icon
+        name: get (ui.lookup s "item") "iconName"
+        size: 18.0
+        color:
+          mut value7 = undefined
+          if truthy (get (ui.lookup s "item") "selected")
+            value7 = (get (ui.lookup s "Theme") "accent")
           else
-            mut _q_t8 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-              _q_t8 = (dataValue.get (ui.lookup s "Theme") "text")
-            else
-              _q_t8 = (dataValue.get (ui.lookup s "Theme") "textMuted")
-            _q_t7 = _q_t8
-          _q_t7
-      ui.Widget "Text"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "label")
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t10 = (dataValue.get (ui.lookup s "item") "selected")
-          if not (dataValue.truthy _q_t10)
-            _q_t10 = (dataValue.get (ui.lookup s "hover") "hovered")
-          mut _q_t11 = dataValue.undefined
-          if dataValue.truthy _q_t10
-            _q_t11 = (dataValue.get (ui.lookup s "Theme") "text")
-          else
-            _q_t11 = (dataValue.get (ui.lookup s "Theme") "textMuted")
-          _q_t11
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
+            value8 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
+            value7 = value8
+          value7
+      Text
+        @attached Layout
+          fillWidth: true
+        text: get (ui.lookup s "item") "label"
+        color:
+          mut value10 = (get (ui.lookup s "item") "selected")
+          if not (truthy value10)
+            value10 = (get (ui.lookup s "hover") "hovered")
+          value11 = if truthy value10 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
+          value11
+        font.pixelSize: get (ui.lookup s "Theme") "fontBody"
         ui.bind "weight" Text_font_weight "font"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.Widget "Text"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "item") "detail") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "detail")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+      Text
+        visible: sne (get (ui.lookup s "item") "detail") (str "")
+        text: get (ui.lookup s "item") "detail"
+        color: get (ui.lookup s "Theme") "textFaint"
+        font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
 
-pub def buildSidebar__NavItem_delegate buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Sidebar__NavItem"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
-    ui.text "iconName" "playlist"
-    ui.live "label" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
-    ui.text "page" "playlist"
-    ui.live "args" fn (s:ui.Scope) -> ui.Value
-      _q_t13 = dataValue.new_obj
-      dataValue.obj_put _q_t13 "id" (dataValue.get (ui.lookup s "modelData") "id")
-      (dataValue.object _q_t13)
-    ui.live "detail" fn (s:ui.Scope) -> ui.Value
-      mut _q_t14 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "modelData") "count") (dataValue.num 0.0))
-        _q_t14 = (dataValue.get (ui.lookup s "modelData") "count")
-      else
-        _q_t14 = (dataValue.str "")
-      _q_t14
+  Sidebar.NavItem
+    @required modelData: var = (undefined)
+    width: get (get (ui.lookup s "ListView") "view") "width"
+    iconName: "playlist"
+    label: get (ui.lookup s "modelData") "name"
+    page: "playlist"
+    args:
+      value13 = new_obj
+      obj_put value13 "id" (get (ui.lookup s "modelData") "id")
+      (object value13)
+    detail:
+      value14 = if truthy (gt (get (ui.lookup s "modelData") "count") (num 0.0)) then (get (ui.lookup s "modelData") "count") else (str "")
+      value14
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_Sidebar buildRequest:ui_core.BuildReq -> i64
   ui.mount "Sidebar" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "sidebar"
-    ui.component "NavItem" "Sidebar__NavItem" buildSidebar__NavItem_NavItem
-    ui.readonly "playlists" "var" (dataValue.undefined)
-    ui.live "playlists" fn (s:ui.Scope) -> ui.Value
-      _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
-      (dataValue.call_method (ui.lookup s "Api") "playlists" [])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
-    ui.num "implicitWidth" 248.0
-    ui.Widget "ColumnLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "margins" (dataValue.num 14.0) "anchors"
-      ui.value "topMargin" (dataValue.num 12.0) "anchors"
-      ui.value "bottomMargin" (dataValue.num 10.0) "anchors"
-      ui.num "spacing" 2.0
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "home"
-        ui.text "label" "Home"
-        ui.text "page" "home"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "search"
-        ui.text "label" "Search"
-        ui.text "page" "search"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "trending"
-        ui.text "label" "Trending"
-        ui.text "page" "trending"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "youtube"
-        ui.text "label" "YouTube"
-        ui.text "page" "service"
-        ui.live "args" fn (s:ui.Scope) -> ui.Value
-          _q_t15 = dataValue.new_obj
-          dataValue.obj_put _q_t15 "id" (dataValue.str "youtube")
-          (dataValue.object _q_t15)
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "radio"
-        ui.text "label" "Reddit radio"
-        ui.text "page" "radio"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "tag"
-        ui.text "label" "Bandcamp"
-        ui.text "page" "bandcamp"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "cloud"
-        ui.text "label" "SoundCloud"
-        ui.text "page" "service"
-        ui.live "args" fn (s:ui.Scope) -> ui.Value
-          _q_t16 = dataValue.new_obj
-          dataValue.obj_put _q_t16 "id" (dataValue.str "soundcloud")
-          (dataValue.object _q_t16)
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "mix"
-        ui.text "label" "Mixcloud"
-        ui.text "page" "service"
-        ui.live "args" fn (s:ui.Scope) -> ui.Value
-          _q_t17 = dataValue.new_obj
-          dataValue.obj_put _q_t17 "id" (dataValue.str "mixcloud")
-          (dataValue.object _q_t17)
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "archive"
-        ui.text "label" "Internet Archive"
-        ui.text "page" "service"
-        ui.live "args" fn (s:ui.Scope) -> ui.Value
-          _q_t18 = dataValue.new_obj
-          dataValue.obj_put _q_t18 "id" (dataValue.str "archive")
-          (dataValue.object _q_t18)
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "queue"
-        ui.text "label" "Queue"
-        ui.text "page" "queue"
-        ui.live "detail" fn (s:ui.Scope) -> ui.Value
-          mut _q_t19 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.num 0.0))
-            mut _q_t20 = dataValue.undefined
-            if dataValue.truthy (dataValue.gt (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.get (ui.lookup s "Player") "index")) (dataValue.num 1.0)) (dataValue.num 0.0))
-              _q_t20 = (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.get (ui.lookup s "Player") "index")) (dataValue.num 1.0))
-            else
-              _q_t20 = (dataValue.str "")
-            _q_t19 = _q_t20
+  Rectangle
+    @id sidebar
+    ui.component "NavItem" "Sidebar.NavItem" buildSidebarNavItem_NavItem
+    @readonly playlists: var = (undefined)
+    playlists:
+      get (ui.lookup s "Backend") "libraryRevision"
+      (call_method (ui.lookup s "Api") "playlists" [])
+    color: get (ui.lookup s "Theme") "sidebar"
+    implicitWidth: 248.0
+    ColumnLayout
+      anchors.fill: ui.lookup s "parent"
+      ui.value "margins" (num 14.0) "anchors"
+      ui.value "topMargin" (num 12.0) "anchors"
+      ui.value "bottomMargin" (num 10.0) "anchors"
+      spacing: 2.0
+      Sidebar.NavItem
+        iconName: "home"
+        label: "Home"
+        page: "home"
+      Sidebar.NavItem
+        iconName: "search"
+        label: "Search"
+        page: "search"
+      Sidebar.NavItem
+        iconName: "trending"
+        label: "Trending"
+        page: "trending"
+      Sidebar.NavItem
+        iconName: "youtube"
+        label: "YouTube"
+        page: "service"
+        args:
+          value15 = new_obj
+          obj_put value15 "id" (str "youtube")
+          (object value15)
+      Sidebar.NavItem
+        iconName: "radio"
+        label: "Reddit radio"
+        page: "radio"
+      Sidebar.NavItem
+        iconName: "tag"
+        label: "Bandcamp"
+        page: "bandcamp"
+      Sidebar.NavItem
+        iconName: "cloud"
+        label: "SoundCloud"
+        page: "service"
+        args:
+          value16 = new_obj
+          obj_put value16 "id" (str "soundcloud")
+          (object value16)
+      Sidebar.NavItem
+        iconName: "mix"
+        label: "Mixcloud"
+        page: "service"
+        args:
+          value17 = new_obj
+          obj_put value17 "id" (str "mixcloud")
+          (object value17)
+      Sidebar.NavItem
+        iconName: "archive"
+        label: "Internet Archive"
+        page: "service"
+        args:
+          value18 = new_obj
+          obj_put value18 "id" (str "archive")
+          (object value18)
+      Sidebar.NavItem
+        iconName: "queue"
+        label: "Queue"
+        page: "queue"
+        detail:
+          mut value19 = undefined
+          if truthy (gt (get (get (ui.lookup s "Player") "queue") "length") (num 0.0))
+            value20 = if truthy (gt (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) (num 0.0)) then (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) else (str "")
+            value19 = value20
           else
-            _q_t19 = (dataValue.str "")
-          _q_t19
-      ui.Widget "Text"
-        ui.Attached "Layout"
-          ui.num "topMargin" 16.0
-        ui.Attached "Layout"
-          ui.num "leftMargin" 12.0
-        ui.Attached "Layout"
-          ui.num "bottomMargin" 4.0
-        ui.text "text" "YOUR LIBRARY"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+            value19 = (str "")
+          value19
+      Text
+        @attached Layout
+          topMargin: 16.0
+        @attached Layout
+          leftMargin: 12.0
+        @attached Layout
+          bottomMargin: 4.0
+        text: "YOUR LIBRARY"
+        color: get (ui.lookup s "Theme") "textFaint"
         ui.bind "pixelSize" Text_font_pixelSize "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-        ui.value "letterSpacing" (dataValue.num 1.2) "font"
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "album"
-        ui.text "label" "Albums"
-        ui.text "page" "albums"
-        ui.live "detail" fn (s:ui.Scope) -> ui.Value
-          _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
-          mut _q_t24 = (dataValue.get (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "Backend") "savedAlbums" [])]) "length")
-          if not (dataValue.truthy _q_t24)
-            _q_t24 = (dataValue.str "")
-          _q_t24
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "heart"
-        ui.text "label" "Liked songs"
-        ui.text "page" "playlist"
-        ui.live "args" fn (s:ui.Scope) -> ui.Value
-          _q_t25 = dataValue.new_obj
-          dataValue.obj_put _q_t25 "id" (dataValue.str "liked")
-          (dataValue.object _q_t25)
-        ui.live "detail" fn (s:ui.Scope) -> ui.Value
-          mut _q_t26 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sidebar") "playlists") "length") (dataValue.num 0.0))
-          if dataValue.truthy _q_t26
-            _q_t26 = (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "sidebar") "playlists") (dataValue.num 0.0)) "count") (dataValue.num 0.0))
-          mut _q_t27 = dataValue.undefined
-          if dataValue.truthy _q_t26
-            _q_t27 = (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "sidebar") "playlists") (dataValue.num 0.0)) "count")
-          else
-            _q_t27 = (dataValue.str "")
-          _q_t27
-      ui.Widget "Sidebar__NavItem"
-        ui.text "iconName" "history"
-        ui.text "label" "History"
-        ui.text "page" "history"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.num "topMargin" 16.0
-        ui.Attached "Layout"
-          ui.num "leftMargin" 12.0
-        ui.Attached "Layout"
-          ui.num "bottomMargin" 2.0
-        ui.Widget "Text"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "text" "PLAYLISTS"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        font.weight: get (ui.lookup s "Font") "DemiBold"
+        ui.value "letterSpacing" (num 1.2) "font"
+      Sidebar.NavItem
+        iconName: "album"
+        label: "Albums"
+        page: "albums"
+        detail:
+          get (ui.lookup s "Backend") "libraryRevision"
+          value24 = orDefault (get (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "Backend") "savedAlbums" [])]) "length") (str "")
+          value24
+      Sidebar.NavItem
+        iconName: "heart"
+        label: "Liked songs"
+        page: "playlist"
+        args:
+          value25 = new_obj
+          obj_put value25 "id" (str "liked")
+          (object value25)
+        detail:
+          mut value26 = (gt (get (get (ui.lookup s "sidebar") "playlists") "length") (num 0.0))
+          if truthy value26
+            value26 = (gt (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") (num 0.0))
+          value27 = if truthy value26 then (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") else (str "")
+          value27
+      Sidebar.NavItem
+        iconName: "history"
+        label: "History"
+        page: "history"
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          topMargin: 16.0
+        @attached Layout
+          leftMargin: 12.0
+        @attached Layout
+          bottomMargin: 2.0
+        Text
+          @attached Layout
+            fillWidth: true
+          text: "PLAYLISTS"
+          color: get (ui.lookup s "Theme") "textFaint"
           ui.bind "pixelSize" Text_font_pixelSize2 "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.value "letterSpacing" (dataValue.num 1.2) "font"
-        ui.Widget "IconButton"
-          ui.text "iconName" "link"
-          ui.num "iconSize" 15.0
-          ui.text "tip" "Import a playlist from YouTube, SoundCloud or Bandcamp"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askImportPlaylist" []))
-        ui.Widget "IconButton"
-          ui.text "iconName" "plus"
-          ui.num "iconSize" 16.0
-          ui.text "tip" "New playlist"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askNewPlaylist" [(dataValue.arr [])]))
-      ui.Widget "ListView"
-        ui.id "playlistList"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.flag "fillHeight" true
-        ui.Attached "Layout"
-          ui.num "minimumHeight" 68.0
-        ui.flag "clip" true
-        ui.num "spacing" 2.0
+          font.weight: get (ui.lookup s "Font") "DemiBold"
+          ui.value "letterSpacing" (num 1.2) "font"
+        IconButton
+          iconName: "link"
+          iconSize: 15.0
+          tip: "Import a playlist from YouTube, SoundCloud or Bandcamp"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "askImportPlaylist" []))
+        IconButton
+          iconName: "plus"
+          iconSize: 16.0
+          tip: "New playlist"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "askNewPlaylist" [(arr [])]))
+      ListView
+        @id playlistList
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          fillHeight: true
+        @attached Layout
+          minimumHeight: 68.0
+        clip: true
+        spacing: 2.0
         ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sidebar") "playlists") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.lnot (dataValue.get (dataValue.arg invocation.args 0) "special"))))])
-        ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-        ui.Attached "ScrollBar"
+          locals = rootScope
+          (call_method (get (lookup context scopeObject locals "sidebar") "playlists") "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (get (arg invocation.args 0) "special"))))])
+        boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+        @attached ScrollBar
           ui.reference "vertical" 21
-        ui.delegate "delegate" "Sidebar__NavItem" buildSidebar__NavItem_delegate
+        ui.delegate "delegate" "Sidebar.NavItem" buildSidebarNavItem_delegate
         ui.leaf "EarshotScrollBar"
-        ui.Widget "KineticScroll"
-          ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "playlistList")
-        ui.Widget "Text"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "parent") "count") (dataValue.num 0.0))
-          ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-          ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-          ui.value "topMargin" (dataValue.num 8.0) "anchors"
-          ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-          ui.value "rightMargin" (dataValue.num 12.0) "anchors"
-          ui.text "text" "Make a playlist with +, or add songs from any list with the ··· button."
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        KineticScroll
+          view: ui.lookup s "playlistList"
+        Text
+          visible: seq (get (ui.lookup s "parent") "count") (num 0.0)
+          anchors.top: get (ui.lookup s "parent") "top"
+          anchors.left: get (ui.lookup s "parent") "left"
+          anchors.right: get (ui.lookup s "parent") "right"
+          ui.value "topMargin" (num 8.0) "anchors"
+          ui.value "leftMargin" (num 12.0) "anchors"
+          ui.value "rightMargin" (num 12.0) "anchors"
+          text: "Make a playlist with +, or add songs from any list with the ··· button."
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          color: get (ui.lookup s "Theme") "textFaint"
           ui.bind "pixelSize" Text_font_pixelSize3 "font"
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "Sidebar__NavItem" "Rectangle" buildSidebar__NavItem_NavItem
+  ui_core.register_component "Sidebar.NavItem" "Rectangle" buildSidebarNavItem_NavItem
   ui_core.register_component "Sidebar" "Rectangle" build_Sidebar

@@ -1,624 +1,563 @@
+from ui_values import orDefault
 ## Generated from ui/TopBar.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, lookup, truthy, str, assign
+from ui_values import call_method, lt, get, num, undefined, Call, childScope, sne
+from ui_values import fun, lnot, set, arr, invoke, bool, seq, Object
+from ui_values import ge, throwing, catch_value, obj_get, add, sub, mul, neg
+from ui_values import gt, div, get_idx
 
 
-pub def addHistory context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "query" (dataValue.arg arguments 0)
-  mut _q_t0 = (dataValue.lookup context scopeObject locals "query")
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "query" (dataValue.call_method _q_t0 "trim" []))
-  if dataValue.truthy (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "query") "length") (dataValue.num 2.0))
-    return dataValue.undefined
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "item" (dataValue.arg inputs1.args 0)
-    (dataValue.sne (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "item") "toLowerCase" []) (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "query") "toLowerCase" []))
-  dataValue.obj_put locals "items" (dataValue.call_method (dataValue.lookup context scopeObject locals "historyItems") "filter" [(dataValue.fun "" onResult1)])
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "item" (dataValue.arg inputs2.args 0)
-    (dataValue.lnot (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject callbackScope2 "query") "toLowerCase" []) "startsWith" [(dataValue.call_method (dataValue.lookup context scopeObject callbackScope2 "item") "toLowerCase" [])]))
-  dataValue.obj_put locals "kept" (dataValue.call_method (dataValue.lookup context scopeObject locals "items") "filter" [(dataValue.fun "" onResult2)])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "history") "recent" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.call_method (dataValue.arr [(dataValue.lookup context scopeObject locals "query")]) "concat" [(dataValue.lookup context scopeObject locals "kept")]) "slice" [(dataValue.num 0.0), (dataValue.num 30.0)])]))
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "ready")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-  if dataValue.truthy _q_t1
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "history") "sync" [])
-  dataValue.undefined
+pub def addHistory context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "query" (arg arguments 0)
+  value0 = orDefault (lookup context scopeObject locals "query") (str "")
+  assign context scopeObject locals "query" (call_method value0 "trim" [])
+  if truthy (lt (get (lookup context scopeObject locals "query") "length") (num 2.0))
+    return undefined
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "item" (arg inputs1.args 0)
+    (sne (call_method (lookup context scopeObject callbackScope1 "item") "toLowerCase" []) (call_method (lookup context scopeObject callbackScope1 "query") "toLowerCase" []))
+  obj_put locals "items" (call_method (lookup context scopeObject locals "historyItems") "filter" [(fun "" onResult1)])
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "item" (arg inputs2.args 0)
+    (lnot (call_method (call_method (lookup context scopeObject callbackScope2 "query") "toLowerCase" []) "startsWith" [(call_method (lookup context scopeObject callbackScope2 "item") "toLowerCase" [])]))
+  obj_put locals "kept" (call_method (lookup context scopeObject locals "items") "filter" [(fun "" onResult2)])
+  set (lookup context scopeObject locals "history") "recent" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (call_method (arr [(lookup context scopeObject locals "query")]) "concat" [(lookup context scopeObject locals "kept")]) "slice" [(num 0.0), (num 30.0)])])
+  mut value1 = (lookup context scopeObject locals "ready")
+  if truthy value1
+    value1 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+  if truthy value1
+    call_method (lookup context scopeObject locals "history") "sync" []
+  undefined
 
-pub def pickHistory context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "query" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "query"))
-    return dataValue.undefined
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "search") "text" (dataValue.lookup context scopeObject locals "query"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "search" [(dataValue.lookup context scopeObject locals "query")])
-  _ = (dataValue.invoke context scopeObject locals "addHistory" [(dataValue.lookup context scopeObject locals "query")])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "search") "focus" (dataValue.bool false))
-  dataValue.undefined
+pub def pickHistory context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "query" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "query"))
+    return undefined
+  set (lookup context scopeObject locals "search") "text" (lookup context scopeObject locals "query")
+  call_method (lookup context scopeObject locals "Nav") "search" [(lookup context scopeObject locals "query")]
+  invoke context scopeObject locals "addHistory" [(lookup context scopeObject locals "query")]
+  set (lookup context scopeObject locals "search") "focus" (bool false)
+  undefined
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "entry"
-    ui.required "modelData" "string" (dataValue.str "")
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
-    ui.explicit "height"
-    ui.num "height" 36.0
-    ui.num "radius" 8.0
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = (dataValue.get (ui.lookup s "entryHover") "hovered")
-      if not (dataValue.truthy _q_t4)
-        mut _q_t5 = (dataValue.get (ui.lookup s "historyList") "activeFocus")
-        if dataValue.truthy _q_t5
-          _q_t5 = (dataValue.seq (dataValue.get (ui.lookup s "historyList") "currentIndex") (ui.lookup s "index"))
-        _q_t4 = _q_t5
-      mut _q_t6 = dataValue.undefined
-      if dataValue.truthy _q_t4
-        _q_t6 = (dataValue.get (ui.lookup s "Theme") "surfaceHover")
-      else
-        _q_t6 = (dataValue.str "transparent")
-      _q_t6
-    ui.Widget "HoverHandler"
-      ui.id "entryHover"
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-    ui.Widget "TapHandler"
-      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "pickHistory" [(dataValue.get (ui.lookup s "entry") "modelData")]))
-    ui.Widget "Icon"
-      ui.id "clock"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.text "name" "history"
-      ui.num "size" 15.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-    ui.Widget "Text"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "clock") "right") "anchors"
-      ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "removeButton") "left") "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "entry") "modelData")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-    ui.Widget "IconButton"
-      ui.id "removeButton"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.value "rightMargin" (dataValue.num 2.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.text "iconName" "close"
-      ui.num "iconSize" 13.0
-      ui.text "tip" "Remove from history"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "removeHistory" [(dataValue.get (ui.lookup s "entry") "modelData")]))
+  Rectangle
+    @id entry
+    @required modelData: string = (str "")
+    @required index: int = (num 0.0)
+    width: get (get (ui.lookup s "ListView") "view") "width"
+    height: 36.0
+    radius: 8.0
+    color:
+      mut value4 = (get (ui.lookup s "entryHover") "hovered")
+      if not (truthy value4)
+        mut value5 = (get (ui.lookup s "historyList") "activeFocus")
+        if truthy value5
+          value5 = (seq (get (ui.lookup s "historyList") "currentIndex") (ui.lookup s "index"))
+        value4 = value5
+      value6 = if truthy value4 then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
+      value6
+    HoverHandler
+      @id entryHover
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+    TapHandler
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "pickHistory" [(get (ui.lookup s "entry") "modelData")]))
+    Icon
+      @id clock
+      anchors.left: get (ui.lookup s "parent") "left"
+      ui.value "leftMargin" (num 10.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      name: "history"
+      size: 15.0
+      color: get (ui.lookup s "Theme") "textMuted"
+    Text
+      anchors.left: get (ui.lookup s "clock") "right"
+      ui.value "leftMargin" (num 10.0) "anchors"
+      anchors.right: get (ui.lookup s "removeButton") "left"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      text: get (ui.lookup s "entry") "modelData"
+      color: get (ui.lookup s "Theme") "text"
+      font.pixelSize: get (ui.lookup s "Theme") "fontBody"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+    IconButton
+      @id removeButton
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 2.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      iconName: "close"
+      iconSize: 13.0
+      tip: "Remove from history"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "removeHistory" [(get (ui.lookup s "entry") "modelData")]))
 
-pub def bar_buttonStyleCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "desktop" (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "desktop" [])
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.ge (dataValue.call_method (dataValue.arr [(dataValue.str "gnome"), (dataValue.str "windows"), (dataValue.str "mac")]) "indexOf" [(dataValue.lookup context scopeObject locals "desktop")]) (dataValue.num 0.0))
-    _q_t10 = (dataValue.lookup context scopeObject locals "desktop")
+pub def bar_buttonStyleCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "desktop" (call_method (lookup context scopeObject locals "Backend") "desktop" [])
+  value10 = if truthy (ge (call_method (arr [(str "gnome"), (str "windows"), (str "mac")]) "indexOf" [(lookup context scopeObject locals "desktop")]) (num 0.0)) then (lookup context scopeObject locals "desktop") else (str "kde")
+  return value10
+  undefined
+
+pub def bar_historyItemsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "@try_ft" (bool false)
+  attemptStage11 = fn (activeScope:Arc[Object]) -> Value
+    return (call_method (lookup context scopeObject activeScope "JSON") "parse" [(get (lookup context scopeObject activeScope "history") "recent")])
+    obj_put activeScope "@try_ft" (bool true)
+    undefined
+  value11 = attemptStage11 locals
+  mut value12 = false
+  if throwing
+    value13 = catch_value
+    obj_put locals "error" value13
+    return (arr [])
+  elif not (truthy (obj_get locals "@try_ft"))
+    value12 = true
+  if value12
+    return value11
+  undefined
+
+pub def bar_matchingHistoryCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "typed" (call_method (call_method (get (lookup context scopeObject locals "search") "text") "trim" []) "toLowerCase" [])
+  onResult3 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "item" (arg inputs3.args 0)
+    mut value14 = (seq (lookup context scopeObject callbackScope3 "typed") (str ""))
+    if not (truthy value14)
+      mut value15 = (ge (call_method (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "typed")]) (num 0.0))
+      if truthy value15
+        value15 = (sne (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) (lookup context scopeObject callbackScope3 "typed"))
+      value14 = value15
+    value14
+  return (call_method (call_method (lookup context scopeObject locals "historyItems") "filter" [(fun "" onResult3)]) "slice" [(num 0.0), (num 12.0)])
+  undefined
+
+pub def search_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
+
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value31 = undefined
+  if truthy (get (lookup context scopeObject locals "search") "activeFocus")
+    value31 = (get (lookup context scopeObject locals "Theme") "text")
   else
-    _q_t10 = (dataValue.str "kde")
-  return _q_t10
-  dataValue.undefined
+    value32 = if truthy (get (lookup context scopeObject locals "searchHover") "hovered") then (get (lookup context scopeObject locals "Theme") "textFaint") else (get (lookup context scopeObject locals "Theme") "border")
+    value31 = value32
+  value31
 
-pub def _q_try_31 context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.lookup context scopeObject locals "history") "recent")])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value33 = if truthy (get (lookup context scopeObject locals "search") "activeFocus") then (num 2.0) else (num 1.0)
+  value33
 
-pub def bar_historyItemsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-  _q_t11 = _q_try_31 context scopeObject locals
-  mut _q_t12 = false
-  if dataValue.throwing
-    _q_t13 = dataValue.catch_value
-    dataValue.obj_put locals "error" _q_t13
-    return (dataValue.arr [])
-  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-    _q_t12 = true
-  if _q_t12
-    return _q_t11
-  dataValue.undefined
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def bar_matchingHistoryCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "typed" (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "search") "text") "trim" []) "toLowerCase" [])
-  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "item" (dataValue.arg inputs3.args 0)
-    mut _q_t14 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope3 "typed") (dataValue.str ""))
-    if not (dataValue.truthy _q_t14)
-      mut _q_t15 = (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "item") "toLowerCase" []) "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "typed")]) (dataValue.num 0.0))
-      if dataValue.truthy _q_t15
-        _q_t15 = (dataValue.sne (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "item") "toLowerCase" []) (dataValue.lookup context scopeObject callbackScope3 "typed"))
-      _q_t14 = _q_t15
-    _q_t14
-  return (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "historyItems") "filter" [(dataValue.fun "" onResult3)]) "slice" [(dataValue.num 0.0), (dataValue.num 12.0)])
-  dataValue.undefined
-
-pub def search_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
-
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t31 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "search") "activeFocus")
-    _q_t31 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "text")
-  else
-    mut _q_t32 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "searchHover") "hovered")
-      _q_t32 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "textFaint")
-    else
-      _q_t32 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "border")
-    _q_t31 = _q_t32
-  _q_t31
-
-pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t33 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "search") "activeFocus")
-    _q_t33 = (dataValue.num 2.0)
-  else
-    _q_t33 = (dataValue.num 1.0)
-  _q_t33
-
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
-
-pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_TopBar buildRequest:ui_core.BuildReq -> i64
   ui.mount "TopBar" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "bar"
-    ui.required "window" "var" (dataValue.undefined)
-    ui.property "canGoBack" "bool" (dataValue.bool false)
-    ui.property "sidebarShown" "bool" (dataValue.bool false)
-    ui.property "sidebarWidth" "real" (dataValue.num 0.0)
-    ui.property "sidebarReveal" "real" (dataValue.num 0.0)
-    ui.property "menuShown" "bool" (dataValue.bool false)
-    ui.property "menuClosedAt" "real" (dataValue.num 0.0)
-    ui.readonly "maximized" "bool" (dataValue.bool false)
-    ui.readonly "buttonStyle" "string" (dataValue.str "")
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.readonly "historyItems" "var" (dataValue.undefined)
-    ui.readonly "matchingHistory" "var" (dataValue.undefined)
+  Rectangle
+    @id bar
+    @required window: var = (undefined)
+    @property canGoBack: bool = (bool false)
+    @property sidebarShown: bool = (bool false)
+    @property sidebarWidth: real = (num 0.0)
+    @property sidebarReveal: real = (num 0.0)
+    @property menuShown: bool = (bool false)
+    @property menuClosedAt: real = (num 0.0)
+    @readonly maximized: bool = (bool false)
+    @readonly buttonStyle: string = (str "")
+    @property ready: bool = (bool false)
+    @readonly historyItems: var = (undefined)
+    @readonly matchingHistory: var = (undefined)
     ui.signal "backClicked" []
     ui.signal "menuClicked" []
     ui.signal "toggleSidebarClicked" []
     ui.method "addHistory" addHistory
     ui.method "removeHistory" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "query" (dataValue.arg arguments 0)
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "history") "recent" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "historyItems") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.arg invocation.args 0) (dataValue.lookup context scopeObject locals "query"))))])]))
-      mut _q_t2 = (dataValue.lookup context scopeObject locals "ready")
-      if dataValue.truthy _q_t2
-        _q_t2 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-      if dataValue.truthy _q_t2
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "history") "sync" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "query" (arg arguments 0)
+      set (lookup context scopeObject locals "history") "recent" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "historyItems") "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (arg invocation.args 0) (lookup context scopeObject locals "query"))))])])
+      mut value2 = (lookup context scopeObject locals "ready")
+      if truthy value2
+        value2 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      if truthy value2
+        call_method (lookup context scopeObject locals "history") "sync" []
+      undefined
     ui.method "clearHistory" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "history") "recent" (dataValue.str "[]"))
-      mut _q_t3 = (dataValue.lookup context scopeObject locals "ready")
-      if dataValue.truthy _q_t3
-        _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-      if dataValue.truthy _q_t3
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "history") "sync" [])
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "history") "recent" (str "[]")
+      mut value3 = (lookup context scopeObject locals "ready")
+      if truthy value3
+        value3 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      if truthy value3
+        call_method (lookup context scopeObject locals "history") "sync" []
+      undefined
     ui.method "pickHistory" pickHistory
     ui.method "toggleMaximized" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "maximized")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "showNormal" [])
+      locals = rootScope
+      if truthy (lookup context scopeObject locals "maximized")
+        call_method (lookup context scopeObject locals "window") "showNormal" []
       else
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "window") "showMaximized" [])
-      dataValue.undefined
+        call_method (lookup context scopeObject locals "window") "showMaximized" []
+      undefined
     ui.alias "searchField" "search" ""
     ui.alias "menuButton" "menuButton" ""
     ui.alias "sidebarToggleButton" "sidebarToggleButton" ""
-    ui.flag "canGoBack" false
-    ui.flag "sidebarShown" true
-    ui.num "sidebarWidth" 248.0
-    ui.num "sidebarReveal" 1.0
-    ui.flag "menuShown" false
-    ui.num "menuClosedAt" 0.0
-    ui.live "maximized" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
+    canGoBack: false
+    sidebarShown: true
+    sidebarWidth: 248.0
+    sidebarReveal: 1.0
+    menuShown: false
+    menuClosedAt: 0.0
+    maximized:
+      (seq (get (ui.lookup s "window") "visibility") (get (ui.lookup s "Window") "Maximized"))
     ui.bind "buttonStyle" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (bar_buttonStyleCallback context scopeObject locals [])
-    ui.flag "ready" false
+    ready: false
     ui.bind "historyItems" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (bar_historyItemsCallback context scopeObject locals [])
     ui.bind "matchingHistory" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (bar_matchingHistoryCallback context scopeObject locals [])
-    ui.num "implicitHeight" 56.0
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
+    implicitHeight: 56.0
+    color: get (ui.lookup s "Theme") "sidebar"
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-      dataValue.undefined
-    ui.Widget "Settings"
-      ui.id "history"
-      ui.property "recent" "string" (dataValue.str "")
-      ui.text "recent" "[]"
-      ui.text "category" "search"
-    ui.Widget "ChromeTitleArea"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "window")
-      ui.flag "menuDark" true
-      ui.live "menuAccent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-    ui.Widget "Rectangle"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.explicit "height"
-      ui.num "height" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border")
-    ui.Widget "RowLayout"
-      ui.id "topRow"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 8.0) "anchors"
-      ui.num "spacing" 10.0
-      ui.Widget "WindowButtons"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t16 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "Qt") "platform") "os") (dataValue.str "web"))
-          if dataValue.truthy _q_t16
-            _q_t16 = (dataValue.seq (dataValue.get (ui.lookup s "bar") "buttonStyle") (dataValue.str "mac"))
-          _q_t16
-        ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "window")
-        ui.text "style" "mac"
-        ui.Attached "Layout"
-          ui.num "rightMargin" 8.0
-      ui.Widget "IconButton"
-        ui.id "sidebarToggleButton"
-        ui.text "iconName" "sidebar-show-symbolic"
-        ui.num "iconSize" 18.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t18 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "bar") "sidebarShown")
-            _q_t18 = (dataValue.get (ui.lookup s "Theme") "text")
-          else
-            _q_t18 = (dataValue.get (ui.lookup s "Theme") "textMuted")
-          _q_t18
-        ui.text "tip" "Toggle Sidebar (Ctrl+Alt+S)"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "toggleSidebarClicked" []))
-      ui.Widget "RowLayout"
-        ui.id "brandRow"
-        ui.readonly "minBrandW" "real" (dataValue.num 0.0)
-        ui.readonly "leftUsed" "real" (dataValue.num 0.0)
-        ui.readonly "targetEdge" "real" (dataValue.num 0.0)
-        ui.live "minBrandW" fn (s:ui.Scope) -> ui.Value
-          (dataValue.add (dataValue.add (dataValue.add (dataValue.num 28.0) (ui.lookup s "spacing")) (dataValue.call_method (ui.lookup s "Math") "ceil" [(dataValue.get (ui.lookup s "brandLabel") "implicitWidth")])) (dataValue.num 6.0))
-        ui.live "leftUsed" fn (s:ui.Scope) -> ui.Value
-          mut _q_t19 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "bar") "buttonStyle") (dataValue.str "mac"))
-            _q_t19 = (dataValue.num 68.0)
-          else
-            _q_t19 = (dataValue.num 0.0)
-          (dataValue.add (dataValue.add (dataValue.add (dataValue.num 12.0) _q_t19) (dataValue.get (ui.lookup s "sidebarToggleButton") "implicitWidth")) (dataValue.get (ui.lookup s "topRow") "spacing"))
-        ui.live "targetEdge" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.get (ui.lookup s "bar") "sidebarWidth") (dataValue.get (ui.lookup s "bar") "sidebarReveal"))]), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 180.0), (dataValue.sub (dataValue.get (ui.lookup s "bar") "width") (dataValue.num 520.0))])])
-        ui.Attached "Layout"
-          ui.live "preferredWidth" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Math") "max" [(ui.lookup s "minBrandW"), (dataValue.sub (ui.lookup s "targetEdge") (ui.lookup s "leftUsed"))])
-        ui.Attached "Layout"
-          ui.live "minimumWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "minBrandW")
-        ui.Attached "Layout"
-          ui.flag "fillWidth" false
-        ui.num "spacing" 10.0
-        ui.Widget "Image"
-          ui.live "source" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Theme") "icon" [(dataValue.str "earshot-app")])
-          ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.num 56.0), (dataValue.num 56.0)])
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 28.0
-          ui.Attached "Layout"
-            ui.num "preferredHeight" 28.0
-        ui.Widget "Text"
-          ui.id "brandLabel"
-          ui.text "text" "Earshot"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-          ui.value "pixelSize" (dataValue.num 18.0) "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-          ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.3)) "font"
-        ui.Widget "Item"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-      ui.Widget "IconButton"
-        ui.text "iconName" "back"
-        ui.num "iconSize" 18.0
-        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "canGoBack")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-        ui.text "tip" "Back (Alt+Left)"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "backClicked" []))
-      ui.Widget "IconButton"
-        ui.text "iconName" "home"
-        ui.num "iconSize" 18.0
-        ui.live "active" fn (s:ui.Scope) -> ui.Value
-          (dataValue.seq (dataValue.get (ui.lookup s "Nav") "current") (dataValue.str "home"))
-        ui.text "tip" "Home"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "open" [(dataValue.str "home")]))
-      ui.Widget "TextField"
-        ui.id "search"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.num "minimumWidth" 220.0
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 420.0
-        ui.Attached "Layout"
-          ui.num "maximumWidth" 480.0
-        ui.num "implicitHeight" 38.0
-        ui.num "leftPadding" 40.0
-        ui.num "rightPadding" 34.0
-        ui.text "placeholderText" "What do you want to hear?"
-        ui.live "placeholderTextColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      locals = rootScope
+      assign context scopeObject locals "ready" (bool true)
+      undefined
+    Settings
+      @id history
+      @property recent: string = (str "")
+      recent: "[]"
+      category: "search"
+    ChromeTitleArea
+      anchors.fill: ui.lookup s "parent"
+      window: get (ui.lookup s "bar") "window"
+      menuDark: true
+      menuAccent: get (ui.lookup s "Theme") "accent"
+    Rectangle
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      width: get (ui.lookup s "parent") "width"
+      height: 1.0
+      color: get (ui.lookup s "Theme") "border"
+    RowLayout
+      @id topRow
+      anchors.fill: ui.lookup s "parent"
+      ui.value "leftMargin" (num 12.0) "anchors"
+      ui.value "rightMargin" (num 8.0) "anchors"
+      spacing: 10.0
+      WindowButtons
+        visible:
+          mut value16 = (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web"))
+          if truthy value16
+            value16 = (seq (get (ui.lookup s "bar") "buttonStyle") (str "mac"))
+          value16
+        window: get (ui.lookup s "bar") "window"
+        style: "mac"
+        @attached Layout
+          rightMargin: 8.0
+      IconButton
+        @id sidebarToggleButton
+        iconName: "sidebar-show-symbolic"
+        iconSize: 18.0
+        color:
+          value18 = if truthy (get (ui.lookup s "bar") "sidebarShown") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
+          value18
+        tip: "Toggle Sidebar (Ctrl+Alt+S)"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "toggleSidebarClicked" []))
+      RowLayout
+        @id brandRow
+        @readonly minBrandW: real = (num 0.0)
+        @readonly leftUsed: real = (num 0.0)
+        @readonly targetEdge: real = (num 0.0)
+        minBrandW:
+          (add (add (add (num 28.0) (ui.lookup s "spacing")) (call_method (ui.lookup s "Math") "ceil" [(get (ui.lookup s "brandLabel") "implicitWidth")])) (num 6.0))
+        leftUsed:
+          value19 = if truthy (seq (get (ui.lookup s "bar") "buttonStyle") (str "mac")) then (num 68.0) else (num 0.0)
+          (add (add (add (num 12.0) value19) (get (ui.lookup s "sidebarToggleButton") "implicitWidth")) (get (ui.lookup s "topRow") "spacing"))
+        targetEdge:
+          (call_method (ui.lookup s "Math") "min" [(call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "bar") "sidebarWidth") (get (ui.lookup s "bar") "sidebarReveal"))]), (call_method (ui.lookup s "Math") "max" [(num 180.0), (sub (get (ui.lookup s "bar") "width") (num 520.0))])])
+        @attached Layout
+          preferredWidth:
+            (call_method (ui.lookup s "Math") "max" [(ui.lookup s "minBrandW"), (sub (ui.lookup s "targetEdge") (ui.lookup s "leftUsed"))])
+        @attached Layout
+          minimumWidth: ui.lookup s "minBrandW"
+        @attached Layout
+          fillWidth: false
+        spacing: 10.0
+        Image
+          source:
+            (call_method (ui.lookup s "Theme") "icon" [(str "earshot-app")])
+          sourceSize:
+            (call_method (ui.lookup s "Qt") "size" [(num 56.0), (num 56.0)])
+          @attached Layout
+            preferredWidth: 28.0
+          @attached Layout
+            preferredHeight: 28.0
+        Text
+          @id brandLabel
+          text: "Earshot"
+          color: get (ui.lookup s "Theme") "text"
+          ui.value "pixelSize" (num 18.0) "font"
+          font.weight: get (ui.lookup s "Font") "Bold"
+          font.letterSpacing: neg (num 0.3)
+        Item
+          @attached Layout
+            fillWidth: true
+      IconButton
+        iconName: "back"
+        iconSize: 18.0
+        enabled: get (ui.lookup s "bar") "canGoBack"
+        color: get (ui.lookup s "Theme") "text"
+        tip: "Back (Alt+Left)"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "backClicked" []))
+      IconButton
+        iconName: "home"
+        iconSize: 18.0
+        active:
+          (seq (get (ui.lookup s "Nav") "current") (str "home"))
+        tip: "Home"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "open" [(str "home")]))
+      TextField
+        @id search
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          minimumWidth: 220.0
+        @attached Layout
+          preferredWidth: 420.0
+        @attached Layout
+          maximumWidth: 480.0
+        implicitHeight: 38.0
+        leftPadding: 40.0
+        rightPadding: 34.0
+        placeholderText: "What do you want to hear?"
+        placeholderTextColor: get (ui.lookup s "Theme") "textFaint"
+        color: get (ui.lookup s "Theme") "text"
         ui.bind "pixelSize" search_font_pixelSize "font"
-        ui.flag "selectByMouse" true
+        selectByMouse: true
         ui.reference "background" 14
         ui.on "textEdited" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "historyPopup") "dismissed" (dataValue.bool false))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "search" [(dataValue.lookup context scopeObject locals "text")])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "remember") "restart" [])
-          dataValue.undefined
+          locals = rootScope
+          set (lookup context scopeObject locals "historyPopup") "dismissed" (bool false)
+          call_method (lookup context scopeObject locals "Nav") "search" [(lookup context scopeObject locals "text")]
+          call_method (lookup context scopeObject locals "remember") "restart" []
+          undefined
         ui.on "accepted" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "search" [(dataValue.lookup context scopeObject locals "text")])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "addHistory" [(dataValue.lookup context scopeObject locals "text")])
-          _ = (dataValue.set (dataValue.lookup context scopeObject locals "historyPopup") "dismissed" (dataValue.bool true))
-          dataValue.undefined
+          locals = rootScope
+          call_method (lookup context scopeObject locals "Nav") "search" [(lookup context scopeObject locals "text")]
+          call_method (lookup context scopeObject locals "bar") "addHistory" [(lookup context scopeObject locals "text")]
+          set (lookup context scopeObject locals "historyPopup") "dismissed" (bool true)
+          undefined
         ui.on "activeFocusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          if dataValue.truthy (dataValue.lookup context scopeObject locals "activeFocus")
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "historyPopup") "dismissed" (dataValue.bool false))
-          dataValue.undefined
-        ui.Attached "Keys"
+          locals = rootScope
+          if truthy (lookup context scopeObject locals "activeFocus")
+            set (lookup context scopeObject locals "historyPopup") "dismissed" (bool false)
+          undefined
+        @attached Keys
           ui.on "escapePressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.assign context scopeObject locals "text" (dataValue.str ""))
-            _ = (dataValue.assign context scopeObject locals "focus" (dataValue.bool false))
-            dataValue.undefined
-        ui.Attached "Keys"
+            locals = rootScope
+            assign context scopeObject locals "text" (str "")
+            assign context scopeObject locals "focus" (bool false)
+            undefined
+        @attached Keys
           ui.on "downPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "historyList") "count") (dataValue.num 0.0))
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "historyList") "forceActiveFocus" [])
-            dataValue.undefined
-        ui.Widget "Rectangle"
-          ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            mut _q_t30 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "search") "activeFocus")
-              _q_t30 = (dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-            else
-              _q_t30 = (dataValue.get (ui.lookup s "Theme") "surface")
-            _q_t30
+            locals = rootScope
+            if truthy (gt (get (lookup context scopeObject locals "historyList") "count") (num 0.0))
+              call_method (lookup context scopeObject locals "historyList") "forceActiveFocus" []
+            undefined
+        Rectangle
+          radius: div (ui.lookup s "height") (num 2.0)
+          color:
+            value30 = if truthy (get (ui.lookup s "search") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
+            value30
           ui.bind "color" Rectangle_border_color "border"
           ui.bind "width" Rectangle_border_width "border"
-          ui.Widget "HoverHandler"
-            ui.id "searchHover"
-        ui.Widget "Timer"
-          ui.id "remember"
-          ui.num "interval" 2000.0
-          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "addHistory" [(dataValue.get (ui.lookup s "search") "text")]))
-        ui.Widget "Popup"
-          ui.id "historyPopup"
-          ui.property "dismissed" "bool" (dataValue.bool false)
-          ui.readonly "wanted" "bool" (dataValue.bool false)
-          ui.flag "dismissed" false
-          ui.live "wanted" fn (s:ui.Scope) -> ui.Value
-            mut _q_t38 = (dataValue.get (ui.lookup s "search") "activeFocus")
-            if not (dataValue.truthy _q_t38)
-              _q_t38 = (dataValue.get (ui.lookup s "historyList") "activeFocus")
-            mut _q_t37 = _q_t38
-            if dataValue.truthy _q_t37
-              _q_t37 = (dataValue.lnot (ui.lookup s "dismissed"))
-            mut _q_t36 = _q_t37
-            if dataValue.truthy _q_t36
-              _q_t36 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "bar") "matchingHistory") "length") (dataValue.num 0.0))
-            _q_t36
-          ui.live "y" fn (s:ui.Scope) -> ui.Value
-            (dataValue.add (dataValue.get (ui.lookup s "search") "height") (dataValue.num 6.0))
-          ui.explicit "width"
-          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "search") "width")
-          ui.num "padding" 6.0
-          ui.flag "focus" false
-          ui.live "closePolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent")
+          HoverHandler
+            @id searchHover
+        Timer
+          @id remember
+          interval: 2000.0
+          ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "addHistory" [(get (ui.lookup s "search") "text")]))
+        Popup
+          @id historyPopup
+          @property dismissed: bool = (bool false)
+          @readonly wanted: bool = (bool false)
+          dismissed: false
+          wanted:
+            mut value38 = (get (ui.lookup s "search") "activeFocus")
+            if not (truthy value38)
+              value38 = (get (ui.lookup s "historyList") "activeFocus")
+            mut value37 = value38
+            if truthy value37
+              value37 = (lnot (ui.lookup s "dismissed"))
+            mut value36 = value37
+            if truthy value36
+              value36 = (gt (get (get (ui.lookup s "bar") "matchingHistory") "length") (num 0.0))
+            value36
+          y:
+            (add (get (ui.lookup s "search") "height") (num 6.0))
+          width: get (ui.lookup s "search") "width"
+          padding: 6.0
+          focus: false
+          closePolicy: get (ui.lookup s "Popup") "CloseOnPressOutsideParent"
           ui.reference "background" 18
           ui.reference "contentItem" 19
           ui.on "wantedChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t45 = dataValue.undefined
-            if dataValue.truthy (dataValue.lookup context scopeObject locals "wanted")
-              _q_t45 = (dataValue.invoke context scopeObject locals "open" [])
-            else
-              _q_t45 = (dataValue.invoke context scopeObject locals "close" [])
-            _ = _q_t45
-            dataValue.undefined
+            locals = rootScope
+            value45 = if truthy (lookup context scopeObject locals "wanted") then (invoke context scopeObject locals "open" []) else (invoke context scopeObject locals "close" [])
+            undefined
           ui.on "closed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.lookup context scopeObject locals "wanted")
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "forceActiveFocus" [])
-            dataValue.undefined
-          ui.Widget "Rectangle"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-            ui.num "radius" 12.0
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-          ui.Widget "Column"
-            ui.num "spacing" 2.0
-            ui.Widget "Item"
-              ui.explicit "width"
-              ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-              ui.explicit "height"
-              ui.num "height" 30.0
-              ui.Widget "Text"
-                ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-                ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-                ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-                ui.text "text" "RECENT SEARCHES"
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+            locals = rootScope
+            if truthy (lookup context scopeObject locals "wanted")
+              call_method (lookup context scopeObject locals "bar") "forceActiveFocus" []
+            undefined
+          Rectangle
+            color: get (ui.lookup s "Theme") "surfaceRaised"
+            radius: 12.0
+            border.color: get (ui.lookup s "Theme") "border"
+          Column
+            spacing: 2.0
+            Item
+              width: get (ui.lookup s "parent") "width"
+              height: 30.0
+              Text
+                anchors.left: get (ui.lookup s "parent") "left"
+                ui.value "leftMargin" (num 10.0) "anchors"
+                anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+                text: "RECENT SEARCHES"
+                color: get (ui.lookup s "Theme") "textFaint"
                 ui.bind "pixelSize" Text_font_pixelSize "font"
-                ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-                ui.value "letterSpacing" (dataValue.num 1.0) "font"
-              ui.Widget "Text"
-                ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-                ui.value "rightMargin" (dataValue.num 10.0) "anchors"
-                ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-                ui.text "text" "Clear all"
-                ui.live "color" fn (s:ui.Scope) -> ui.Value
-                  mut _q_t39 = dataValue.undefined
-                  if dataValue.truthy (dataValue.get (ui.lookup s "clearMouse") "containsMouse")
-                    _q_t39 = (dataValue.get (ui.lookup s "Theme") "text")
-                  else
-                    _q_t39 = (dataValue.get (ui.lookup s "Theme") "textMuted")
-                  _q_t39
+                font.weight: get (ui.lookup s "Font") "DemiBold"
+                ui.value "letterSpacing" (num 1.0) "font"
+              Text
+                anchors.right: get (ui.lookup s "parent") "right"
+                ui.value "rightMargin" (num 10.0) "anchors"
+                anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+                text: "Clear all"
+                color:
+                  value39 = if truthy (get (ui.lookup s "clearMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
+                  value39
                 ui.bind "pixelSize" Text_font_pixelSize2 "font"
-                ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-                ui.Widget "MouseArea"
-                  ui.id "clearMouse"
-                  ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-                  ui.live "margins" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 6.0)) "anchors"
-                  ui.flag "hoverEnabled" true
-                  ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "bar") "clearHistory" []))
-            ui.Widget "ListView"
-              ui.id "historyList"
-              ui.explicit "width"
-              ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-              ui.explicit "height"
-              ui.live "height" fn (s:ui.Scope) -> ui.Value
-                (dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "contentHeight"), (dataValue.num 360.0)])
-              ui.flag "clip" true
-              ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "matchingHistory")
-              ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-              ui.Attached "ScrollBar"
+                font.weight: get (ui.lookup s "Font") "DemiBold"
+                MouseArea
+                  @id clearMouse
+                  anchors.fill: ui.lookup s "parent"
+                  anchors.margins: neg (num 6.0)
+                  hoverEnabled: true
+                  cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "clearHistory" []))
+            ListView
+              @id historyList
+              width: get (ui.lookup s "parent") "width"
+              height:
+                (call_method (ui.lookup s "Math") "min" [(ui.lookup s "contentHeight"), (num 360.0)])
+              clip: true
+              model: get (ui.lookup s "bar") "matchingHistory"
+              boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+              @attached ScrollBar
                 ui.reference "vertical" 25
-              ui.flag "keyNavigationEnabled" true
+              keyNavigationEnabled: true
               ui.delegate "delegate" "Rectangle" buildRectangle_delegate
-              ui.Attached "Keys"
+              @attached Keys
                 ui.on "returnPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                  locals = dataValue.rootScope
-                  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "pickHistory" [(dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "bar") "matchingHistory") (dataValue.lookup context scopeObject locals "currentIndex"))])
-                  dataValue.undefined
-              ui.Attached "Keys"
+                  locals = rootScope
+                  call_method (lookup context scopeObject locals "bar") "pickHistory" [(get_idx (get (lookup context scopeObject locals "bar") "matchingHistory") (lookup context scopeObject locals "currentIndex"))]
+                  undefined
+              @attached Keys
                 ui.on "upPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                  locals = dataValue.rootScope
-                  mut _q_t42 = dataValue.undefined
-                  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "currentIndex") (dataValue.num 0.0))
-                    _q_t42 = (dataValue.invoke context scopeObject locals "decrementCurrentIndex" [])
-                  else
-                    _q_t42 = (dataValue.call_method (dataValue.lookup context scopeObject locals "search") "forceActiveFocus" [])
-                  _ = _q_t42
-                  dataValue.undefined
-              ui.Attached "Keys"
-                ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "search") "forceActiveFocus" []))
+                  locals = rootScope
+                  value42 = if truthy (gt (lookup context scopeObject locals "currentIndex") (num 0.0)) then (invoke context scopeObject locals "decrementCurrentIndex" []) else (call_method (lookup context scopeObject locals "search") "forceActiveFocus" [])
+                  undefined
+              @attached Keys
+                ui.action "escapePressed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "search") "forceActiveFocus" []))
               ui.leaf "EarshotScrollBar"
-              ui.Widget "KineticScroll"
-                ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "historyList")
-        ui.Widget "Icon"
-          ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-          ui.value "leftMargin" (dataValue.num 14.0) "anchors"
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.text "name" "search"
-          ui.num "size" 17.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-        ui.Widget "IconButton"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "search") "text") (dataValue.str ""))
-          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-          ui.value "rightMargin" (dataValue.num 4.0) "anchors"
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.text "iconName" "close"
-          ui.num "iconSize" 14.0
+              KineticScroll
+                view: ui.lookup s "historyList"
+        Icon
+          anchors.left: get (ui.lookup s "parent") "left"
+          ui.value "leftMargin" (num 14.0) "anchors"
+          anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+          name: "search"
+          size: 17.0
+          color: get (ui.lookup s "Theme") "textMuted"
+        IconButton
+          visible: sne (get (ui.lookup s "search") "text") (str "")
+          anchors.right: get (ui.lookup s "parent") "right"
+          ui.value "rightMargin" (num 4.0) "anchors"
+          anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+          iconName: "close"
+          iconSize: 14.0
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "search") "text" (dataValue.str ""))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "search" [(dataValue.str "")])
-            dataValue.undefined
-      ui.Widget "Item"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-      ui.Widget "IconButton"
-        ui.live "iconName" fn (s:ui.Scope) -> ui.Value
-          mut _q_t47 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "Api") "albumList")
-            _q_t47 = (dataValue.str "grid")
-          else
-            _q_t47 = (dataValue.str "list")
-          _q_t47
-        ui.num "iconSize" 18.0
-        ui.live "tip" fn (s:ui.Scope) -> ui.Value
-          mut _q_t48 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "Api") "albumList")
-            _q_t48 = (dataValue.str "Show albums as a grid")
-          else
-            _q_t48 = (dataValue.str "Show albums as a list")
-          _q_t48
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "Api") "albumList" (dataValue.lnot (dataValue.get (ui.lookup s "Api") "albumList"))))
-      ui.Widget "MacMenuButton"
-        ui.id "menuButton"
-        ui.property "wasOpen" "bool" (dataValue.bool false)
-        ui.flag "wasOpen" false
-        ui.flag "dark" true
-        ui.live "fg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-        ui.live "menuOpen" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "menuShown")
-        ui.Attached "Layout"
-          ui.num "rightMargin" 8.0
+            locals = rootScope
+            set (lookup context scopeObject locals "search") "text" (str "")
+            call_method (lookup context scopeObject locals "Nav") "search" [(str "")]
+            undefined
+      Item
+        @attached Layout
+          fillWidth: true
+      IconButton
+        iconName:
+          value47 = if truthy (get (ui.lookup s "Api") "albumList") then (str "grid") else (str "list")
+          value47
+        iconSize: 18.0
+        tip:
+          value48 = if truthy (get (ui.lookup s "Api") "albumList") then (str "Show albums as a grid") else (str "Show albums as a list")
+          value48
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "Api") "albumList" (lnot (get (ui.lookup s "Api") "albumList"))))
+      MacMenuButton
+        @id menuButton
+        @property wasOpen: bool = (bool false)
+        wasOpen: false
+        dark: true
+        fg: get (ui.lookup s "Theme") "text"
+        menuOpen: get (ui.lookup s "bar") "menuShown"
+        @attached Layout
+          rightMargin: 8.0
         ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          mut _q_t50 = (dataValue.get (dataValue.lookup context scopeObject locals "bar") "menuShown")
-          if not (dataValue.truthy _q_t50)
-            _q_t50 = (dataValue.lt (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []) (dataValue.get (dataValue.lookup context scopeObject locals "bar") "menuClosedAt")) (dataValue.num 400.0))
-          _ = (dataValue.assign context scopeObject locals "wasOpen" _q_t50)
-          dataValue.undefined
+          locals = rootScope
+          mut value50 = (get (lookup context scopeObject locals "bar") "menuShown")
+          if not (truthy value50)
+            value50 = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (get (lookup context scopeObject locals "bar") "menuClosedAt")) (num 400.0))
+          assign context scopeObject locals "wasOpen" value50
+          undefined
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "wasOpen"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "bar") "menuClicked" [])
-          _ = (dataValue.assign context scopeObject locals "wasOpen" (dataValue.bool false))
-          dataValue.undefined
-      ui.Widget "WindowButtons"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t51 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "Qt") "platform") "os") (dataValue.str "web"))
-          if dataValue.truthy _q_t51
-            _q_t51 = (dataValue.sne (dataValue.get (ui.lookup s "bar") "buttonStyle") (dataValue.str "mac"))
-          _q_t51
-        ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "window")
-        ui.live "style" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "buttonStyle")
-        ui.live "barHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "bar") "height")
-        ui.Attached "Layout"
-          ui.live "rightMargin" fn (s:ui.Scope) -> ui.Value
-            mut _q_t53 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "bar") "buttonStyle") (dataValue.str "windows"))
-              _q_t53 = (dataValue.neg (dataValue.num 8.0))
-            else
-              _q_t53 = (dataValue.num 0.0)
-            _q_t53
+          locals = rootScope
+          if truthy (lnot (lookup context scopeObject locals "wasOpen"))
+            call_method (lookup context scopeObject locals "bar") "menuClicked" []
+          assign context scopeObject locals "wasOpen" (bool false)
+          undefined
+      WindowButtons
+        visible:
+          mut value51 = (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web"))
+          if truthy value51
+            value51 = (sne (get (ui.lookup s "bar") "buttonStyle") (str "mac"))
+          value51
+        window: get (ui.lookup s "bar") "window"
+        style: get (ui.lookup s "bar") "buttonStyle"
+        barHeight: get (ui.lookup s "bar") "height"
+        @attached Layout
+          rightMargin:
+            value53 = if truthy (seq (get (ui.lookup s "bar") "buttonStyle") (str "windows")) then (neg (num 8.0)) else (num 0.0)
+            value53
 
 pub def register -> ()
   ui_items.init

@@ -2,42 +2,42 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, color, num, get, undefined, truthy, call_method, mul
 
 
 pub def build_Icon buildRequest:ui_core.BuildReq -> i64
   ui.mount "Icon" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.property "name" "string" (dataValue.str "")
-    ui.property "color" "color" (dataValue.color 0)
-    ui.property "size" "int" (dataValue.num 0.0)
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-    ui.num "size" 20.0
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "size")
-    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "size")
-    ui.Widget "Image"
-      ui.id "image"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "source" fn (s:ui.Scope) -> ui.Value
-        mut _q_t0 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "name")
-          _q_t0 = (dataValue.call_method (ui.lookup s "Theme") "icon" [(dataValue.get (ui.lookup s "root") "name")])
+  Item
+    @id root
+    @property name: string = (str "")
+    @property color: color = (color 0)
+    @property size: int = (num 0.0)
+    color: get (ui.lookup s "Theme") "text"
+    size: 20.0
+    implicitWidth: ui.lookup s "size"
+    implicitHeight: ui.lookup s "size"
+    Image
+      @id image
+      anchors.fill: ui.lookup s "parent"
+      source:
+        mut value0 = undefined
+        if truthy (get (ui.lookup s "root") "name")
+          value0 = (call_method (ui.lookup s "Theme") "icon" [(get (ui.lookup s "root") "name")])
         else
-          _q_t0 = (dataValue.str "")
-        _q_t0
-      ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.mul (dataValue.get (ui.lookup s "root") "size") (dataValue.num 2.0)), (dataValue.mul (dataValue.get (ui.lookup s "root") "size") (dataValue.num 2.0))])
-      ui.flag "smooth" true
-      ui.flag "visible" false
-    ui.Widget "MultiEffect"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "image")
-      ui.num "colorization" 1.0
-      ui.live "colorizationColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "color")
-      ui.num "brightness" 1.0
+          value0 = (str "")
+        value0
+      sourceSize:
+        (call_method (ui.lookup s "Qt") "size" [(mul (get (ui.lookup s "root") "size") (num 2.0)), (mul (get (ui.lookup s "root") "size") (num 2.0))])
+      smooth: true
+      visible: false
+    MultiEffect
+      anchors.fill: ui.lookup s "parent"
+      source: ui.lookup s "image"
+      colorization: 1.0
+      colorizationColor: get (ui.lookup s "root") "color"
+      brightness: 1.0
 
 pub def register -> ()
   ui_items.init

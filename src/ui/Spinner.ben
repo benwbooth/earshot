@@ -2,66 +2,68 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, call_method, lookup, get, num, obj_put, invoke
+from ui_values import str, set, div, sub, mul, neg, undefined, bool
+from ui_values import color
 
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "alpha" [(dataValue.get (dataValue.lookup context scopeObject locals "spinner") "color"), (dataValue.num 0.2)])
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "alpha" [(get (lookup context scopeObject locals "spinner") "color"), (num 0.2)])
 
-pub def arc_paint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "ctx" (dataValue.invoke context scopeObject locals "getContext" [(dataValue.str "2d")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "reset" [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "thickness"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "color"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "arc" [(dataValue.div (dataValue.lookup context scopeObject locals "width") (dataValue.num 2.0)), (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)), (dataValue.div (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "width"), (dataValue.lookup context scopeObject locals "height")]) (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "thickness")) (dataValue.num 2.0)), (dataValue.mul (dataValue.neg (dataValue.num 0.75)) (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI")), (dataValue.mul (dataValue.neg (dataValue.num 0.25)) (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI"))])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
-  dataValue.undefined
+pub def arc_paint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "ctx" (invoke context scopeObject locals "getContext" [(str "2d")])
+  call_method (lookup context scopeObject locals "ctx") "reset" []
+  set (lookup context scopeObject locals "ctx") "lineWidth" (get (lookup context scopeObject locals "spinner") "thickness")
+  set (lookup context scopeObject locals "ctx") "strokeStyle" (get (lookup context scopeObject locals "spinner") "color")
+  call_method (lookup context scopeObject locals "ctx") "beginPath" []
+  call_method (lookup context scopeObject locals "ctx") "arc" [(div (lookup context scopeObject locals "width") (num 2.0)), (div (lookup context scopeObject locals "height") (num 2.0)), (div (sub (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "width"), (lookup context scopeObject locals "height")]) (get (lookup context scopeObject locals "spinner") "thickness")) (num 2.0)), (mul (neg (num 0.75)) (get (lookup context scopeObject locals "Math") "PI")), (mul (neg (num 0.25)) (get (lookup context scopeObject locals "Math") "PI"))]
+  call_method (lookup context scopeObject locals "ctx") "stroke" []
+  undefined
 
 pub def build_Spinner buildRequest:ui_core.BuildReq -> i64
   ui.mount "Spinner" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "spinner"
-    ui.property "running" "bool" (dataValue.bool false)
-    ui.property "color" "color" (dataValue.color 0)
-    ui.property "thickness" "real" (dataValue.num 0.0)
-    ui.live "running" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "visible")
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-    ui.num "thickness" 3.0
-    ui.num "implicitWidth" 40.0
-    ui.num "implicitHeight" 40.0
-    ui.action "colorChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "arc") "requestPaint" []))
-    ui.action "thicknessChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "arc") "requestPaint" []))
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-      ui.text "color" "transparent"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "spinner") "thickness") "border"
+  Item
+    @id spinner
+    @property running: bool = (bool false)
+    @property color: color = (color 0)
+    @property thickness: real = (num 0.0)
+    running: ui.lookup s "visible"
+    color: get (ui.lookup s "Theme") "accent"
+    thickness: 3.0
+    implicitWidth: 40.0
+    implicitHeight: 40.0
+    ui.action "colorChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "arc") "requestPaint" []))
+    ui.action "thicknessChanged" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "arc") "requestPaint" []))
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
+      radius: div (ui.lookup s "width") (num 2.0)
+      color: "transparent"
+      border.width: get (ui.lookup s "spinner") "thickness"
       ui.bind "color" Rectangle_border_color "border"
-    ui.Widget "Canvas"
-      ui.id "arc"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+    Canvas
+      @id arc
+      anchors.fill: ui.lookup s "parent"
       ui.on "paint" arc_paint
       ui.on "widthChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
-        dataValue.undefined
+        locals = rootScope
+        invoke context scopeObject locals "requestPaint" []
+        undefined
       ui.on "heightChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
-        dataValue.undefined
-      ui.Widget "RotationAnimator"
-        ui.num "from" 0.0
-        ui.num "to" 360.0
-        ui.num "duration" 800.0
-        ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
-        ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "spinner") "running")
+        locals = rootScope
+        invoke context scopeObject locals "requestPaint" []
+        undefined
+      RotationAnimator
+        from: 0.0
+        to: 360.0
+        duration: 800.0
+        loops: get (ui.lookup s "Animation") "Infinite"
+        running: get (ui.lookup s "spinner") "running"
         ui.reference "target" 2
-        ui.text "property" "rotation"
+        property: "rotation"
 
 pub def register -> ()
   ui_items.init

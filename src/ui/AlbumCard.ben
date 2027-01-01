@@ -2,279 +2,199 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, truthy, get, lookup, neg, num, add
+from ui_values import str, bool, sne, call_method, undefined, sub, div, lnot
 
 
-pub def Rectangle_anchors_margins context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t6 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "card") "listMode")
-    _q_t6 = (dataValue.neg (dataValue.num 4.0))
-  else
-    _q_t6 = (dataValue.neg (dataValue.num 10.0))
-  _q_t6
+pub def Rectangle_anchors_margins context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value6 = if truthy (get (lookup context scopeObject locals "card") "listMode") then (neg (num 4.0)) else (neg (num 10.0))
+  value6
 
-pub def titleText_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def titleText_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
-pub def subtitleText_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def subtitleText_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_AlbumCard buildRequest:ui_core.BuildReq -> i64
   ui.mount "AlbumCard" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "card"
-    ui.property "title" "string" (dataValue.str "")
-    ui.property "subtitle" "string" (dataValue.str "")
-    ui.property "image" "string" (dataValue.str "")
-    ui.property "seed" "string" (dataValue.str "")
-    ui.property "round" "bool" (dataValue.bool false)
-    ui.property "playable" "bool" (dataValue.bool false)
-    ui.property "placeholderIcon" "string" (dataValue.str "")
-    ui.property "albumId" "string" (dataValue.str "")
-    ui.readonly "playingThis" "bool" (dataValue.bool false)
-    ui.readonly "listMode" "bool" (dataValue.bool false)
-    ui.readonly "thumb" "int" (dataValue.num 0.0)
-    ui.readonly "textX" "real" (dataValue.num 0.0)
-    ui.readonly "textWidth" "real" (dataValue.num 0.0)
-    ui.readonly "textY" "real" (dataValue.num 0.0)
+  Item
+    @id card
+    @property title: string = (str "")
+    @property subtitle: string = (str "")
+    @property image: string = (str "")
+    @property seed: string = (str "")
+    @property round: bool = (bool false)
+    @property playable: bool = (bool false)
+    @property placeholderIcon: string = (str "")
+    @property albumId: string = (str "")
+    @readonly playingThis: bool = (bool false)
+    @readonly listMode: bool = (bool false)
+    @readonly thumb: int = (num 0.0)
+    @readonly textX: real = (num 0.0)
+    @readonly textWidth: real = (num 0.0)
+    @readonly textY: real = (num 0.0)
     ui.signal "clicked" []
     ui.signal "playClicked" []
-    ui.live "seed" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "title")
-    ui.flag "round" false
-    ui.flag "playable" true
-    ui.text "placeholderIcon" "album"
-    ui.text "albumId" ""
-    ui.live "playingThis" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = (dataValue.sne (ui.lookup s "albumId") (dataValue.str ""))
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.call_method (ui.lookup s "Player") "playingAlbum" [(ui.lookup s "albumId")])
-      _q_t0
-    ui.live "listMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Api") "albumList")
-    ui.num "thumb" 56.0
-    ui.live "textX" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        _q_t1 = (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "art") "x") (ui.lookup s "thumb")) (dataValue.num 14.0))
+    seed: ui.lookup s "title"
+    round: false
+    playable: true
+    placeholderIcon: "album"
+    albumId: ""
+    playingThis:
+      mut value0 = (sne (ui.lookup s "albumId") (str ""))
+      if truthy value0
+        value0 = (call_method (ui.lookup s "Player") "playingAlbum" [(ui.lookup s "albumId")])
+      value0
+    listMode: get (ui.lookup s "Api") "albumList"
+    thumb: 56.0
+    textX:
+      value1 = if truthy (ui.lookup s "listMode") then (add (add (get (ui.lookup s "art") "x") (ui.lookup s "thumb")) (num 14.0)) else (num 0.0)
+      value1
+    textWidth:
+      mut value2 = undefined
+      if truthy (ui.lookup s "listMode")
+        value3 = if truthy (ui.lookup s "playable") then (add (get (ui.lookup s "playButton") "width") (num 16.0)) else (num 8.0)
+        value2 = (sub (sub (ui.lookup s "width") (ui.lookup s "textX")) value3)
       else
-        _q_t1 = (dataValue.num 0.0)
-      _q_t1
-    ui.live "textWidth" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        mut _q_t3 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "playable")
-          _q_t3 = (dataValue.add (dataValue.get (ui.lookup s "playButton") "width") (dataValue.num 16.0))
-        else
-          _q_t3 = (dataValue.num 8.0)
-        _q_t2 = (dataValue.sub (dataValue.sub (ui.lookup s "width") (ui.lookup s "textX")) _q_t3)
-      else
-        _q_t2 = (ui.lookup s "width")
-      _q_t2
-    ui.live "textY" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        _q_t4 = (dataValue.div (dataValue.sub (dataValue.sub (dataValue.sub (ui.lookup s "height") (dataValue.get (ui.lookup s "titleText") "implicitHeight")) (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 2.0))
-      else
-        _q_t4 = (dataValue.add (dataValue.get (ui.lookup s "art") "height") (dataValue.num 12.0))
-      _q_t4
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "listMode")
-        _q_t5 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.add (ui.lookup s "thumb") (dataValue.num 16.0)), (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "titleText") "implicitHeight") (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 16.0))])
-      else
-        _q_t5 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "art") "height") (dataValue.num 12.0)) (dataValue.get (ui.lookup s "titleText") "implicitHeight")) (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 8.0))
-      _q_t5
-    ui.Widget "HoverHandler"
-      ui.id "hover"
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-    ui.Widget "TapHandler"
-      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "card") "clicked" []))
-    ui.Widget "Rectangle"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        value2 = (ui.lookup s "width")
+      value2
+    textY:
+      value4 = if truthy (ui.lookup s "listMode") then (div (sub (sub (sub (ui.lookup s "height") (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 2.0)) else (add (get (ui.lookup s "art") "height") (num 12.0))
+      value4
+    implicitHeight:
+      value5 = if truthy (ui.lookup s "listMode") then (call_method (ui.lookup s "Math") "max" [(add (ui.lookup s "thumb") (num 16.0)), (add (add (add (get (ui.lookup s "titleText") "implicitHeight") (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 16.0))]) else (add (add (add (add (add (get (ui.lookup s "art") "height") (num 12.0)) (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 8.0))
+      value5
+    HoverHandler
+      @id hover
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+    TapHandler
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "card") "clicked" []))
+    Rectangle
+      anchors.fill: ui.lookup s "parent"
       ui.bind "margins" Rectangle_anchors_margins "anchors"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "Theme") "radius") (dataValue.num 2.0))
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-          _q_t7 = (dataValue.get (ui.lookup s "Theme") "surfaceHover")
-        else
-          _q_t7 = (dataValue.str "transparent")
-        _q_t7
-      ui.Widget "Behavior"
+      radius: add (get (ui.lookup s "Theme") "radius") (num 2.0)
+      color:
+        value7 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
+        value7
+      Behavior
         ui.reference "animation" 5
-        ui.Widget "ColorAnimation"
-          ui.num "duration" 120.0
+        ColorAnimation
+          duration: 120.0
           ui.reference "target" 3
-          ui.text "property" "color"
-    ui.Widget "Cover"
-      ui.id "art"
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t8 = (dataValue.num 8.0)
+          property: "color"
+    Cover
+      @id art
+      x:
+        value8 = if truthy (get (ui.lookup s "card") "listMode") then (num 8.0) else (num 0.0)
+        value8
+      y:
+        value9 = if truthy (get (ui.lookup s "card") "listMode") then (div (sub (get (ui.lookup s "card") "height") (ui.lookup s "height")) (num 2.0)) else (num 0.0)
+        value9
+      width:
+        value10 = if truthy (get (ui.lookup s "card") "listMode") then (get (ui.lookup s "card") "thumb") else (get (ui.lookup s "parent") "width")
+        value10
+      height: ui.lookup s "width"
+      source: get (ui.lookup s "card") "image"
+      seed: get (ui.lookup s "card") "seed"
+      radius:
+        value11 = if truthy (get (ui.lookup s "card") "listMode") then (num 6.0) else (get (ui.lookup s "Theme") "radius")
+        value11
+      round: get (ui.lookup s "card") "round"
+      placeholderIcon: get (ui.lookup s "card") "placeholderIcon"
+    IconButton
+      @id playButton
+      visible: get (ui.lookup s "card") "playable"
+      filled: true
+      iconName:
+        mut value12 = (get (ui.lookup s "card") "playingThis")
+        if truthy value12
+          value12 = (get (ui.lookup s "Player") "busy")
+        value13 = if truthy value12 then (str "pause") else (str "play")
+        value13
+      iconSize:
+        value14 = if truthy (get (ui.lookup s "card") "listMode") then (num 16.0) else (num 20.0)
+        value14
+      tip:
+        mut value15 = (get (ui.lookup s "card") "playingThis")
+        if truthy value15
+          value15 = (get (ui.lookup s "Player") "busy")
+        value16 = if truthy value15 then (str "Pause") else (str "Play")
+        value16
+      x:
+        value17 = if truthy (get (ui.lookup s "card") "listMode") then (sub (sub (get (ui.lookup s "card") "width") (ui.lookup s "width")) (num 8.0)) else (sub (sub (get (ui.lookup s "art") "width") (ui.lookup s "width")) (num 10.0))
+        value17
+      y:
+        mut value18 = undefined
+        if truthy (get (ui.lookup s "card") "listMode")
+          value18 = (div (sub (get (ui.lookup s "card") "height") (ui.lookup s "height")) (num 2.0))
         else
-          _q_t8 = (dataValue.num 0.0)
-        _q_t8
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t9 = (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "card") "height") (ui.lookup s "height")) (dataValue.num 2.0))
-        else
-          _q_t9 = (dataValue.num 0.0)
-        _q_t9
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        mut _q_t10 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t10 = (dataValue.get (ui.lookup s "card") "thumb")
-        else
-          _q_t10 = (dataValue.get (ui.lookup s "parent") "width")
-        _q_t10
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "image")
-      ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "seed")
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        mut _q_t11 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t11 = (dataValue.num 6.0)
-        else
-          _q_t11 = (dataValue.get (ui.lookup s "Theme") "radius")
-        _q_t11
-      ui.live "round" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "round")
-      ui.live "placeholderIcon" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "placeholderIcon")
-    ui.Widget "IconButton"
-      ui.id "playButton"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "playable")
-      ui.flag "filled" true
-      ui.live "iconName" fn (s:ui.Scope) -> ui.Value
-        mut _q_t12 = (dataValue.get (ui.lookup s "card") "playingThis")
-        if dataValue.truthy _q_t12
-          _q_t12 = (dataValue.get (ui.lookup s "Player") "busy")
-        mut _q_t13 = dataValue.undefined
-        if dataValue.truthy _q_t12
-          _q_t13 = (dataValue.str "pause")
-        else
-          _q_t13 = (dataValue.str "play")
-        _q_t13
-      ui.live "iconSize" fn (s:ui.Scope) -> ui.Value
-        mut _q_t14 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t14 = (dataValue.num 16.0)
-        else
-          _q_t14 = (dataValue.num 20.0)
-        _q_t14
-      ui.live "tip" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = (dataValue.get (ui.lookup s "card") "playingThis")
-        if dataValue.truthy _q_t15
-          _q_t15 = (dataValue.get (ui.lookup s "Player") "busy")
-        mut _q_t16 = dataValue.undefined
-        if dataValue.truthy _q_t15
-          _q_t16 = (dataValue.str "Pause")
-        else
-          _q_t16 = (dataValue.str "Play")
-        _q_t16
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        mut _q_t17 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t17 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "card") "width") (ui.lookup s "width")) (dataValue.num 8.0))
-        else
-          _q_t17 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "art") "width") (ui.lookup s "width")) (dataValue.num 10.0))
-        _q_t17
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        mut _q_t18 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
-          _q_t18 = (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "card") "height") (ui.lookup s "height")) (dataValue.num 2.0))
-        else
-          mut _q_t19 = (dataValue.get (ui.lookup s "hover") "hovered")
-          if not (dataValue.truthy _q_t19)
-            _q_t19 = (dataValue.get (ui.lookup s "card") "playingThis")
-          mut _q_t20 = dataValue.undefined
-          if dataValue.truthy _q_t19
-            _q_t20 = (dataValue.num 10.0)
-          else
-            _q_t20 = (dataValue.num 2.0)
-          _q_t18 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "art") "height") (ui.lookup s "height")) _q_t20)
-        _q_t18
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t21 = (dataValue.get (ui.lookup s "hover") "hovered")
-        if not (dataValue.truthy _q_t21)
-          _q_t21 = (dataValue.get (ui.lookup s "card") "playingThis")
-        mut _q_t22 = dataValue.undefined
-        if dataValue.truthy _q_t21
-          _q_t22 = (dataValue.num 1.0)
-        else
-          _q_t22 = (dataValue.num 0.0)
-        _q_t22
+          mut value19 = (get (ui.lookup s "hover") "hovered")
+          if not (truthy value19)
+            value19 = (get (ui.lookup s "card") "playingThis")
+          value20 = if truthy value19 then (num 10.0) else (num 2.0)
+          value18 = (sub (sub (get (ui.lookup s "art") "height") (ui.lookup s "height")) value20)
+        value18
+      opacity:
+        mut value21 = (get (ui.lookup s "hover") "hovered")
+        if not (truthy value21)
+          value21 = (get (ui.lookup s "card") "playingThis")
+        value22 = if truthy value21 then (num 1.0) else (num 0.0)
+        value22
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t23 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "card") "playingThis")
-          _q_t23 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "toggle" [])
-        else
-          _q_t23 = (dataValue.call_method (dataValue.lookup context scopeObject locals "card") "playClicked" [])
-        _ = _q_t23
-        dataValue.undefined
-      ui.Widget "Behavior"
+        locals = rootScope
+        value23 = if truthy (get (lookup context scopeObject locals "card") "playingThis") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "card") "playClicked" [])
+        undefined
+      Behavior
         ui.reference "animation" 9
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 140.0
+        NumberAnimation
+          duration: 140.0
           ui.reference "target" 7
-          ui.text "property" "opacity"
-      ui.Widget "Behavior"
-        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
+          property: "opacity"
+      Behavior
+        enabled: lnot (get (ui.lookup s "card") "listMode")
         ui.reference "animation" 11
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 140.0
+        NumberAnimation
+          duration: 140.0
           ui.reference "target" 7
-          ui.text "property" "y"
-    ui.Widget "Text"
-      ui.id "titleText"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textX")
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textY")
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textWidth")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "title")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+          property: "y"
+    Text
+      @id titleText
+      x: get (ui.lookup s "card") "textX"
+      y: get (ui.lookup s "card") "textY"
+      width: get (ui.lookup s "card") "textWidth"
+      text: get (ui.lookup s "card") "title"
+      color: get (ui.lookup s "Theme") "text"
       ui.bind "pixelSize" titleText_font_pixelSize "font"
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "horizontalAlignment" fn (s:ui.Scope) -> ui.Value
-        mut _q_t24 = (dataValue.get (ui.lookup s "card") "round")
-        if dataValue.truthy _q_t24
-          _q_t24 = (dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
-        mut _q_t25 = dataValue.undefined
-        if dataValue.truthy _q_t24
-          _q_t25 = (dataValue.get (ui.lookup s "Text") "AlignHCenter")
-        else
-          _q_t25 = (dataValue.get (ui.lookup s "Text") "AlignLeft")
-        _q_t25
-    ui.Widget "Text"
-      ui.id "subtitleText"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textX")
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "titleText") "y") (dataValue.get (ui.lookup s "titleText") "height")) (dataValue.num 4.0))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textWidth")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "subtitle")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+      font.weight: get (ui.lookup s "Font") "DemiBold"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      horizontalAlignment:
+        mut value24 = (get (ui.lookup s "card") "round")
+        if truthy value24
+          value24 = (lnot (get (ui.lookup s "card") "listMode"))
+        value25 = if truthy value24 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
+        value25
+    Text
+      @id subtitleText
+      x: get (ui.lookup s "card") "textX"
+      y:
+        (add (add (get (ui.lookup s "titleText") "y") (get (ui.lookup s "titleText") "height")) (num 4.0))
+      width: get (ui.lookup s "card") "textWidth"
+      text: get (ui.lookup s "card") "subtitle"
+      color: get (ui.lookup s "Theme") "textMuted"
       ui.bind "pixelSize" subtitleText_font_pixelSize "font"
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "horizontalAlignment" fn (s:ui.Scope) -> ui.Value
-        mut _q_t26 = (dataValue.get (ui.lookup s "card") "round")
-        if dataValue.truthy _q_t26
-          _q_t26 = (dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
-        mut _q_t27 = dataValue.undefined
-        if dataValue.truthy _q_t26
-          _q_t27 = (dataValue.get (ui.lookup s "Text") "AlignHCenter")
-        else
-          _q_t27 = (dataValue.get (ui.lookup s "Text") "AlignLeft")
-        _q_t27
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      horizontalAlignment:
+        mut value26 = (get (ui.lookup s "card") "round")
+        if truthy value26
+          value26 = (lnot (get (ui.lookup s "card") "listMode"))
+        value27 = if truthy value26 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
+        value27
 
 pub def register -> ()
   ui_items.init

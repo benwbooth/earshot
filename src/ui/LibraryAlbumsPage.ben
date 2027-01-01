@@ -1,172 +1,154 @@
+from ui_values import orDefault
 ## Generated from ui/LibraryAlbumsPage.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, get_idx, num, seq, get, set, truthy, add
+from ui_values import str, call_method, rootScope, lookup, Object, Value, childScope, obj_put
+from ui_values import Call, arg, fun, new_obj, object, sub, mul, neg
+from ui_values import gt, arr
 
 
 pub def buildPillButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "PillButton"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get_idx (ui.lookup s "modelData") (dataValue.num 1.0))
-    ui.live "checkedStyle" fn (s:ui.Scope) -> ui.Value
-      (dataValue.seq (dataValue.get (ui.lookup s "page") "sort") (dataValue.get_idx (ui.lookup s "modelData") (dataValue.num 0.0)))
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "page") "sort" (dataValue.get_idx (ui.lookup s "modelData") (dataValue.num 0.0))))
+  PillButton
+    @required modelData: var = (undefined)
+    text: get_idx (ui.lookup s "modelData") (num 1.0)
+    checkedStyle:
+      (seq (get (ui.lookup s "page") "sort") (get_idx (ui.lookup s "modelData") (num 0.0)))
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "page") "sort" (get_idx (ui.lookup s "modelData") (num 0.0))))
 
 pub def buildAlbumCard_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "AlbumCard"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "shelf") "cardWidth")
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "title")
-    ui.live "subtitle" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "year")
-        _q_t0 = (dataValue.add (dataValue.get (ui.lookup s "modelData") "year") (dataValue.str " · "))
-      else
-        _q_t0 = (dataValue.str "")
-      (dataValue.add _q_t0 (dataValue.get (ui.lookup s "modelData") "artist"))
-    ui.live "image" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.get (ui.lookup s "modelData") "coverBig")
-      if not (dataValue.truthy _q_t1)
-        _q_t1 = (dataValue.get (ui.lookup s "modelData") "cover")
-      _q_t1
-    ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "id")
-    ui.live "albumId" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "id")
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "album" [(dataValue.get (ui.lookup s "modelData") "id")]))
+  AlbumCard
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "shelf") "cardWidth"
+    title: get (ui.lookup s "modelData") "title"
+    subtitle:
+      value0 = if truthy (get (ui.lookup s "modelData") "year") then (add (get (ui.lookup s "modelData") "year") (str " · ")) else (str "")
+      (add value0 (get (ui.lookup s "modelData") "artist"))
+    image:
+      mut value1 = (get (ui.lookup s "modelData") "coverBig")
+      if not (truthy value1)
+        value1 = (get (ui.lookup s "modelData") "cover")
+      value1
+    seed: get (ui.lookup s "modelData") "id"
+    albumId: get (ui.lookup s "modelData") "id"
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
     ui.on "playClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "playAlbum" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id"), (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "title")])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (lookup context scopeObject locals "modelData") "id"), (get (lookup context scopeObject locals "modelData") "title")]
+      undefined
 
-pub def page_sortedCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "list" (dataValue.call_method (dataValue.lookup context scopeObject locals "albums") "slice" [])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "sort") (dataValue.str "title"))
-    onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-      callbackScope1 = dataValue.childScope locals
-      dataValue.obj_put callbackScope1 "a" (dataValue.arg inputs1.args 0)
-      dataValue.obj_put callbackScope1 "b" (dataValue.arg inputs1.args 1)
-      (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "a") "title") "localeCompare" [(dataValue.get (dataValue.lookup context scopeObject callbackScope1 "b") "title")])
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "sort" [(dataValue.fun "" onResult1)])
+pub def page_sortedCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "list" (call_method (lookup context scopeObject locals "albums") "slice" [])
+  if truthy (seq (lookup context scopeObject locals "sort") (str "title"))
+    onResult1 = fn (inputs1:Call) -> Value
+      callbackScope1 = childScope locals
+      obj_put callbackScope1 "a" (arg inputs1.args 0)
+      obj_put callbackScope1 "b" (arg inputs1.args 1)
+      (call_method (get (lookup context scopeObject callbackScope1 "a") "title") "localeCompare" [(get (lookup context scopeObject callbackScope1 "b") "title")])
+    call_method (lookup context scopeObject locals "list") "sort" [(fun "" onResult1)]
   else
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "sort") (dataValue.str "artist"))
-      onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-        callbackScope2 = dataValue.childScope locals
-        dataValue.obj_put callbackScope2 "a" (dataValue.arg inputs2.args 0)
-        dataValue.obj_put callbackScope2 "b" (dataValue.arg inputs2.args 1)
-        mut _q_t3 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "a") "artist") "localeCompare" [(dataValue.get (dataValue.lookup context scopeObject callbackScope2 "b") "artist")])
-        if not (dataValue.truthy _q_t3)
-          mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "a") "year")
-          if not (dataValue.truthy _q_t4)
-            _q_t4 = (dataValue.str "")
-          mut _q_t5 = (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "b") "year")
-          if not (dataValue.truthy _q_t5)
-            _q_t5 = (dataValue.str "")
-          _q_t3 = (dataValue.call_method _q_t4 "localeCompare" [_q_t5])
-        _q_t3
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "sort" [(dataValue.fun "" onResult2)])
+    if truthy (seq (lookup context scopeObject locals "sort") (str "artist"))
+      onResult2 = fn (inputs2:Call) -> Value
+        callbackScope2 = childScope locals
+        obj_put callbackScope2 "a" (arg inputs2.args 0)
+        obj_put callbackScope2 "b" (arg inputs2.args 1)
+        mut value3 = (call_method (get (lookup context scopeObject callbackScope2 "a") "artist") "localeCompare" [(get (lookup context scopeObject callbackScope2 "b") "artist")])
+        if not (truthy value3)
+          value4 = orDefault (get (lookup context scopeObject callbackScope2 "a") "year") (str "")
+          value5 = orDefault (get (lookup context scopeObject callbackScope2 "b") "year") (str "")
+          value3 = (call_method value4 "localeCompare" [value5])
+        value3
+      call_method (lookup context scopeObject locals "list") "sort" [(fun "" onResult2)]
     else
-      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "sort") (dataValue.str "year"))
-        onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-          callbackScope3 = dataValue.childScope locals
-          dataValue.obj_put callbackScope3 "a" (dataValue.arg inputs3.args 0)
-          dataValue.obj_put callbackScope3 "b" (dataValue.arg inputs3.args 1)
-          mut _q_t6 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "b") "year")
-          if not (dataValue.truthy _q_t6)
-            _q_t6 = (dataValue.str "")
-          mut _q_t7 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "a") "year")
-          if not (dataValue.truthy _q_t7)
-            _q_t7 = (dataValue.str "")
-          (dataValue.call_method _q_t6 "localeCompare" [_q_t7])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "sort" [(dataValue.fun "" onResult3)])
-  return (dataValue.lookup context scopeObject locals "list")
-  dataValue.undefined
+      if truthy (seq (lookup context scopeObject locals "sort") (str "year"))
+        onResult3 = fn (inputs3:Call) -> Value
+          callbackScope3 = childScope locals
+          obj_put callbackScope3 "a" (arg inputs3.args 0)
+          obj_put callbackScope3 "b" (arg inputs3.args 1)
+          value6 = orDefault (get (lookup context scopeObject callbackScope3 "b") "year") (str "")
+          value7 = orDefault (get (lookup context scopeObject callbackScope3 "a") "year") (str "")
+          (call_method value6 "localeCompare" [value7])
+        call_method (lookup context scopeObject locals "list") "sort" [(fun "" onResult3)]
+  return (lookup context scopeObject locals "list")
+  undefined
 
 pub def build_LibraryAlbumsPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "LibraryAlbumsPage" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Flickable"
-    ui.id "page"
-    ui.readonly "pageName" "string" (dataValue.str "")
-    ui.property "args" "var" (dataValue.undefined)
-    ui.readonly "albums" "var" (dataValue.undefined)
-    ui.property "sort" "string" (dataValue.str "")
-    ui.readonly "sorted" "var" (dataValue.undefined)
-    ui.text "pageName" "albums"
-    ui.live "args" fn (s:ui.Scope) -> ui.Value
-      _q_t2 = dataValue.new_obj
-      (dataValue.object _q_t2)
-    ui.live "albums" fn (s:ui.Scope) -> ui.Value
-      _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
-      (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "Backend") "savedAlbums" [])])
-    ui.text "sort" "recent"
+  Flickable
+    @id page
+    @readonly pageName: string = (str "")
+    @property args: var = (undefined)
+    @readonly albums: var = (undefined)
+    @property sort: string = (str "")
+    @readonly sorted: var = (undefined)
+    pageName: "albums"
+    args:
+      value2 = new_obj
+      (object value2)
+    albums:
+      get (ui.lookup s "Backend") "libraryRevision"
+      (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "Backend") "savedAlbums" [])])
+    sort: "recent"
     ui.bind "sorted" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (page_sortedCallback context scopeObject locals [])
-    ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-    ui.live "contentHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "content") "y") (dataValue.get (ui.lookup s "content") "implicitHeight")) (dataValue.num 64.0))
-    ui.flag "clip" true
-    ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-    ui.Attached "ScrollBar"
+    contentWidth: ui.lookup s "width"
+    contentHeight:
+      (add (add (get (ui.lookup s "content") "y") (get (ui.lookup s "content") "implicitHeight")) (num 64.0))
+    clip: true
+    boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+    @attached ScrollBar
       ui.reference "vertical" 1
     ui.leaf "EarshotScrollBar"
-    ui.Widget "KineticScroll"
-      ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "page")
-    ui.Widget "ColumnLayout"
-      ui.id "content"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "pagePadding")
-      ui.num "y" 40.0
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "page") "width") (dataValue.mul (dataValue.get (ui.lookup s "Theme") "pagePadding") (dataValue.num 2.0)))
-      ui.num "spacing" 20.0
-      ui.Widget "Text"
-        ui.text "text" "Your albums"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontHero") "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Black") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.8)) "font"
-      ui.Widget "RowLayout"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "page") "albums") "length") (dataValue.num 0.0))
-        ui.num "spacing" 8.0
-        ui.Widget "Text"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
-            mut _q_t9 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "page") "albums") "length") (dataValue.num 1.0))
-              _q_t9 = (dataValue.str " album")
-            else
-              _q_t9 = (dataValue.str " albums")
-            (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "page") "albums") "length") _q_t9)
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-          ui.Attached "Layout"
-            ui.num "rightMargin" 12.0
-        ui.Widget "Repeater"
-          ui.live "model" fn (s:ui.Scope) -> ui.Value
-            (dataValue.arr [(dataValue.arr [(dataValue.str "recent"), (dataValue.str "Recently saved")]), (dataValue.arr [(dataValue.str "title"), (dataValue.str "Title")]), (dataValue.arr [(dataValue.str "artist"), (dataValue.str "Artist")]), (dataValue.arr [(dataValue.str "year"), (dataValue.str "Year")])])
+    KineticScroll
+      view: ui.lookup s "page"
+    ColumnLayout
+      @id content
+      x: get (ui.lookup s "Theme") "pagePadding"
+      y: 40.0
+      width:
+        (sub (get (ui.lookup s "page") "width") (mul (get (ui.lookup s "Theme") "pagePadding") (num 2.0)))
+      spacing: 20.0
+      Text
+        text: "Your albums"
+        color: get (ui.lookup s "Theme") "text"
+        font.pixelSize: get (ui.lookup s "Theme") "fontHero"
+        font.weight: get (ui.lookup s "Font") "Black"
+        font.letterSpacing: neg (num 0.8)
+      RowLayout
+        visible:
+          (gt (get (get (ui.lookup s "page") "albums") "length") (num 0.0))
+        spacing: 8.0
+        Text
+          text:
+            value9 = if truthy (seq (get (get (ui.lookup s "page") "albums") "length") (num 1.0)) then (str " album") else (str " albums")
+            (add (get (get (ui.lookup s "page") "albums") "length") value9)
+          color: get (ui.lookup s "Theme") "textMuted"
+          @attached Layout
+            rightMargin: 12.0
+        Repeater
+          model:
+            (arr [(arr [(str "recent"), (str "Recently saved")]), (arr [(str "title"), (str "Title")]), (arr [(str "artist"), (str "Artist")]), (arr [(str "year"), (str "Year")])])
           ui.delegate "delegate" "PillButton" buildPillButton_delegate
-      ui.Widget "StatusView"
-        ui.live "empty" fn (s:ui.Scope) -> ui.Value
-          mut _q_t11 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "page") "albums") "length") (dataValue.num 0.0))
-            _q_t11 = (dataValue.str "Albums you save appear here. Open any album and press the heart to keep it.")
-          else
-            _q_t11 = (dataValue.str "")
-          _q_t11
-        ui.text "emptyIcon" "album"
-      ui.Widget "HorizontalShelf"
-        ui.id "shelf"
-        ui.Widget "Repeater"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "page") "sorted")
+      StatusView
+        empty:
+          value11 = if truthy (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0)) then (str "Albums you save appear here. Open any album and press the heart to keep it.") else (str "")
+          value11
+        emptyIcon: "album"
+      HorizontalShelf
+        @id shelf
+        Repeater
+          model: get (ui.lookup s "page") "sorted"
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate
 
 pub def register -> ()

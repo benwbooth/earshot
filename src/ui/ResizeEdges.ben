@@ -9,9 +9,9 @@ pub def build_ResizeEdges buildRequest:ui_core.BuildReq -> i64
   ui.mount "ResizeEdges" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ChromeResizeEdges"
-    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-    ui.num "z" 1000.0
+  ChromeResizeEdges
+    anchors.fill: ui.lookup s "parent"
+    z: 1000.0
 
 pub def register -> ()
   ui_items.init

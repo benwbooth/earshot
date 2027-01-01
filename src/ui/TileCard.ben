@@ -2,105 +2,102 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, undefined, truthy, sne, get, lookup, str
+from ui_values import mul, num, add, color, call_method, neg
 
 
-pub def Column_anchors_rightMargin context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t2 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "tile") "image") (dataValue.str ""))
-    _q_t2 = (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "tile") "height") (dataValue.num 0.7))
+pub def Column_anchors_rightMargin context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value2 = undefined
+  if truthy (sne (get (lookup context scopeObject locals "tile") "image") (str ""))
+    value2 = (mul (get (lookup context scopeObject locals "tile") "height") (num 0.7))
   else
-    _q_t2 = (dataValue.num 16.0)
-  _q_t2
+    value2 = (num 16.0)
+  value2
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontLarge") (dataValue.num 2.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontLarge") (num 2.0))
 
-pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_TileCard buildRequest:ui_core.BuildReq -> i64
   ui.mount "TileCard" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "tile"
-    ui.property "title" "string" (dataValue.str "")
-    ui.property "subtitle" "string" (dataValue.str "")
-    ui.property "image" "string" (dataValue.str "")
-    ui.property "tint" "color" (dataValue.color 0)
+  Rectangle
+    @id tile
+    @property title: string = (str "")
+    @property subtitle: string = (str "")
+    @property image: string = (str "")
+    @property tint: color = (color 0)
     ui.signal "clicked" []
-    ui.live "tint" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent2")
-    ui.num "implicitHeight" 96.0
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-    ui.flag "clip" true
+    tint: get (ui.lookup s "Theme") "accent2"
+    implicitHeight: 96.0
+    radius: get (ui.lookup s "Theme") "radius"
+    clip: true
     ui.reference "gradient" 1
-    ui.Widget "Gradient"
-      ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
-      ui.Widget "GradientStop"
-        ui.num "position" 0.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t0 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-            _q_t0 = (dataValue.num 1.5)
+    Gradient
+      orientation: get (ui.lookup s "Gradient") "Horizontal"
+      GradientStop
+        position: 0.0
+        color:
+          mut value0 = undefined
+          if truthy (get (ui.lookup s "hover") "hovered")
+            value0 = (num 1.5)
           else
-            _q_t0 = (dataValue.num 1.9)
-          (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "tile") "tint"), _q_t0])
-      ui.Widget "GradientStop"
-        ui.num "position" 1.0
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t1 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
-            _q_t1 = (dataValue.num 2.4)
+            value0 = (num 1.9)
+          (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "tile") "tint"), value0])
+      GradientStop
+        position: 1.0
+        color:
+          mut value1 = undefined
+          if truthy (get (ui.lookup s "hover") "hovered")
+            value1 = (num 2.4)
           else
-            _q_t1 = (dataValue.num 3.0)
-          (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "tile") "tint"), _q_t1])
-    ui.Widget "HoverHandler"
-      ui.id "hover"
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-    ui.Widget "TapHandler"
-      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "tile") "clicked" []))
-    ui.Widget "Cover"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "tile") "image") (dataValue.str ""))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "tile") "height") (dataValue.num 0.82))
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.neg (ui.lookup s "width")) (dataValue.num 0.18)) "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.live "bottomMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.neg (ui.lookup s "width")) (dataValue.num 0.12)) "anchors"
-      ui.num "rotation" 18.0
-      ui.num "radius" 8.0
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "image")
-      ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "title")
-    ui.Widget "Column"
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.value "margins" (dataValue.num 16.0) "anchors"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+            value1 = (num 3.0)
+          (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "tile") "tint"), value1])
+    HoverHandler
+      @id hover
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+    TapHandler
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "tile") "clicked" []))
+    Cover
+      visible: sne (get (ui.lookup s "tile") "image") (str "")
+      width: mul (get (ui.lookup s "tile") "height") (num 0.82)
+      height: ui.lookup s "width"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.rightMargin: mul (neg (ui.lookup s "width")) (num 0.18)
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      anchors.bottomMargin: mul (neg (ui.lookup s "width")) (num 0.12)
+      rotation: 18.0
+      radius: 8.0
+      source: get (ui.lookup s "tile") "image"
+      seed: get (ui.lookup s "tile") "title"
+    Column
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.top: get (ui.lookup s "parent") "top"
+      ui.value "margins" (num 16.0) "anchors"
+      anchors.right: get (ui.lookup s "parent") "right"
       ui.bind "rightMargin" Column_anchors_rightMargin "anchors"
-      ui.num "spacing" 4.0
-      ui.Widget "Text"
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "title")
-        ui.text "color" "#ffffff"
+      spacing: 4.0
+      Text
+        width: get (ui.lookup s "parent") "width"
+        text: get (ui.lookup s "tile") "title"
+        color: "#ffffff"
         ui.bind "pixelSize" Text_font_pixelSize "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.Widget "Text"
-        ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (ui.lookup s "text") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "subtitle")
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.75)])
+        font.weight: get (ui.lookup s "Font") "Bold"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+      Text
+        width: get (ui.lookup s "parent") "width"
+        visible: sne (ui.lookup s "text") (str "")
+        text: get (ui.lookup s "tile") "subtitle"
+        color:
+          (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.75)])
         ui.bind "pixelSize" Text_font_pixelSize2 "font"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+        wrapMode: get (ui.lookup s "Text") "WordWrap"
 
 pub def register -> ()
   ui_items.init

@@ -1,302 +1,294 @@
+from ui_values import orDefault
 ## Generated from ui/YouTubeEngine.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, ge, call_method, lookup, get
+from ui_values import num, undefined, assign, bool, str, neg, truthy, lnot
+from ui_values import seq, invoke, sne, gt, add, fun, Call, set
+from ui_values import sub
 
 
-pub def isWatchOnly context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  return (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.lookup context scopeObject locals "memory") "watchOnly")]) "indexOf" [(dataValue.lookup context scopeObject locals "id")]) (dataValue.num 0.0))
-  dataValue.undefined
+pub def isWatchOnly context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  return (ge (call_method (call_method (lookup context scopeObject locals "JSON") "parse" [(get (lookup context scopeObject locals "memory") "watchOnly")]) "indexOf" [(lookup context scopeObject locals "id")]) (num 0.0))
+  undefined
 
-pub def restartPage context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "reason" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "id" (dataValue.lookup context scopeObject locals "videoId")
-  dataValue.obj_put locals "at" (dataValue.lookup context scopeObject locals "position")
-  _ = (dataValue.assign context scopeObject locals "watchMode" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "watchAd" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "videoId" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "playerState" (dataValue.neg (dataValue.num 1.0)))
-  _ = (dataValue.assign context scopeObject locals "lastAnswer" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []))
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "id"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "restartedFor") (dataValue.lookup context scopeObject locals "id"))
-    _ = (dataValue.invoke context scopeObject locals "failed" [(dataValue.num 1005.0), (dataValue.invoke context scopeObject locals "describe" [(dataValue.num 1005.0)])])
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "restartedFor" (dataValue.lookup context scopeObject locals "id"))
-  _ = (dataValue.invoke context scopeObject locals "pageRestarted" [(dataValue.lookup context scopeObject locals "at")])
-  dataValue.undefined
+pub def restartPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "reason" (arg arguments 0)
+  obj_put locals "id" (lookup context scopeObject locals "videoId")
+  obj_put locals "at" (lookup context scopeObject locals "position")
+  assign context scopeObject locals "watchMode" (bool false)
+  assign context scopeObject locals "watchAd" (bool false)
+  assign context scopeObject locals "videoId" (str "")
+  assign context scopeObject locals "playerState" (neg (num 1.0))
+  assign context scopeObject locals "lastAnswer" (call_method (lookup context scopeObject locals "Date") "now" [])
+  if truthy (lnot (lookup context scopeObject locals "id"))
+    return undefined
+  if truthy (seq (lookup context scopeObject locals "restartedFor") (lookup context scopeObject locals "id"))
+    invoke context scopeObject locals "failed" [(num 1005.0), (invoke context scopeObject locals "describe" [(num 1005.0)])]
+    return undefined
+  assign context scopeObject locals "restartedFor" (lookup context scopeObject locals "id")
+  invoke context scopeObject locals "pageRestarted" [(lookup context scopeObject locals "at")]
+  undefined
 
-pub def pollEmbedded context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "raw" (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioStatus" [])
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "raw"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "lastAnswer" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []))
-  dataValue.obj_put locals "status" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "raw")])
-  _ = (dataValue.assign context scopeObject locals "ready" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "canDecrypt" (dataValue.bool false))
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "videoId") (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "playerState" (dataValue.get (dataValue.lookup context scopeObject locals "status") "state"))
-    _ = (dataValue.assign context scopeObject locals "position" (dataValue.get (dataValue.lookup context scopeObject locals "status") "time"))
-    if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "status") "duration") (dataValue.num 0.0))
-      _ = (dataValue.assign context scopeObject locals "duration" (dataValue.get (dataValue.lookup context scopeObject locals "status") "duration"))
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "status") "state") (dataValue.num 1.0))
-      _ = (dataValue.assign context scopeObject locals "begun" (dataValue.bool true))
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "status") "error")
-    _ = (dataValue.invoke context scopeObject locals "failed" [(dataValue.get (dataValue.lookup context scopeObject locals "status") "error"), (dataValue.invoke context scopeObject locals "describe" [(dataValue.get (dataValue.lookup context scopeObject locals "status") "error")])])
+pub def pollEmbedded context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "raw" (call_method (lookup context scopeObject locals "Backend") "_audioStatus" [])
+  if truthy (lnot (lookup context scopeObject locals "raw"))
+    return undefined
+  assign context scopeObject locals "lastAnswer" (call_method (lookup context scopeObject locals "Date") "now" [])
+  obj_put locals "status" (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "raw")])
+  assign context scopeObject locals "ready" (bool true)
+  assign context scopeObject locals "canDecrypt" (bool false)
+  if truthy (sne (lookup context scopeObject locals "videoId") (str ""))
+    assign context scopeObject locals "playerState" (get (lookup context scopeObject locals "status") "state")
+    assign context scopeObject locals "position" (get (lookup context scopeObject locals "status") "time")
+    if truthy (gt (get (lookup context scopeObject locals "status") "duration") (num 0.0))
+      assign context scopeObject locals "duration" (get (lookup context scopeObject locals "status") "duration")
+    if truthy (seq (get (lookup context scopeObject locals "status") "state") (num 1.0))
+      assign context scopeObject locals "begun" (bool true)
+  if truthy (get (lookup context scopeObject locals "status") "error")
+    invoke context scopeObject locals "failed" [(get (lookup context scopeObject locals "status") "error"), (invoke context scopeObject locals "describe" [(get (lookup context scopeObject locals "status") "error")])]
   else
-    mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "status") "ended")
-    if dataValue.truthy _q_t10
-      _q_t10 = (dataValue.sne (dataValue.lookup context scopeObject locals "videoId") (dataValue.str ""))
-    if dataValue.truthy _q_t10
-      _ = (dataValue.invoke context scopeObject locals "ended" [])
-  dataValue.undefined
+    mut value10 = (get (lookup context scopeObject locals "status") "ended")
+    if truthy value10
+      value10 = (sne (lookup context scopeObject locals "videoId") (str ""))
+    if truthy value10
+      invoke context scopeObject locals "ended" []
+  undefined
 
-pub def describe context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "code" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 2.0))
-    return (dataValue.str "YouTube didn't recognise this video.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 5.0))
-    return (dataValue.str "YouTube's player couldn't play this video.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 100.0))
-    return (dataValue.str "This video was removed or made private.")
-  mut _q_t12 = (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 101.0))
-  if not (dataValue.truthy _q_t12)
-    _q_t12 = (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 150.0))
-  mut _q_t11 = _q_t12
-  if not (dataValue.truthy _q_t11)
-    _q_t11 = (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 153.0))
-  if dataValue.truthy _q_t11
-    return (dataValue.str "This video's owner doesn't allow it to play outside youtube.com.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1001.0))
-    return (dataValue.str "Bandcamp's audio stopped loading.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1002.0))
-    return (dataValue.str "SoundCloud's player couldn't play this song.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1003.0))
-    return (dataValue.str "Mixcloud's player couldn't play this show.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1004.0))
-    return (dataValue.str "Mixcloud's player can't load this show's audio.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1005.0))
-    return (dataValue.str "The player stopped working twice.")
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "code") (dataValue.num 1006.0))
-    return (dataValue.str "The player didn't start it within 45 seconds.")
-  return (dataValue.add (dataValue.add (dataValue.str "The player stopped (error ") (dataValue.lookup context scopeObject locals "code")) (dataValue.str ")."))
-  dataValue.undefined
+pub def describe context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "code" (arg arguments 0)
+  if truthy (seq (lookup context scopeObject locals "code") (num 2.0))
+    return (str "YouTube didn't recognise this video.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 5.0))
+    return (str "YouTube's player couldn't play this video.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 100.0))
+    return (str "This video was removed or made private.")
+  mut value12 = (seq (lookup context scopeObject locals "code") (num 101.0))
+  if not (truthy value12)
+    value12 = (seq (lookup context scopeObject locals "code") (num 150.0))
+  mut value11 = value12
+  if not (truthy value11)
+    value11 = (seq (lookup context scopeObject locals "code") (num 153.0))
+  if truthy value11
+    return (str "This video's owner doesn't allow it to play outside youtube.com.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1001.0))
+    return (str "Bandcamp's audio stopped loading.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1002.0))
+    return (str "SoundCloud's player couldn't play this song.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1003.0))
+    return (str "Mixcloud's player couldn't play this show.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1004.0))
+    return (str "Mixcloud's player can't load this show's audio.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1005.0))
+    return (str "The player stopped working twice.")
+  if truthy (seq (lookup context scopeObject locals "code") (num 1006.0))
+    return (str "The player didn't start it within 45 seconds.")
+  return (add (add (str "The player stopped (error ") (lookup context scopeObject locals "code")) (str ")."))
+  undefined
 
 pub def build_YouTubeEngine buildRequest:ui_core.BuildReq -> i64
   ui.mount "YouTubeEngine" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "engine"
-    ui.property "ready" "bool" (dataValue.bool false)
-    ui.property "playerState" "int" (dataValue.num 0.0)
-    ui.property "position" "real" (dataValue.num 0.0)
-    ui.property "duration" "real" (dataValue.num 0.0)
-    ui.property "videoId" "string" (dataValue.str "")
-    ui.property "canDecrypt" "bool" (dataValue.bool false)
-    ui.readonly "playing" "bool" (dataValue.bool false)
-    ui.readonly "buffering" "bool" (dataValue.bool false)
-    ui.property "watchMode" "bool" (dataValue.bool false)
-    ui.property "watchAd" "bool" (dataValue.bool false)
-    ui.property "volume" "int" (dataValue.num 0.0)
-    ui.property "watchOpened" "double" (dataValue.num 0.0)
-    ui.property "watchState" "int" (dataValue.num 0.0)
-    ui.property "settingsReady" "bool" (dataValue.bool false)
-    ui.property "memory" "var" (dataValue.undefined)
-    ui.property "unreachable" "string" (dataValue.str "")
-    ui.property "loadedAt" "double" (dataValue.num 0.0)
-    ui.property "lastAnswer" "double" (dataValue.num 0.0)
-    ui.property "begun" "bool" (dataValue.bool false)
-    ui.property "restartedFor" "string" (dataValue.str "")
-    ui.property "reloading" "bool" (dataValue.bool false)
-    ui.property "held" "bool" (dataValue.bool false)
+  Item
+    @id engine
+    @property ready: bool = (bool false)
+    @property playerState: int = (num 0.0)
+    @property position: real = (num 0.0)
+    @property duration: real = (num 0.0)
+    @property videoId: string = (str "")
+    @property canDecrypt: bool = (bool false)
+    @readonly playing: bool = (bool false)
+    @readonly buffering: bool = (bool false)
+    @property watchMode: bool = (bool false)
+    @property watchAd: bool = (bool false)
+    @property volume: int = (num 0.0)
+    @property watchOpened: double = (num 0.0)
+    @property watchState: int = (num 0.0)
+    @property settingsReady: bool = (bool false)
+    @property memory: var = (undefined)
+    @property unreachable: string = (str "")
+    @property loadedAt: double = (num 0.0)
+    @property lastAnswer: double = (num 0.0)
+    @property begun: bool = (bool false)
+    @property restartedFor: string = (str "")
+    @property reloading: bool = (bool false)
+    @property held: bool = (bool false)
     ui.signal "ended" []
     ui.signal "failed" ["code", "message"]
     ui.signal "pageRestarted" ["position"]
     ui.method "isWatchOnly" isWatchOnly
     ui.method "rememberWatchOnly" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "list" (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.get (dataValue.lookup context scopeObject locals "memory") "watchOnly")]) "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.arg invocation.args 0) (dataValue.lookup context scopeObject locals "id"))))])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "list") "unshift" [(dataValue.lookup context scopeObject locals "id")])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "memory") "watchOnly" (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.call_method (dataValue.lookup context scopeObject locals "list") "slice" [(dataValue.num 0.0), (dataValue.num 500.0)])]))
-      mut _q_t0 = (dataValue.lookup context scopeObject locals "settingsReady")
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "allowStatePersistence" [])
-      if dataValue.truthy _q_t0
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "memory") "sync" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      obj_put locals "list" (call_method (call_method (lookup context scopeObject locals "JSON") "parse" [(get (lookup context scopeObject locals "memory") "watchOnly")]) "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (arg invocation.args 0) (lookup context scopeObject locals "id"))))])
+      call_method (lookup context scopeObject locals "list") "unshift" [(lookup context scopeObject locals "id")]
+      set (lookup context scopeObject locals "memory") "watchOnly" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "list") "slice" [(num 0.0), (num 500.0)])])
+      mut value0 = (lookup context scopeObject locals "settingsReady")
+      if truthy value0
+        value0 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      if truthy value0
+        call_method (lookup context scopeObject locals "memory") "sync" []
+      undefined
     ui.method "reset" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "start" (dataValue.arg arguments 1)
-      _ = (dataValue.assign context scopeObject locals "unreachable" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "loadedAt" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []))
-      _ = (dataValue.assign context scopeObject locals "lastAnswer" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []))
-      _ = (dataValue.assign context scopeObject locals "begun" (dataValue.bool false))
-      _ = (dataValue.assign context scopeObject locals "held" (dataValue.bool false))
-      _ = (dataValue.assign context scopeObject locals "videoId" (dataValue.lookup context scopeObject locals "id"))
-      mut _q_t1 = (dataValue.lookup context scopeObject locals "start")
-      if not (dataValue.truthy _q_t1)
-        _q_t1 = (dataValue.num 0.0)
-      _ = (dataValue.assign context scopeObject locals "position" _q_t1)
-      _ = (dataValue.assign context scopeObject locals "duration" (dataValue.num 0.0))
-      _ = (dataValue.assign context scopeObject locals "playerState" (dataValue.num 3.0))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      obj_put locals "start" (arg arguments 1)
+      assign context scopeObject locals "unreachable" (str "")
+      assign context scopeObject locals "loadedAt" (call_method (lookup context scopeObject locals "Date") "now" [])
+      assign context scopeObject locals "lastAnswer" (call_method (lookup context scopeObject locals "Date") "now" [])
+      assign context scopeObject locals "begun" (bool false)
+      assign context scopeObject locals "held" (bool false)
+      assign context scopeObject locals "videoId" (lookup context scopeObject locals "id")
+      value1 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+      assign context scopeObject locals "position" value1
+      assign context scopeObject locals "duration" (num 0.0)
+      assign context scopeObject locals "playerState" (num 3.0)
+      undefined
     ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "start" (dataValue.arg arguments 1)
-      _ = (dataValue.invoke context scopeObject locals "reset" [(dataValue.lookup context scopeObject locals "id"), (dataValue.lookup context scopeObject locals "start")])
-      mut _q_t2 = (dataValue.lookup context scopeObject locals "start")
-      if not (dataValue.truthy _q_t2)
-        _q_t2 = (dataValue.num 0.0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioLoad" [(dataValue.str "yt"), (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "id")]), _q_t2])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      obj_put locals "start" (arg arguments 1)
+      invoke context scopeObject locals "reset" [(lookup context scopeObject locals "id"), (lookup context scopeObject locals "start")]
+      value2 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+      call_method (lookup context scopeObject locals "Backend") "_audioLoad" [(str "yt"), (invoke context scopeObject locals "String" [(lookup context scopeObject locals "id")]), value2]
+      undefined
     ui.method "loadAudio" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "url" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "start" (dataValue.arg arguments 1)
-      _ = (dataValue.invoke context scopeObject locals "reset" [(dataValue.add (dataValue.str "audio:") (dataValue.lookup context scopeObject locals "url")), (dataValue.lookup context scopeObject locals "start")])
-      mut _q_t3 = (dataValue.lookup context scopeObject locals "start")
-      if not (dataValue.truthy _q_t3)
-        _q_t3 = (dataValue.num 0.0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioLoad" [(dataValue.str "audio"), (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "url")]), _q_t3])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "url" (arg arguments 0)
+      obj_put locals "start" (arg arguments 1)
+      invoke context scopeObject locals "reset" [(add (str "audio:") (lookup context scopeObject locals "url")), (lookup context scopeObject locals "start")]
+      value3 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+      call_method (lookup context scopeObject locals "Backend") "_audioLoad" [(str "audio"), (invoke context scopeObject locals "String" [(lookup context scopeObject locals "url")]), value3]
+      undefined
     ui.method "loadSoundCloud" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "trackId" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "start" (dataValue.arg arguments 1)
-      _ = (dataValue.invoke context scopeObject locals "reset" [(dataValue.add (dataValue.str "soundcloud:") (dataValue.lookup context scopeObject locals "trackId")), (dataValue.lookup context scopeObject locals "start")])
-      mut _q_t4 = (dataValue.lookup context scopeObject locals "start")
-      if not (dataValue.truthy _q_t4)
-        _q_t4 = (dataValue.num 0.0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioLoad" [(dataValue.str "sc"), (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "trackId")]), _q_t4])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "trackId" (arg arguments 0)
+      obj_put locals "start" (arg arguments 1)
+      invoke context scopeObject locals "reset" [(add (str "soundcloud:") (lookup context scopeObject locals "trackId")), (lookup context scopeObject locals "start")]
+      value4 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+      call_method (lookup context scopeObject locals "Backend") "_audioLoad" [(str "sc"), (invoke context scopeObject locals "String" [(lookup context scopeObject locals "trackId")]), value4]
+      undefined
     ui.method "loadMixcloud" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "key" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "start" (dataValue.arg arguments 1)
-      _ = (dataValue.invoke context scopeObject locals "reset" [(dataValue.add (dataValue.str "mixcloud:") (dataValue.lookup context scopeObject locals "key")), (dataValue.lookup context scopeObject locals "start")])
-      mut _q_t5 = (dataValue.lookup context scopeObject locals "start")
-      if not (dataValue.truthy _q_t5)
-        _q_t5 = (dataValue.num 0.0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioLoad" [(dataValue.str "mc"), (dataValue.invoke context scopeObject locals "String" [(dataValue.lookup context scopeObject locals "key")]), _q_t5])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "key" (arg arguments 0)
+      obj_put locals "start" (arg arguments 1)
+      invoke context scopeObject locals "reset" [(add (str "mixcloud:") (lookup context scopeObject locals "key")), (lookup context scopeObject locals "start")]
+      value5 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+      call_method (lookup context scopeObject locals "Backend") "_audioLoad" [(str "mc"), (invoke context scopeObject locals "String" [(lookup context scopeObject locals "key")]), value5]
+      undefined
     ui.method "play" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "held" (dataValue.bool false))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioPlay" [])
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "held" (bool false)
+      call_method (lookup context scopeObject locals "Backend") "_audioPlay" []
+      undefined
     ui.method "pause" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "held" (dataValue.bool true))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioPause" [])
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "held" (bool true)
+      call_method (lookup context scopeObject locals "Backend") "_audioPause" []
+      undefined
     ui.method "stop" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "videoId" (dataValue.str ""))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioStop" [])
-      _ = (dataValue.assign context scopeObject locals "playerState" (dataValue.neg (dataValue.num 1.0)))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "videoId" (str "")
+      call_method (lookup context scopeObject locals "Backend") "_audioStop" []
+      assign context scopeObject locals "playerState" (neg (num 1.0))
+      undefined
     ui.method "seek" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "position" (dataValue.lookup context scopeObject locals "seconds"))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioSeek" [(dataValue.lookup context scopeObject locals "seconds")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "seconds" (arg arguments 0)
+      assign context scopeObject locals "position" (lookup context scopeObject locals "seconds")
+      call_method (lookup context scopeObject locals "Backend") "_audioSeek" [(lookup context scopeObject locals "seconds")]
+      undefined
     ui.method "setVolume" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "percent" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "volume" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.lookup context scopeObject locals "percent")]))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "_audioSetVolume" [(dataValue.lookup context scopeObject locals "volume")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "percent" (arg arguments 0)
+      assign context scopeObject locals "volume" (call_method (lookup context scopeObject locals "Math") "round" [(lookup context scopeObject locals "percent")])
+      call_method (lookup context scopeObject locals "Backend") "_audioSetVolume" [(lookup context scopeObject locals "volume")]
+      undefined
     ui.method "checkStalled" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "now" (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" [])
-      mut _q_t9 = (dataValue.lnot (dataValue.lookup context scopeObject locals "begun"))
-      if dataValue.truthy _q_t9
-        _q_t9 = (dataValue.lnot (dataValue.lookup context scopeObject locals "held"))
-      mut _q_t8 = _q_t9
-      if dataValue.truthy _q_t8
-        _q_t8 = (dataValue.sne (dataValue.lookup context scopeObject locals "playerState") (dataValue.num 2.0))
-      mut _q_t7 = _q_t8
-      if dataValue.truthy _q_t7
-        _q_t7 = (dataValue.gt (dataValue.lookup context scopeObject locals "loadedAt") (dataValue.num 0.0))
-      mut _q_t6 = _q_t7
-      if dataValue.truthy _q_t6
-        _q_t6 = (dataValue.gt (dataValue.sub (dataValue.lookup context scopeObject locals "now") (dataValue.lookup context scopeObject locals "loadedAt")) (dataValue.num 45000.0))
-      if dataValue.truthy _q_t6
-        _ = (dataValue.assign context scopeObject locals "loadedAt" (dataValue.num 0.0))
-        _ = (dataValue.invoke context scopeObject locals "failed" [(dataValue.num 1006.0), (dataValue.invoke context scopeObject locals "describe" [(dataValue.num 1006.0)])])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "now" (call_method (lookup context scopeObject locals "Date") "now" [])
+      mut value9 = (lnot (lookup context scopeObject locals "begun"))
+      if truthy value9
+        value9 = (lnot (lookup context scopeObject locals "held"))
+      mut value8 = value9
+      if truthy value8
+        value8 = (sne (lookup context scopeObject locals "playerState") (num 2.0))
+      mut value7 = value8
+      if truthy value7
+        value7 = (gt (lookup context scopeObject locals "loadedAt") (num 0.0))
+      mut value6 = value7
+      if truthy value6
+        value6 = (gt (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "loadedAt")) (num 45000.0))
+      if truthy value6
+        assign context scopeObject locals "loadedAt" (num 0.0)
+        invoke context scopeObject locals "failed" [(num 1006.0), (invoke context scopeObject locals "describe" [(num 1006.0)])]
+      undefined
     ui.method "restartPage" restartPage
     ui.method "pollEmbedded" pollEmbedded
     ui.method "describe" describe
-    ui.flag "ready" true
-    ui.live "playerState" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.num "position" 0.0
-    ui.num "duration" 0.0
-    ui.text "videoId" ""
-    ui.flag "canDecrypt" false
-    ui.live "playing" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (ui.lookup s "playerState") (dataValue.num 1.0))
-    ui.live "buffering" fn (s:ui.Scope) -> ui.Value
-      mut _q_t13 = (dataValue.seq (ui.lookup s "playerState") (dataValue.num 3.0))
-      if not (dataValue.truthy _q_t13)
-        _q_t13 = (dataValue.seq (ui.lookup s "playerState") (dataValue.neg (dataValue.num 1.0)))
-      _q_t13
-    ui.flag "watchMode" false
-    ui.flag "watchAd" false
-    ui.num "volume" 80.0
-    ui.num "watchOpened" 0.0
-    ui.live "watchState" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.flag "settingsReady" false
+    ready: true
+    playerState: neg (num 1.0)
+    position: 0.0
+    duration: 0.0
+    videoId: ""
+    canDecrypt: false
+    playing: seq (ui.lookup s "playerState") (num 1.0)
+    buffering:
+      mut value13 = (seq (ui.lookup s "playerState") (num 3.0))
+      if not (truthy value13)
+        value13 = (seq (ui.lookup s "playerState") (neg (num 1.0)))
+      value13
+    watchMode: false
+    watchAd: false
+    volume: 80.0
+    watchOpened: 0.0
+    watchState: neg (num 1.0)
+    settingsReady: false
     ui.reference "memory" 1
-    ui.text "unreachable" ""
-    ui.num "loadedAt" 0.0
-    ui.num "lastAnswer" 0.0
-    ui.flag "begun" false
-    ui.text "restartedFor" ""
-    ui.flag "reloading" false
-    ui.flag "held" false
-    ui.explicit "width"
-    ui.num "width" 1.0
-    ui.explicit "height"
-    ui.num "height" 1.0
-    ui.num "opacity" 0.0
-    ui.flag "enabled" false
+    unreachable: ""
+    loadedAt: 0.0
+    lastAnswer: 0.0
+    begun: false
+    restartedFor: ""
+    reloading: false
+    held: false
+    width: 1.0
+    height: 1.0
+    opacity: 0.0
+    enabled: false
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "settingsReady" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "settingsReady" (bool true)
+      undefined
     ui.on "playerStateChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "playerState") (dataValue.num 1.0))
-        _ = (dataValue.assign context scopeObject locals "begun" (dataValue.bool true))
-        _ = (dataValue.assign context scopeObject locals "restartedFor" (dataValue.str ""))
-      dataValue.undefined
-    ui.Widget "Settings"
-      ui.property "watchOnly" "string" (dataValue.str "")
-      ui.text "watchOnly" "[]"
-      ui.text "category" "youtube"
-    ui.Widget "Timer"
-      ui.num "interval" 250.0
-      ui.flag "repeat" true
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sne (dataValue.get (ui.lookup s "engine") "videoId") (dataValue.str ""))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "engine") "pollEmbedded" []))
-    ui.Widget "Timer"
-      ui.num "interval" 1000.0
-      ui.flag "repeat" true
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sne (dataValue.get (ui.lookup s "engine") "videoId") (dataValue.str ""))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "engine") "checkStalled" []))
+      locals = rootScope
+      if truthy (seq (lookup context scopeObject locals "playerState") (num 1.0))
+        assign context scopeObject locals "begun" (bool true)
+        assign context scopeObject locals "restartedFor" (str "")
+      undefined
+    Settings
+      @property watchOnly: string = (str "")
+      watchOnly: "[]"
+      category: "youtube"
+    Timer
+      interval: 250.0
+      repeat: true
+      running:
+        (sne (get (ui.lookup s "engine") "videoId") (str ""))
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "engine") "pollEmbedded" []))
+    Timer
+      interval: 1000.0
+      repeat: true
+      running:
+        (sne (get (ui.lookup s "engine") "videoId") (str ""))
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "engine") "checkStalled" []))
 
 pub def register -> ()
   ui_items.init

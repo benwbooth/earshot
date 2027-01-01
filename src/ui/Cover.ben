@@ -1,131 +1,121 @@
+from ui_values import orDefault
 ## Generated from ui/Cover.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, obj_put, num, lookup, truthy, str
+from ui_values import to_num, add, assign, lt, get, ushr, mul, call_method
+from ui_values import get_idx, mod, undefined, bool, arr, rootScope, div, sne
+from ui_values import seq
 
 
-pub def root_colorsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "h" (dataValue.num 0.0)
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "seed")
-  if not (dataValue.truthy _q_t1)
-    _q_t1 = (dataValue.lookup context scopeObject locals "source")
-  mut _q_t0 = _q_t1
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.str "")
-  dataValue.obj_put locals "text" _q_t0
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t2 = true
+pub def root_colorsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "h" (num 0.0)
+  mut value1 = (lookup context scopeObject locals "seed")
+  if not (truthy value1)
+    value1 = (lookup context scopeObject locals "source")
+  value0 = orDefault value1 (str "")
+  obj_put locals "text" value0
+  obj_put locals "i" (num 0.0)
+  mut value2 = true
   while true
-    if not _q_t2
-      _q_t3 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t4 = dataValue.add _q_t3 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t4
-      _ = _q_t4
-    _q_t2 = false
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "text") "length")))
+    if not value2
+      value3 = num (to_num (lookup context scopeObject locals "i"))
+      value4 = add value3 (num 1.0)
+      assign context scopeObject locals "i" value4
+      value4
+    value2 = false
+    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length")))
       break
-    _ = (dataValue.assign context scopeObject locals "h" (dataValue.ushr (dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "h") (dataValue.num 31.0)) (dataValue.call_method (dataValue.lookup context scopeObject locals "text") "charCodeAt" [(dataValue.lookup context scopeObject locals "i")])) (dataValue.num 0.0)))
-  return (dataValue.get_idx (dataValue.lookup context scopeObject locals "swatches") (dataValue.mod (dataValue.lookup context scopeObject locals "h") (dataValue.get (dataValue.lookup context scopeObject locals "swatches") "length")))
-  dataValue.undefined
+    assign context scopeObject locals "h" (ushr (add (mul (lookup context scopeObject locals "h") (num 31.0)) (call_method (lookup context scopeObject locals "text") "charCodeAt" [(lookup context scopeObject locals "i")])) (num 0.0))
+  return (get_idx (lookup context scopeObject locals "swatches") (mod (lookup context scopeObject locals "h") (get (lookup context scopeObject locals "swatches") "length")))
+  undefined
 
 pub def build_Cover buildRequest:ui_core.BuildReq -> i64
   ui.mount "Cover" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "root"
-    ui.property "source" "string" (dataValue.str "")
-    ui.property "radius" "real" (dataValue.num 0.0)
-    ui.property "seed" "string" (dataValue.str "")
-    ui.property "round" "bool" (dataValue.bool false)
-    ui.property "placeholderIcon" "string" (dataValue.str "")
-    ui.readonly "swatches" "var" (dataValue.undefined)
-    ui.readonly "colors" "var" (dataValue.undefined)
-    ui.num "radius" 8.0
-    ui.text "seed" ""
-    ui.flag "round" false
-    ui.text "placeholderIcon" "music"
-    ui.live "swatches" fn (s:ui.Scope) -> ui.Value
-      (dataValue.arr [(dataValue.arr [(dataValue.str "#ff5f7e"), (dataValue.str "#7a5cff")]), (dataValue.arr [(dataValue.str "#3db8ff"), (dataValue.str "#3ddc97")]), (dataValue.arr [(dataValue.str "#ff8a3d"), (dataValue.str "#ff5f7e")]), (dataValue.arr [(dataValue.str "#7a5cff"), (dataValue.str "#3db8ff")]), (dataValue.arr [(dataValue.str "#f5c542"), (dataValue.str "#ff8a3d")]), (dataValue.arr [(dataValue.str "#3ddc97"), (dataValue.str "#7a5cff")])])
+  Item
+    @id root
+    @property source: string = (str "")
+    @property radius: real = (num 0.0)
+    @property seed: string = (str "")
+    @property round: bool = (bool false)
+    @property placeholderIcon: string = (str "")
+    @readonly swatches: var = (undefined)
+    @readonly colors: var = (undefined)
+    radius: 8.0
+    seed: ""
+    round: false
+    placeholderIcon: "music"
+    swatches:
+      (arr [(arr [(str "#ff5f7e"), (str "#7a5cff")]), (arr [(str "#3db8ff"), (str "#3ddc97")]), (arr [(str "#ff8a3d"), (str "#ff5f7e")]), (arr [(str "#7a5cff"), (str "#3db8ff")]), (arr [(str "#f5c542"), (str "#ff8a3d")]), (arr [(str "#3ddc97"), (str "#7a5cff")])])
     ui.bind "colors" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (root_colorsCallback context scopeObject locals [])
-    ui.Widget "Rectangle"
-      ui.id "placeholder"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "round")
-          _q_t5 = (dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-        else
-          _q_t5 = (dataValue.get (ui.lookup s "root") "radius")
-        _q_t5
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sne (dataValue.get (ui.lookup s "image") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+    Rectangle
+      @id placeholder
+      anchors.fill: ui.lookup s "parent"
+      radius:
+        value5 = if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
+        value5
+      visible:
+        (sne (get (ui.lookup s "image") "status") (get (ui.lookup s "Image") "Ready"))
       ui.reference "gradient" 2
-      ui.Widget "Gradient"
-        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Vertical")
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get_idx (dataValue.get (ui.lookup s "root") "colors") (dataValue.num 0.0)), (dataValue.num 1.6)])
-        ui.Widget "GradientStop"
-          ui.num "position" 1.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get_idx (dataValue.get (ui.lookup s "root") "colors") (dataValue.num 1.0)), (dataValue.num 2.2)])
-      ui.Widget "Icon"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "placeholderIcon")
-        ui.live "size" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 14.0), (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "parent") "width"), (dataValue.get (ui.lookup s "parent") "height")]) (dataValue.num 0.32))])
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.55)])
-    ui.Widget "Image"
-      ui.id "image"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
-      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectCrop")
-      ui.flag "asynchronous" true
-      ui.flag "cache" true
-      ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 64.0), (dataValue.mul (dataValue.get (ui.lookup s "root") "width") (dataValue.num 2.0))]), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 64.0), (dataValue.mul (dataValue.get (ui.lookup s "root") "height") (dataValue.num 2.0))])])
-      ui.flag "visible" false
-    ui.Widget "Rectangle"
-      ui.id "mask"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "radius" fn (s:ui.Scope) -> ui.Value
-        mut _q_t6 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "round")
-          _q_t6 = (dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
-        else
-          _q_t6 = (dataValue.get (ui.lookup s "root") "radius")
-        _q_t6
-      ui.flag "visible" false
-      ui.value "enabled" (dataValue.bool true) "layer"
-    ui.Widget "MultiEffect"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "image")
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.seq (dataValue.get (ui.lookup s "image") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
-      ui.flag "maskEnabled" true
-      ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mask")
-      ui.num "maskThresholdMin" 0.5
-      ui.num "maskSpreadAtMin" 1.0
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "visible")
-          _q_t7 = (dataValue.num 1.0)
-        else
-          _q_t7 = (dataValue.num 0.0)
-        _q_t7
-      ui.Widget "Behavior"
+      Gradient
+        orientation: get (ui.lookup s "Gradient") "Vertical"
+        GradientStop
+          position: 0.0
+          color:
+            (call_method (ui.lookup s "Qt") "darker" [(get_idx (get (ui.lookup s "root") "colors") (num 0.0)), (num 1.6)])
+        GradientStop
+          position: 1.0
+          color:
+            (call_method (ui.lookup s "Qt") "darker" [(get_idx (get (ui.lookup s "root") "colors") (num 1.0)), (num 2.2)])
+      Icon
+        anchors.centerIn: ui.lookup s "parent"
+        name: get (ui.lookup s "root") "placeholderIcon"
+        size:
+          (call_method (ui.lookup s "Math") "max" [(num 14.0), (mul (call_method (ui.lookup s "Math") "min" [(get (ui.lookup s "parent") "width"), (get (ui.lookup s "parent") "height")]) (num 0.32))])
+        color:
+          (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.55)])
+    Image
+      @id image
+      anchors.fill: ui.lookup s "parent"
+      source: get (ui.lookup s "root") "source"
+      fillMode: get (ui.lookup s "Image") "PreserveAspectCrop"
+      asynchronous: true
+      cache: true
+      sourceSize:
+        (call_method (ui.lookup s "Qt") "size" [(call_method (ui.lookup s "Math") "max" [(num 64.0), (mul (get (ui.lookup s "root") "width") (num 2.0))]), (call_method (ui.lookup s "Math") "max" [(num 64.0), (mul (get (ui.lookup s "root") "height") (num 2.0))])])
+      visible: false
+    Rectangle
+      @id mask
+      anchors.fill: ui.lookup s "parent"
+      radius:
+        value6 = if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
+        value6
+      visible: false
+      ui.value "enabled" (bool true) "layer"
+    MultiEffect
+      anchors.fill: ui.lookup s "parent"
+      source: ui.lookup s "image"
+      visible:
+        (seq (get (ui.lookup s "image") "status") (get (ui.lookup s "Image") "Ready"))
+      maskEnabled: true
+      maskSource: ui.lookup s "mask"
+      maskThresholdMin: 0.5
+      maskSpreadAtMin: 1.0
+      opacity:
+        value7 = if truthy (ui.lookup s "visible") then (num 1.0) else (num 0.0)
+        value7
+      Behavior
         ui.reference "animation" 10
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 200.0
+        NumberAnimation
+          duration: 200.0
           ui.reference "target" 8
-          ui.text "property" "opacity"
+          property: "opacity"
 
 pub def register -> ()
   ui_items.init

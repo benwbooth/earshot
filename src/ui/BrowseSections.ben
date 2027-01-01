@@ -2,150 +2,141 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Object, Value, childScope, obj_put, arg, set, lookup, undefined
+from ui_values import get, rootScope, new_obj, str, call_method, object, num, get_idx
+from ui_values import arr, mod, fun, Call, truthy, lnot, invoke
 
 
-pub def browse_loadCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "result" (dataValue.arg arguments 0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "Api") "homeCache" (dataValue.lookup context scopeObject locals "result"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "browse") "data_" (dataValue.lookup context scopeObject locals "result"))
-  dataValue.undefined
+pub def browse_loadCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "result" (arg arguments 0)
+  set (lookup context scopeObject locals "Api") "homeCache" (lookup context scopeObject locals "result")
+  set (lookup context scopeObject locals "browse") "data_" (lookup context scopeObject locals "result")
+  undefined
 
-pub def browse_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.undefined
+pub def browse_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  undefined
 
 pub def buildTileCard_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "TileCard"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "eraShelf") "cardWidth")
-    ui.num "implicitHeight" 84.0
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
-    ui.text "subtitle" "Greatest hits"
-    ui.live "tint" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "color")
+  TileCard
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "eraShelf") "cardWidth"
+    implicitHeight: 84.0
+    title: get (ui.lookup s "modelData") "name"
+    subtitle: "Greatest hits"
+    tint: get (ui.lookup s "modelData") "color"
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t0 = dataValue.new_obj
-      dataValue.obj_put _q_t0 "kind" (dataValue.str "era")
-      dataValue.obj_put _q_t0 "id" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "chart"), (dataValue.object _q_t0)])
-      dataValue.undefined
+      locals = rootScope
+      value0 = new_obj
+      obj_put value0 "kind" (str "era")
+      obj_put value0 "id" (get (lookup context scopeObject locals "modelData") "id")
+      call_method (lookup context scopeObject locals "Nav") "open" [(str "chart"), (object value0)]
+      undefined
 
 pub def buildTileCard_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "TileCard"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreShelf") "cardWidth")
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
-    ui.live "image" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "picture")
-    ui.live "tint" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get_idx (dataValue.arr [(dataValue.str "#ff5f7e"), (dataValue.str "#7a5cff"), (dataValue.str "#3db8ff"), (dataValue.str "#3ddc97"), (dataValue.str "#f5c542"), (dataValue.str "#ff8a3d"), (dataValue.str "#d36cff")]) (dataValue.mod (ui.lookup s "index") (dataValue.num 7.0)))
+  TileCard
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "genreShelf") "cardWidth"
+    title: get (ui.lookup s "modelData") "name"
+    image: get (ui.lookup s "modelData") "picture"
+    tint:
+      (get_idx (arr [(str "#ff5f7e"), (str "#7a5cff"), (str "#3db8ff"), (str "#3ddc97"), (str "#f5c542"), (str "#ff8a3d"), (str "#d36cff")]) (mod (ui.lookup s "index") (num 7.0)))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t1 = dataValue.new_obj
-      dataValue.obj_put _q_t1 "kind" (dataValue.str "genre")
-      dataValue.obj_put _q_t1 "id" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "chart"), (dataValue.object _q_t1)])
-      dataValue.undefined
+      locals = rootScope
+      value1 = new_obj
+      obj_put value1 "kind" (str "genre")
+      obj_put value1 "id" (get (lookup context scopeObject locals "modelData") "id")
+      call_method (lookup context scopeObject locals "Nav") "open" [(str "chart"), (object value1)]
+      undefined
 
 pub def buildTileCard_delegate3 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "TileCard"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "radioShelf") "cardWidth")
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
-    ui.live "subtitle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "about")
-    ui.live "tint" fn (s:ui.Scope) -> ui.Value
-      (dataValue.get_idx (dataValue.arr [(dataValue.str "#ff4500"), (dataValue.str "#ff8a3d"), (dataValue.str "#ff5f7e"), (dataValue.str "#d36cff"), (dataValue.str "#7a5cff"), (dataValue.str "#3db8ff")]) (dataValue.mod (ui.lookup s "index") (dataValue.num 6.0)))
+  TileCard
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "radioShelf") "cardWidth"
+    title: get (ui.lookup s "modelData") "name"
+    subtitle: get (ui.lookup s "modelData") "about"
+    tint:
+      (get_idx (arr [(str "#ff4500"), (str "#ff8a3d"), (str "#ff5f7e"), (str "#d36cff"), (str "#7a5cff"), (str "#3db8ff")]) (mod (ui.lookup s "index") (num 6.0)))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t2 = dataValue.new_obj
-      dataValue.obj_put _q_t2 "station" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "radio"), (dataValue.object _q_t2)])
-      dataValue.undefined
+      locals = rootScope
+      value2 = new_obj
+      obj_put value2 "station" (get (lookup context scopeObject locals "modelData") "id")
+      call_method (lookup context scopeObject locals "Nav") "open" [(str "radio"), (object value2)]
+      undefined
 
 pub def build_BrowseSections buildRequest:ui_core.BuildReq -> i64
   ui.mount "BrowseSections" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "ColumnLayout"
-    ui.id "browse"
-    ui.property "data_" "var" (dataValue.undefined)
+  ColumnLayout
+    @id browse
+    @property data_: var = (undefined)
     ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "home" []), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = browse_loadCallback context scopeObject locals invocation.args)), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = browse_loadCallback2 context scopeObject locals invocation.args))])
-      dataValue.undefined
-    ui.live "data_" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Api") "homeCache")
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.num "spacing" 20.0
+      locals = rootScope
+      call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "home" []), (fun "" (fn (invocation:Call) -> Value = browse_loadCallback context scopeObject locals invocation.args)), (fun "" (fn (invocation:Call) -> Value = browse_loadCallback2 context scopeObject locals invocation.args))]
+      undefined
+    data_: get (ui.lookup s "Api") "homeCache"
+    @attached Layout
+      fillWidth: true
+    spacing: 20.0
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "data_"))
-        _ = (dataValue.invoke context scopeObject locals "load" [])
-      dataValue.undefined
-    ui.Widget "SectionHeader"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
-      ui.text "title" "Browse by era"
-    ui.Widget "HorizontalShelf"
-      ui.id "eraShelf"
-      ui.flag "albums" false
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
-      ui.num "minCardWidth" 150.0
-      ui.num "spacing" 14.0
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          mut _q_t4 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "browse") "data_")
-            _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "browse") "data_") "eras")
-          else
-            _q_t4 = (dataValue.arr [])
-          _q_t4
+      locals = rootScope
+      if truthy (lnot (lookup context scopeObject locals "data_"))
+        invoke context scopeObject locals "load" []
+      undefined
+    SectionHeader
+      visible: lnot (lnot (get (ui.lookup s "browse") "data_"))
+      title: "Browse by era"
+    HorizontalShelf
+      @id eraShelf
+      albums: false
+      visible: lnot (lnot (get (ui.lookup s "browse") "data_"))
+      minCardWidth: 150.0
+      spacing: 14.0
+      Repeater
+        model:
+          value4 = if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "eras") else (arr [])
+          value4
         ui.delegate "delegate" "TileCard" buildTileCard_delegate
-    ui.Widget "SectionHeader"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
-      ui.text "title" "Browse by genre"
-    ui.Widget "HorizontalShelf"
-      ui.id "genreShelf"
-      ui.flag "albums" false
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
-      ui.num "minCardWidth" 200.0
-      ui.num "spacing" 14.0
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          mut _q_t5 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "browse") "data_")
-            _q_t5 = (dataValue.get (dataValue.get (ui.lookup s "browse") "data_") "genres")
-          else
-            _q_t5 = (dataValue.arr [])
-          _q_t5
+    SectionHeader
+      visible: lnot (lnot (get (ui.lookup s "browse") "data_"))
+      title: "Browse by genre"
+    HorizontalShelf
+      @id genreShelf
+      albums: false
+      visible: lnot (lnot (get (ui.lookup s "browse") "data_"))
+      minCardWidth: 200.0
+      spacing: 14.0
+      Repeater
+        model:
+          value5 = if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "genres") else (arr [])
+          value5
         ui.delegate "delegate" "TileCard" buildTileCard_delegate2
-    ui.Widget "SectionHeader"
-      ui.text "title" "Reddit radio"
-      ui.text "action" "ALL STATIONS"
-      ui.action "actionClicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "open" [(dataValue.str "radio")]))
-    ui.Widget "HorizontalShelf"
-      ui.id "radioShelf"
-      ui.flag "albums" false
-      ui.num "minCardWidth" 200.0
-      ui.num "spacing" 14.0
-      ui.num "maxRows" 1.0
-      ui.Widget "Repeater"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "radioShelf") "take" [(dataValue.get (dataValue.get_idx (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "Backend") "radioStations" [])]) (dataValue.num 0.0)) "stations")])
+    SectionHeader
+      title: "Reddit radio"
+      action: "ALL STATIONS"
+      ui.action "actionClicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "open" [(str "radio")]))
+    HorizontalShelf
+      @id radioShelf
+      albums: false
+      minCardWidth: 200.0
+      spacing: 14.0
+      maxRows: 1.0
+      Repeater
+        model:
+          (call_method (ui.lookup s "radioShelf") "take" [(get (get_idx (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "Backend") "radioStations" [])]) (num 0.0)) "stations")])
         ui.delegate "delegate" "TileCard" buildTileCard_delegate3
 
 pub def register -> ()

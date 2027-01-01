@@ -2,180 +2,141 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, get, lookup, truthy, str, add, num
+from ui_values import bool, div, undefined, sne, lnot, set, neg
 
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t6 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "primary")
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.get (dataValue.lookup context scopeObject locals "root") "checkedStyle")
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy _q_t6
-    _q_t7 = (dataValue.str "transparent")
-  else
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "border")
-  _q_t7
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value6 = (get (lookup context scopeObject locals "root") "primary")
+  if not (truthy value6)
+    value6 = (get (lookup context scopeObject locals "root") "checkedStyle")
+  value7 = if truthy value6 then (str "transparent") else (get (lookup context scopeObject locals "Theme") "border")
+  value7
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t13 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "root") "primary")
-    _q_t13 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
-  else
-    _q_t13 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody")
-  _q_t13
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value13 = if truthy (get (lookup context scopeObject locals "root") "primary") then (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0)) else (get (lookup context scopeObject locals "Theme") "fontBody")
+  value13
 
 pub def build_PillButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "PillButton" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "AbstractButton"
-    ui.id "root"
-    ui.property "iconName" "string" (dataValue.str "")
-    ui.property "primary" "bool" (dataValue.bool false)
-    ui.property "checkedStyle" "bool" (dataValue.bool false)
-    ui.property "rolling" "bool" (dataValue.bool false)
-    ui.text "iconName" ""
-    ui.flag "primary" false
-    ui.flag "checkedStyle" false
-    ui.flag "rolling" false
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "primary")
-        _q_t0 = (dataValue.num 44.0)
-      else
-        _q_t0 = (dataValue.num 36.0)
-      _q_t0
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "primary")
-        _q_t1 = (dataValue.num 44.0)
-      else
-        _q_t1 = (dataValue.num 32.0)
-      (dataValue.add (dataValue.get (ui.lookup s "row") "implicitWidth") _q_t1)
-    ui.flag "hoverEnabled" true
-    ui.live "focusPolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "NoFocus")
+  AbstractButton
+    @id root
+    @property iconName: string = (str "")
+    @property primary: bool = (bool false)
+    @property checkedStyle: bool = (bool false)
+    @property rolling: bool = (bool false)
+    iconName: ""
+    primary: false
+    checkedStyle: false
+    rolling: false
+    implicitHeight:
+      value0 = if truthy (ui.lookup s "primary") then (num 44.0) else (num 36.0)
+      value0
+    implicitWidth:
+      value1 = if truthy (ui.lookup s "primary") then (num 44.0) else (num 32.0)
+      (add (get (ui.lookup s "row") "implicitWidth") value1)
+    hoverEnabled: true
+    focusPolicy: get (ui.lookup s "Qt") "NoFocus"
     ui.reference "background" 1
     ui.reference "contentItem" 4
-    ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t2 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "primary")
-          mut _q_t3 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-            _q_t3 = (dataValue.get (ui.lookup s "Theme") "accentHover")
-          else
-            _q_t3 = (dataValue.get (ui.lookup s "Theme") "accent")
-          _q_t2 = _q_t3
+    Rectangle
+      radius: div (ui.lookup s "height") (num 2.0)
+      color:
+        mut value2 = undefined
+        if truthy (get (ui.lookup s "root") "primary")
+          value3 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
+          value2 = value3
         else
-          mut _q_t4 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "root") "checkedStyle")
-            _q_t4 = (dataValue.get (ui.lookup s "Theme") "text")
+          mut value4 = undefined
+          if truthy (get (ui.lookup s "root") "checkedStyle")
+            value4 = (get (ui.lookup s "Theme") "text")
           else
-            mut _q_t5 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "hovered")
-              _q_t5 = (dataValue.get (ui.lookup s "Theme") "surfaceHover")
-            else
-              _q_t5 = (dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-            _q_t4 = _q_t5
-          _q_t2 = _q_t4
-        _q_t2
+            value5 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (get (ui.lookup s "Theme") "surfaceRaised")
+            value4 = value5
+          value2 = value4
+        value2
       ui.bind "color" Rectangle_border_color "border"
-      ui.live "scale" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "root") "pressed")
-          _q_t8 = (dataValue.num 0.97)
-        else
-          _q_t8 = (dataValue.num 1.0)
-        _q_t8
-      ui.Widget "Behavior"
+      scale:
+        value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.97) else (num 1.0)
+        value8
+      Behavior
         ui.reference "animation" 3
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 80.0
+        NumberAnimation
+          duration: 80.0
           ui.reference "target" 1
-          ui.text "property" "scale"
-    ui.Widget "Item"
-      ui.Widget "RowLayout"
-        ui.id "row"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.num "spacing" 8.0
-        ui.Widget "Icon"
-          ui.id "icon"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "root") "iconName") (dataValue.str ""))
-          ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "iconName")
-          ui.live "size" fn (s:ui.Scope) -> ui.Value
-            mut _q_t9 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "primary")
-              _q_t9 = (dataValue.num 18.0)
-            else
-              _q_t9 = (dataValue.num 16.0)
-            _q_t9
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            mut _q_t10 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "checkedStyle")
-              _q_t10 = (dataValue.get (ui.lookup s "Theme") "background")
-            else
-              _q_t10 = (dataValue.str "#ffffff")
-            _q_t10
+          property: "scale"
+    Item
+      RowLayout
+        @id row
+        anchors.centerIn: ui.lookup s "parent"
+        spacing: 8.0
+        Icon
+          @id icon
+          visible: sne (get (ui.lookup s "root") "iconName") (str "")
+          name: get (ui.lookup s "root") "iconName"
+          size:
+            value9 = if truthy (get (ui.lookup s "root") "primary") then (num 18.0) else (num 16.0)
+            value9
+          color:
+            value10 = if truthy (get (ui.lookup s "root") "checkedStyle") then (get (ui.lookup s "Theme") "background") else (str "#ffffff")
+            value10
           ui.references "transform" [7, 8]
-          ui.Widget "Rotation"
-            ui.id "turn"
-            ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.get (ui.lookup s "icon") "width") (dataValue.num 2.0)) "origin"
-            ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.get (ui.lookup s "icon") "height") (dataValue.num 2.0)) "origin"
-          ui.Widget "Translate"
-            ui.id "hop"
-          ui.Widget "SequentialAnimation"
-            ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "rolling")
-            ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
+          Rotation
+            @id turn
+            origin.x: div (get (ui.lookup s "icon") "width") (num 2.0)
+            origin.y: div (get (ui.lookup s "icon") "height") (num 2.0)
+          Translate
+            @id hop
+          SequentialAnimation
+            running: get (ui.lookup s "root") "rolling"
+            loops: get (ui.lookup s "Animation") "Infinite"
             ui.on "runningChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "running"))
-                _ = (dataValue.set (dataValue.lookup context scopeObject locals "turn") "angle" (dataValue.num 0.0))
-                _ = (dataValue.set (dataValue.lookup context scopeObject locals "hop") "y" (dataValue.num 0.0))
-              dataValue.undefined
-            ui.Widget "ParallelAnimation"
-              ui.Widget "NumberAnimation"
-                ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "turn")
-                ui.text "property" "angle"
-                ui.num "from" 0.0
-                ui.num "to" 90.0
-                ui.num "duration" 260.0
-                ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutQuad") "easing"
-              ui.Widget "SequentialAnimation"
-                ui.Widget "NumberAnimation"
-                  ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hop")
-                  ui.text "property" "y"
-                  ui.num "from" 0.0
-                  ui.live "to" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 4.0))
-                  ui.num "duration" 130.0
-                  ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutQuad") "easing"
-                ui.Widget "NumberAnimation"
-                  ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hop")
-                  ui.text "property" "y"
-                  ui.live "from" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 4.0))
-                  ui.num "to" 0.0
-                  ui.num "duration" 130.0
-                  ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InQuad") "easing"
-            ui.Widget "PauseAnimation"
-              ui.num "duration" 40.0
-        ui.Widget "Text"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "text")
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            mut _q_t11 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "root") "checkedStyle")
-              _q_t11 = (dataValue.get (ui.lookup s "Theme") "background")
+              locals = rootScope
+              if truthy (lnot (lookup context scopeObject locals "running"))
+                set (lookup context scopeObject locals "turn") "angle" (num 0.0)
+                set (lookup context scopeObject locals "hop") "y" (num 0.0)
+              undefined
+            ParallelAnimation
+              NumberAnimation
+                target: ui.lookup s "turn"
+                property: "angle"
+                from: 0.0
+                to: 90.0
+                duration: 260.0
+                easing.type: get (ui.lookup s "Easing") "InOutQuad"
+              SequentialAnimation
+                NumberAnimation
+                  target: ui.lookup s "hop"
+                  property: "y"
+                  from: 0.0
+                  to: neg (num 4.0)
+                  duration: 130.0
+                  easing.type: get (ui.lookup s "Easing") "OutQuad"
+                NumberAnimation
+                  target: ui.lookup s "hop"
+                  property: "y"
+                  from: neg (num 4.0)
+                  to: 0.0
+                  duration: 130.0
+                  easing.type: get (ui.lookup s "Easing") "InQuad"
+            PauseAnimation
+              duration: 40.0
+        Text
+          text: get (ui.lookup s "root") "text"
+          color:
+            mut value11 = undefined
+            if truthy (get (ui.lookup s "root") "checkedStyle")
+              value11 = (get (ui.lookup s "Theme") "background")
             else
-              mut _q_t12 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "root") "primary")
-                _q_t12 = (dataValue.str "#ffffff")
-              else
-                _q_t12 = (dataValue.get (ui.lookup s "Theme") "text")
-              _q_t11 = _q_t12
-            _q_t11
+              value12 = if truthy (get (ui.lookup s "root") "primary") then (str "#ffffff") else (get (ui.lookup s "Theme") "text")
+              value11 = value12
+            value11
           ui.bind "pixelSize" Text_font_pixelSize "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+          font.weight: get (ui.lookup s "Font") "DemiBold"
 
 pub def register -> ()
   ui_items.init

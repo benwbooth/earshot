@@ -1,17 +1,19 @@
+from ui_values import objectOrEmpty
 ## Generated from ui/Nav.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, undefined, rootScope, obj_put, arg, lookup, truthy, new_obj
+from ui_values import object, invoke
 
 
 pub def build_Nav buildRequest:ui_core.BuildReq -> i64
   ui.mount "Nav" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.property "current" "string" (dataValue.str "")
-    ui.property "currentArgs" "var" (dataValue.undefined)
+  QtObject
+    @property current: string = (str "")
+    @property currentArgs: var = (undefined)
     ui.signal "go" ["page", "args"]
     ui.signal "back" []
     ui.signal "toast" ["message"]
@@ -21,51 +23,48 @@ def view1 -> ui.Entry
     ui.signal "toggleMini" []
     ui.signal "showArt" ["url"]
     ui.method "open" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "page" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "args" (dataValue.arg arguments 1)
-      mut _q_t0 = (dataValue.lookup context scopeObject locals "args")
-      if not (dataValue.truthy _q_t0)
-        _q_t1 = dataValue.new_obj
-        _q_t0 = (dataValue.object _q_t1)
-      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.lookup context scopeObject locals "page"), _q_t0])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "page" (arg arguments 0)
+      obj_put locals "args" (arg arguments 1)
+      value0 = objectOrEmpty (lookup context scopeObject locals "args")
+      invoke context scopeObject locals "go" [(lookup context scopeObject locals "page"), value0]
+      undefined
     ui.method "album" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "id")
-        _q_t2 = dataValue.new_obj
-        dataValue.obj_put _q_t2 "id" (dataValue.lookup context scopeObject locals "id")
-        _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "album"), (dataValue.object _q_t2)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      if truthy (lookup context scopeObject locals "id")
+        value2 = new_obj
+        obj_put value2 "id" (lookup context scopeObject locals "id")
+        invoke context scopeObject locals "go" [(str "album"), (object value2)]
+      undefined
     ui.method "artist" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "id")
-        _q_t3 = dataValue.new_obj
-        dataValue.obj_put _q_t3 "id" (dataValue.lookup context scopeObject locals "id")
-        _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "artist"), (dataValue.object _q_t3)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      if truthy (lookup context scopeObject locals "id")
+        value3 = new_obj
+        obj_put value3 "id" (lookup context scopeObject locals "id")
+        invoke context scopeObject locals "go" [(str "artist"), (object value3)]
+      undefined
     ui.method "playlist" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _q_t4 = dataValue.new_obj
-      dataValue.obj_put _q_t4 "id" (dataValue.lookup context scopeObject locals "id")
-      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "playlist"), (dataValue.object _q_t4)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      value4 = new_obj
+      obj_put value4 "id" (lookup context scopeObject locals "id")
+      invoke context scopeObject locals "go" [(str "playlist"), (object value4)]
+      undefined
     ui.method "notify" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "message" (dataValue.arg arguments 0)
-      _ = (dataValue.invoke context scopeObject locals "toast" [(dataValue.lookup context scopeObject locals "message")])
-      dataValue.undefined
-    ui.text "current" "home"
-    ui.live "currentArgs" fn (s:ui.Scope) -> ui.Value
-      _q_t5 = dataValue.new_obj
-      (dataValue.object _q_t5)
+      locals = rootScope
+      obj_put locals "message" (arg arguments 0)
+      invoke context scopeObject locals "toast" [(lookup context scopeObject locals "message")]
+      undefined
+    current: "home"
+    currentArgs:
+      value5 = new_obj
+      (object value5)
 
 pub def register -> ()
   ui_items.init
   ui_core.begin_create
-  _q_s = build_Nav (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
-  ui_core.register_singleton "Nav" _q_s
+  local_s = build_Nav (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
+  ui_core.register_singleton "Nav" local_s
   ui_core.end_create

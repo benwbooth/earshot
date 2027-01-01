@@ -1,152 +1,144 @@
+from ui_values import orDefault
 ## Generated from ui/TextPrompt.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import call_method, num, Value, rootScope, sub, get, lookup, add
+from ui_values import truthy, str, obj_put, arg, set, invoke, undefined, bor
+from ui_values import sne
 
 
 pub def buildRectangle_modal buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.55)])
+  Rectangle
+    color:
+      (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.55)])
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontTitle") (dataValue.num 2.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontTitle") (num 2.0))
 
-pub def field_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def field_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t5 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "field") "activeFocus")
-    _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "accent")
-  else
-    _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "border")
-  _q_t5
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value5 = if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (get (lookup context scopeObject locals "Theme") "accent") else (get (lookup context scopeObject locals "Theme") "border")
+  value5
 
-pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t6 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "field") "activeFocus")
-    _q_t6 = (dataValue.num 2.0)
-  else
-    _q_t6 = (dataValue.num 1.0)
-  _q_t6
+pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value6 = if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (num 2.0) else (num 1.0)
+  value6
 
 pub def build_TextPrompt buildRequest:ui_core.BuildReq -> i64
   ui.mount "TextPrompt" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Popup"
-    ui.id "prompt"
-    ui.property "title" "string" (dataValue.str "")
-    ui.property "message" "string" (dataValue.str "")
-    ui.property "placeholder" "string" (dataValue.str "")
-    ui.property "acceptText" "string" (dataValue.str "")
+  Popup
+    @id prompt
+    @property title: string = (str "")
+    @property message: string = (str "")
+    @property placeholder: string = (str "")
+    @property acceptText: string = (str "")
     ui.signal "accepted" ["value"]
     ui.method "ask" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "initial" (dataValue.arg arguments 0)
-      mut _q_t0 = (dataValue.lookup context scopeObject locals "initial")
-      if not (dataValue.truthy _q_t0)
-        _q_t0 = (dataValue.str "")
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "field") "text" _q_t0)
-      _ = (dataValue.invoke context scopeObject locals "open" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "field") "forceActiveFocus" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "field") "selectAll" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "initial" (arg arguments 0)
+      value0 = orDefault (lookup context scopeObject locals "initial") (str "")
+      set (lookup context scopeObject locals "field") "text" value0
+      invoke context scopeObject locals "open" []
+      call_method (lookup context scopeObject locals "field") "forceActiveFocus" []
+      call_method (lookup context scopeObject locals "field") "selectAll" []
+      undefined
     ui.alias "value" "field" "text"
-    ui.text "message" ""
-    ui.text "placeholder" ""
-    ui.text "acceptText" "Save"
-    ui.flag "modal" true
-    ui.flag "focus" true
-    ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Overlay") "overlay") "anchors"
-    ui.explicit "width"
-    ui.num "width" 420.0
-    ui.num "padding" 24.0
-    ui.live "closePolicy" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutside"))
-    ui.Attached "Overlay"
+    message: ""
+    placeholder: ""
+    acceptText: "Save"
+    modal: true
+    focus: true
+    anchors.centerIn: get (ui.lookup s "Overlay") "overlay"
+    width: 420.0
+    padding: 24.0
+    closePolicy:
+      (bor (get (ui.lookup s "Popup") "CloseOnEscape") (get (ui.lookup s "Popup") "CloseOnPressOutside"))
+    @attached Overlay
       ui.delegate "modal" "Rectangle" buildRectangle_modal
     ui.reference "background" 1
     ui.reference "enter" 2
     ui.reference "contentItem" 5
-    ui.Widget "Rectangle"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radiusLarge")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-    ui.Widget "Transition"
-      ui.Widget "NumberAnimation"
-        ui.text "property" "opacity"
-        ui.num "from" 0.0
-        ui.num "to" 1.0
-        ui.num "duration" 140.0
-      ui.Widget "NumberAnimation"
-        ui.text "property" "scale"
-        ui.num "from" 0.96
-        ui.num "to" 1.0
-        ui.num "duration" 140.0
-        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutCubic") "easing"
-    ui.Widget "ColumnLayout"
-      ui.num "spacing" 16.0
-      ui.Widget "Text"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "prompt") "title")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+    Rectangle
+      color: get (ui.lookup s "Theme") "surfaceRaised"
+      radius: get (ui.lookup s "Theme") "radiusLarge"
+      border.color: get (ui.lookup s "Theme") "border"
+    Transition
+      NumberAnimation
+        property: "opacity"
+        from: 0.0
+        to: 1.0
+        duration: 140.0
+      NumberAnimation
+        property: "scale"
+        from: 0.96
+        to: 1.0
+        duration: 140.0
+        easing.type: get (ui.lookup s "Easing") "OutCubic"
+    ColumnLayout
+      spacing: 16.0
+      Text
+        text: get (ui.lookup s "prompt") "title"
+        color: get (ui.lookup s "Theme") "text"
         ui.bind "pixelSize" Text_font_pixelSize "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-      ui.Widget "Text"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sne (dataValue.get (ui.lookup s "prompt") "message") (dataValue.str ""))
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "prompt") "message")
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
-      ui.Widget "TextField"
-        ui.id "field"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "placeholderText" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "prompt") "placeholder")
-        ui.live "placeholderTextColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+        font.weight: get (ui.lookup s "Font") "Bold"
+      Text
+        visible:
+          (sne (get (ui.lookup s "prompt") "message") (str ""))
+        @attached Layout
+          fillWidth: true
+        text: get (ui.lookup s "prompt") "message"
+        wrapMode: get (ui.lookup s "Text") "WordWrap"
+        color: get (ui.lookup s "Theme") "textMuted"
+        font.pixelSize: get (ui.lookup s "Theme") "fontBody"
+      TextField
+        @id field
+        @attached Layout
+          fillWidth: true
+        placeholderText: get (ui.lookup s "prompt") "placeholder"
+        placeholderTextColor: get (ui.lookup s "Theme") "textFaint"
+        color: get (ui.lookup s "Theme") "text"
         ui.bind "pixelSize" field_font_pixelSize "font"
-        ui.flag "selectByMouse" true
-        ui.num "leftPadding" 14.0
-        ui.num "implicitHeight" 42.0
+        selectByMouse: true
+        leftPadding: 14.0
+        implicitHeight: 42.0
         ui.reference "background" 9
-        ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "save") "clicked" []))
-        ui.Widget "Rectangle"
-          ui.num "radius" 8.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "background")
+        ui.action "accepted" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "save") "clicked" []))
+        Rectangle
+          radius: 8.0
+          color: get (ui.lookup s "Theme") "background"
           ui.bind "color" Rectangle_border_color "border"
           ui.bind "width" Rectangle_border_width "border"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignRight")
-        ui.num "spacing" 10.0
-        ui.Widget "PillButton"
-          ui.text "text" "Cancel"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "prompt") "close" []))
-        ui.Widget "PillButton"
-          ui.id "save"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "prompt") "acceptText")
-          ui.flag "primary" true
-          ui.num "implicitHeight" 36.0
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-            (dataValue.sne (dataValue.call_method (dataValue.get (ui.lookup s "field") "text") "trim" []) (dataValue.str ""))
+      RowLayout
+        @attached Layout
+          alignment: get (ui.lookup s "Qt") "AlignRight"
+        spacing: 10.0
+        PillButton
+          text: "Cancel"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "prompt") "close" []))
+        PillButton
+          @id save
+          text: get (ui.lookup s "prompt") "acceptText"
+          primary: true
+          implicitHeight: 36.0
+          enabled:
+            (sne (call_method (get (ui.lookup s "field") "text") "trim" []) (str ""))
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "prompt") "accepted" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "field") "text") "trim" [])])
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "prompt") "close" [])
-            dataValue.undefined
+            locals = rootScope
+            call_method (lookup context scopeObject locals "prompt") "accepted" [(call_method (get (lookup context scopeObject locals "field") "text") "trim" [])]
+            call_method (lookup context scopeObject locals "prompt") "close" []
+            undefined
 
 pub def register -> ()
   ui_items.init

@@ -2,233 +2,219 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, sub, get, lookup, undefined, obj_put, invoke
+from ui_values import call_method, add, num, div, arg, sne, truthy, set
+from ui_values import lnot, bool, mul, neg, le, assign, lt, gt
+from ui_values import ge, seq, band, typeof, str, nullValue, bor
 
 
-pub def minY context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  return (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY") (dataValue.get (dataValue.lookup context scopeObject locals "view") "topMargin"))
-  dataValue.undefined
+pub def minY context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  return (sub (get (lookup context scopeObject locals "view") "originY") (get (lookup context scopeObject locals "view") "topMargin"))
+  undefined
 
-pub def maxY context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "top" (dataValue.invoke context scopeObject locals "minY" [])
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "top"), (dataValue.add (dataValue.sub (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "view") "originY") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentHeight")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "height")) (dataValue.get (dataValue.lookup context scopeObject locals "view") "bottomMargin"))])
-  dataValue.undefined
+pub def maxY context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "top" (invoke context scopeObject locals "minY" [])
+  return (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "top"), (add (sub (add (get (lookup context scopeObject locals "view") "originY") (get (lookup context scopeObject locals "view") "contentHeight")) (get (lookup context scopeObject locals "view") "height")) (get (lookup context scopeObject locals "view") "bottomMargin"))])
+  undefined
 
-pub def contentScale context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "span" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 1.0), (dataValue.sub (dataValue.invoke context scopeObject locals "maxY" []) (dataValue.invoke context scopeObject locals "minY" []))])
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.7), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.5), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "sqrt" [(dataValue.div (dataValue.lookup context scopeObject locals "span") (dataValue.num 2400.0))])])])
-  dataValue.undefined
+pub def contentScale context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "span" (call_method (lookup context scopeObject locals "Math") "max" [(num 1.0), (sub (invoke context scopeObject locals "maxY" []) (invoke context scopeObject locals "minY" []))])
+  return (call_method (lookup context scopeObject locals "Math") "max" [(num 0.7), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.5), (call_method (lookup context scopeObject locals "Math") "sqrt" [(div (lookup context scopeObject locals "span") (num 2400.0))])])])
+  undefined
 
-pub def moveBy context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "delta" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "top" (dataValue.invoke context scopeObject locals "minY" [])
-  dataValue.obj_put locals "bottom" (dataValue.invoke context scopeObject locals "maxY" [])
-  dataValue.obj_put locals "next" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "top"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "bottom"), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY") (dataValue.lookup context scopeObject locals "delta"))])])
-  dataValue.obj_put locals "hitEdge" (dataValue.sne (dataValue.lookup context scopeObject locals "next") (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY") (dataValue.lookup context scopeObject locals "delta")))
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "next") (dataValue.get (dataValue.lookup context scopeObject locals "view") "contentY"))
-    _ = (dataValue.invoke context scopeObject locals "showBar" [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "view") "contentY" (dataValue.lookup context scopeObject locals "next"))
-  return (dataValue.lnot (dataValue.lookup context scopeObject locals "hitEdge"))
-  dataValue.undefined
+pub def moveBy context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "delta" (arg arguments 0)
+  obj_put locals "top" (invoke context scopeObject locals "minY" [])
+  obj_put locals "bottom" (invoke context scopeObject locals "maxY" [])
+  obj_put locals "next" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "top"), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "bottom"), (add (get (lookup context scopeObject locals "view") "contentY") (lookup context scopeObject locals "delta"))])])
+  obj_put locals "hitEdge" (sne (lookup context scopeObject locals "next") (add (get (lookup context scopeObject locals "view") "contentY") (lookup context scopeObject locals "delta")))
+  if truthy (sne (lookup context scopeObject locals "next") (get (lookup context scopeObject locals "view") "contentY"))
+    invoke context scopeObject locals "showBar" []
+  set (lookup context scopeObject locals "view") "contentY" (lookup context scopeObject locals "next")
+  return (lnot (lookup context scopeObject locals "hitEdge"))
+  undefined
 
-pub def showBar context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "bar"))
-    return dataValue.undefined
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "bar") "active" (dataValue.bool true))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "barTimer") "restart" [])
-  dataValue.undefined
+pub def showBar context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (lookup context scopeObject locals "bar"))
+    return undefined
+  set (lookup context scopeObject locals "bar") "active" (bool true)
+  call_method (lookup context scopeObject locals "barTimer") "restart" []
+  undefined
 
-pub def clamp context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "speed" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "maxV" (dataValue.mul (dataValue.lookup context scopeObject locals "maximumSpeed") (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.25), (dataValue.invoke context scopeObject locals "contentScale" [])]))
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.neg (dataValue.lookup context scopeObject locals "maxV")), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxV"), (dataValue.lookup context scopeObject locals "speed")])])
-  dataValue.undefined
+pub def clamp context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "speed" (arg arguments 0)
+  obj_put locals "maxV" (mul (lookup context scopeObject locals "maximumSpeed") (call_method (lookup context scopeObject locals "Math") "min" [(num 1.25), (invoke context scopeObject locals "contentScale" [])]))
+  return (call_method (lookup context scopeObject locals "Math") "max" [(neg (lookup context scopeObject locals "maxV")), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maxV"), (lookup context scopeObject locals "speed")])])
+  undefined
 
-pub def wheelNotches context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "steps" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "now" (dataValue.arg arguments 1)
-  if dataValue.truthy (dataValue.le (dataValue.invoke context scopeObject locals "maxY" []) (dataValue.invoke context scopeObject locals "minY" []))
-    _ = (dataValue.invoke context scopeObject locals "stop" [])
-    return dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coastTimer") "stop" [])
-  _ = (dataValue.assign context scopeObject locals "lastPixelTime" (dataValue.num 0.0))
-  _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
-  dataValue.obj_put locals "dir" (dataValue.neg (dataValue.lookup context scopeObject locals "steps"))
-  if dataValue.truthy (dataValue.lt (dataValue.mul (dataValue.lookup context scopeObject locals "velocity") (dataValue.lookup context scopeObject locals "dir")) (dataValue.num 0.0))
-    _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
-    _ = (dataValue.assign context scopeObject locals "boost" (dataValue.num 1.0))
+pub def wheelNotches context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "steps" (arg arguments 0)
+  obj_put locals "now" (arg arguments 1)
+  if truthy (le (invoke context scopeObject locals "maxY" []) (invoke context scopeObject locals "minY" []))
+    invoke context scopeObject locals "stop" []
+    return undefined
+  call_method (lookup context scopeObject locals "coastTimer") "stop" []
+  assign context scopeObject locals "lastPixelTime" (num 0.0)
+  assign context scopeObject locals "pixelVelocity" (num 0.0)
+  obj_put locals "dir" (neg (lookup context scopeObject locals "steps"))
+  if truthy (lt (mul (lookup context scopeObject locals "velocity") (lookup context scopeObject locals "dir")) (num 0.0))
+    assign context scopeObject locals "velocity" (num 0.0)
+    assign context scopeObject locals "boost" (num 1.0)
   else
-    mut _q_t0 = dataValue.undefined
-    if dataValue.truthy (dataValue.lt (dataValue.sub (dataValue.lookup context scopeObject locals "now") (dataValue.lookup context scopeObject locals "lastNotchTime")) (dataValue.num 160.0))
-      _q_t0 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maximumBoost"), (dataValue.add (dataValue.lookup context scopeObject locals "boost") (dataValue.num 0.35))])
-    else
-      _q_t0 = (dataValue.num 1.0)
-    _ = (dataValue.assign context scopeObject locals "boost" _q_t0)
-  _ = (dataValue.assign context scopeObject locals "lastNotchTime" (dataValue.lookup context scopeObject locals "now"))
-  dataValue.obj_put locals "scale" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.85), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 1.2), (dataValue.invoke context scopeObject locals "contentScale" [])])])
-  dataValue.obj_put locals "push" (dataValue.mul (dataValue.mul (dataValue.mul (dataValue.lookup context scopeObject locals "dir") (dataValue.lookup context scopeObject locals "notchSpeed")) (dataValue.lookup context scopeObject locals "scale")) (dataValue.lookup context scopeObject locals "boost"))
-  _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.invoke context scopeObject locals "clamp" [(dataValue.add (dataValue.lookup context scopeObject locals "velocity") (dataValue.lookup context scopeObject locals "push"))]))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "start" [])
-  dataValue.undefined
+    value0 = if truthy (lt (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "lastNotchTime")) (num 160.0)) then (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maximumBoost"), (add (lookup context scopeObject locals "boost") (num 0.35))]) else (num 1.0)
+    assign context scopeObject locals "boost" value0
+  assign context scopeObject locals "lastNotchTime" (lookup context scopeObject locals "now")
+  obj_put locals "scale" (call_method (lookup context scopeObject locals "Math") "max" [(num 0.85), (call_method (lookup context scopeObject locals "Math") "min" [(num 1.2), (invoke context scopeObject locals "contentScale" [])])])
+  obj_put locals "push" (mul (mul (mul (lookup context scopeObject locals "dir") (lookup context scopeObject locals "notchSpeed")) (lookup context scopeObject locals "scale")) (lookup context scopeObject locals "boost"))
+  assign context scopeObject locals "velocity" (invoke context scopeObject locals "clamp" [(add (lookup context scopeObject locals "velocity") (lookup context scopeObject locals "push"))])
+  call_method (lookup context scopeObject locals "glide") "start" []
+  undefined
 
-pub def touchpadMove context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "pixels" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "now" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "synthesize" (dataValue.arg arguments 2)
-  if dataValue.truthy (dataValue.le (dataValue.invoke context scopeObject locals "maxY" []) (dataValue.invoke context scopeObject locals "minY" []))
-    _ = (dataValue.invoke context scopeObject locals "stop" [])
-    return dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "stop" [])
-  _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
-  _ = (dataValue.assign context scopeObject locals "boost" (dataValue.num 1.0))
-  if dataValue.truthy (dataValue.lt (dataValue.mul (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.lookup context scopeObject locals "pixels")) (dataValue.num 0.0))
-    _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
-  _ = (dataValue.invoke context scopeObject locals "moveBy" [(dataValue.lookup context scopeObject locals "pixels")])
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "synthesize"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coastTimer") "stop" [])
-    _ = (dataValue.assign context scopeObject locals "lastPixelTime" (dataValue.num 0.0))
-    _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
-    return dataValue.undefined
-  mut _q_t1 = dataValue.undefined
-  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "lastPixelTime") (dataValue.num 0.0))
-    _q_t1 = (dataValue.div (dataValue.sub (dataValue.lookup context scopeObject locals "now") (dataValue.lookup context scopeObject locals "lastPixelTime")) (dataValue.num 1000.0))
+pub def touchpadMove context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "pixels" (arg arguments 0)
+  obj_put locals "now" (arg arguments 1)
+  obj_put locals "synthesize" (arg arguments 2)
+  if truthy (le (invoke context scopeObject locals "maxY" []) (invoke context scopeObject locals "minY" []))
+    invoke context scopeObject locals "stop" []
+    return undefined
+  call_method (lookup context scopeObject locals "glide") "stop" []
+  assign context scopeObject locals "velocity" (num 0.0)
+  assign context scopeObject locals "boost" (num 1.0)
+  if truthy (lt (mul (lookup context scopeObject locals "pixelVelocity") (lookup context scopeObject locals "pixels")) (num 0.0))
+    assign context scopeObject locals "pixelVelocity" (num 0.0)
+  invoke context scopeObject locals "moveBy" [(lookup context scopeObject locals "pixels")]
+  if truthy (lnot (lookup context scopeObject locals "synthesize"))
+    call_method (lookup context scopeObject locals "coastTimer") "stop" []
+    assign context scopeObject locals "lastPixelTime" (num 0.0)
+    assign context scopeObject locals "pixelVelocity" (num 0.0)
+    return undefined
+  value1 = if truthy (gt (lookup context scopeObject locals "lastPixelTime") (num 0.0)) then (div (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "lastPixelTime")) (num 1000.0)) else (num 0.0)
+  obj_put locals "dt" value1
+  mut value2 = (ge (lookup context scopeObject locals "dt") (num 0.004))
+  if truthy value2
+    value2 = (le (lookup context scopeObject locals "dt") (num 0.08))
+  if truthy value2
+    obj_put locals "inst" (div (lookup context scopeObject locals "pixels") (lookup context scopeObject locals "dt"))
+    value3 = if truthy (seq (lookup context scopeObject locals "pixelVelocity") (num 0.0)) then (lookup context scopeObject locals "inst") else (add (mul (lookup context scopeObject locals "pixelVelocity") (num 0.65)) (mul (lookup context scopeObject locals "inst") (num 0.35)))
+    assign context scopeObject locals "pixelVelocity" value3
   else
-    _q_t1 = (dataValue.num 0.0)
-  dataValue.obj_put locals "dt" _q_t1
-  mut _q_t2 = (dataValue.ge (dataValue.lookup context scopeObject locals "dt") (dataValue.num 0.004))
-  if dataValue.truthy _q_t2
-    _q_t2 = (dataValue.le (dataValue.lookup context scopeObject locals "dt") (dataValue.num 0.08))
-  if dataValue.truthy _q_t2
-    dataValue.obj_put locals "inst" (dataValue.div (dataValue.lookup context scopeObject locals "pixels") (dataValue.lookup context scopeObject locals "dt"))
-    mut _q_t3 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.0))
-      _q_t3 = (dataValue.lookup context scopeObject locals "inst")
-    else
-      _q_t3 = (dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "pixelVelocity") (dataValue.num 0.65)) (dataValue.mul (dataValue.lookup context scopeObject locals "inst") (dataValue.num 0.35)))
-    _ = (dataValue.assign context scopeObject locals "pixelVelocity" _q_t3)
+    assign context scopeObject locals "pixelVelocity" (mul (lookup context scopeObject locals "pixels") (num 18.0))
+  assign context scopeObject locals "pixelVelocity" (invoke context scopeObject locals "clamp" [(lookup context scopeObject locals "pixelVelocity")])
+  assign context scopeObject locals "lastPixelTime" (lookup context scopeObject locals "now")
+  call_method (lookup context scopeObject locals "coastTimer") "restart" []
+  undefined
+
+pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "bar" (get (lookup context scopeObject locals "kinetic") "bar")
+  if truthy (lnot (lookup context scopeObject locals "bar"))
+    return undefined
+  mut value7 = (get (get (lookup context scopeObject locals "kinetic") "glide") "running")
+  if not (truthy value7)
+    value7 = (get (lookup context scopeObject locals "bar") "pressed")
+  mut value6 = value7
+  if not (truthy value6)
+    value6 = (get (lookup context scopeObject locals "bar") "hovered")
+  mut value5 = value6
+  if not (truthy value5)
+    value5 = (get (get (lookup context scopeObject locals "kinetic") "view") "moving")
+  if truthy value5
+    invoke context scopeObject locals "restart" []
   else
-    _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.mul (dataValue.lookup context scopeObject locals "pixels") (dataValue.num 18.0)))
-  _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.invoke context scopeObject locals "clamp" [(dataValue.lookup context scopeObject locals "pixelVelocity")]))
-  _ = (dataValue.assign context scopeObject locals "lastPixelTime" (dataValue.lookup context scopeObject locals "now"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coastTimer") "restart" [])
-  dataValue.undefined
+    set (lookup context scopeObject locals "bar") "active" (bool false)
+  undefined
 
-pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "bar" (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "bar")
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "bar"))
-    return dataValue.undefined
-  mut _q_t7 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "glide") "running")
-  if not (dataValue.truthy _q_t7)
-    _q_t7 = (dataValue.get (dataValue.lookup context scopeObject locals "bar") "pressed")
-  mut _q_t6 = _q_t7
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.get (dataValue.lookup context scopeObject locals "bar") "hovered")
-  mut _q_t5 = _q_t6
-  if not (dataValue.truthy _q_t5)
-    _q_t5 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "view") "moving")
-  if dataValue.truthy _q_t5
-    _ = (dataValue.invoke context scopeObject locals "restart" [])
-  else
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "bar") "active" (dataValue.bool false))
-  dataValue.undefined
+pub def FrameAnimation_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (get (lookup context scopeObject locals "kinetic") "view"))
+    call_method (lookup context scopeObject locals "kinetic") "stop" []
+    return undefined
+  obj_put locals "dt" (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "frameTime"), (num 0.05)])
+  if truthy (le (lookup context scopeObject locals "dt") (num 0.0))
+    return undefined
+  if truthy (lnot (call_method (lookup context scopeObject locals "kinetic") "moveBy" [(mul (get (lookup context scopeObject locals "kinetic") "velocity") (lookup context scopeObject locals "dt"))]))
+    call_method (lookup context scopeObject locals "kinetic") "stop" []
+    return undefined
+  obj_put locals "effFriction" (div (get (lookup context scopeObject locals "kinetic") "friction") (call_method (lookup context scopeObject locals "kinetic") "contentScale" []))
+  value9 = (lookup context scopeObject locals "kinetic")
+  mut value8 = get value9 "velocity"
+  value8 = set value9 "velocity" (mul value8 (call_method (lookup context scopeObject locals "Math") "exp" [(mul (neg (lookup context scopeObject locals "effFriction")) (lookup context scopeObject locals "dt"))]))
+  if truthy (lt (call_method (lookup context scopeObject locals "Math") "abs" [(get (lookup context scopeObject locals "kinetic") "velocity")]) (num 12.0))
+    call_method (lookup context scopeObject locals "kinetic") "stop" []
+  undefined
 
-pub def FrameAnimation_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "view"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "kinetic") "stop" [])
-    return dataValue.undefined
-  dataValue.obj_put locals "dt" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "frameTime"), (dataValue.num 0.05)])
-  if dataValue.truthy (dataValue.le (dataValue.lookup context scopeObject locals "dt") (dataValue.num 0.0))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.call_method (dataValue.lookup context scopeObject locals "kinetic") "moveBy" [(dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "velocity") (dataValue.lookup context scopeObject locals "dt"))]))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "kinetic") "stop" [])
-    return dataValue.undefined
-  dataValue.obj_put locals "effFriction" (dataValue.div (dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "friction") (dataValue.call_method (dataValue.lookup context scopeObject locals "kinetic") "contentScale" []))
-  _q_t9 = (dataValue.lookup context scopeObject locals "kinetic")
-  mut _q_t8 = dataValue.get _q_t9 "velocity"
-  _q_t8 = dataValue.set _q_t9 "velocity" (dataValue.mul _q_t8 (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "exp" [(dataValue.mul (dataValue.neg (dataValue.lookup context scopeObject locals "effFriction")) (dataValue.lookup context scopeObject locals "dt"))]))
-  _ = _q_t8
-  if dataValue.truthy (dataValue.lt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.get (dataValue.lookup context scopeObject locals "kinetic") "velocity")]) (dataValue.num 12.0))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "kinetic") "stop" [])
-  dataValue.undefined
-
-pub def kinetic_wheel context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "event" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "event") "modifiers") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ControlModifier"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "view"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.typeof (dataValue.get (dataValue.lookup context scopeObject locals "view") "cancelFlick")) (dataValue.str "function"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "view") "cancelFlick" [])
-  dataValue.obj_put locals "ang" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "angleDelta") "y")
-  dataValue.obj_put locals "pix" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "pixelDelta") "y")
-  mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "event") "device")
-  if dataValue.truthy _q_t10
-    _q_t10 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "event") "device") "type") (dataValue.get (dataValue.lookup context scopeObject locals "PointerDevice") "TouchPad"))
-  dataValue.obj_put locals "isDeviceTouchpad" (dataValue.lnot (dataValue.lnot _q_t10))
-  mut _q_t11 = (dataValue.lookup context scopeObject locals "isDeviceTouchpad")
-  if not (dataValue.truthy _q_t11)
-    _q_t11 = (dataValue.sne (dataValue.lookup context scopeObject locals "pix") (dataValue.num 0.0))
-  dataValue.obj_put locals "isTouchpad" _q_t11
-  mut _q_t12 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "isEndEvent") (dataValue.bool true))
-  if not (dataValue.truthy _q_t12)
-    _q_t12 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "event") "phase") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ScrollEnd"))
-  dataValue.obj_put locals "isEnd" _q_t12
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "isTouchpad")
-    mut _q_t13 = (dataValue.seq (dataValue.lookup context scopeObject locals "pix") (dataValue.num 0.0))
-    if dataValue.truthy _q_t13
-      _q_t13 = (dataValue.seq (dataValue.lookup context scopeObject locals "ang") (dataValue.num 0.0))
-    if dataValue.truthy _q_t13
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "isEnd")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coastTimer") "stop" [])
-        _ = (dataValue.invoke context scopeObject locals "touchpadLifted" [])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-      return dataValue.undefined
-    mut _q_t14 = dataValue.undefined
-    if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "pix") (dataValue.num 0.0))
-      _q_t14 = (dataValue.neg (dataValue.lookup context scopeObject locals "pix"))
-    else
-      _q_t14 = (dataValue.div (dataValue.neg (dataValue.lookup context scopeObject locals "ang")) (dataValue.num 8.0))
-    dataValue.obj_put locals "deltaPx" _q_t14
-    _ = (dataValue.invoke context scopeObject locals "touchpadMove" [(dataValue.lookup context scopeObject locals "deltaPx"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" []), (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "event") "phase") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "ScrollMomentum"))])
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "ang") (dataValue.num 0.0))
-    dataValue.obj_put locals "steps" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.neg (dataValue.num 5.0)), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.num 5.0), (dataValue.div (dataValue.lookup context scopeObject locals "ang") (dataValue.num 120.0))])])
-    _ = (dataValue.invoke context scopeObject locals "wheelNotches" [(dataValue.lookup context scopeObject locals "steps"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Date") "now" [])])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "event") "accepted" (dataValue.bool true))
-  dataValue.undefined
+pub def kinetic_wheel context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "event" (arg arguments 0)
+  if truthy (band (get (lookup context scopeObject locals "event") "modifiers") (get (lookup context scopeObject locals "Qt") "ControlModifier"))
+    return undefined
+  if truthy (lnot (lookup context scopeObject locals "view"))
+    return undefined
+  if truthy (seq (typeof (get (lookup context scopeObject locals "view") "cancelFlick")) (str "function"))
+    call_method (lookup context scopeObject locals "view") "cancelFlick" []
+  obj_put locals "ang" (get (get (lookup context scopeObject locals "event") "angleDelta") "y")
+  obj_put locals "pix" (get (get (lookup context scopeObject locals "event") "pixelDelta") "y")
+  mut value10 = (get (lookup context scopeObject locals "event") "device")
+  if truthy value10
+    value10 = (seq (get (get (lookup context scopeObject locals "event") "device") "type") (get (lookup context scopeObject locals "PointerDevice") "TouchPad"))
+  obj_put locals "isDeviceTouchpad" (lnot (lnot value10))
+  mut value11 = (lookup context scopeObject locals "isDeviceTouchpad")
+  if not (truthy value11)
+    value11 = (sne (lookup context scopeObject locals "pix") (num 0.0))
+  obj_put locals "isTouchpad" value11
+  mut value12 = (seq (get (lookup context scopeObject locals "event") "isEndEvent") (bool true))
+  if not (truthy value12)
+    value12 = (seq (get (lookup context scopeObject locals "event") "phase") (get (lookup context scopeObject locals "Qt") "ScrollEnd"))
+  obj_put locals "isEnd" value12
+  if truthy (lookup context scopeObject locals "isTouchpad")
+    mut value13 = (seq (lookup context scopeObject locals "pix") (num 0.0))
+    if truthy value13
+      value13 = (seq (lookup context scopeObject locals "ang") (num 0.0))
+    if truthy value13
+      if truthy (lookup context scopeObject locals "isEnd")
+        call_method (lookup context scopeObject locals "coastTimer") "stop" []
+        invoke context scopeObject locals "touchpadLifted" []
+      set (lookup context scopeObject locals "event") "accepted" (bool true)
+      return undefined
+    value14 = if truthy (sne (lookup context scopeObject locals "pix") (num 0.0)) then (neg (lookup context scopeObject locals "pix")) else (div (neg (lookup context scopeObject locals "ang")) (num 8.0))
+    obj_put locals "deltaPx" value14
+    invoke context scopeObject locals "touchpadMove" [(lookup context scopeObject locals "deltaPx"), (call_method (lookup context scopeObject locals "Date") "now" []), (sne (get (lookup context scopeObject locals "event") "phase") (get (lookup context scopeObject locals "Qt") "ScrollMomentum"))]
+    set (lookup context scopeObject locals "event") "accepted" (bool true)
+    return undefined
+  if truthy (sne (lookup context scopeObject locals "ang") (num 0.0))
+    obj_put locals "steps" (call_method (lookup context scopeObject locals "Math") "max" [(neg (num 5.0)), (call_method (lookup context scopeObject locals "Math") "min" [(num 5.0), (div (lookup context scopeObject locals "ang") (num 120.0))])])
+    invoke context scopeObject locals "wheelNotches" [(lookup context scopeObject locals "steps"), (call_method (lookup context scopeObject locals "Date") "now" [])]
+  set (lookup context scopeObject locals "event") "accepted" (bool true)
+  undefined
 
 pub def build_KineticScroll buildRequest:ui_core.BuildReq -> i64
   ui.mount "KineticScroll" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "WheelHandler"
-    ui.id "kinetic"
-    ui.required "view" "var" (dataValue.undefined)
-    ui.property "notchSpeed" "real" (dataValue.num 0.0)
-    ui.property "maximumBoost" "real" (dataValue.num 0.0)
-    ui.property "maximumSpeed" "real" (dataValue.num 0.0)
-    ui.property "friction" "real" (dataValue.num 0.0)
-    ui.property "velocity" "real" (dataValue.num 0.0)
-    ui.property "boost" "real" (dataValue.num 0.0)
-    ui.property "lastNotchTime" "double" (dataValue.num 0.0)
-    ui.property "lastPixelTime" "double" (dataValue.num 0.0)
-    ui.property "pixelVelocity" "real" (dataValue.num 0.0)
-    ui.readonly "bar" "var" (dataValue.undefined)
-    ui.property "barTimer" "var" (dataValue.undefined)
-    ui.property "coastTimer" "var" (dataValue.undefined)
-    ui.property "glide" "var" (dataValue.undefined)
+  WheelHandler
+    @id kinetic
+    @required view: var = (undefined)
+    @property notchSpeed: real = (num 0.0)
+    @property maximumBoost: real = (num 0.0)
+    @property maximumSpeed: real = (num 0.0)
+    @property friction: real = (num 0.0)
+    @property velocity: real = (num 0.0)
+    @property boost: real = (num 0.0)
+    @property lastNotchTime: double = (num 0.0)
+    @property lastPixelTime: double = (num 0.0)
+    @property pixelVelocity: real = (num 0.0)
+    @readonly bar: var = (undefined)
+    @property barTimer: var = (undefined)
+    @property coastTimer: var = (undefined)
+    @property glide: var = (undefined)
     ui.method "minY" minY
     ui.method "maxY" maxY
     ui.method "contentScale" contentScale
@@ -236,59 +222,55 @@ def view1 -> ui.Entry
     ui.method "showBar" showBar
     ui.method "clamp" clamp
     ui.method "stop" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
-      _ = (dataValue.assign context scopeObject locals "boost" (dataValue.num 1.0))
-      _ = (dataValue.assign context scopeObject locals "lastPixelTime" (dataValue.num 0.0))
-      _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "coastTimer") "stop" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "stop" [])
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "velocity" (num 0.0)
+      assign context scopeObject locals "boost" (num 1.0)
+      assign context scopeObject locals "lastPixelTime" (num 0.0)
+      assign context scopeObject locals "pixelVelocity" (num 0.0)
+      call_method (lookup context scopeObject locals "coastTimer") "stop" []
+      call_method (lookup context scopeObject locals "glide") "stop" []
+      undefined
     ui.method "wheelNotches" wheelNotches
     ui.method "touchpadMove" touchpadMove
     ui.method "touchpadLifted" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "lastPixelTime" (dataValue.num 0.0))
-      dataValue.obj_put locals "speed" (dataValue.lookup context scopeObject locals "pixelVelocity")
-      _ = (dataValue.assign context scopeObject locals "pixelVelocity" (dataValue.num 0.0))
-      if dataValue.truthy (dataValue.gt (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "abs" [(dataValue.lookup context scopeObject locals "speed")]) (dataValue.num 40.0))
-        _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.invoke context scopeObject locals "clamp" [(dataValue.lookup context scopeObject locals "speed")]))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "start" [])
+      locals = rootScope
+      assign context scopeObject locals "lastPixelTime" (num 0.0)
+      obj_put locals "speed" (lookup context scopeObject locals "pixelVelocity")
+      assign context scopeObject locals "pixelVelocity" (num 0.0)
+      if truthy (gt (call_method (lookup context scopeObject locals "Math") "abs" [(lookup context scopeObject locals "speed")]) (num 40.0))
+        assign context scopeObject locals "velocity" (invoke context scopeObject locals "clamp" [(lookup context scopeObject locals "speed")])
+        call_method (lookup context scopeObject locals "glide") "start" []
       else
-        _ = (dataValue.assign context scopeObject locals "velocity" (dataValue.num 0.0))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "stop" [])
-      dataValue.undefined
-    ui.num "notchSpeed" 1000.0
-    ui.num "maximumBoost" 3.0
-    ui.num "maximumSpeed" 12000.0
-    ui.num "friction" 3.2
-    ui.num "velocity" 0.0
-    ui.num "boost" 1.0
-    ui.num "lastNotchTime" 0.0
-    ui.num "lastPixelTime" 0.0
-    ui.num "pixelVelocity" 0.0
-    ui.live "bar" fn (s:ui.Scope) -> ui.Value
-      mut _q_t4 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "view")
-        _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "view") "ScrollBar") "vertical")
-      else
-        _q_t4 = dataValue.nullValue
-      _q_t4
+        assign context scopeObject locals "velocity" (num 0.0)
+        call_method (lookup context scopeObject locals "glide") "stop" []
+      undefined
+    notchSpeed: 1000.0
+    maximumBoost: 3.0
+    maximumSpeed: 12000.0
+    friction: 3.2
+    velocity: 0.0
+    boost: 1.0
+    lastNotchTime: 0.0
+    lastPixelTime: 0.0
+    pixelVelocity: 0.0
+    bar:
+      value4 = if truthy (ui.lookup s "view") then (get (get (ui.lookup s "view") "ScrollBar") "vertical") else nullValue
+      value4
     ui.reference "barTimer" 1
     ui.reference "coastTimer" 2
     ui.reference "glide" 3
-    ui.value "target" (dataValue.nullValue)
-    ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "Vertical")
-    ui.live "acceptedDevices" fn (s:ui.Scope) -> ui.Value
-      (dataValue.bor (dataValue.get (ui.lookup s "PointerDevice") "Mouse") (dataValue.get (ui.lookup s "PointerDevice") "TouchPad"))
+    ui.value "target" (nullValue)
+    orientation: get (ui.lookup s "Qt") "Vertical"
+    acceptedDevices:
+      (bor (get (ui.lookup s "PointerDevice") "Mouse") (get (ui.lookup s "PointerDevice") "TouchPad"))
     ui.on "wheel" kinetic_wheel
-    ui.Widget "Timer"
-      ui.num "interval" 600.0
+    Timer
+      interval: 600.0
       ui.on "triggered" Timer_triggered
-    ui.Widget "Timer"
-      ui.num "interval" 45.0
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "kinetic") "touchpadLifted" []))
-    ui.Widget "FrameAnimation"
+    Timer
+      interval: 45.0
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "kinetic") "touchpadLifted" []))
+    FrameAnimation
       ui.on "triggered" FrameAnimation_triggered
 
 pub def register -> ()

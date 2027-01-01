@@ -2,151 +2,144 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, get, lookup, undefined, num, add, call_method
+from ui_values import obj_put, arg, set, arr, str, new_obj, object, sub
+from ui_values import mul, neg, gt, lt, truthy, seq, sne, nullValue
 
 
-pub def firstTracks context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  return (dataValue.get (dataValue.lookup context scopeObject locals "Player") "queue")
-  dataValue.undefined
+pub def firstTracks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  return (get (lookup context scopeObject locals "Player") "queue")
+  undefined
 
 pub def buildTrackRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "TrackRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.live "track" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
-    ui.live "number" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "index") (dataValue.num 1.0))
+  TrackRow
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    @attached Layout
+      fillWidth: true
+    track: ui.lookup s "modelData"
+    number: add (ui.lookup s "index") (num 1.0)
     ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "jump" [(dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Player") "index") (dataValue.num 1.0)) (dataValue.lookup context scopeObject locals "index"))])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "Player") "jump" [(add (add (get (lookup context scopeObject locals "Player") "index") (num 1.0)) (lookup context scopeObject locals "index"))]
+      undefined
     ui.on "menuRequested" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "anchor" (dataValue.arg arguments 0)
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "queueIndex" (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Player") "index") (dataValue.num 1.0)) (dataValue.lookup context scopeObject locals "index")))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "openFor" [(dataValue.arr [(dataValue.lookup context scopeObject locals "modelData")]), (dataValue.lookup context scopeObject locals "anchor")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "anchor" (arg arguments 0)
+      set (lookup context scopeObject locals "menu") "queueIndex" (add (add (get (lookup context scopeObject locals "Player") "index") (num 1.0)) (lookup context scopeObject locals "index"))
+      call_method (lookup context scopeObject locals "menu") "openFor" [(arr [(lookup context scopeObject locals "modelData")]), (lookup context scopeObject locals "anchor")]
+      undefined
 
 pub def build_QueuePage buildRequest:ui_core.BuildReq -> i64
   ui.mount "QueuePage" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Flickable"
-    ui.id "page"
-    ui.readonly "pageName" "string" (dataValue.str "")
-    ui.property "args" "var" (dataValue.undefined)
+  Flickable
+    @id page
+    @readonly pageName: string = (str "")
+    @property args: var = (undefined)
     ui.method "firstTracks" firstTracks
-    ui.text "pageName" "queue"
-    ui.live "args" fn (s:ui.Scope) -> ui.Value
-      _q_t1 = dataValue.new_obj
-      (dataValue.object _q_t1)
-    ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-    ui.live "contentHeight" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "content") "y") (dataValue.get (ui.lookup s "content") "implicitHeight")) (dataValue.num 64.0))
-    ui.flag "clip" true
-    ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-    ui.Attached "ScrollBar"
+    pageName: "queue"
+    args:
+      value1 = new_obj
+      (object value1)
+    contentWidth: ui.lookup s "width"
+    contentHeight:
+      (add (add (get (ui.lookup s "content") "y") (get (ui.lookup s "content") "implicitHeight")) (num 64.0))
+    clip: true
+    boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+    @attached ScrollBar
       ui.reference "vertical" 1
     ui.leaf "EarshotScrollBar"
-    ui.Widget "KineticScroll"
-      ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "page")
-    ui.Widget "ColumnLayout"
-      ui.id "content"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "pagePadding")
-      ui.num "y" 40.0
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.get (ui.lookup s "page") "width") (dataValue.mul (dataValue.get (ui.lookup s "Theme") "pagePadding") (dataValue.num 2.0)))
-      ui.num "spacing" 20.0
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Widget "Text"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "text" "Queue"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontHero") "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Black") "font"
-          ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.8)) "font"
-        ui.Widget "PillButton"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.num 0.0))
-          ui.text "text" "Save as playlist"
-          ui.text "iconName" "plus"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askNewPlaylist" [(dataValue.get (ui.lookup s "Player") "queue")]))
-        ui.Widget "PillButton"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
-            (dataValue.lt (dataValue.add (dataValue.get (ui.lookup s "Player") "index") (dataValue.num 1.0)) (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length"))
-          ui.text "text" "Clear upcoming"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "clearUpcoming" []))
-      ui.Widget "StatusView"
-        ui.live "empty" fn (s:ui.Scope) -> ui.Value
-          mut _q_t5 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.num 0.0))
-            _q_t5 = (dataValue.str "Nothing queued. Play an album, a chart or a radio station and its songs line up here.")
-          else
-            _q_t5 = (dataValue.str "")
-          _q_t5
-        ui.text "emptyIcon" "queue"
-      ui.Widget "ColumnLayout"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.sne (dataValue.get (ui.lookup s "Player") "current") dataValue.nullValue)
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 6.0
-        ui.Widget "SectionHeader"
+    KineticScroll
+      view: ui.lookup s "page"
+    ColumnLayout
+      @id content
+      x: get (ui.lookup s "Theme") "pagePadding"
+      y: 40.0
+      width:
+        (sub (get (ui.lookup s "page") "width") (mul (get (ui.lookup s "Theme") "pagePadding") (num 2.0)))
+      spacing: 20.0
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        Text
+          @attached Layout
+            fillWidth: true
+          text: "Queue"
+          color: get (ui.lookup s "Theme") "text"
+          font.pixelSize: get (ui.lookup s "Theme") "fontHero"
+          font.weight: get (ui.lookup s "Font") "Black"
+          font.letterSpacing: neg (num 0.8)
+        PillButton
+          visible:
+            (gt (get (get (ui.lookup s "Player") "queue") "length") (num 0.0))
+          text: "Save as playlist"
+          iconName: "plus"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "askNewPlaylist" [(get (ui.lookup s "Player") "queue")]))
+        PillButton
+          visible:
+            (lt (add (get (ui.lookup s "Player") "index") (num 1.0)) (get (get (ui.lookup s "Player") "queue") "length"))
+          text: "Clear upcoming"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "clearUpcoming" []))
+      StatusView
+        empty:
+          value5 = if truthy (seq (get (get (ui.lookup s "Player") "queue") "length") (num 0.0)) then (str "Nothing queued. Play an album, a chart or a radio station and its songs line up here.") else (str "")
+          value5
+        emptyIcon: "queue"
+      ColumnLayout
+        visible:
+          (sne (get (ui.lookup s "Player") "current") nullValue)
+        @attached Layout
+          fillWidth: true
+        spacing: 6.0
+        SectionHeader
           ui.bind "title" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            mut _q_t7 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "Player") "context")
-              _q_t7 = (dataValue.add (dataValue.str " · from ") (dataValue.get (dataValue.lookup context scopeObject locals "Player") "context"))
-            else
-              _q_t7 = (dataValue.str "")
-            (dataValue.add (dataValue.str "Now playing") _q_t7)
-        ui.Widget "TrackRow"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "track" fn (s:ui.Scope) -> ui.Value
-            mut _q_t9 = (dataValue.get (ui.lookup s "Player") "current")
-            if not (dataValue.truthy _q_t9)
-              _q_t10 = dataValue.new_obj
-              dataValue.obj_put _q_t10 "key" (dataValue.str "")
-              dataValue.obj_put _q_t10 "title" (dataValue.str "")
-              dataValue.obj_put _q_t10 "artist" (dataValue.str "")
-              _q_t9 = (dataValue.object _q_t10)
-            _q_t9
-          ui.flag "showNumber" false
-          ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "toggle" []))
+            locals = rootScope
+            value7 = if truthy (get (lookup context scopeObject locals "Player") "context") then (add (str " · from ") (get (lookup context scopeObject locals "Player") "context")) else (str "")
+            (add (str "Now playing") value7)
+        TrackRow
+          @attached Layout
+            fillWidth: true
+          track:
+            mut value9 = (get (ui.lookup s "Player") "current")
+            if not (truthy value9)
+              value10 = new_obj
+              obj_put value10 "key" (str "")
+              obj_put value10 "title" (str "")
+              obj_put value10 "artist" (str "")
+              value9 = (object value10)
+            value9
+          showNumber: false
+          ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "toggle" []))
           ui.on "menuRequested" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            dataValue.obj_put locals "anchor" (dataValue.arg arguments 0)
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "queueIndex" (dataValue.neg (dataValue.num 1.0)))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "openFor" [(dataValue.arr [(dataValue.get (dataValue.lookup context scopeObject locals "Player") "current")]), (dataValue.lookup context scopeObject locals "anchor")])
-            dataValue.undefined
-      ui.Widget "ColumnLayout"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          (dataValue.lt (dataValue.add (dataValue.get (ui.lookup s "Player") "index") (dataValue.num 1.0)) (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length"))
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 6.0
-        ui.Widget "SectionHeader"
-          ui.text "title" "Up next"
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
-          ui.Widget "Repeater"
-            ui.live "model" fn (s:ui.Scope) -> ui.Value
-              (dataValue.call_method (dataValue.get (ui.lookup s "Player") "queue") "slice" [(dataValue.add (dataValue.get (ui.lookup s "Player") "index") (dataValue.num 1.0))])
+            locals = rootScope
+            obj_put locals "anchor" (arg arguments 0)
+            set (lookup context scopeObject locals "menu") "queueIndex" (neg (num 1.0))
+            call_method (lookup context scopeObject locals "menu") "openFor" [(arr [(get (lookup context scopeObject locals "Player") "current")]), (lookup context scopeObject locals "anchor")]
+            undefined
+      ColumnLayout
+        visible:
+          (lt (add (get (ui.lookup s "Player") "index") (num 1.0)) (get (get (ui.lookup s "Player") "queue") "length"))
+        @attached Layout
+          fillWidth: true
+        spacing: 6.0
+        SectionHeader
+          title: "Up next"
+        ColumnLayout
+          @attached Layout
+            fillWidth: true
+          spacing: 2.0
+          Repeater
+            model:
+              (call_method (get (ui.lookup s "Player") "queue") "slice" [(add (get (ui.lookup s "Player") "index") (num 1.0))])
             ui.delegate "delegate" "TrackRow" buildTrackRow_delegate
-    ui.Widget "TrackMenu"
-      ui.id "menu"
+    TrackMenu
+      @id menu
 
 pub def register -> ()
   ui_items.init

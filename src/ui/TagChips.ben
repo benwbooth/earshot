@@ -2,42 +2,43 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, add, get, rootScope, new_obj, obj_put, lookup, call_method
+from ui_values import str, object, arr, gt, num
 
 
 pub def buildPillButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "PillButton"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
-      (dataValue.add (dataValue.get (ui.lookup s "chips") "prefix") (dataValue.get (ui.lookup s "modelData") "label"))
+  PillButton
+    @required modelData: var = (undefined)
+    text:
+      (add (get (ui.lookup s "chips") "prefix") (get (ui.lookup s "modelData") "label"))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t0 = dataValue.new_obj
-      dataValue.obj_put _q_t0 "tag" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "slug")
-      dataValue.obj_put _q_t0 "label" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "label")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "bandcamp-tag"), (dataValue.object _q_t0)])
-      dataValue.undefined
+      locals = rootScope
+      value0 = new_obj
+      obj_put value0 "tag" (get (lookup context scopeObject locals "modelData") "slug")
+      obj_put value0 "label" (get (lookup context scopeObject locals "modelData") "label")
+      call_method (lookup context scopeObject locals "Nav") "open" [(str "bandcamp-tag"), (object value0)]
+      undefined
 
 pub def build_TagChips buildRequest:ui_core.BuildReq -> i64
   ui.mount "TagChips" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Flow"
-    ui.id "chips"
-    ui.property "tags" "var" (dataValue.undefined)
-    ui.property "prefix" "string" (dataValue.str "")
-    ui.live "tags" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "prefix" "#"
-    ui.num "spacing" 8.0
-    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "tags") "length") (dataValue.num 0.0))
-    ui.Widget "Repeater"
-      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "chips") "tags")
+  Flow
+    @id chips
+    @property tags: var = (undefined)
+    @property prefix: string = (str "")
+    tags: arr []
+    prefix: "#"
+    spacing: 8.0
+    visible: gt (get (ui.lookup s "tags") "length") (num 0.0)
+    Repeater
+      model: get (ui.lookup s "chips") "tags"
       ui.delegate "delegate" "PillButton" buildPillButton_delegate
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
+    @attached Layout
+      fillWidth: true
 
 pub def register -> ()
   ui_items.init

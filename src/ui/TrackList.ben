@@ -2,268 +2,243 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, set, lookup, get, truthy
+from ui_values import sne, str, get_idx, neg, num, call_method, arr, undefined
+from ui_values import lnot, add, Object, childScope, to_num, assign, lt, sub
+from ui_values import bool, nullValue, fun, Call, gt, ge
 
 
-pub def TrackRow_menuRequested context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "anchor" (dataValue.arg arguments 0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "playlistId" (dataValue.get (dataValue.lookup context scopeObject locals "list") "playlistId"))
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "list") "playlistId") (dataValue.str ""))
-    _q_t3 = (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "list") "shownAt") (dataValue.lookup context scopeObject locals "index"))
-  else
-    _q_t3 = (dataValue.neg (dataValue.num 1.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "playlistIndex" _q_t3)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "playlistLength" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "list") "tracks") "length"))
-  mut _q_t4 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "list") "queueMode")
-    _q_t4 = (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "list") "shownAt") (dataValue.lookup context scopeObject locals "index"))
-  else
-    _q_t4 = (dataValue.neg (dataValue.num 1.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "queueIndex" _q_t4)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "menu") "historyMode" (dataValue.get (dataValue.lookup context scopeObject locals "list") "historyMode"))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "openFor" [(dataValue.arr [(dataValue.lookup context scopeObject locals "modelData")]), (dataValue.lookup context scopeObject locals "anchor")])
-  dataValue.undefined
+pub def TrackRow_menuRequested context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "anchor" (arg arguments 0)
+  set (lookup context scopeObject locals "menu") "playlistId" (get (lookup context scopeObject locals "list") "playlistId")
+  value3 = if truthy (sne (get (lookup context scopeObject locals "list") "playlistId") (str "")) then (get_idx (get (lookup context scopeObject locals "list") "shownAt") (lookup context scopeObject locals "index")) else (neg (num 1.0))
+  set (lookup context scopeObject locals "menu") "playlistIndex" value3
+  set (lookup context scopeObject locals "menu") "playlistLength" (get (get (lookup context scopeObject locals "list") "tracks") "length")
+  value4 = if truthy (get (lookup context scopeObject locals "list") "queueMode") then (get_idx (get (lookup context scopeObject locals "list") "shownAt") (lookup context scopeObject locals "index")) else (neg (num 1.0))
+  set (lookup context scopeObject locals "menu") "queueIndex" value4
+  set (lookup context scopeObject locals "menu") "historyMode" (get (lookup context scopeObject locals "list") "historyMode")
+  call_method (lookup context scopeObject locals "menu") "openFor" [(arr [(lookup context scopeObject locals "modelData")]), (lookup context scopeObject locals "anchor")]
+  undefined
 
 pub def buildTrackRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "TrackRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.live "track" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
-    ui.live "number" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (dataValue.get (ui.lookup s "modelData") "trackNumber")
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.lnot (dataValue.get (ui.lookup s "list") "showCover"))
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy _q_t1
-        _q_t2 = (dataValue.get (ui.lookup s "modelData") "trackNumber")
-      else
-        _q_t2 = (dataValue.add (ui.lookup s "index") (dataValue.num 1.0))
-      _q_t2
-    ui.live "showCover" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showCover")
-    ui.live "showAlbum" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showAlbum")
-    ui.live "showNumber" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showNumber")
-    ui.live "showPlayed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showPlayed")
+  TrackRow
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    @attached Layout
+      fillWidth: true
+    track: ui.lookup s "modelData"
+    number:
+      mut value1 = (get (ui.lookup s "modelData") "trackNumber")
+      if truthy value1
+        value1 = (lnot (get (ui.lookup s "list") "showCover"))
+      value2 = if truthy value1 then (get (ui.lookup s "modelData") "trackNumber") else (add (ui.lookup s "index") (num 1.0))
+      value2
+    showCover: get (ui.lookup s "list") "showCover"
+    showAlbum: get (ui.lookup s "list") "showAlbum"
+    showNumber: get (ui.lookup s "list") "showNumber"
+    showPlayed: get (ui.lookup s "list") "showPlayed"
     ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "list") "queueMode")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "jump" [(dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "list") "shownAt") (dataValue.lookup context scopeObject locals "index"))])
+      locals = rootScope
+      if truthy (get (lookup context scopeObject locals "list") "queueMode")
+        call_method (lookup context scopeObject locals "Player") "jump" [(get_idx (get (lookup context scopeObject locals "list") "shownAt") (lookup context scopeObject locals "index"))]
       else
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "playTracks" [(dataValue.get (dataValue.lookup context scopeObject locals "list") "shown"), (dataValue.lookup context scopeObject locals "index"), (dataValue.get (dataValue.lookup context scopeObject locals "list") "context"), (dataValue.get (dataValue.lookup context scopeObject locals "list") "route")])
-      dataValue.undefined
+        call_method (lookup context scopeObject locals "Player") "playTracks" [(get (lookup context scopeObject locals "list") "shown"), (lookup context scopeObject locals "index"), (get (lookup context scopeObject locals "list") "context"), (get (lookup context scopeObject locals "list") "route")]
+      undefined
     ui.on "menuRequested" TrackRow_menuRequested
 
-pub def list_shownAtCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "at" (dataValue.arr [])
-  dataValue.obj_put locals "i" (dataValue.num 0.0)
-  mut _q_t5 = true
+pub def list_shownAtCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "at" (arr [])
+  obj_put locals "i" (num 0.0)
+  mut value5 = true
   while true
-    if not _q_t5
-      _q_t6 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
-      _q_t7 = dataValue.add _q_t6 (dataValue.num 1.0)
-      _ = dataValue.assign context scopeObject locals "i" _q_t7
-      _ = _q_t7
-    _q_t5 = false
-    mut _q_t8 = (dataValue.lookup context scopeObject locals "tracks")
-    if not (dataValue.truthy _q_t8)
-      _q_t8 = (dataValue.arr [])
-    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get _q_t8 "length")))
+    if not value5
+      value6 = num (to_num (lookup context scopeObject locals "i"))
+      value7 = add value6 (num 1.0)
+      assign context scopeObject locals "i" value7
+      value7
+    value5 = false
+    mut value8 = (lookup context scopeObject locals "tracks")
+    if not (truthy value8)
+      value8 = (arr [])
+    if not (truthy (lt (lookup context scopeObject locals "i") (get value8 "length")))
       break
-    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "allowed" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "tracks") (dataValue.lookup context scopeObject locals "i"))])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "at") "push" [(dataValue.lookup context scopeObject locals "i")])
-  return (dataValue.lookup context scopeObject locals "at")
-  dataValue.undefined
+    if truthy (call_method (lookup context scopeObject locals "Player") "allowed" [(get_idx (lookup context scopeObject locals "tracks") (lookup context scopeObject locals "i"))])
+      call_method (lookup context scopeObject locals "at") "push" [(lookup context scopeObject locals "i")]
+  return (lookup context scopeObject locals "at")
+  undefined
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
-pub def Text_font_pixelSize4 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize4 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_TrackList buildRequest:ui_core.BuildReq -> i64
   ui.mount "TrackList" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "ColumnLayout"
-    ui.id "list"
-    ui.property "tracks" "var" (dataValue.undefined)
-    ui.property "context" "string" (dataValue.str "")
-    ui.property "showCover" "bool" (dataValue.bool false)
-    ui.property "showAlbum" "bool" (dataValue.bool false)
-    ui.property "showNumber" "bool" (dataValue.bool false)
-    ui.property "showHeader" "bool" (dataValue.bool false)
-    ui.property "playlistId" "string" (dataValue.str "")
-    ui.property "limit" "int" (dataValue.num 0.0)
-    ui.property "queueMode" "bool" (dataValue.bool false)
-    ui.property "historyMode" "bool" (dataValue.bool false)
-    ui.property "showPlayed" "bool" (dataValue.bool false)
-    ui.property "newestFirst" "bool" (dataValue.bool false)
-    ui.property "route" "var" (dataValue.undefined)
-    ui.readonly "shownAt" "var" (dataValue.undefined)
-    ui.readonly "shown" "var" (dataValue.undefined)
+  ColumnLayout
+    @id list
+    @property tracks: var = (undefined)
+    @property context: string = (str "")
+    @property showCover: bool = (bool false)
+    @property showAlbum: bool = (bool false)
+    @property showNumber: bool = (bool false)
+    @property showHeader: bool = (bool false)
+    @property playlistId: string = (str "")
+    @property limit: int = (num 0.0)
+    @property queueMode: bool = (bool false)
+    @property historyMode: bool = (bool false)
+    @property showPlayed: bool = (bool false)
+    @property newestFirst: bool = (bool false)
+    @property route: var = (undefined)
+    @readonly shownAt: var = (undefined)
+    @readonly shown: var = (undefined)
     ui.signal "playedSortRequested" []
-    ui.live "tracks" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "context" ""
-    ui.flag "showCover" true
-    ui.flag "showAlbum" true
-    ui.flag "showNumber" true
-    ui.flag "showHeader" true
-    ui.text "playlistId" ""
-    ui.live "limit" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.flag "queueMode" false
-    ui.flag "historyMode" false
-    ui.flag "showPlayed" false
-    ui.flag "newestFirst" true
-    ui.value "route" (dataValue.nullValue)
+    tracks: arr []
+    context: ""
+    showCover: true
+    showAlbum: true
+    showNumber: true
+    showHeader: true
+    playlistId: ""
+    limit: neg (num 1.0)
+    queueMode: false
+    historyMode: false
+    showPlayed: false
+    newestFirst: true
+    ui.value "route" (nullValue)
     ui.bind "shownAt" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
+      locals = rootScope
       (list_shownAtCallback context scopeObject locals [])
     ui.bind "shown" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.call_method (dataValue.lookup context scopeObject locals "shownAt") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get_idx (dataValue.lookup context scopeObject locals "tracks") (dataValue.arg invocation.args 0))))])
-    ui.num "spacing" 2.0
-    ui.Widget "RowLayout"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = (dataValue.get (ui.lookup s "list") "showHeader")
-        if dataValue.truthy _q_t9
-          _q_t9 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "list") "shown") "length") (dataValue.num 0.0))
-        _q_t9
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.Attached "Layout"
-        ui.num "leftMargin" 12.0
-      ui.Attached "Layout"
-        ui.num "rightMargin" 8.0
-      ui.Attached "Layout"
-        ui.num "bottomMargin" 6.0
-      ui.num "spacing" 14.0
-      ui.Widget "Text"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showNumber")
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 26.0
-        ui.text "text" "#"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
-        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.Widget "Item"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showCover")
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 40.0
-      ui.Widget "Text"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 3.0
-        ui.text "text" "TITLE"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+      locals = rootScope
+      (call_method (lookup context scopeObject locals "shownAt") "map" [(fun "" (fn (invocation:Call) -> Value = (get_idx (lookup context scopeObject locals "tracks") (arg invocation.args 0))))])
+    spacing: 2.0
+    RowLayout
+      visible:
+        mut value9 = (get (ui.lookup s "list") "showHeader")
+        if truthy value9
+          value9 = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0))
+        value9
+      @attached Layout
+        fillWidth: true
+      @attached Layout
+        leftMargin: 12.0
+      @attached Layout
+        rightMargin: 8.0
+      @attached Layout
+        bottomMargin: 6.0
+      spacing: 14.0
+      Text
+        visible: get (ui.lookup s "list") "showNumber"
+        @attached Layout
+          preferredWidth: 26.0
+        text: "#"
+        color: get (ui.lookup s "Theme") "textFaint"
+        font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
+        horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      Item
+        visible: get (ui.lookup s "list") "showCover"
+        @attached Layout
+          preferredWidth: 40.0
+      Text
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          preferredWidth: 3.0
+        text: "TITLE"
+        color: get (ui.lookup s "Theme") "textFaint"
         ui.bind "pixelSize" Text_font_pixelSize "font"
-        ui.value "letterSpacing" (dataValue.num 1.0) "font"
-      ui.Widget "Text"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
-          mut _q_t18 = (dataValue.get (ui.lookup s "list") "showAlbum")
-          if dataValue.truthy _q_t18
-            _q_t18 = (dataValue.gt (dataValue.get (ui.lookup s "list") "width") (dataValue.num 640.0))
-          _q_t18
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 2.0
-        ui.text "text" "ALBUM"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        ui.value "letterSpacing" (num 1.0) "font"
+      Text
+        visible:
+          mut value18 = (get (ui.lookup s "list") "showAlbum")
+          if truthy value18
+            value18 = (gt (get (ui.lookup s "list") "width") (num 640.0))
+          value18
+        @attached Layout
+          fillWidth: true
+        @attached Layout
+          preferredWidth: 2.0
+        text: "ALBUM"
+        color: get (ui.lookup s "Theme") "textFaint"
         ui.bind "pixelSize" Text_font_pixelSize2 "font"
-        ui.value "letterSpacing" (dataValue.num 1.0) "font"
-      ui.Widget "Text"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "list") "showPlayed")
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 124.0
-        ui.live "text" fn (s:ui.Scope) -> ui.Value
-          mut _q_t22 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "list") "newestFirst")
-            _q_t22 = (dataValue.str "↓")
-          else
-            _q_t22 = (dataValue.str "↑")
-          (dataValue.add (dataValue.str "PLAYED ") _q_t22)
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t23 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "playedMouse") "containsMouse")
-            _q_t23 = (dataValue.get (ui.lookup s "Theme") "text")
-          else
-            _q_t23 = (dataValue.get (ui.lookup s "Theme") "textFaint")
-          _q_t23
+        ui.value "letterSpacing" (num 1.0) "font"
+      Text
+        visible: get (ui.lookup s "list") "showPlayed"
+        @attached Layout
+          preferredWidth: 124.0
+        text:
+          value22 = if truthy (get (ui.lookup s "list") "newestFirst") then (str "↓") else (str "↑")
+          (add (str "PLAYED ") value22)
+        color:
+          value23 = if truthy (get (ui.lookup s "playedMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textFaint")
+          value23
         ui.bind "pixelSize" Text_font_pixelSize3 "font"
-        ui.value "letterSpacing" (dataValue.num 1.0) "font"
-        ui.Attached "ToolTip"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "playedMouse") "containsMouse")
-        ui.Attached "ToolTip"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
-            mut _q_t26 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "list") "newestFirst")
-              _q_t26 = (dataValue.str "Newest first: click for oldest first")
-            else
-              _q_t26 = (dataValue.str "Oldest first: click for newest first")
-            _q_t26
-        ui.Attached "ToolTip"
-          ui.num "delay" 400.0
-        ui.Widget "MouseArea"
-          ui.id "playedMouse"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.flag "hoverEnabled" true
-          ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "list") "playedSortRequested" []))
-      ui.Widget "Item"
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 36.0
-      ui.Widget "Text"
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 44.0
-        ui.text "text" "TIME"
-        ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        ui.value "letterSpacing" (num 1.0) "font"
+        @attached ToolTip
+          visible: get (ui.lookup s "playedMouse") "containsMouse"
+        @attached ToolTip
+          text:
+            value26 = if truthy (get (ui.lookup s "list") "newestFirst") then (str "Newest first: click for oldest first") else (str "Oldest first: click for newest first")
+            value26
+        @attached ToolTip
+          delay: 400.0
+        MouseArea
+          @id playedMouse
+          anchors.fill: ui.lookup s "parent"
+          hoverEnabled: true
+          cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "list") "playedSortRequested" []))
+      Item
+        @attached Layout
+          preferredWidth: 36.0
+      Text
+        @attached Layout
+          preferredWidth: 44.0
+        text: "TIME"
+        horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+        color: get (ui.lookup s "Theme") "textFaint"
         ui.bind "pixelSize" Text_font_pixelSize4 "font"
-        ui.value "letterSpacing" (dataValue.num 1.0) "font"
-      ui.Widget "Item"
-        ui.Attached "Layout"
-          ui.num "preferredWidth" 32.0
-    ui.Widget "Rectangle"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t31 = (dataValue.get (ui.lookup s "list") "showHeader")
-        if dataValue.truthy _q_t31
-          _q_t31 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "list") "shown") "length") (dataValue.num 0.0))
-        _q_t31
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.Attached "Layout"
-        ui.num "bottomMargin" 6.0
-      ui.num "implicitHeight" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border")
-    ui.Widget "Repeater"
-      ui.live "model" fn (s:ui.Scope) -> ui.Value
-        mut _q_t34 = dataValue.undefined
-        if dataValue.truthy (dataValue.ge (dataValue.get (ui.lookup s "list") "limit") (dataValue.num 0.0))
-          _q_t34 = (dataValue.call_method (dataValue.get (ui.lookup s "list") "shown") "slice" [(dataValue.num 0.0), (dataValue.get (ui.lookup s "list") "limit")])
-        else
-          _q_t34 = (dataValue.get (ui.lookup s "list") "shown")
-        _q_t34
+        ui.value "letterSpacing" (num 1.0) "font"
+      Item
+        @attached Layout
+          preferredWidth: 32.0
+    Rectangle
+      visible:
+        mut value31 = (get (ui.lookup s "list") "showHeader")
+        if truthy value31
+          value31 = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0))
+        value31
+      @attached Layout
+        fillWidth: true
+      @attached Layout
+        bottomMargin: 6.0
+      implicitHeight: 1.0
+      color: get (ui.lookup s "Theme") "border"
+    Repeater
+      model:
+        value34 = if truthy (ge (get (ui.lookup s "list") "limit") (num 0.0)) then (call_method (get (ui.lookup s "list") "shown") "slice" [(num 0.0), (get (ui.lookup s "list") "limit")]) else (get (ui.lookup s "list") "shown")
+        value34
       ui.delegate "delegate" "TrackRow" buildTrackRow_delegate
-    ui.Widget "TrackMenu"
-      ui.id "menu"
+    TrackMenu
+      @id menu
 
 pub def register -> ()
   ui_items.init

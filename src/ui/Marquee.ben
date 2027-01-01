@@ -2,114 +2,114 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import color, num, bool, get, call_method, sub, gt, rootScope
+from ui_values import set, lookup, truthy, undefined, lnot, neg, mul, lt
+from ui_values import add
 
 
 pub def build_Marquee buildRequest:ui_core.BuildReq -> i64
   ui.mount "Marquee" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "marquee"
-    ui.property "fadeColor" "color" (dataValue.color 0)
-    ui.readonly "overflow" "real" (dataValue.num 0.0)
-    ui.readonly "overflowing" "bool" (dataValue.bool false)
+  Item
+    @id marquee
+    @property fadeColor: color = (color 0)
+    @readonly overflow: real = (num 0.0)
+    @readonly overflowing: bool = (bool false)
     ui.alias "text" "label" "text"
     ui.alias "color" "label" "color"
     ui.alias "font" "label" "font"
-    ui.live "fadeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
-    ui.live "overflow" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "label") "implicitWidth") (ui.lookup s "width"))])
-    ui.live "overflowing" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "overflow") (dataValue.num 0.5))
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "label") "implicitWidth")
-    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "label") "implicitHeight")
-    ui.flag "clip" true
+    fadeColor: get (ui.lookup s "Theme") "sidebar"
+    overflow:
+      (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "label") "implicitWidth") (ui.lookup s "width"))])
+    overflowing: gt (ui.lookup s "overflow") (num 0.5)
+    implicitWidth: get (ui.lookup s "label") "implicitWidth"
+    implicitHeight: get (ui.lookup s "label") "implicitHeight"
+    clip: true
     ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "label") "x" (dataValue.num 0.0))
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "glide") "running")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "restart" [])
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "label") "x" (num 0.0)
+      if truthy (get (lookup context scopeObject locals "glide") "running")
+        call_method (lookup context scopeObject locals "glide") "restart" []
+      undefined
     ui.on "overflowingChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "overflowing"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "label") "x" (dataValue.num 0.0))
-      dataValue.undefined
-    ui.Widget "Text"
-      ui.id "label"
-      ui.num "y" 0.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NoWrap")
-      ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-    ui.Widget "SequentialAnimation"
-      ui.id "glide"
-      ui.live "running" fn (s:ui.Scope) -> ui.Value
-        mut _q_t3 = (dataValue.get (ui.lookup s "marquee") "overflowing")
-        if dataValue.truthy _q_t3
-          _q_t3 = (dataValue.get (ui.lookup s "marquee") "visible")
-        _q_t3
-      ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
-      ui.Widget "PauseAnimation"
-        ui.num "duration" 2500.0
-      ui.Widget "NumberAnimation"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "label")
-        ui.text "property" "x"
-        ui.live "to" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.get (ui.lookup s "marquee") "overflow"))
-        ui.live "duration" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1500.0), (dataValue.mul (dataValue.get (ui.lookup s "marquee") "overflow") (dataValue.num 30.0))])
-        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
-      ui.Widget "PauseAnimation"
-        ui.num "duration" 2000.0
-      ui.Widget "NumberAnimation"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "label")
-        ui.text "property" "x"
-        ui.num "to" 0.0
-        ui.live "duration" fn (s:ui.Scope) -> ui.Value
-          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 700.0), (dataValue.mul (dataValue.get (ui.lookup s "marquee") "overflow") (dataValue.num 8.0))])
-        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
-    ui.Widget "Rectangle"
-      ui.num "z" 1.0
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.lt (dataValue.get (ui.lookup s "label") "x") (dataValue.neg (dataValue.num 1.0)))
-      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.explicit "width"
-      ui.num "width" 16.0
-      ui.text "color" "transparent"
+      locals = rootScope
+      if truthy (lnot (lookup context scopeObject locals "overflowing"))
+        set (lookup context scopeObject locals "label") "x" (num 0.0)
+      undefined
+    Text
+      @id label
+      y: 0.0
+      color: get (ui.lookup s "Theme") "text"
+      wrapMode: get (ui.lookup s "Text") "NoWrap"
+      textFormat: get (ui.lookup s "Text") "PlainText"
+    SequentialAnimation
+      @id glide
+      running:
+        mut value3 = (get (ui.lookup s "marquee") "overflowing")
+        if truthy value3
+          value3 = (get (ui.lookup s "marquee") "visible")
+        value3
+      loops: get (ui.lookup s "Animation") "Infinite"
+      PauseAnimation
+        duration: 2500.0
+      NumberAnimation
+        target: ui.lookup s "label"
+        property: "x"
+        to: neg (get (ui.lookup s "marquee") "overflow")
+        duration:
+          (call_method (ui.lookup s "Math") "max" [(num 1500.0), (mul (get (ui.lookup s "marquee") "overflow") (num 30.0))])
+        easing.type: get (ui.lookup s "Easing") "InOutSine"
+      PauseAnimation
+        duration: 2000.0
+      NumberAnimation
+        target: ui.lookup s "label"
+        property: "x"
+        to: 0.0
+        duration:
+          (call_method (ui.lookup s "Math") "max" [(num 700.0), (mul (get (ui.lookup s "marquee") "overflow") (num 8.0))])
+        easing.type: get (ui.lookup s "Easing") "InOutSine"
+    Rectangle
+      z: 1.0
+      visible:
+        (lt (get (ui.lookup s "label") "x") (neg (num 1.0)))
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.top: get (ui.lookup s "parent") "top"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      width: 16.0
+      color: "transparent"
       ui.reference "gradient" 8
-      ui.Widget "Gradient"
-        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "marquee") "fadeColor")
-        ui.Widget "GradientStop"
-          ui.num "position" 1.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Qt") "alpha" [(dataValue.get (ui.lookup s "marquee") "fadeColor"), (dataValue.num 0.0)])
-    ui.Widget "Rectangle"
-      ui.num "z" 1.0
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t4 = (dataValue.get (ui.lookup s "marquee") "overflowing")
-        if dataValue.truthy _q_t4
-          _q_t4 = (dataValue.gt (dataValue.get (ui.lookup s "label") "x") (dataValue.add (dataValue.neg (dataValue.get (ui.lookup s "marquee") "overflow")) (dataValue.num 1.0)))
-        _q_t4
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
-      ui.explicit "width"
-      ui.num "width" 24.0
-      ui.text "color" "transparent"
+      Gradient
+        orientation: get (ui.lookup s "Gradient") "Horizontal"
+        GradientStop
+          position: 0.0
+          color: get (ui.lookup s "marquee") "fadeColor"
+        GradientStop
+          position: 1.0
+          color:
+            (call_method (ui.lookup s "Qt") "alpha" [(get (ui.lookup s "marquee") "fadeColor"), (num 0.0)])
+    Rectangle
+      z: 1.0
+      visible:
+        mut value4 = (get (ui.lookup s "marquee") "overflowing")
+        if truthy value4
+          value4 = (gt (get (ui.lookup s "label") "x") (add (neg (get (ui.lookup s "marquee") "overflow")) (num 1.0)))
+        value4
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.top: get (ui.lookup s "parent") "top"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      width: 24.0
+      color: "transparent"
       ui.reference "gradient" 12
-      ui.Widget "Gradient"
-        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
-        ui.Widget "GradientStop"
-          ui.num "position" 0.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
-            (dataValue.call_method (ui.lookup s "Qt") "alpha" [(dataValue.get (ui.lookup s "marquee") "fadeColor"), (dataValue.num 0.0)])
-        ui.Widget "GradientStop"
-          ui.num "position" 1.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "marquee") "fadeColor")
+      Gradient
+        orientation: get (ui.lookup s "Gradient") "Horizontal"
+        GradientStop
+          position: 0.0
+          color:
+            (call_method (ui.lookup s "Qt") "alpha" [(get (ui.lookup s "marquee") "fadeColor"), (num 0.0)])
+        GradientStop
+          position: 1.0
+          color: get (ui.lookup s "marquee") "fadeColor"
 
 pub def register -> ()
   ui_items.init

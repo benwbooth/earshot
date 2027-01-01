@@ -2,20 +2,20 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, num, get
 
 
 pub def build_WindowButtons buildRequest:ui_core.BuildReq -> i64
   ui.mount "WindowButtons" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ChromeButtons"
-    ui.property "style" "string" (dataValue.str "")
-    ui.property "barHeight" "real" (dataValue.num 0.0)
-    ui.text "style" "kde"
-    ui.num "barHeight" 56.0
-    ui.live "fg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-    ui.live "bg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
+  ChromeButtons
+    @property style: string = (str "")
+    @property barHeight: real = (num 0.0)
+    style: "kde"
+    barHeight: 56.0
+    fg: get (ui.lookup s "Theme") "text"
+    bg: get (ui.lookup s "Theme") "sidebar"
 
 pub def register -> ()
   ui_items.init

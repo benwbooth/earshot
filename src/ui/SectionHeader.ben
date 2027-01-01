@@ -2,54 +2,55 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, add, get, lookup, num, str, sne
+from ui_values import undefined, truthy, call_method
 
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontSmall") (num 1.0))
 
 pub def build_SectionHeader buildRequest:ui_core.BuildReq -> i64
   ui.mount "SectionHeader" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "RowLayout"
-    ui.id "header"
-    ui.property "title" "string" (dataValue.str "")
-    ui.property "action" "string" (dataValue.str "")
+  RowLayout
+    @id header
+    @property title: string = (str "")
+    @property action: string = (str "")
     ui.signal "actionClicked" []
-    ui.text "action" ""
-    ui.num "spacing" 12.0
-    ui.Widget "Text"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "header") "title")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontTitle") "font"
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-    ui.Widget "Text"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "header") "action") (dataValue.str ""))
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "header") "action")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        mut _q_t3 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "mouse") "containsMouse")
-          _q_t3 = (dataValue.get (ui.lookup s "Theme") "text")
+    action: ""
+    spacing: 12.0
+    Text
+      text: get (ui.lookup s "header") "title"
+      color: get (ui.lookup s "Theme") "text"
+      font.pixelSize: get (ui.lookup s "Theme") "fontTitle"
+      font.weight: get (ui.lookup s "Font") "Bold"
+      elide: get (ui.lookup s "Text") "ElideRight"
+    Text
+      visible: sne (get (ui.lookup s "header") "action") (str "")
+      text: get (ui.lookup s "header") "action"
+      color:
+        mut value3 = undefined
+        if truthy (get (ui.lookup s "mouse") "containsMouse")
+          value3 = (get (ui.lookup s "Theme") "text")
         else
-          _q_t3 = (dataValue.get (ui.lookup s "Theme") "textMuted")
-        _q_t3
+          value3 = (get (ui.lookup s "Theme") "textMuted")
+        value3
       ui.bind "pixelSize" Text_font_pixelSize "font"
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-      ui.Widget "MouseArea"
-        ui.id "mouse"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.flag "hoverEnabled" true
-        ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "header") "actionClicked" []))
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.Attached "Layout"
-      ui.num "topMargin" 12.0
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
+      font.weight: get (ui.lookup s "Font") "DemiBold"
+      MouseArea
+        @id mouse
+        anchors.fill: ui.lookup s "parent"
+        hoverEnabled: true
+        cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "header") "actionClicked" []))
+    @attached Layout
+      fillWidth: true
+    @attached Layout
+      topMargin: 12.0
+      @attached Layout
+        fillWidth: true
 
 pub def register -> ()
   ui_items.init

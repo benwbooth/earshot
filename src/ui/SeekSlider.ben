@@ -2,117 +2,111 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, new_obj, obj_put, num, object, str, get
+from ui_values import sub, add, div, truthy, undefined, call_method, mul, sne
+from ui_values import neg
 
 
-pub def bubbleText_font_features context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t7 = dataValue.new_obj
-  dataValue.obj_put _q_t7 "tnum" (dataValue.num 1.0)
-  (dataValue.object _q_t7)
+pub def bubbleText_font_features context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value7 = new_obj
+  obj_put value7 "tnum" (num 1.0)
+  (object value7)
 
 pub def build_SeekSlider buildRequest:ui_core.BuildReq -> i64
   ui.mount "SeekSlider" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Slider"
-    ui.id "slider"
-    ui.property "tip" "string" (dataValue.str "")
-    ui.text "tip" ""
-    ui.flag "hoverEnabled" true
-    ui.live "focusPolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "NoFocus")
-    ui.num "implicitHeight" 16.0
-    ui.num "padding" 0.0
+  Slider
+    @id slider
+    @property tip: string = (str "")
+    tip: ""
+    hoverEnabled: true
+    focusPolicy: get (ui.lookup s "Qt") "NoFocus"
+    implicitHeight: 16.0
+    padding: 0.0
     ui.reference "background" 1
     ui.reference "handle" 5
-    ui.Widget "Rectangle"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "leftPadding")
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "topPadding") (dataValue.div (dataValue.get (ui.lookup s "slider") "availableHeight") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
-      ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "availableWidth")
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t0 = (dataValue.get (ui.lookup s "slider") "hovered")
-        if not (dataValue.truthy _q_t0)
-          _q_t0 = (dataValue.get (ui.lookup s "slider") "pressed")
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy _q_t0
-          _q_t1 = (dataValue.num 6.0)
+    Rectangle
+      x: get (ui.lookup s "slider") "leftPadding"
+      y:
+        (sub (add (get (ui.lookup s "slider") "topPadding") (div (get (ui.lookup s "slider") "availableHeight") (num 2.0))) (div (ui.lookup s "height") (num 2.0)))
+      width: get (ui.lookup s "slider") "availableWidth"
+      height:
+        mut value0 = (get (ui.lookup s "slider") "hovered")
+        if not (truthy value0)
+          value0 = (get (ui.lookup s "slider") "pressed")
+        mut value1 = undefined
+        if truthy value0
+          value1 = (num 6.0)
         else
-          _q_t1 = (dataValue.num 4.0)
-        _q_t1
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.14)])
-      ui.Widget "Behavior"
+          value1 = (num 4.0)
+        value1
+      radius: div (ui.lookup s "height") (num 2.0)
+      color:
+        (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.14)])
+      Behavior
         ui.reference "animation" 3
-        ui.Widget "NumberAnimation"
-          ui.num "duration" 100.0
+        NumberAnimation
+          duration: 100.0
           ui.reference "target" 1
-          ui.text "property" "height"
-      ui.Widget "Rectangle"
-        ui.explicit "width"
-        ui.live "width" fn (s:ui.Scope) -> ui.Value
-          (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "parent") "width"))
-        ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
-          mut _q_t2 = (dataValue.get (ui.lookup s "slider") "hovered")
-          if not (dataValue.truthy _q_t2)
-            _q_t2 = (dataValue.get (ui.lookup s "slider") "pressed")
-          mut _q_t3 = dataValue.undefined
-          if dataValue.truthy _q_t2
-            _q_t3 = (dataValue.get (ui.lookup s "Theme") "accent")
+          property: "height"
+      Rectangle
+        width:
+          (mul (get (ui.lookup s "slider") "visualPosition") (get (ui.lookup s "parent") "width"))
+        height: get (ui.lookup s "parent") "height"
+        radius: div (ui.lookup s "height") (num 2.0)
+        color:
+          mut value2 = (get (ui.lookup s "slider") "hovered")
+          if not (truthy value2)
+            value2 = (get (ui.lookup s "slider") "pressed")
+          mut value3 = undefined
+          if truthy value2
+            value3 = (get (ui.lookup s "Theme") "accent")
           else
-            _q_t3 = (dataValue.get (ui.lookup s "Theme") "text")
-          _q_t3
-    ui.Widget "Rectangle"
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "leftPadding") (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "slider") "availableWidth"))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-      ui.live "y" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "topPadding") (dataValue.div (dataValue.get (ui.lookup s "slider") "availableHeight") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
-      ui.explicit "width"
-      ui.num "width" 14.0
-      ui.explicit "height"
-      ui.num "height" 14.0
-      ui.num "radius" 7.0
-      ui.text "color" "#ffffff"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t4 = (dataValue.get (ui.lookup s "slider") "hovered")
-        if not (dataValue.truthy _q_t4)
-          _q_t4 = (dataValue.get (ui.lookup s "slider") "pressed")
-        _q_t4
-    ui.Widget "Rectangle"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = (dataValue.sne (dataValue.get (ui.lookup s "slider") "tip") (dataValue.str ""))
-        if dataValue.truthy _q_t5
-          mut _q_t6 = (dataValue.get (ui.lookup s "slider") "pressed")
-          if not (dataValue.truthy _q_t6)
-            _q_t6 = (dataValue.get (ui.lookup s "slider") "hovered")
-          _q_t5 = _q_t6
-        _q_t5
-      ui.live "x" fn (s:ui.Scope) -> ui.Value
-        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "leftPadding") (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "slider") "availableWidth"))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.neg (ui.lookup s "height")) (dataValue.num 6.0))
-      ui.num "z" 10.0
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.get (ui.lookup s "bubbleText") "implicitWidth") (dataValue.num 14.0))
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.get (ui.lookup s "bubbleText") "implicitHeight") (dataValue.num 8.0))
-      ui.num "radius" 6.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-      ui.Widget "Text"
-        ui.id "bubbleText"
-        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "tip")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+            value3 = (get (ui.lookup s "Theme") "text")
+          value3
+    Rectangle
+      x:
+        (sub (add (get (ui.lookup s "slider") "leftPadding") (mul (get (ui.lookup s "slider") "visualPosition") (get (ui.lookup s "slider") "availableWidth"))) (div (ui.lookup s "width") (num 2.0)))
+      y:
+        (sub (add (get (ui.lookup s "slider") "topPadding") (div (get (ui.lookup s "slider") "availableHeight") (num 2.0))) (div (ui.lookup s "height") (num 2.0)))
+      width: 14.0
+      height: 14.0
+      radius: 7.0
+      color: "#ffffff"
+      visible:
+        mut value4 = (get (ui.lookup s "slider") "hovered")
+        if not (truthy value4)
+          value4 = (get (ui.lookup s "slider") "pressed")
+        value4
+    Rectangle
+      visible:
+        mut value5 = (sne (get (ui.lookup s "slider") "tip") (str ""))
+        if truthy value5
+          mut value6 = (get (ui.lookup s "slider") "pressed")
+          if not (truthy value6)
+            value6 = (get (ui.lookup s "slider") "hovered")
+          value5 = value6
+        value5
+      x:
+        (sub (add (get (ui.lookup s "slider") "leftPadding") (mul (get (ui.lookup s "slider") "visualPosition") (get (ui.lookup s "slider") "availableWidth"))) (div (ui.lookup s "width") (num 2.0)))
+      y: sub (neg (ui.lookup s "height")) (num 6.0)
+      z: 10.0
+      width:
+        (add (get (ui.lookup s "bubbleText") "implicitWidth") (num 14.0))
+      height:
+        (add (get (ui.lookup s "bubbleText") "implicitHeight") (num 8.0))
+      radius: 6.0
+      color: get (ui.lookup s "Theme") "surfaceRaised"
+      border.color: get (ui.lookup s "Theme") "border"
+      Text
+        @id bubbleText
+        anchors.centerIn: ui.lookup s "parent"
+        text: get (ui.lookup s "slider") "tip"
+        color: get (ui.lookup s "Theme") "text"
+        font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
+        font.weight: get (ui.lookup s "Font") "DemiBold"
         ui.bind "features" bubbleText_font_features "font"
 
 pub def register -> ()

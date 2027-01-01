@@ -2,97 +2,96 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, lnot, lookup, undefined
+from ui_values import assign, call_method, num, set, get_idx, invoke, arr, gt
+from ui_values import bool, sub, get, seq, lt, add
 
 
-pub def show context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "url" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "url"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "candidates" (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "bigArt" [(dataValue.lookup context scopeObject locals "url")]))
-  _ = (dataValue.assign context scopeObject locals "tried" (dataValue.num 0.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "art") "source" (dataValue.get_idx (dataValue.lookup context scopeObject locals "candidates") (dataValue.num 0.0)))
-  _ = (dataValue.assign context scopeObject locals "opacity" (dataValue.num 1.0))
-  _ = (dataValue.invoke context scopeObject locals "forceActiveFocus" [])
-  dataValue.undefined
+pub def show context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "url" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "url"))
+    return undefined
+  assign context scopeObject locals "candidates" (call_method (lookup context scopeObject locals "Api") "bigArt" [(lookup context scopeObject locals "url")])
+  assign context scopeObject locals "tried" (num 0.0)
+  set (lookup context scopeObject locals "art") "source" (get_idx (lookup context scopeObject locals "candidates") (num 0.0))
+  assign context scopeObject locals "opacity" (num 1.0)
+  invoke context scopeObject locals "forceActiveFocus" []
+  undefined
 
 pub def build_ArtViewer buildRequest:ui_core.BuildReq -> i64
   ui.mount "ArtViewer" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "viewer"
-    ui.property "candidates" "var" (dataValue.undefined)
-    ui.property "tried" "int" (dataValue.num 0.0)
+  Rectangle
+    @id viewer
+    @property candidates: var = (undefined)
+    @property tried: int = (num 0.0)
     ui.method "show" show
     ui.method "close" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "opacity" (dataValue.num 0.0))
-      dataValue.undefined
-    ui.live "candidates" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.num "tried" 0.0
-    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
-      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.82)])
-    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "opacity") (dataValue.num 0.0))
-    ui.num "opacity" 0.0
-    ui.num "z" 100.0
-    ui.Attached "Keys"
+      locals = rootScope
+      assign context scopeObject locals "opacity" (num 0.0)
+      undefined
+    candidates: arr []
+    tried: 0.0
+    anchors.fill: ui.lookup s "parent"
+    color:
+      (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.82)])
+    visible: gt (ui.lookup s "opacity") (num 0.0)
+    opacity: 0.0
+    z: 100.0
+    @attached Keys
       ui.on "escapePressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.invoke context scopeObject locals "close" [])
-        dataValue.undefined
-    ui.Widget "Behavior"
+        locals = rootScope
+        invoke context scopeObject locals "close" []
+        undefined
+    Behavior
       ui.reference "animation" 2
-      ui.Widget "NumberAnimation"
-        ui.num "duration" 150.0
+      NumberAnimation
+        duration: 150.0
         ui.reference "target" 0
-        ui.text "property" "opacity"
-    ui.Widget "MouseArea"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "hoverEnabled" true
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "viewer") "close" []))
+        property: "opacity"
+    MouseArea
+      anchors.fill: ui.lookup s "parent"
+      hoverEnabled: true
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "viewer") "close" []))
       ui.on "wheel" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "wheel" (dataValue.arg arguments 0)
-        (dataValue.set (dataValue.lookup context scopeObject locals "wheel") "accepted" (dataValue.bool true))
-    ui.Widget "Image"
-      ui.id "art"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.explicit "width"
-      ui.live "width" fn (s:ui.Scope) -> ui.Value
-        (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 96.0)), (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 96.0))])
-      ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
-      ui.flag "asynchronous" true
-      ui.flag "cache" true
+        locals = rootScope
+        obj_put locals "wheel" (arg arguments 0)
+        (set (lookup context scopeObject locals "wheel") "accepted" (bool true))
+    Image
+      @id art
+      anchors.centerIn: ui.lookup s "parent"
+      width:
+        (call_method (ui.lookup s "Math") "min" [(sub (get (ui.lookup s "parent") "width") (num 96.0)), (sub (get (ui.lookup s "parent") "height") (num 96.0))])
+      height: ui.lookup s "width"
+      fillMode: get (ui.lookup s "Image") "PreserveAspectFit"
+      asynchronous: true
+      cache: true
       ui.on "statusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        mut _q_t1 = (dataValue.seq (dataValue.lookup context scopeObject locals "status") (dataValue.get (dataValue.lookup context scopeObject locals "Image") "Error"))
-        if dataValue.truthy _q_t1
-          _q_t1 = (dataValue.lt (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "tried") (dataValue.num 1.0)) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "candidates") "length"))
-        if dataValue.truthy _q_t1
-          _q_t3 = (dataValue.lookup context scopeObject locals "viewer")
-          mut _q_t2 = dataValue.get _q_t3 "tried"
-          _q_t2 = dataValue.set _q_t3 "tried" (dataValue.add _q_t2 (dataValue.num 1.0))
-          _ = _q_t2
-          _ = (dataValue.assign context scopeObject locals "source" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "candidates") (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "tried")))
-        dataValue.undefined
-    ui.Widget "Spinner"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        (dataValue.seq (dataValue.get (ui.lookup s "art") "status") (dataValue.get (ui.lookup s "Image") "Loading"))
-    ui.Widget "IconButton"
-      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-      ui.value "margins" (dataValue.num 16.0) "anchors"
-      ui.text "iconName" "close"
-      ui.num "iconSize" 22.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-      ui.text "tip" "Close (Esc)"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "viewer") "close" []))
+        locals = rootScope
+        mut value1 = (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Error"))
+        if truthy value1
+          value1 = (lt (add (get (lookup context scopeObject locals "viewer") "tried") (num 1.0)) (get (get (lookup context scopeObject locals "viewer") "candidates") "length"))
+        if truthy value1
+          value3 = (lookup context scopeObject locals "viewer")
+          mut value2 = get value3 "tried"
+          value2 = set value3 "tried" (add value2 (num 1.0))
+          assign context scopeObject locals "source" (get_idx (get (lookup context scopeObject locals "viewer") "candidates") (get (lookup context scopeObject locals "viewer") "tried"))
+        undefined
+    Spinner
+      anchors.centerIn: ui.lookup s "parent"
+      visible:
+        (seq (get (ui.lookup s "art") "status") (get (ui.lookup s "Image") "Loading"))
+    IconButton
+      anchors.top: get (ui.lookup s "parent") "top"
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "margins" (num 16.0) "anchors"
+      iconName: "close"
+      iconSize: 22.0
+      color: get (ui.lookup s "Theme") "text"
+      tip: "Close (Esc)"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "viewer") "close" []))
 
 pub def register -> ()
   ui_items.init

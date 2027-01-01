@@ -2,101 +2,102 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, add, get, lookup, num, bool, str
+from ui_values import truthy, sne, lnot, undefined, call_method
 
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0))
 
 pub def build_StatusView buildRequest:ui_core.BuildReq -> i64
   ui.mount "StatusView" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ColumnLayout"
-    ui.id "status"
-    ui.property "loading" "bool" (dataValue.bool false)
-    ui.property "error" "string" (dataValue.str "")
-    ui.property "empty" "string" (dataValue.str "")
-    ui.property "emptyIcon" "string" (dataValue.str "")
+  ColumnLayout
+    @id status
+    @property loading: bool = (bool false)
+    @property error: string = (str "")
+    @property empty: string = (str "")
+    @property emptyIcon: string = (str "")
     ui.signal "retry" []
-    ui.flag "loading" false
-    ui.text "error" ""
-    ui.text "empty" ""
-    ui.text "emptyIcon" "music"
-    ui.live "visible" fn (s:ui.Scope) -> ui.Value
-      mut _q_t1 = (ui.lookup s "loading")
-      if not (dataValue.truthy _q_t1)
-        _q_t1 = (dataValue.sne (ui.lookup s "error") (dataValue.str ""))
-      mut _q_t0 = _q_t1
-      if not (dataValue.truthy _q_t0)
-        _q_t0 = (dataValue.sne (ui.lookup s "empty") (dataValue.str ""))
-      _q_t0
-    ui.Attached "Layout"
-      ui.flag "fillWidth" true
-    ui.Attached "Layout"
-      ui.num "topMargin" 40.0
-    ui.num "spacing" 14.0
-    ui.Widget "Spinner"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "status") "loading")
-      ui.Attached "Layout"
-        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-    ui.Widget "Icon"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = (dataValue.lnot (dataValue.get (ui.lookup s "status") "loading"))
-        if dataValue.truthy _q_t5
-          mut _q_t6 = (dataValue.sne (dataValue.get (ui.lookup s "status") "error") (dataValue.str ""))
-          if not (dataValue.truthy _q_t6)
-            _q_t6 = (dataValue.sne (dataValue.get (ui.lookup s "status") "empty") (dataValue.str ""))
-          _q_t5 = _q_t6
-        _q_t5
-      ui.Attached "Layout"
-        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-      ui.live "name" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "status") "error") (dataValue.str ""))
-          _q_t8 = (dataValue.str "close")
+    loading: false
+    error: ""
+    empty: ""
+    emptyIcon: "music"
+    visible:
+      mut value1 = (ui.lookup s "loading")
+      if not (truthy value1)
+        value1 = (sne (ui.lookup s "error") (str ""))
+      mut value0 = value1
+      if not (truthy value0)
+        value0 = (sne (ui.lookup s "empty") (str ""))
+      value0
+    @attached Layout
+      fillWidth: true
+    @attached Layout
+      topMargin: 40.0
+    spacing: 14.0
+    Spinner
+      visible: get (ui.lookup s "status") "loading"
+      @attached Layout
+        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+    Icon
+      visible:
+        mut value5 = (lnot (get (ui.lookup s "status") "loading"))
+        if truthy value5
+          mut value6 = (sne (get (ui.lookup s "status") "error") (str ""))
+          if not (truthy value6)
+            value6 = (sne (get (ui.lookup s "status") "empty") (str ""))
+          value5 = value6
+        value5
+      @attached Layout
+        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+      name:
+        mut value8 = undefined
+        if truthy (sne (get (ui.lookup s "status") "error") (str ""))
+          value8 = (str "close")
         else
-          _q_t8 = (dataValue.get (ui.lookup s "status") "emptyIcon")
-        _q_t8
-      ui.num "size" 40.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-    ui.Widget "Text"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = (dataValue.lnot (dataValue.get (ui.lookup s "status") "loading"))
-        if dataValue.truthy _q_t9
-          mut _q_t10 = (dataValue.sne (dataValue.get (ui.lookup s "status") "error") (dataValue.str ""))
-          if not (dataValue.truthy _q_t10)
-            _q_t10 = (dataValue.sne (dataValue.get (ui.lookup s "status") "empty") (dataValue.str ""))
-          _q_t9 = _q_t10
-        _q_t9
-      ui.Attached "Layout"
-        ui.flag "fillWidth" true
-      ui.Attached "Layout"
-        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-      ui.Attached "Layout"
-        ui.num "maximumWidth" 460.0
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        mut _q_t14 = dataValue.undefined
-        if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "status") "error") (dataValue.str ""))
-          _q_t14 = (dataValue.get (ui.lookup s "status") "error")
+          value8 = (get (ui.lookup s "status") "emptyIcon")
+        value8
+      size: 40.0
+      color: get (ui.lookup s "Theme") "textFaint"
+    Text
+      visible:
+        mut value9 = (lnot (get (ui.lookup s "status") "loading"))
+        if truthy value9
+          mut value10 = (sne (get (ui.lookup s "status") "error") (str ""))
+          if not (truthy value10)
+            value10 = (sne (get (ui.lookup s "status") "empty") (str ""))
+          value9 = value10
+        value9
+      @attached Layout
+        fillWidth: true
+      @attached Layout
+        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+      @attached Layout
+        maximumWidth: 460.0
+      horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+      wrapMode: get (ui.lookup s "Text") "WordWrap"
+      text:
+        mut value14 = undefined
+        if truthy (sne (get (ui.lookup s "status") "error") (str ""))
+          value14 = (get (ui.lookup s "status") "error")
         else
-          _q_t14 = (dataValue.get (ui.lookup s "status") "empty")
-        _q_t14
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+          value14 = (get (ui.lookup s "status") "empty")
+        value14
+      color: get (ui.lookup s "Theme") "textMuted"
       ui.bind "pixelSize" Text_font_pixelSize "font"
-    ui.Widget "PillButton"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
-        mut _q_t15 = (dataValue.lnot (dataValue.get (ui.lookup s "status") "loading"))
-        if dataValue.truthy _q_t15
-          _q_t15 = (dataValue.sne (dataValue.get (ui.lookup s "status") "error") (dataValue.str ""))
-        _q_t15
-      ui.Attached "Layout"
-        ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignHCenter")
-      ui.text "text" "Try again"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "status") "retry" []))
+    PillButton
+      visible:
+        mut value15 = (lnot (get (ui.lookup s "status") "loading"))
+        if truthy value15
+          value15 = (sne (get (ui.lookup s "status") "error") (str ""))
+        value15
+      @attached Layout
+        alignment: get (ui.lookup s "Qt") "AlignHCenter"
+      text: "Try again"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "status") "retry" []))
 
 pub def register -> ()
   ui_items.init

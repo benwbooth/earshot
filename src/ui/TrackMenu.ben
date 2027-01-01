@@ -2,314 +2,251 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, get, rootScope, obj_put, call_method, lookup, truthy, gt
+from ui_values import num, seq, str, add, Object, Value, childScope, arg
+from ui_values import bool, assign, invoke, sub, arr, neg, get_idx, nullValue
+from ui_values import sne, fun, Call, lnot, ge, lt, new_obj, object
 
 
 pub def buildMacMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MacMenuItem"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
+  MacMenuItem
+    @required modelData: var = (undefined)
+    text: get (ui.lookup s "modelData") "name"
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "added" (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "addToPlaylist" [(dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id"), (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "tracks")])])
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "added") (dataValue.num 0.0))
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "added") (dataValue.num 1.0))
-          _q_t1 = (dataValue.str "1 song")
-        else
-          _q_t1 = (dataValue.add (dataValue.lookup context scopeObject locals "added") (dataValue.str " songs"))
-        _q_t0 = (dataValue.add (dataValue.add (dataValue.add (dataValue.str "Added ") _q_t1) (dataValue.str " to ")) (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "name"))
+      locals = rootScope
+      obj_put locals "added" (call_method (lookup context scopeObject locals "Backend") "addToPlaylist" [(get (lookup context scopeObject locals "modelData") "id"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "menu") "tracks")])])
+      mut value0 = undefined
+      if truthy (gt (lookup context scopeObject locals "added") (num 0.0))
+        value1 = if truthy (seq (lookup context scopeObject locals "added") (num 1.0)) then (str "1 song") else (add (lookup context scopeObject locals "added") (str " songs"))
+        value0 = (add (add (add (str "Added ") value1) (str " to ")) (get (lookup context scopeObject locals "modelData") "name"))
       else
-        _q_t0 = (dataValue.add (dataValue.str "Already in ") (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "name"))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "notify" [_q_t0])
-      dataValue.undefined
+        value0 = (add (str "Already in ") (get (lookup context scopeObject locals "modelData") "name"))
+      call_method (lookup context scopeObject locals "Nav") "notify" [value0]
+      undefined
 
-pub def MacMenuItem_triggeredCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.undefined
+pub def MacMenuItem_triggeredCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  undefined
 
-pub def MacMenuItem_triggeredCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "message" (dataValue.arg arguments 0)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "notify" [(dataValue.lookup context scopeObject locals "message")])
-  dataValue.undefined
+pub def MacMenuItem_triggeredCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "message" (arg arguments 0)
+  call_method (lookup context scopeObject locals "Nav") "notify" [(lookup context scopeObject locals "message")]
+  undefined
 
 pub def build_TrackMenu buildRequest:ui_core.BuildReq -> i64
   ui.mount "TrackMenu" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "MacMenu"
-    ui.id "menu"
-    ui.property "tracks" "var" (dataValue.undefined)
-    ui.property "playlistId" "string" (dataValue.str "")
-    ui.property "playlistIndex" "int" (dataValue.num 0.0)
-    ui.property "playlistLength" "int" (dataValue.num 0.0)
-    ui.property "queueIndex" "int" (dataValue.num 0.0)
-    ui.property "historyMode" "bool" (dataValue.bool false)
-    ui.property "playlists" "var" (dataValue.undefined)
-    ui.readonly "track" "var" (dataValue.undefined)
-    ui.readonly "liked" "bool" (dataValue.bool false)
-    ui.readonly "webPage" "string" (dataValue.str "")
+  MacMenu
+    @id menu
+    @property tracks: var = (undefined)
+    @property playlistId: string = (str "")
+    @property playlistIndex: int = (num 0.0)
+    @property playlistLength: int = (num 0.0)
+    @property queueIndex: int = (num 0.0)
+    @property historyMode: bool = (bool false)
+    @property playlists: var = (undefined)
+    @readonly track: var = (undefined)
+    @readonly liked: bool = (bool false)
+    @readonly webPage: string = (str "")
     ui.signal "removed" []
     ui.method "openFor" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "list" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "anchorItem" (dataValue.arg arguments 1)
-      _ = (dataValue.assign context scopeObject locals "tracks" (dataValue.lookup context scopeObject locals "list"))
-      _ = (dataValue.assign context scopeObject locals "playlists" (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "playlists" []))
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "anchorItem")
-        _ = (dataValue.invoke context scopeObject locals "popup" [(dataValue.lookup context scopeObject locals "anchorItem"), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "anchorItem") "width") (dataValue.lookup context scopeObject locals "width")), (dataValue.get (dataValue.lookup context scopeObject locals "anchorItem") "height")])
+      locals = rootScope
+      obj_put locals "list" (arg arguments 0)
+      obj_put locals "anchorItem" (arg arguments 1)
+      assign context scopeObject locals "tracks" (lookup context scopeObject locals "list")
+      assign context scopeObject locals "playlists" (call_method (lookup context scopeObject locals "Api") "playlists" [])
+      if truthy (lookup context scopeObject locals "anchorItem")
+        invoke context scopeObject locals "popup" [(lookup context scopeObject locals "anchorItem"), (sub (get (lookup context scopeObject locals "anchorItem") "width") (lookup context scopeObject locals "width")), (get (lookup context scopeObject locals "anchorItem") "height")]
       else
-        _ = (dataValue.invoke context scopeObject locals "popup" [])
-      dataValue.undefined
-    ui.live "tracks" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "playlistId" ""
-    ui.live "playlistIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.num "playlistLength" 0.0
-    ui.live "queueIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
-    ui.flag "historyMode" false
-    ui.live "playlists" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "track" fn (s:ui.Scope) -> ui.Value
-      mut _q_t2 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "tracks") "length") (dataValue.num 1.0))
-        _q_t2 = (dataValue.get_idx (ui.lookup s "tracks") (dataValue.num 0.0))
+        invoke context scopeObject locals "popup" []
+      undefined
+    tracks: arr []
+    playlistId: ""
+    playlistIndex: neg (num 1.0)
+    playlistLength: 0.0
+    queueIndex: neg (num 1.0)
+    historyMode: false
+    playlists: arr []
+    track:
+      value2 = if truthy (seq (get (ui.lookup s "tracks") "length") (num 1.0)) then (get_idx (ui.lookup s "tracks") (num 0.0)) else nullValue
+      value2
+    liked:
+      mut value3 = undefined
+      if truthy (ui.lookup s "track")
+        get (ui.lookup s "Backend") "libraryRevision"
+        value3 = (call_method (ui.lookup s "Backend") "isLiked" [(get (ui.lookup s "track") "key")])
       else
-        _q_t2 = dataValue.nullValue
-      _q_t2
-    ui.live "liked" fn (s:ui.Scope) -> ui.Value
-      mut _q_t3 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "track")
-        _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
-        _q_t3 = (dataValue.call_method (ui.lookup s "Backend") "isLiked" [(dataValue.get (ui.lookup s "track") "key")])
-      else
-        _q_t3 = (dataValue.bool false)
-      _q_t3
-    ui.live "webPage" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Api") "songPage" [(ui.lookup s "track")])
-    ui.flag "dark" true
-    ui.live "accent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-    ui.Widget "MacMenuItem"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        mut _q_t4 = dataValue.undefined
-        if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "menu") "tracks") "length") (dataValue.num 1.0))
-          _q_t4 = (dataValue.str "Play all next")
-        else
-          _q_t4 = (dataValue.str "Play next")
-        _q_t4
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "playNext" [(dataValue.get (ui.lookup s "menu") "tracks")]))
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Add to queue"
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "enqueue" [(dataValue.get (ui.lookup s "menu") "tracks")]))
-    ui.Widget "MacMenuItem"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        (dataValue.add (dataValue.str "Open on ") (dataValue.call_method (ui.lookup s "Api") "siteName" [(dataValue.get (ui.lookup s "menu") "webPage")]))
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "menu") "webPage") (dataValue.str ""))
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t5 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "visible")
-          _q_t5 = (ui.lookup s "implicitHeight")
-        else
-          _q_t5 = (dataValue.num 0.0)
-        _q_t5
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Api") "openWeb" [(dataValue.get (ui.lookup s "menu") "webPage")]))
-    ui.Widget "MacMenu"
-      ui.id "addMenu"
-      ui.text "title" "Add to playlist"
-      ui.flag "dark" true
-      ui.live "accent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-      ui.Widget "MacMenuItem"
-        ui.text "text" "New playlist…"
-        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askNewPlaylist" [(dataValue.get (ui.lookup s "menu") "tracks")]))
+        value3 = (bool false)
+      value3
+    webPage: call_method (ui.lookup s "Api") "songPage" [(ui.lookup s "track")]
+    dark: true
+    accent: get (ui.lookup s "Theme") "accent"
+    MacMenuItem
+      text:
+        value4 = if truthy (gt (get (get (ui.lookup s "menu") "tracks") "length") (num 1.0)) then (str "Play all next") else (str "Play next")
+        value4
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "playNext" [(get (ui.lookup s "menu") "tracks")]))
+    MacMenuItem
+      text: "Add to queue"
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "enqueue" [(get (ui.lookup s "menu") "tracks")]))
+    MacMenuItem
+      text:
+        (add (str "Open on ") (call_method (ui.lookup s "Api") "siteName" [(get (ui.lookup s "menu") "webPage")]))
+      visible: sne (get (ui.lookup s "menu") "webPage") (str "")
+      height:
+        value5 = if truthy (ui.lookup s "visible") then (ui.lookup s "implicitHeight") else (num 0.0)
+        value5
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Api") "openWeb" [(get (ui.lookup s "menu") "webPage")]))
+    MacMenu
+      @id addMenu
+      title: "Add to playlist"
+      dark: true
+      accent: get (ui.lookup s "Theme") "accent"
+      MacMenuItem
+        text: "New playlist…"
+        ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "askNewPlaylist" [(get (ui.lookup s "menu") "tracks")]))
       ui.leaf "MacMenuSeparator"
-      ui.Widget "Instantiator"
+      Instantiator
         ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlists") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.sne (dataValue.get (dataValue.arg invocation.args 0) "id") (dataValue.str "liked"))))])
+          locals = rootScope
+          (call_method (get (lookup context scopeObject locals "menu") "playlists") "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (get (arg invocation.args 0) "id") (str "liked"))))])
         ui.delegate "delegate" "MacMenuItem" buildMacMenuItem_delegate
         ui.on "objectAdded" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "addMenu") "insertItem" [(dataValue.add (dataValue.lookup context scopeObject locals "index") (dataValue.num 2.0)), (dataValue.lookup context scopeObject locals "object")])
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "addMenu") "insertItem" [(add (lookup context scopeObject locals "index") (num 2.0)), (lookup context scopeObject locals "object")])
         ui.on "objectRemoved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "index" (dataValue.arg arguments 0)
-          dataValue.obj_put locals "object" (dataValue.arg arguments 1)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "addMenu") "removeItem" [(dataValue.lookup context scopeObject locals "object")])
-    ui.Widget "MacMenuItem"
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
-        mut _q_t6 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "menu") "liked")
-          _q_t6 = (dataValue.str "Remove from Liked songs")
-        else
-          _q_t6 = (dataValue.str "Add to Liked songs")
-        _q_t6
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "menu") "track") dataValue.nullValue)
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t7 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "visible")
-          _q_t7 = (ui.lookup s "implicitHeight")
-        else
-          _q_t7 = (dataValue.num 0.0)
-        _q_t7
+          locals = rootScope
+          obj_put locals "index" (arg arguments 0)
+          obj_put locals "object" (arg arguments 1)
+          (call_method (lookup context scopeObject locals "addMenu") "removeItem" [(lookup context scopeObject locals "object")])
+    MacMenuItem
+      text:
+        value6 = if truthy (get (ui.lookup s "menu") "liked") then (str "Remove from Liked songs") else (str "Add to Liked songs")
+        value6
+      visible: sne (get (ui.lookup s "menu") "track") nullValue
+      height:
+        value7 = if truthy (ui.lookup s "visible") then (ui.lookup s "implicitHeight") else (num 0.0)
+        value7
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "setLiked" [(dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "track")]), (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "menu") "liked"))])
-        dataValue.undefined
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Backend") "setLiked" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "menu") "track")]), (lnot (get (lookup context scopeObject locals "menu") "liked"))]
+        undefined
     ui.leaf "MacMenuSeparator"
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Go to album"
-      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-        mut _q_t8 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "track") dataValue.nullValue)
-        if dataValue.truthy _q_t8
-          _q_t8 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "menu") "track") "albumId")))
-        _q_t8
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t9 = (dataValue.get (ui.lookup s "menu") "track")
-        if dataValue.truthy _q_t9
-          _q_t9 = (dataValue.get (dataValue.get (ui.lookup s "menu") "track") "albumId")
-        mut _q_t10 = dataValue.undefined
-        if dataValue.truthy _q_t9
-          _q_t10 = (ui.lookup s "implicitHeight")
-        else
-          _q_t10 = (dataValue.num 0.0)
-        _q_t10
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "album" [(dataValue.get (dataValue.get (ui.lookup s "menu") "track") "albumId")]))
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Go to artist"
-      ui.live "enabled" fn (s:ui.Scope) -> ui.Value
-        mut _q_t11 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "track") dataValue.nullValue)
-        if dataValue.truthy _q_t11
-          _q_t11 = (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "menu") "track") "artistId")))
-        _q_t11
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t12 = (dataValue.get (ui.lookup s "menu") "track")
-        if dataValue.truthy _q_t12
-          _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "menu") "track") "artistId")
-        mut _q_t13 = dataValue.undefined
-        if dataValue.truthy _q_t12
-          _q_t13 = (ui.lookup s "implicitHeight")
-        else
-          _q_t13 = (dataValue.num 0.0)
-        _q_t13
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "artist" [(dataValue.get (dataValue.get (ui.lookup s "menu") "track") "artistId")]))
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Open on Reddit"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t14 = (dataValue.get (ui.lookup s "menu") "track")
-        if dataValue.truthy _q_t14
-          _q_t14 = (dataValue.get (dataValue.get (ui.lookup s "menu") "track") "link")
-        mut _q_t15 = dataValue.undefined
-        if dataValue.truthy _q_t14
-          _q_t15 = (ui.lookup s "implicitHeight")
-        else
-          _q_t15 = (dataValue.num 0.0)
-        _q_t15
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "openUrlExternally" [(dataValue.get (dataValue.get (ui.lookup s "menu") "track") "link")]))
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Move up"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t16 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "playlistId") (dataValue.str ""))
-        if dataValue.truthy _q_t16
-          _q_t16 = (dataValue.gt (dataValue.get (ui.lookup s "menu") "playlistIndex") (dataValue.num 0.0))
-        mut _q_t17 = dataValue.undefined
-        if dataValue.truthy _q_t16
-          _q_t17 = (ui.lookup s "implicitHeight")
-        else
-          _q_t17 = (dataValue.num 0.0)
-        _q_t17
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
+    MacMenuItem
+      text: "Go to album"
+      enabled:
+        mut value8 = (sne (get (ui.lookup s "menu") "track") nullValue)
+        if truthy value8
+          value8 = (lnot (lnot (get (get (ui.lookup s "menu") "track") "albumId")))
+        value8
+      height:
+        mut value9 = (get (ui.lookup s "menu") "track")
+        if truthy value9
+          value9 = (get (get (ui.lookup s "menu") "track") "albumId")
+        value10 = if truthy value9 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value10
+      visible: gt (ui.lookup s "height") (num 0.0)
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (get (ui.lookup s "menu") "track") "albumId")]))
+    MacMenuItem
+      text: "Go to artist"
+      enabled:
+        mut value11 = (sne (get (ui.lookup s "menu") "track") nullValue)
+        if truthy value11
+          value11 = (lnot (lnot (get (get (ui.lookup s "menu") "track") "artistId")))
+        value11
+      height:
+        mut value12 = (get (ui.lookup s "menu") "track")
+        if truthy value12
+          value12 = (get (get (ui.lookup s "menu") "track") "artistId")
+        value13 = if truthy value12 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value13
+      visible: gt (ui.lookup s "height") (num 0.0)
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "artist" [(get (get (ui.lookup s "menu") "track") "artistId")]))
+    MacMenuItem
+      text: "Open on Reddit"
+      height:
+        mut value14 = (get (ui.lookup s "menu") "track")
+        if truthy value14
+          value14 = (get (get (ui.lookup s "menu") "track") "link")
+        value15 = if truthy value14 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value15
+      visible: gt (ui.lookup s "height") (num 0.0)
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Qt") "openUrlExternally" [(get (get (ui.lookup s "menu") "track") "link")]))
+    MacMenuItem
+      text: "Move up"
+      height:
+        mut value16 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
+        if truthy value16
+          value16 = (gt (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
+        value17 = if truthy value16 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value17
+      visible: gt (ui.lookup s "height") (num 0.0)
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "moveInPlaylist" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistId"), (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistIndex"), (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistIndex") (dataValue.num 1.0))])
-        dataValue.undefined
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Move down"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t19 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "playlistId") (dataValue.str ""))
-        if dataValue.truthy _q_t19
-          _q_t19 = (dataValue.ge (dataValue.get (ui.lookup s "menu") "playlistIndex") (dataValue.num 0.0))
-        mut _q_t18 = _q_t19
-        if dataValue.truthy _q_t18
-          _q_t18 = (dataValue.lt (dataValue.get (ui.lookup s "menu") "playlistIndex") (dataValue.sub (dataValue.get (ui.lookup s "menu") "playlistLength") (dataValue.num 1.0)))
-        mut _q_t20 = dataValue.undefined
-        if dataValue.truthy _q_t18
-          _q_t20 = (ui.lookup s "implicitHeight")
-        else
-          _q_t20 = (dataValue.num 0.0)
-        _q_t20
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Backend") "moveInPlaylist" [(get (lookup context scopeObject locals "menu") "playlistId"), (get (lookup context scopeObject locals "menu") "playlistIndex"), (sub (get (lookup context scopeObject locals "menu") "playlistIndex") (num 1.0))]
+        undefined
+    MacMenuItem
+      text: "Move down"
+      height:
+        mut value19 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
+        if truthy value19
+          value19 = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
+        mut value18 = value19
+        if truthy value18
+          value18 = (lt (get (ui.lookup s "menu") "playlistIndex") (sub (get (ui.lookup s "menu") "playlistLength") (num 1.0)))
+        value20 = if truthy value18 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value20
+      visible: gt (ui.lookup s "height") (num 0.0)
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "moveInPlaylist" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistId"), (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistIndex"), (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistIndex") (dataValue.num 1.0))])
-        dataValue.undefined
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Remove from this playlist"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t21 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "playlistId") (dataValue.str ""))
-        if dataValue.truthy _q_t21
-          _q_t21 = (dataValue.ge (dataValue.get (ui.lookup s "menu") "playlistIndex") (dataValue.num 0.0))
-        mut _q_t22 = dataValue.undefined
-        if dataValue.truthy _q_t21
-          _q_t22 = (ui.lookup s "implicitHeight")
-        else
-          _q_t22 = (dataValue.num 0.0)
-        _q_t22
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Backend") "moveInPlaylist" [(get (lookup context scopeObject locals "menu") "playlistId"), (get (lookup context scopeObject locals "menu") "playlistIndex"), (add (get (lookup context scopeObject locals "menu") "playlistIndex") (num 1.0))]
+        undefined
+    MacMenuItem
+      text: "Remove from this playlist"
+      height:
+        mut value21 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
+        if truthy value21
+          value21 = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
+        value22 = if truthy value21 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value22
+      visible: gt (ui.lookup s "height") (num 0.0)
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "removeFromPlaylist" [(dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistId"), (dataValue.get (dataValue.lookup context scopeObject locals "menu") "playlistIndex")])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "menu") "removed" [])
-        dataValue.undefined
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Remove from queue"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t23 = (dataValue.ge (dataValue.get (ui.lookup s "menu") "queueIndex") (dataValue.num 0.0))
-        if dataValue.truthy _q_t23
-          _q_t23 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "queueIndex") (dataValue.get (ui.lookup s "Player") "index"))
-        mut _q_t24 = dataValue.undefined
-        if dataValue.truthy _q_t23
-          _q_t24 = (ui.lookup s "implicitHeight")
-        else
-          _q_t24 = (dataValue.num 0.0)
-        _q_t24
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Player") "removeAt" [(dataValue.get (ui.lookup s "menu") "queueIndex")]))
-    ui.Widget "MacMenuItem"
-      ui.text "text" "Remove from History"
-      ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
-        mut _q_t25 = (dataValue.get (ui.lookup s "menu") "historyMode")
-        if dataValue.truthy _q_t25
-          _q_t25 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "track") dataValue.nullValue)
-        mut _q_t26 = dataValue.undefined
-        if dataValue.truthy _q_t25
-          _q_t26 = (ui.lookup s "implicitHeight")
-        else
-          _q_t26 = (dataValue.num 0.0)
-        _q_t26
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "height") (dataValue.num 0.0))
+        locals = rootScope
+        call_method (lookup context scopeObject locals "Backend") "removeFromPlaylist" [(get (lookup context scopeObject locals "menu") "playlistId"), (get (lookup context scopeObject locals "menu") "playlistIndex")]
+        call_method (lookup context scopeObject locals "menu") "removed" []
+        undefined
+    MacMenuItem
+      text: "Remove from queue"
+      height:
+        mut value23 = (ge (get (ui.lookup s "menu") "queueIndex") (num 0.0))
+        if truthy value23
+          value23 = (sne (get (ui.lookup s "menu") "queueIndex") (get (ui.lookup s "Player") "index"))
+        value24 = if truthy value23 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value24
+      visible: gt (ui.lookup s "height") (num 0.0)
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "removeAt" [(get (ui.lookup s "menu") "queueIndex")]))
+    MacMenuItem
+      text: "Remove from History"
+      height:
+        mut value25 = (get (ui.lookup s "menu") "historyMode")
+        if truthy value25
+          value25 = (sne (get (ui.lookup s "menu") "track") nullValue)
+        value26 = if truthy value25 then (ui.lookup s "implicitHeight") else (num 0.0)
+        value26
+      visible: gt (ui.lookup s "height") (num 0.0)
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _q_t27 = dataValue.new_obj
-        dataValue.obj_put _q_t27 "key" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "menu") "track") "key")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "call" [(dataValue.str "forgetPlay"), (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "stringify" [(dataValue.object _q_t27)])]), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = MacMenuItem_triggeredCallback context scopeObject locals invocation.args)), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = MacMenuItem_triggeredCallback2 context scopeObject locals invocation.args))])
-        dataValue.undefined
+        locals = rootScope
+        value27 = new_obj
+        obj_put value27 "key" (get (get (lookup context scopeObject locals "menu") "track") "key")
+        call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "call" [(str "forgetPlay"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value27)])]), (fun "" (fn (invocation:Call) -> Value = MacMenuItem_triggeredCallback context scopeObject locals invocation.args)), (fun "" (fn (invocation:Call) -> Value = MacMenuItem_triggeredCallback2 context scopeObject locals invocation.args))]
+        undefined
 
 pub def register -> ()
   ui_items.init

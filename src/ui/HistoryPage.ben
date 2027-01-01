@@ -1,384 +1,357 @@
+from ui_values import orDefault
 ## Generated from ui/HistoryPage.benui
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, lookup, undefined, Call, childScope, obj_put, arg
+from ui_values import truthy, arr, set, bool, call_method, str, fun, num
+from ui_values import new_obj, object, get, Object, seq, ge, add, invoke
+from ui_values import sub, mul, gt, neg, lnot
 
 
-pub def firstTracks context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  return (dataValue.lookup context scopeObject locals "plays")
-  dataValue.undefined
+pub def firstTracks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  return (lookup context scopeObject locals "plays")
+  undefined
 
-pub def reload context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  onResult1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "list" (dataValue.arg inputs1.args 0)
-    mut _q_t0 = (dataValue.lookup context scopeObject callbackScope1 "list")
-    if not (dataValue.truthy _q_t0)
-      _q_t0 = (dataValue.arr [])
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "page") "plays" _q_t0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "page") "loaded" (dataValue.bool true))
-    dataValue.undefined
-  onResult2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "message" (dataValue.arg inputs2.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "page") "loaded" (dataValue.bool true))
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "call" [(dataValue.str "recentlyPlayed"), (dataValue.str "{}")]), (dataValue.fun "" onResult1), (dataValue.fun "" onResult2)])
-  dataValue.undefined
+pub def reload context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  onResult1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "list" (arg inputs1.args 0)
+    mut value0 = (lookup context scopeObject callbackScope1 "list")
+    if not (truthy value0)
+      value0 = (arr [])
+    set (lookup context scopeObject callbackScope1 "page") "plays" value0
+    set (lookup context scopeObject callbackScope1 "page") "loaded" (bool true)
+    undefined
+  onResult2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "message" (arg inputs2.args 0)
+    set (lookup context scopeObject callbackScope2 "page") "loaded" (bool true)
+    undefined
+  call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "call" [(str "recentlyPlayed"), (str "{}")]), (fun "" onResult1), (fun "" onResult2)]
+  undefined
 
-pub def play context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "start" (dataValue.arg arguments 0)
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "start")
-  if not (dataValue.truthy _q_t1)
-    _q_t1 = (dataValue.num 0.0)
-  _q_t2 = dataValue.new_obj
-  dataValue.obj_put _q_t2 "page" (dataValue.str "history")
-  _q_t3 = dataValue.new_obj
-  dataValue.obj_put _q_t3 "id" (dataValue.str "history")
-  dataValue.obj_put _q_t2 "args" (dataValue.object _q_t3)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "playTracks" [(dataValue.get (dataValue.lookup context scopeObject locals "page") "shown"), _q_t1, (dataValue.str "History"), (dataValue.object _q_t2)])
-  dataValue.undefined
+pub def play context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "start" (arg arguments 0)
+  value1 = orDefault (lookup context scopeObject locals "start") (num 0.0)
+  value2 = new_obj
+  obj_put value2 "page" (str "history")
+  value3 = new_obj
+  obj_put value3 "id" (str "history")
+  obj_put value2 "args" (object value3)
+  call_method (lookup context scopeObject locals "Player") "playTracks" [(get (lookup context scopeObject locals "page") "shown"), value1, (str "History"), (object value2)]
+  undefined
 
-pub def Rectangle_value_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.55)])
+pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.55)])
 
 pub def buildRectangle_modal buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
+  Rectangle
     ui.bind "color" Rectangle_value_color
 
-pub def page_value_args context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t4 = dataValue.new_obj
-  (dataValue.object _q_t4)
+pub def page_value_args context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value4 = new_obj
+  (object value4)
 
-pub def page_value_ordered context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t5 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "newestFirst")
-    _q_t5 = (dataValue.lookup context scopeObject locals "plays")
-  else
-    _q_t5 = (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "plays") "slice" []) "reverse" [])
-  _q_t5
+pub def page_value_ordered context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value5 = if truthy (lookup context scopeObject locals "newestFirst") then (lookup context scopeObject locals "plays") else (call_method (call_method (lookup context scopeObject locals "plays") "slice" []) "reverse" [])
+  value5
 
-pub def bind_shown_10Callback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "f" (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "filter") "trim" []) "toLowerCase" [])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "f") (dataValue.str ""))
-    return (dataValue.lookup context scopeObject locals "ordered")
-  onResult3 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "t" (dataValue.arg inputs3.args 0)
-    mut _q_t6 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "t") "album")
-    if not (dataValue.truthy _q_t6)
-      _q_t6 = (dataValue.str "")
-    (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "t") "title") (dataValue.str " ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "t") "artist")) (dataValue.str " ")) _q_t6) "toLowerCase" []) "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "f")]) (dataValue.num 0.0))
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "ordered") "filter" [(dataValue.fun "" onResult3)])
-  dataValue.undefined
+pub def bind_shown_10Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
+  locals = childScope parentEnv
+  obj_put locals "f" (call_method (call_method (lookup context scopeObject locals "filter") "trim" []) "toLowerCase" [])
+  if truthy (seq (lookup context scopeObject locals "f") (str ""))
+    return (lookup context scopeObject locals "ordered")
+  onResult3 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "t" (arg inputs3.args 0)
+    value6 = orDefault (get (lookup context scopeObject callbackScope3 "t") "album") (str "")
+    (ge (call_method (call_method (add (add (add (add (get (lookup context scopeObject callbackScope3 "t") "title") (str " ")) (get (lookup context scopeObject callbackScope3 "t") "artist")) (str " ")) value6) "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "f")]) (num 0.0))
+  return (call_method (lookup context scopeObject locals "ordered") "filter" [(fun "" onResult3)])
+  undefined
 
-pub def page_value_shown context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
+pub def page_value_shown context:i64 scopeObject:i64 -> Value
+  locals = rootScope
   (bind_shown_10Callback context scopeObject locals [])
 
-pub def page_value_playingThis context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "playingRoute" [(dataValue.str "history"), (dataValue.str "history")])
+pub def page_value_playingThis context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Player") "playingRoute" [(str "history"), (str "history")])
 
-pub def page_value_contentHeight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "content") "y") (dataValue.get (dataValue.lookup context scopeObject locals "content") "implicitHeight")) (dataValue.num 64.0))
+pub def page_value_contentHeight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (add (add (get (lookup context scopeObject locals "content") "y") (get (lookup context scopeObject locals "content") "implicitHeight")) (num 64.0))
 
-pub def page_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.invoke context scopeObject locals "reload" [])
-  dataValue.undefined
+pub def page_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  invoke context scopeObject locals "reload" []
+  undefined
 
-pub def content_value_width context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "page") "width") (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pagePadding") (dataValue.num 2.0)))
+pub def content_value_width context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "page") "width") (mul (get (lookup context scopeObject locals "Theme") "pagePadding") (num 2.0)))
 
-pub def filterField_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "plays") "length") (dataValue.num 8.0))
+pub def filterField_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "page") "plays") "length") (num 8.0))
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t11 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "filterField") "activeFocus")
-    _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "text")
-  else
-    _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "border")
-  _q_t11
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value11 = if truthy (get (lookup context scopeObject locals "filterField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
+  value11
 
-pub def RowLayout_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "plays") "length") (dataValue.num 0.0))
+pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "page") "plays") "length") (num 0.0))
 
-pub def IconButton_value_iconName context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t13 = (dataValue.get (dataValue.lookup context scopeObject locals "page") "playingThis")
-  if dataValue.truthy _q_t13
-    _q_t13 = (dataValue.get (dataValue.lookup context scopeObject locals "Player") "busy")
-  mut _q_t14 = dataValue.undefined
-  if dataValue.truthy _q_t13
-    _q_t14 = (dataValue.str "pause")
-  else
-    _q_t14 = (dataValue.str "play")
-  _q_t14
+pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value13 = (get (lookup context scopeObject locals "page") "playingThis")
+  if truthy value13
+    value13 = (get (lookup context scopeObject locals "Player") "busy")
+  value14 = if truthy value13 then (str "pause") else (str "play")
+  value14
 
-pub def IconButton_value_tip context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t15 = (dataValue.get (dataValue.lookup context scopeObject locals "page") "playingThis")
-  if dataValue.truthy _q_t15
-    _q_t15 = (dataValue.get (dataValue.lookup context scopeObject locals "Player") "busy")
-  mut _q_t16 = dataValue.undefined
-  if dataValue.truthy _q_t15
-    _q_t16 = (dataValue.str "Pause")
-  else
-    _q_t16 = (dataValue.str "Play")
-  _q_t16
+pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value15 = (get (lookup context scopeObject locals "page") "playingThis")
+  if truthy value15
+    value15 = (get (lookup context scopeObject locals "Player") "busy")
+  value16 = if truthy value15 then (str "Pause") else (str "Play")
+  value16
 
-pub def IconButton_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t17 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "page") "playingThis")
-    _q_t17 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "toggle" [])
-  else
-    _q_t17 = (dataValue.call_method (dataValue.lookup context scopeObject locals "page") "play" [(dataValue.num 0.0)])
-  _ = _q_t17
-  dataValue.undefined
+pub def IconButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  value17 = if truthy (get (lookup context scopeObject locals "page") "playingThis") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "page") "play" [(num 0.0)])
+  undefined
 
-pub def PillButton_clicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t18 = dataValue.new_obj
-  dataValue.obj_put _q_t18 "page" (dataValue.str "history")
-  _q_t19 = dataValue.new_obj
-  dataValue.obj_put _q_t19 "id" (dataValue.str "history")
-  dataValue.obj_put _q_t18 "args" (dataValue.object _q_t19)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "shuffleTracks" [(dataValue.get (dataValue.lookup context scopeObject locals "page") "shown"), (dataValue.str "History"), (dataValue.object _q_t18)])
-  dataValue.undefined
+pub def PillButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  value18 = new_obj
+  obj_put value18 "page" (str "history")
+  value19 = new_obj
+  obj_put value19 "id" (str "history")
+  obj_put value18 "args" (object value19)
+  call_method (lookup context scopeObject locals "Player") "shuffleTracks" [(get (lookup context scopeObject locals "page") "shown"), (str "History"), (object value18)]
+  undefined
 
-pub def Text_value_text context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t21 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "plays") "length") (dataValue.num 1.0))
-    _q_t21 = (dataValue.str "1 song")
-  else
-    _q_t21 = (dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "plays") "length") (dataValue.str " songs"))
-  _q_t21
+pub def Text_value_text context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value21 = if truthy (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 1.0)) then (str "1 song") else (add (get (get (lookup context scopeObject locals "page") "plays") "length") (str " songs"))
+  value21
 
-pub def StatusView_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t22 = (dataValue.get (dataValue.lookup context scopeObject locals "page") "loaded")
-  if dataValue.truthy _q_t22
-    _q_t22 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "plays") "length") (dataValue.num 0.0))
-  _q_t22
+pub def StatusView_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value22 = (get (lookup context scopeObject locals "page") "loaded")
+  if truthy value22
+    value22 = (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 0.0))
+  value22
 
-pub def TrackList_value_visible context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "page") "shown") "length") (dataValue.num 0.0))
+pub def TrackList_value_visible context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (gt (get (get (lookup context scopeObject locals "page") "shown") "length") (num 0.0))
 
-pub def TrackList_value_route context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t24 = dataValue.new_obj
-  dataValue.obj_put _q_t24 "page" (dataValue.str "history")
-  _q_t25 = dataValue.new_obj
-  dataValue.obj_put _q_t25 "id" (dataValue.str "history")
-  dataValue.obj_put _q_t24 "args" (dataValue.object _q_t25)
-  (dataValue.object _q_t24)
+pub def TrackList_value_route context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value24 = new_obj
+  obj_put value24 "page" (str "history")
+  value25 = new_obj
+  obj_put value25 "id" (str "history")
+  obj_put value24 "args" (object value25)
+  (object value24)
 
-pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontTitle") (dataValue.num 2.0))
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (sub (get (lookup context scopeObject locals "Theme") "fontTitle") (num 2.0))
 
-pub def PillButton_clicked2 context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "confirmClear") "close" [])
-  onResult4 = fn (inputs4:dataValue.Call) -> dataValue.Value
-    callbackScope4 = dataValue.childScope locals
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope4 "page") "plays" (dataValue.arr []))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "Nav") "notify" [(dataValue.str "History cleared")])
-    dataValue.undefined
-  onResult5 = fn (inputs5:dataValue.Call) -> dataValue.Value
-    callbackScope5 = dataValue.childScope locals
-    dataValue.obj_put callbackScope5 "message" (dataValue.arg inputs5.args 0)
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "Nav") "notify" [(dataValue.lookup context scopeObject callbackScope5 "message")])
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "call" [(dataValue.str "clearHistory"), (dataValue.str "{}")]), (dataValue.fun "" onResult4), (dataValue.fun "" onResult5)])
-  dataValue.undefined
+pub def PillButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (lookup context scopeObject locals "confirmClear") "close" []
+  onResult4 = fn (inputs4:Call) -> Value
+    callbackScope4 = childScope locals
+    set (lookup context scopeObject callbackScope4 "page") "plays" (arr [])
+    call_method (lookup context scopeObject callbackScope4 "Nav") "notify" [(str "History cleared")]
+    undefined
+  onResult5 = fn (inputs5:Call) -> Value
+    callbackScope5 = childScope locals
+    obj_put callbackScope5 "message" (arg inputs5.args 0)
+    call_method (lookup context scopeObject callbackScope5 "Nav") "notify" [(lookup context scopeObject callbackScope5 "message")]
+    undefined
+  call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "call" [(str "clearHistory"), (str "{}")]), (fun "" onResult4), (fun "" onResult5)]
+  undefined
 
 pub def build_HistoryPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "HistoryPage" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Flickable"
-    ui.id "page"
-    ui.readonly "pageName" "string" (dataValue.str "")
-    ui.property "args" "var" (dataValue.undefined)
-    ui.property "plays" "var" (dataValue.undefined)
-    ui.property "loaded" "bool" (dataValue.bool false)
-    ui.property "filter" "string" (dataValue.str "")
-    ui.property "newestFirst" "bool" (dataValue.bool false)
-    ui.readonly "ordered" "var" (dataValue.undefined)
-    ui.readonly "shown" "var" (dataValue.undefined)
-    ui.readonly "playingThis" "bool" (dataValue.bool false)
+  Flickable
+    @id page
+    @readonly pageName: string = (str "")
+    @property args: var = (undefined)
+    @property plays: var = (undefined)
+    @property loaded: bool = (bool false)
+    @property filter: string = (str "")
+    @property newestFirst: bool = (bool false)
+    @readonly ordered: var = (undefined)
+    @readonly shown: var = (undefined)
+    @readonly playingThis: bool = (bool false)
     ui.method "firstTracks" firstTracks
     ui.method "reload" reload
     ui.method "play" play
-    ui.text "pageName" "history"
+    pageName: "history"
     ui.bind "args" page_value_args
-    ui.live "plays" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.flag "loaded" false
-    ui.text "filter" ""
-    ui.flag "newestFirst" true
+    plays: arr []
+    loaded: false
+    filter: ""
+    newestFirst: true
     ui.bind "ordered" page_value_ordered
     ui.bind "shown" page_value_shown
     ui.bind "playingThis" page_value_playingThis
-    ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+    contentWidth: ui.lookup s "width"
     ui.bind "contentHeight" page_value_contentHeight
-    ui.flag "clip" true
-    ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
-    ui.Attached "ScrollBar"
+    clip: true
+    boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+    @attached ScrollBar
       ui.reference "vertical" 1
     ui.on "completed" page_completed
     ui.leaf "EarshotScrollBar"
-    ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "Backend")
-      ui.connection "libraryRevisionChanged" fn (context:i64, scopeObject:i64, arguments:Array[dataValue.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "page") "reload" [])
-        dataValue.undefined
-    ui.Widget "KineticScroll"
-      ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "page")
-    ui.Widget "ColumnLayout"
-      ui.id "content"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "pagePadding")
-      ui.num "y" 40.0
-      ui.explicit "width"
+    Connections
+      target: ui.lookup s "Backend"
+      ui.connection "libraryRevisionChanged" fn (context:i64, scopeObject:i64, arguments:Array[Value]) -> ui.Value
+        locals = rootScope
+        call_method (lookup context scopeObject locals "page") "reload" []
+        undefined
+    KineticScroll
+      view: ui.lookup s "page"
+    ColumnLayout
+      @id content
+      x: get (ui.lookup s "Theme") "pagePadding"
+      y: 40.0
       ui.bind "width" content_value_width
-      ui.num "spacing" 20.0
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 14.0
-        ui.Widget "Text"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "text" "History"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontHero") "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Black") "font"
-          ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 0.8)) "font"
-        ui.Widget "TextField"
-          ui.id "filterField"
+      spacing: 20.0
+      RowLayout
+        @attached Layout
+          fillWidth: true
+        spacing: 14.0
+        Text
+          @attached Layout
+            fillWidth: true
+          text: "History"
+          color: get (ui.lookup s "Theme") "text"
+          font.pixelSize: get (ui.lookup s "Theme") "fontHero"
+          font.weight: get (ui.lookup s "Font") "Black"
+          font.letterSpacing: neg (num 0.8)
+        TextField
+          @id filterField
           ui.bind "visible" filterField_value_visible
-          ui.Attached "Layout"
-            ui.num "preferredWidth" 220.0
-          ui.num "implicitHeight" 36.0
-          ui.num "leftPadding" 36.0
-          ui.text "placeholderText" "Find in history"
-          ui.live "placeholderTextColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
+          @attached Layout
+            preferredWidth: 220.0
+          implicitHeight: 36.0
+          leftPadding: 36.0
+          placeholderText: "Find in history"
+          placeholderTextColor: get (ui.lookup s "Theme") "textFaint"
+          color: get (ui.lookup s "Theme") "text"
+          font.pixelSize: get (ui.lookup s "Theme") "fontBody"
           ui.reference "background" 8
-          ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "page") "filter" (ui.lookup s "text")))
-          ui.Widget "Rectangle"
-            ui.num "radius" 18.0
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surface")
+          ui.action "textChanged" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "page") "filter" (ui.lookup s "text")))
+          Rectangle
+            radius: 18.0
+            color: get (ui.lookup s "Theme") "surface"
             ui.bind "color" Rectangle_border_color "border"
-          ui.Widget "Icon"
-            ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-            ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-            ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-            ui.text "name" "search"
-            ui.num "size" 15.0
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-      ui.Widget "RowLayout"
+          Icon
+            anchors.left: get (ui.lookup s "parent") "left"
+            ui.value "leftMargin" (num 12.0) "anchors"
+            anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+            name: "search"
+            size: 15.0
+            color: get (ui.lookup s "Theme") "textMuted"
+      RowLayout
         ui.bind "visible" RowLayout_value_visible
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 14.0
-        ui.Widget "IconButton"
-          ui.flag "filled" true
+        @attached Layout
+          fillWidth: true
+        spacing: 14.0
+        IconButton
+          filled: true
           ui.bind "iconName" IconButton_value_iconName
-          ui.num "iconSize" 24.0
+          iconSize: 24.0
           ui.bind "tip" IconButton_value_tip
           ui.on "clicked" IconButton_clicked
-        ui.Widget "PillButton"
-          ui.text "text" "Shuffle"
-          ui.text "iconName" "shuffle"
+        PillButton
+          text: "Shuffle"
+          iconName: "shuffle"
           ui.on "clicked" PillButton_clicked
-        ui.Widget "Text"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
+        Text
+          @attached Layout
+            fillWidth: true
           ui.bind "text" Text_value_text
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
-        ui.Widget "PillButton"
-          ui.text "text" "Clear history"
-          ui.text "iconName" "trash"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "confirmClear") "open" []))
-      ui.Widget "StatusView"
+          color: get (ui.lookup s "Theme") "textMuted"
+          font.pixelSize: get (ui.lookup s "Theme") "fontBody"
+        PillButton
+          text: "Clear history"
+          iconName: "trash"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "confirmClear") "open" []))
+      StatusView
         ui.bind "visible" StatusView_value_visible
-        ui.text "empty" "Songs you listen to show up here, newest first."
-        ui.text "emptyIcon" "history"
-      ui.Widget "TrackList"
+        empty: "Songs you listen to show up here, newest first."
+        emptyIcon: "history"
+      TrackList
         ui.bind "visible" TrackList_value_visible
-        ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "tracks" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "page") "shown")
-        ui.text "context" "History"
-        ui.flag "historyMode" true
-        ui.flag "showPlayed" true
-        ui.live "newestFirst" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "page") "newestFirst")
+        @attached Layout
+          fillWidth: true
+        tracks: get (ui.lookup s "page") "shown"
+        context: "History"
+        historyMode: true
+        showPlayed: true
+        newestFirst: get (ui.lookup s "page") "newestFirst"
         ui.bind "route" TrackList_value_route
-        ui.action "playedSortRequested" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "page") "newestFirst" (dataValue.lnot (dataValue.get (ui.lookup s "page") "newestFirst"))))
-    ui.Widget "Popup"
-      ui.id "confirmClear"
-      ui.flag "modal" true
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Overlay") "overlay") "anchors"
-      ui.explicit "width"
-      ui.num "width" 400.0
-      ui.num "padding" 24.0
-      ui.Attached "Overlay"
+        ui.action "playedSortRequested" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "page") "newestFirst" (lnot (get (ui.lookup s "page") "newestFirst"))))
+    Popup
+      @id confirmClear
+      modal: true
+      anchors.centerIn: get (ui.lookup s "Overlay") "overlay"
+      width: 400.0
+      padding: 24.0
+      @attached Overlay
         ui.delegate "modal" "Rectangle" buildRectangle_modal
       ui.reference "background" 18
       ui.reference "contentItem" 19
-      ui.Widget "Rectangle"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
-        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radiusLarge")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
-      ui.Widget "ColumnLayout"
-        ui.num "spacing" 16.0
-        ui.Widget "Text"
-          ui.text "text" "Clear history?"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      Rectangle
+        color: get (ui.lookup s "Theme") "surfaceRaised"
+        radius: get (ui.lookup s "Theme") "radiusLarge"
+        border.color: get (ui.lookup s "Theme") "border"
+      ColumnLayout
+        spacing: 16.0
+        Text
+          text: "Clear history?"
+          color: get (ui.lookup s "Theme") "text"
           ui.bind "pixelSize" Text_font_pixelSize "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-        ui.Widget "Text"
-          ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.text "text" "Every song you've listened to will be forgotten. Made for you learns your taste from it, so it starts over too."
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
-            ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignRight")
-          ui.num "spacing" 10.0
-          ui.Widget "PillButton"
-            ui.text "text" "Cancel"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "confirmClear") "close" []))
-          ui.Widget "PillButton"
-            ui.text "text" "Clear"
-            ui.flag "primary" true
-            ui.num "implicitHeight" 36.0
+          font.weight: get (ui.lookup s "Font") "Bold"
+        Text
+          @attached Layout
+            fillWidth: true
+          wrapMode: get (ui.lookup s "Text") "WordWrap"
+          text: "Every song you've listened to will be forgotten. Made for you learns your taste from it, so it starts over too."
+          color: get (ui.lookup s "Theme") "textMuted"
+        RowLayout
+          @attached Layout
+            alignment: get (ui.lookup s "Qt") "AlignRight"
+          spacing: 10.0
+          PillButton
+            text: "Cancel"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "confirmClear") "close" []))
+          PillButton
+            text: "Clear"
+            primary: true
+            implicitHeight: 36.0
             ui.on "clicked" PillButton_clicked2
 
 pub def register -> ()
