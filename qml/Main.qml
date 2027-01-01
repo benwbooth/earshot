@@ -140,7 +140,7 @@ ApplicationWindow {
     onSidebarWidthChanged: if (ready && !sidebarDragging) placeTimer.restart()
     // The menu's address goes on the window's surface, which exists only while
     // the window is shown.
-    onVisibleChanged: if (visible) Qt.callLater(globalMenu.attach)
+    onVisibleChanged: if (visible && typeof globalMenu.attach === "function") Qt.callLater(globalMenu.attach)
     Timer { id: placeTimer; interval: 400; onTriggered: window.savePlace() }
 
     // Closing the window keeps the music playing in the tray; quit from the tray menu.
@@ -879,7 +879,7 @@ ApplicationWindow {
     }
     Connections {
         target: miniPlayer
-        function onVisibleChanged() { if (miniPlayer.visible) Qt.callLater(miniMenu.attach) }
+        function onVisibleChanged() { if (miniPlayer.visible && typeof miniMenu.attach === "function") Qt.callLater(miniMenu.attach) }
     }
 
     AppMenu {

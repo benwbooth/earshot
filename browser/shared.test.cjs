@@ -1,5 +1,5 @@
-// Browser-native service boundary test. The full view acceptance run must also
-// load Main.qml; this test deliberately checks API/cache semantics separately.
+// Browser-native API/cache tests plus original Main.qml input workflows against
+// populated fixtures. Native SQLite restart persistence is checked separately.
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -18,7 +18,7 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
   try{
     server=http.createServer((req,res)=>{
       const url=new URL(req.url,'http://localhost'),method=url.pathname.slice(5);
-      if(url.pathname==='/'){res.setHeader('content-type','text/html');res.end('<!doctype html><title>Earshot service test</title>');return;}
+      if(url.pathname==='/'){res.setHeader('content-type','text/html');res.end(url.searchParams.has('ui')?fs.readFileSync(path.join(root,'index.html')):'<!doctype html><title>Earshot service test</title>');return;}
       if(!url.pathname.startsWith('/api/')){
         const file=path.join(root,url.pathname);if(!fs.existsSync(file)){res.statusCode=404;res.end();return;}
         res.setHeader('content-type',file.endsWith('.mjs')?'text/javascript':'application/json');res.end(fs.readFileSync(file));return;
@@ -30,6 +30,9 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
         else if(method==='playlist')data=playlist(body.id)??null;
         else if(method==='savedAlbums')data=database.albums;
         else if(method==='radioStations')data=[{id:'test',name:'Local station',group:'Test stations',about:'Fixture station'}];
+        else if(method==='home')data={tracks:[],albums:[],genres:[],eras:[]};
+        else if(method==='forYou')data={needMore:true};
+        else if(method==='events'){res.setHeader('content-type','text/event-stream');res.write(': ready\n\n');return;}
         else if(method==='createPlaylist'){
           if(playlist(body.client_id)){res.statusCode=409;data={error:'Duplicate playlist'};}
           else{database.playlists.push({id:body.client_id,name:body.name,special:false,tracks:body.tracks});data=body.client_id;}
@@ -82,6 +85,32 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
     await page.evaluate(async()=>{r.dispose();const {Runtime}=await import('/benui/core.mjs');const {register}=await import('/native.mjs');window.r=new Runtime();window.service=await register(r,null,{events:false});window.backend=service.backend.proxy;});
     assert.equal(await page.evaluate(id=>JSON.parse(backend.playlist(id)).name,id),'Renamed');
     await page.evaluate(()=>r.dispose());assert.deepEqual(errors,[]);
+    // The same original Main.qml now exercises real DOM input against the
+    // deterministic populated fixture. Native SQLite persistence is covered below.
+    failLike=false;
+    database.playlists[0].tracks=Array.from({length:40},(_,index)=>({...track,key:`local:silent-${index}`,title:`Local silent test ${index+1}`}));
+    page.setDefaultTimeout(10000);
+    page.on('console',message=>{if(message.type()==='error'&&message.text().startsWith('BenUI '))errors.push(message.text());});
+    await page.goto(`http://127.0.0.1:${server.address().port}/?ui=1`);
+    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Liked songs'}).click();
+    await page.getByText('Local silent test 1',{exact:true}).waitFor();
+    const firstLike=page.getByRole('button',{name:'Remove from Liked songs',exact:true}).first();
+    await firstLike.click();
+    await page.waitForFunction(()=>!document.body.innerText.includes('Local silent test 1\n'));
+    assert.equal(database.playlists[0].tracks.length,39);
+    await page.getByRole('button',{name:'New playlist',exact:true}).click();
+    const field=page.getByPlaceholder('Playlist name');
+    await field.waitFor();
+    assert.ok(await field.evaluate(input=>document.activeElement===input));
+    await page.keyboard.type('Created through original QML');
+    await page.getByRole('button',{name:'Create',exact:true}).click();
+    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
+    assert.ok(database.playlists.some(p=>p.name==='Created through original QML'));
+    const start=Date.now();
+    await page.reload();
+    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
+    console.log('Populated Main reload including playlist restore (ms)',Date.now()-start);
+    assert.deepEqual(errors,[]);
   }finally{await browser?.close();await new Promise(resolve=>server?server.close(resolve):resolve());}
 });
 
