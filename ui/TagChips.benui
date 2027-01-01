@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "TagChips",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"array","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"#","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"bool","sval":"","op":"","flag":true,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"8.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"tags","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"length","op":"","flag":false,"a":4,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"0.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":">","flag":false,"a":5,"b":6,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"chips","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"tags","op":"","flag":false,"a":8,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"chips","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"prefix","op":"","flag":false,"a":10,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"modelData","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"label","op":"","flag":false,"a":12,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"+","flag":false,"a":11,"b":13,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Nav","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"open","op":"","flag":false,"a":15,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"bandcamp-tag","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"modelData","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"slug","op":"","flag":false,"a":18,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"modelData","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"label","op":"","flag":false,"a":20,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[19,21],"keys":["tag","label"],"key_exprs":[-1,-1],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":16,"b":-1,"c":-1,"children":[17,22],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [
+    {"kind":"expr","sval":"","flag":false,"e1":23,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]}
+  ],
+  "pats": [],
+  "objs": [
+    {"type_name":"Flow","id_name":"chips","enums":[],"props":[{"name":"tags","ptype":"var","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":0,"init_obj":-1,"init_objs":[]},{"name":"prefix","ptype":"string","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["Layout","fillWidth"],"val_kind":"expr","expr":2,"obj":-1,"objs":[]},{"path":["spacing"],"val_kind":"expr","expr":3,"obj":-1,"objs":[]},{"path":["visible"],"val_kind":"expr","expr":7,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[1]},
+    {"type_name":"Repeater","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["model"],"val_kind":"expr","expr":9,"obj":-1,"objs":[]},{"path":["delegate"],"val_kind":"obj","expr":-1,"obj":2,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]},
+    {"type_name":"PillButton","id_name":"","enums":[],"props":[{"name":"modelData","ptype":"var","is_readonly":false,"is_default":false,"is_required":true,"is_component":false,"init_kind":"none","init_expr":-1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["text"],"val_kind":"expr","expr":14,"obj":-1,"objs":[]}],"handlers":[{"attached":"","sig_name":"clicked","params":[],"stmts":[0],"expr":-1}],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""},
+    {"mod_name":"QtQuick.Layouts","alias_name":""},
+    {"mod_name":"Earshot","alias_name":""}
+  ]
+}

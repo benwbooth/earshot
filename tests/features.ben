@@ -486,7 +486,7 @@ pub def main_run -> i64
   web_js = (fs.read_text "$web_dir/entry.mjs") ?? ""
   components = (fs.read_text "$web_dir/components.json") ?? ""
   has_runtime = (path.new "$web_dir/benui/core.mjs").is_file and (path.new "$web_dir/native.mjs").is_file
-  ok_web = (idx_html.contains "Earshot") and (idx_html.contains "entry.mjs") and (web_js.length > 1000) and has_runtime and (components.contains "Main.qml") and (components.contains "Player.qml")
+  ok_web = (idx_html.contains "Earshot") and (idx_html.contains "entry.mjs") and (web_js.length > 1000) and has_runtime and (components.contains "Main.benui") and (components.contains "Player.benui")
   record tr "Web UI static bundle (out/web)" ok_web "index.html=${idx_html.length}B, entry.mjs=${web_js.length}B, runtime=$has_runtime"
 
   ## ── 2. Interactive UI Discovery ──────────────────────────────────────────

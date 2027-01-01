@@ -748,8 +748,8 @@ pub def _register_icon_aliases -> ()
   ]
   for name in names
     full = "${icon_dir}/${name}.svg"
-    ui_canvas.register_image_alias "qrc:/qt/qml/Earshot/qml/icons/${name}.svg" full
-    ui_canvas.register_image_alias ":/qt/qml/Earshot/qml/icons/${name}.svg" full
+    ui_canvas.register_image_alias "qrc:/Earshot/icons/${name}.svg" full
+    ui_canvas.register_image_alias ":/Earshot/icons/${name}.svg" full
 
 ## ── Async API Bridge Methods (non-blocking worker pool dispatch) ───────────
 

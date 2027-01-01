@@ -1,4 +1,4 @@
-// Browser-native API/cache tests plus original Main.qml input workflows against
+// Browser-native API/cache tests plus original Main.benui input workflows against
 // populated fixtures. Native SQLite restart persistence is checked separately.
 const assert=require('node:assert/strict');
 const test=require('node:test');
@@ -8,7 +8,7 @@ const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {randomUUID}=require('node:crypto');
 
-test('shared QML Backend preserves request ids, playlist ids, rollback and reopen',async()=>{
+test('shared BenUI Backend preserves request ids, playlist ids, rollback and reopen',async()=>{
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
   const root=process.env.EARSHOT_SHARED_WEB||path.resolve(__dirname,'../out/web');
   const track={key:'local:silent',title:'Local silent test',artist:'Test artist',duration:2,cover:''};
@@ -85,14 +85,14 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
     await page.evaluate(async()=>{r.dispose();const {Runtime}=await import('/benui/core.mjs');const {register}=await import('/native.mjs');window.r=new Runtime();window.service=await register(r,null,{events:false});window.backend=service.backend.proxy;});
     assert.equal(await page.evaluate(id=>JSON.parse(backend.playlist(id)).name,id),'Renamed');
     await page.evaluate(()=>r.dispose());assert.deepEqual(errors,[]);
-    // The same original Main.qml now exercises real DOM input against the
+    // The same original Main.benui now exercises real DOM input against the
     // deterministic populated fixture. Native SQLite persistence is covered below.
     failLike=false;
     database.playlists[0].tracks=Array.from({length:40},(_,index)=>({...track,key:`local:silent-${index}`,title:`Local silent test ${index+1}`}));
     page.setDefaultTimeout(10000);
     page.on('console',message=>{if(message.type()==='error'&&message.text().startsWith('BenUI '))errors.push(message.text());});
     await page.goto(`http://127.0.0.1:${server.address().port}/?ui=1`);
-    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Liked songs'}).click();
+    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Liked songs'}).click();
     await page.getByText('Local silent test 1',{exact:true}).waitFor();
     const firstLike=page.getByRole('button',{name:'Remove from Liked songs',exact:true}).first();
     await firstLike.click();
@@ -104,11 +104,11 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
     assert.ok(await field.evaluate(input=>document.activeElement===input));
     await page.keyboard.type('Created through original QML');
     await page.getByRole('button',{name:'Create',exact:true}).click();
-    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
+    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
     assert.ok(database.playlists.some(p=>p.name==='Created through original QML'));
     const start=Date.now();
     await page.reload();
-    await page.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
+    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
     console.log('Populated Main reload including playlist restore (ms)',Date.now()-start);
     assert.deepEqual(errors,[]);
   }finally{await browser?.close();await new Promise(resolve=>server?server.close(resolve):resolve());}
@@ -150,8 +150,8 @@ test('rebuilt native server serves shared modules and preserves browser library 
     await page.route('**/index.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Earshot native service acceptance</title>'}));
     await page.goto(`${base}/index.html`);
     await page.evaluate(async()=>{const {Runtime}=await import('/benui/core.mjs');const {register}=await import('/native.mjs');window.r=new Runtime();window.service=await register(r,null,{events:false});window.backend=service.backend.proxy;});
-    const created=await page.evaluate(async()=>{const id=backend.createPlaylist('Created by shared QML boundary','[]');await service.settled();return id;});
-    assert.equal((await call('playlist',{id:created})).data.name,'Created by shared QML boundary');
+    const created=await page.evaluate(async()=>{const id=backend.createPlaylist('Created by shared BenUI boundary','[]');await service.settled();return id;});
+    assert.equal((await call('playlist',{id:created})).data.name,'Created by shared BenUI boundary');
     await page.evaluate(async id=>{backend.renamePlaylist(id,'Renamed by shared boundary');await service.settled();},created);
     assert.equal((await call('playlist',{id:created})).data.name,'Renamed by shared boundary');
     await page.evaluate(()=>r.dispose());await browser.close();browser=null;
@@ -163,7 +163,7 @@ test('rebuilt native server serves shared modules and preserves browser library 
     restored.on('pageerror',error=>failures.push(error.message));
     restored.on('console',message=>{if(message.type()==='error'&&message.text().startsWith('BenUI '))failures.push(message.text());});
     await restored.goto(base+'/');
-    await restored.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Renamed by shared boundary'}).waitFor({timeout:10000});
+    await restored.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Renamed by shared boundary'}).waitFor({timeout:10000});
     assert.deepEqual(await restored.evaluate(async()=> (await import('/entry.mjs')).runtime.diagnostics.map(d=>d.message)),[]);
     assert.deepEqual(failures,[]);
   }finally{await browser?.close();await stop();fs.rmSync(data,{recursive:true,force:true});}

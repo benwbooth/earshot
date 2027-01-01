@@ -1,5 +1,5 @@
 ## Earshot — Multi-Source Music Player (YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit Radio & Deezer)
-## Pure BenLang + Retained BenUI (transpiled QML via ben-port qmlc-dir).
+## Native BenLang and retained BenUI.
 import audio
 import bridge
 import catalog
@@ -14,7 +14,7 @@ import loudness
 import math
 import path
 import process
-import ui.qml_registry
+import ui.scene_registry
 import radio
 import random
 import server
@@ -42,7 +42,7 @@ pub def _print_help -> ()
   print "      --server          Start the standalone HTTP web/API server"
   print "      --screenshot PATH Render initial UI frame to a PNG (.png) file and exit"
   print "      --self-test       Run native core/audio/catalog/library verification"
-  print "      --test-ui         Run headless retained BenUI QML verification"
+  print "      --test-ui         Run headless retained BenUI verification"
   print "      --test-server     Verify HTTP server & Web UI static/API routes"
   print ""
   print "Environment:"
@@ -156,7 +156,7 @@ pub def _run_interactive_ui_tests -> i64
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot-test")
   bridge.register_backend
-  ui.qml_registry.register_all
+  ui.scene_registry.register_all
   api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
   api_h = ui_core.resolve_target_obj (ui_js.raw_ref api_s)
   if api_h >= 0
@@ -189,7 +189,7 @@ pub def _run_interactive_ui_tests -> i64
     _collect_visible_text win texts
     joined = texts.string.join " | "
     if not (joined.contains "Home") or not (joined.contains "Trending") or not (joined.contains "YOUR LIBRARY")
-      print "FAIL: expected sidebar items missing in QML tree (got ${texts.length} text nodes)"
+      print "FAIL: expected sidebar items missing in BenUI tree (got ${texts.length} text nodes)"
       fails += 1
 
     ## Render a frame to an offscreen canvas to verify full paint pipeline
@@ -209,7 +209,7 @@ pub def _run_interactive_ui_tests -> i64
   if fails > 0
     print "ui_interactive: FAIL ($fails failure(s))"
     return 1
-  print "ui_interactive: ok (retained BenUI QML tree, Backend bridge, sidebar, and offscreen paint verified)"
+  print "ui_interactive: ok (retained BenUI tree, Backend bridge, sidebar, and offscreen paint verified)"
   0
 
 pub def main_run -> i64
@@ -338,7 +338,7 @@ pub def main_run -> i64
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot")
   bridge.register_backend
-  ui.qml_registry.register_all
+  ui.scene_registry.register_all
   api_s = ui_core.lookup ui_core.root_ctx -1 "Api"
   api_h = ui_core.resolve_target_obj (ui_js.raw_ref api_s)
   if api_h >= 0

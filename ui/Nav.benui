@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "Nav",
+  "singleton": true,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"home","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"go","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"page","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"args","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"binary","sval":"","op":"||","flag":false,"a":4,"b":5,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":2,"b":-1,"c":-1,"children":[3,6],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"id","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"go","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"album","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"id","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[11],"keys":["id"],"key_exprs":[-1],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":9,"b":-1,"c":-1,"children":[10,12],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"id","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"go","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"artist","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"id","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[17],"keys":["id"],"key_exprs":[-1],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":15,"b":-1,"c":-1,"children":[16,18],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"go","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"str","sval":"playlist","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"id","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"object","sval":"","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[22],"keys":["id"],"key_exprs":[-1],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":20,"b":-1,"c":-1,"children":[21,23],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"toast","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"message","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"call","sval":"","op":"","flag":false,"a":25,"b":-1,"c":-1,"children":[26],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [
+    {"kind":"expr","sval":"","flag":false,"e1":7,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"expr","sval":"","flag":false,"e1":13,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"if","sval":"","flag":false,"e1":8,"e2":-1,"s1":1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"expr","sval":"","flag":false,"e1":19,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"if","sval":"","flag":false,"e1":14,"e2":-1,"s1":3,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"expr","sval":"","flag":false,"e1":24,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]},
+    {"kind":"expr","sval":"","flag":false,"e1":27,"e2":-1,"s1":-1,"s2":-1,"s3":-1,"pat":-1,"pats":[],"inits":[],"stmts":[],"cases":[],"params":[]}
+  ],
+  "pats": [
+    {"kind":"ident","name":"page","dflt":-1,"keys":[],"elems":[]},
+    {"kind":"ident","name":"args","dflt":-1,"keys":[],"elems":[]},
+    {"kind":"ident","name":"id","dflt":-1,"keys":[],"elems":[]},
+    {"kind":"ident","name":"id","dflt":-1,"keys":[],"elems":[]},
+    {"kind":"ident","name":"id","dflt":-1,"keys":[],"elems":[]},
+    {"kind":"ident","name":"message","dflt":-1,"keys":[],"elems":[]}
+  ],
+  "objs": [
+    {"type_name":"QtObject","id_name":"","enums":[],"props":[{"name":"current","ptype":"string","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":0,"init_obj":-1,"init_objs":[]},{"name":"currentArgs","ptype":"var","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[{"name":"go","params":["page","args"]},{"name":"back","params":[]},{"name":"toast","params":["message"]},{"name":"askNewPlaylist","params":["tracks"]},{"name":"askImportPlaylist","params":[]},{"name":"search","params":["query"]},{"name":"toggleMini","params":[]},{"name":"showArt","params":["url"]}],"methods":[{"name":"open","params":[0,1],"stmts":[0]},{"name":"album","params":[2],"stmts":[2]},{"name":"artist","params":[3],"stmts":[4]},{"name":"playlist","params":[4],"stmts":[5]},{"name":"notify","params":[5],"stmts":[6]}],"bindings":[],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "ResizeEdges",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"ident","sval":"parent","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"1000.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"ChromeResizeEdges","id_name":"","enums":[],"props":[],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["anchors","fill"],"val_kind":"expr","expr":0,"obj":-1,"objs":[]},{"path":["z"],"val_kind":"expr","expr":1,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}

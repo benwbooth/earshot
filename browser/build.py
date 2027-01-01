@@ -1,4 +1,4 @@
-"""Package Earshot's native QML graph for the web server."""
+"""Package Earshot's BenUI scene for the web server."""
 import importlib.util
 import json
 import os
@@ -20,13 +20,13 @@ spec.loader.exec_module(build)
 out.parent.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory(dir=out.parent) as temporary:
     stage = Path(temporary)
-    build.application(root / "qml", stage, here / "native.mjs", "Earshot")
-    icons = stage / "resources/qt/qml/Earshot/qml/icons"
+    build.application(root / "ui", stage, here / "native.mjs", "Earshot")
+    icons = stage / "resources/Earshot/icons"
     shutil.copytree(root / "assets/icons", icons, dirs_exist_ok=True)
     shutil.copyfile(icons / "earshot-app.svg", stage / "icons/earshot-app.svg")
     # Theme.icon resolves all local SVGs directly. Package only the system
-    # symbols referenced by the QML instead of shipping the entire OS theme.
-    sources = "\n".join(p.read_text() for p in (root / "qml").glob("*.qml"))
+    # symbols referenced by the scene instead of shipping the entire OS theme.
+    sources = "\n".join(p.read_text() for p in (root / "ui").glob("*.benui"))
     mapping = json.loads((stage / "icons.json").read_text())
     used = {key: value for key, value in mapping.items() if key in sources and key.endswith("-symbolic")}
     for asset in (stage / "icons").glob("*.svg"):

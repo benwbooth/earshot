@@ -8,7 +8,7 @@ import fs
 import library
 import libc
 import sqlite
-import ui.qml_registry
+import ui.scene_registry
 import ui_canvas
 import ui_controls_basic
 import ui_core
@@ -27,7 +27,7 @@ def main -> i64
   bridge.set_store store
   ui_controls_basic.init
   bridge.register_backend
-  ui.qml_registry.register_all
+  ui.scene_registry.register_all
   api = ui_core.resolve_target_obj (ui_js.raw_ref (ui_core.lookup ui_core.root_ctx -1 "Api"))
   now = datetime.now_local
   today = (now.unix_secs + now.offset_secs) / 86400

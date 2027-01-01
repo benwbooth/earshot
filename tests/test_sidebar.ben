@@ -12,7 +12,7 @@ import library
 import math
 import string
 import ui
-import ui.qml_registry
+import ui.scene_registry
 import ui_canvas
 import ui_controls_basic
 import ui_core
@@ -113,7 +113,7 @@ pub def _init_runtime cfg_dir:String db_dir:String -> ()
   if qt_app >= 0 and (ui_core.alive qt_app)
     ui_core.write_raw qt_app "name" (ui_js.str "earshot-sidebar-test")
   bridge.register_backend
-  ui.qml_registry.register_all
+  ui.scene_registry.register_all
 
 pub def _create_main -> i64
   win = ui_core.create "Main" ui_core.root_ctx -1

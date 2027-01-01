@@ -20,7 +20,7 @@ pub def _w64 p:i64 idx:i64 v:i64 -> ()
     ffi.write_i64 p (idx * 8) v
 
 ## 128-slot Earshot SVG path cache (ffi.global_get 53 -> 128 * 16 B: hash, loc_code)
-## loc_code: 1 = /home/ben/src/earshot/assets/icons, 2 = assets/icons, 3 = qml/icons, -1 = missing
+## loc_code: 1 = /home/ben/src/earshot/assets/icons, 2 = assets/icons, -1 = missing
 pub def _svg_path_cache -> i64
   mut p: i64 = 0
   unsafe
@@ -42,8 +42,6 @@ pub def _resolve_earshot_svg name:String -> String
       return "/home/ben/src/earshot/assets/icons/${name}.svg"
     if cloc == 2
       return "assets/icons/${name}.svg"
-    if cloc == 3
-      return "/home/ben/src/earshot/qml/icons/${name}.svg"
     return ""
   p1 = "/home/ben/src/earshot/assets/icons/${name}.svg"
   if fs.path_exists p1
@@ -55,11 +53,6 @@ pub def _resolve_earshot_svg name:String -> String
     _w64 tab (slot * 2) h
     _w64 tab (slot * 2 + 1) 2
     return p2
-  p3 = "/home/ben/src/earshot/qml/icons/${name}.svg"
-  if fs.path_exists p3
-    _w64 tab (slot * 2) h
-    _w64 tab (slot * 2 + 1) 3
-    return p3
   _w64 tab (slot * 2) h
   _w64 tab (slot * 2 + 1) -1
   ""

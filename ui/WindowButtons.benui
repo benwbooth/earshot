@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "WindowButtons",
+  "singleton": false,
+  "root": 0,
+  "exprs": [
+    {"kind":"str","sval":"kde","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"num","sval":"56.0","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Theme","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"text","op":"","flag":false,"a":2,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"ident","sval":"Theme","op":"","flag":false,"a":-1,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]},
+    {"kind":"member","sval":"sidebar","op":"","flag":false,"a":4,"b":-1,"c":-1,"children":[],"keys":[],"key_exprs":[],"params":[],"stmts":[]}
+  ],
+  "stmts": [],
+  "pats": [],
+  "objs": [
+    {"type_name":"ChromeButtons","id_name":"","enums":[],"props":[{"name":"style","ptype":"string","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":0,"init_obj":-1,"init_objs":[]},{"name":"barHeight","ptype":"real","is_readonly":false,"is_default":false,"is_required":false,"is_component":false,"init_kind":"expr","init_expr":1,"init_obj":-1,"init_objs":[]}],"aliases":[],"signals":[],"methods":[],"bindings":[{"path":["fg"],"val_kind":"expr","expr":3,"obj":-1,"objs":[]},{"path":["bg"],"val_kind":"expr","expr":5,"obj":-1,"objs":[]}],"handlers":[],"inline_comps":[],"on_anims":[],"children":[]}
+  ],
+  "imports": [
+    {"mod_name":"QtQuick","alias_name":""}
+  ]
+}
