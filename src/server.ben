@@ -665,6 +665,65 @@ def _extract_track_from_body body:String -> Track
     return catalog.track_from_json sub
   catalog.track_from_json body
 
+def _extract_tracks_from_body body:String -> Array[Track]
+  mut out: Array[Track] = []
+  arr_s = catalog.extract_json_block body "tracks" 91 93
+  if not arr_s.is_empty
+    for item in catalog.split_json_array arr_s
+      t = catalog.track_from_json item
+      if not t.key.is_empty
+        out.push t
+    return out
+  single = _extract_track_from_body body
+  if not single.key.is_empty
+    out.push single
+  out
+
+def _extract_album_from_body body:String -> Album
+  sub = catalog.extract_json_block body "album" 123 125
+  if not sub.is_empty
+    return catalog.album_from_json sub
+  catalog.album_from_json body
+
+def _playlist_summary_json p:Playlist include_tracks:bool -> String
+  mut dur: i64 = 0
+  mut covs: Array[String] = []
+  for t in p.tracks
+    if t.duration > 0
+      dur += t.duration
+    if not t.cover.is_empty and covs.length < 4
+      mut seen = false
+      for c in covs
+        if c == t.cover
+          seen = true
+          break
+      if not seen
+        covs.push t.cover
+  mut cov_j: Array[String] = []
+  for c in covs
+    cov_j.push (json.quote c)
+  mut fields: Array[String] = [
+    json.kv "id" p.id,
+    json.kv "name" p.name,
+    json.kv_bool "special" p.special,
+    json.kv_int "count" p.count,
+    json.kv_int "duration" dur,
+    "\"covers\":${json.arr cov_j}"
+  ]
+  if include_tracks
+    fields.push "\"tracks\":${_tracks_json p.tracks}"
+  json.obj fields
+
+def _req_content_length raw:String -> i64
+  sep = raw.index_of "\r\n\r\n"
+  head = if sep >= 0 then raw[0:sep] else raw
+  for ln in head.split "\r\n"
+    col = ln.index_of ":"
+    if col > 0
+      if ln[0:col].trim.to_lower == "content-length"
+        return (ln[(col + 1):].trim.to_i64 ?? 0)
+  0
+
 def _filter_seed_and_unplayable store:LibraryStore tracks:Array[Track] seed_key:String -> Array[Track]
   unp = library.filter_unplayable store tracks
   if seed_key.is_empty
@@ -811,12 +870,27 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       sj.push (json.obj [json.kv "id" s, json.kv "name" "r/$s", json.kv "about" "Added by you"])
     return (200, json.arr sj)
   elif method == "saveStation"
-    sub = (json.get body "subreddit") ?? ""
-    if not sub.trim.is_empty
-      library.add_custom_station store sub
-      bump_library_rev
-      return (200, json.obj [json.kv_bool "saved" true, json.kv "subreddit" sub.trim])
-    return (200, json.obj [json.kv_bool "saved" false])
+    raw_sub = (json.get body "subreddit") ?? ""
+    clean_sub = radio.subreddit_name raw_sub
+    if clean_sub.is_empty
+      return (400, json.obj [json.kv "error" "Not a valid subreddit name"])
+    mut is_builtin = false
+    for st in catalog.all_radio_stations
+      if st.id.to_lower == clean_sub.to_lower
+        is_builtin = true
+        break
+    if is_builtin
+      return (200, "false")
+    mut already = false
+    for cs in library.custom_stations store
+      if cs.to_lower == clean_sub.to_lower
+        already = true
+        break
+    if already
+      return (200, "false")
+    library.add_custom_station store clean_sub
+    bump_library_rev
+    return (200, "true")
   elif method == "removeStation"
     sub = (json.get body "subreddit") ?? ""
     if not sub.trim.is_empty
@@ -984,49 +1058,59 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     pls = library.playlists store
     mut pj: Array[String] = []
     for p in pls
-      pj.push (json.obj [
-        json.kv "id" p.id,
-        json.kv "name" p.name,
-        json.kv_bool "special" p.special,
-        json.kv_int "count" p.count
-      ])
+      pj.push (_playlist_summary_json p false)
     return (200, json.arr pj)
   elif method == "playlist"
     pid = (json.get body "id") ?? "liked"
     pls = library.playlists store
     for p in pls
       if p.id == pid
-        return (200, json.obj [
-          json.kv "id" p.id,
-          json.kv "name" p.name,
-          json.kv_bool "special" p.special,
-          json.kv_int "count" p.count,
-          "\"tracks\":${_tracks_json p.tracks}"
-        ])
-    return (200, json.obj [json.kv "id" pid, json.kv "name" pid, "\"tracks\":[]"])
+        return (200, _playlist_summary_json p true)
+    return (200, "null")
   elif method == "createPlaylist"
     pname = (json.get body "name") ?? "New Playlist"
-    pid = library.create_playlist store pname []
+    trs = _extract_tracks_from_body body
+    pid = library.create_playlist store pname trs
     bump_library_rev
-    return (200, json.obj [json.kv "id" pid, json.kv "name" pname])
+    return (200, json.quote pid)
   elif method == "renamePlaylist"
     pid = (json.get body "id") ?? ""
     pname = (json.get body "name") ?? ""
     library.rename_playlist store pid pname
     bump_library_rev
-    return (200, json.obj [json.kv_bool "ok" true])
+    return (200, "null")
   elif method == "deletePlaylist"
     pid = (json.get body "id") ?? ""
     library.delete_playlist store pid
     bump_library_rev
-    return (200, json.obj [json.kv_bool "ok" true])
+    return (200, "null")
   elif method == "addToPlaylist"
     pid = (json.get body "id") ?? ""
-    t = _extract_track_from_body body
-    if not pid.is_empty and not t.key.is_empty
-      library.add_to_playlist store pid t
-      bump_library_rev
-    return (200, json.obj [json.kv_bool "ok" true])
+    trs = _extract_tracks_from_body body
+    mut added: i64 = 0
+    if not pid.is_empty and not trs.is_empty
+      mut existing_keys: Array[String] = []
+      for p in library.playlists store
+        if p.id == pid
+          for et in p.tracks
+            existing_keys.push et.key
+          break
+      mut fresh: Array[Track] = []
+      for t in trs
+        if not t.key.is_empty
+          mut dup = false
+          for ek in existing_keys
+            if ek == t.key
+              dup = true
+              break
+          if not dup
+            existing_keys.push t.key
+            fresh.push t
+      if not fresh.is_empty
+        library.add_tracks_to_playlist store pid fresh
+        added = fresh.length
+        bump_library_rev
+    return (200, "${added}")
   elif method == "removeFromPlaylist"
     pid = (json.get body "id") ?? ""
     idx = ((json.get body "index") ?? "-1").to_i64 ?? -1
@@ -1051,21 +1135,21 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "isLiked"
     k = (json.get body "key") ?? ""
-    return (200, json.obj [json.kv_bool "liked" (library.is_liked store k)])
+    return (200, if (library.is_liked store k) then "true" else "false")
   elif method == "setLiked"
     liked_v = ((json.get body "liked") ?? "false") == "true"
     t = _extract_track_from_body body
     if not t.key.is_empty
       library.set_liked store t liked_v
       bump_library_rev
-    return (200, json.obj [json.kv_bool "ok" true])
+    return (200, "null")
   elif method == "savedAlbums"
     return (200, _albums_json (library.saved_albums store))
   elif method == "isAlbumSaved"
     aid = (json.get body "id") ?? ""
-    return (200, json.obj [json.kv_bool "saved" (library.is_album_saved store aid)])
+    return (200, if (library.is_album_saved store aid) then "true" else "false")
   elif method == "toggleSaveAlbum"
-    a = catalog.album_from_json body
+    a = _extract_album_from_body body
     saved = library.toggle_save_album store a
     bump_library_rev
     return (200, json.obj [json.kv_bool "saved" saved])
@@ -1073,18 +1157,14 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
     pls = library.playlists store
     mut pj: Array[String] = []
     for p in pls
-      pj.push (json.obj [
-        json.kv "id" p.id,
-        json.kv "name" p.name,
-        json.kv_bool "special" p.special,
-        json.kv_int "count" p.count
-      ])
+      pj.push (_playlist_summary_json p false)
     return (200, json.obj [
       "\"playlists\":${json.arr pj}",
       "\"albums\":${_albums_json (library.saved_albums store)}"
     ])
   elif method == "history" or method == "recentlyPlayed"
-    return (200, _tracks_json (library.history_tracks store 50))
+    lim = ((json.get body "limit") ?? "500").to_i64 ?? 500
+    return (200, _tracks_json (library.history_tracks store lim))
   elif method == "loudness"
     id = (json.get body "id") ?? ""
     return (200, audio.level_json id)
@@ -1155,12 +1235,12 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
       bump_library_rev
     return (200, json.obj [json.kv_bool "ok" true])
   elif method == "setAlbumSaved"
-    a = catalog.album_from_json body
+    a = _extract_album_from_body body
     want = ((json.get body "saved") ?? "false") == "true"
     if not a.id.is_empty and (library.is_album_saved store a.id) != want
       _ = library.toggle_save_album store a
       bump_library_rev
-    return (200, json.obj [json.kv_bool "saved" want])
+    return (200, "null")
   elif method == "rememberVideo"
     return (200, "null")
   (404, json.obj [json.kv "error" "Earshot doesn't know \"${method}\""])
@@ -1174,10 +1254,29 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
     net.net_close cfd
     return ()
   mut req = _srv_parse_request raw
-  if req.body.is_empty and (raw.to_lower.contains "content-length:") and not (raw.to_lower.contains "content-length: 0")
-    more = net.net_read cfd 16384
-    if not more.is_empty
-      raw = raw + more
+  clen = _req_content_length raw
+  if clen > 0 and clen <= 2097152
+    mut sep_idx = raw.index_of "\r\n\r\n"
+    mut guard: i64 = 0
+    while sep_idx < 0 and guard < 16
+      more_h = net.net_read cfd 16384
+      if more_h.is_empty
+        break
+      raw = raw + more_h
+      sep_idx = raw.index_of "\r\n\r\n"
+      guard += 1
+    if sep_idx >= 0
+      mut have = raw.length - (sep_idx + 4)
+      mut bguard: i64 = 0
+      while have < clen and bguard < 256
+        rem = clen - have
+        chunk_sz = if rem > 65536 then 65536 else rem
+        more_b = net.net_read cfd chunk_sz
+        if more_b.is_empty
+          break
+        raw = raw + more_b
+        have += more_b.length
+        bguard += 1
       req = _srv_parse_request raw
   mut path = req.path
   if path.contains ".."
@@ -1236,6 +1335,13 @@ def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
       resp = SrvHttpResponse { status: 503, content_type: "text/plain; charset=utf-8", extra_headers: "", body: "Audio unavailable" }
     else
       resp = SrvHttpResponse { status: 302, content_type: "text/plain", extra_headers: "Location: ${u}\r\n", body: "" }
+  elif path == "/api/soundcloud-audio"
+    sc_id = _query_param req.query "id"
+    su = if sc_id.is_empty then "" else (catalog.soundcloud_stream_url sc_id)
+    if su.is_empty
+      resp = SrvHttpResponse { status: 503, content_type: "text/plain; charset=utf-8", extra_headers: "", body: "Audio unavailable" }
+    else
+      resp = SrvHttpResponse { status: 302, content_type: "text/plain", extra_headers: "Location: ${su}\r\n", body: "" }
   elif path == "/api/audio"
     u = _query_param req.query "url"
     if u.starts_with "https://" or u.starts_with "http://"

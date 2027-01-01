@@ -1,0 +1,312 @@
+/* Album (qml/AlbumPage.qml, qml/TagChips.qml) */
+.album-page { padding-top: 64px; gap: 22px; }
+.album-wash { position: absolute !important; left: 0; right: 0; top: 0; height: 420px; overflow: hidden; opacity: 0.55; pointer-events: none; }
+.album-wash .cover {
+  position: absolute; left: 50%; top: 50%; width: 130%; height: auto; aspect-ratio: 1;
+  transform: translate(-50%, -50%); filter: blur(64px) saturate(1.2);
+}
+.album-wash .cover .placeholder { display: none; }
+.album-wash::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(13, 15, 20, 0.55), var(--background)); }
+.album-head { display: flex; align-items: flex-end; gap: 28px; }
+.album-art { width: 232px; height: 232px; }
+.album-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.album-kind { font-size: var(--font-small); font-weight: 600; letter-spacing: 1.5px; }
+.album-title { font-size: 56px; font-weight: 900; letter-spacing: -1px; line-height: 1.2; overflow-wrap: anywhere; }
+.album-title.long { font-size: 40px; }
+.album-meta { font-size: 15px; }
+.album-meta .muted { margin-left: 6px; }
+.album-artist { font-weight: 700; }
+.album-artist.link:hover { color: var(--accent); }
+.album-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.album-actions .save { display: inline-flex; }
+.album-actions .saved .icon-button { color: var(--accent); }
+.album-actions .saved .icon-button:hover { color: var(--accent-hover); }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.album-foot { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.album-foot .date { color: var(--text-muted); }
+.album-foot .about { color: var(--text-faint); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .album-page { padding-top: 24px; }
+  .album-head { flex-direction: column; align-items: stretch; gap: 20px; }
+  .album-art { width: min(232px, 64vw); height: auto; aspect-ratio: 1; align-self: center; }
+  .album-title { font-size: 32px; letter-spacing: -0.6px; }
+  .album-title.long { font-size: 26px; }
+  .album-actions { gap: 10px; }
+}
+/* Artist (qml/ArtistPage.qml) */
+.artist-page { padding-top: 0; }
+.artist-hero { height: 340px; margin: 0 calc(-1 * var(--page-padding)) -12px; overflow: hidden; }
+.artist-photo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.85; }
+.artist-shade { position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.1), rgba(13, 15, 20, 0.6) 60%, var(--background)); }
+.artist-heading { position: absolute; left: var(--page-padding); right: var(--page-padding); bottom: 24px; display: flex; flex-direction: column; gap: 6px; }
+.artist-name { color: #fff; font-size: 64px; font-weight: 900; letter-spacing: -1.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.artist-about { color: rgba(255, 255, 255, 0.8); font-size: 15px; }
+.artist-actions { display: flex; align-items: center; gap: 14px; }
+.see-more { align-self: flex-start; margin-left: 12px; color: var(--text-muted); font-weight: 600; }
+.see-more:hover { color: var(--text); }
+.artist-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 760px) {
+  .artist-hero { height: 260px; }
+  .artist-name { font-size: 40px; letter-spacing: -1px; }
+  .artist-page .shelf.albums:not(.list) { --min: 140px !important; --gap: 16px !important; }
+}
+/* Bandcamp (qml/BandcampPage.qml, qml/BandcampTagPage.qml, qml/TagChips.qml) */
+/* These pages start a little lower, as in the Qt app */
+@media (min-width: 761px) { .bandcamp, .bandcamp-tag, .service-page, .foryou { padding-top: 56px; } }
+.bandcamp .hero, .service-page .hero, .foryou .hero { font-size: 48px; letter-spacing: -1px; overflow-wrap: anywhere; }
+.bandcamp-tag .hero { font-size: 56px; letter-spacing: -1.2px; overflow-wrap: anywhere; }
+.bandcamp .blurb, .bandcamp-tag .blurb, .service-page .blurb, .foryou .blurb { color: var(--text-muted); font-size: 15px; }
+
+/* The tag box: any tag at all */
+.tag-field { position: relative; display: block; width: 100%; max-width: 520px; height: 44px; }
+.tag-field > .icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.tag-field input {
+  width: 100%; height: 100%; padding: 0 16px 0 44px; border-radius: 22px; outline: none;
+  background: var(--surface); border: 1px solid var(--border); font-size: 15px; text-overflow: ellipsis;
+}
+.tag-field input::placeholder { color: var(--text-faint); }
+.tag-field input:focus { background: var(--surface-raised); border-color: var(--text); }
+
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.genre-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr)); gap: 16px; }
+.bandcamp .styles { display: flex; flex-direction: column; gap: 10px; }
+
+.bandcamp-tag .slices { display: flex; flex-wrap: wrap; gap: 8px; }
+.bandcamp-tag .more { color: var(--text-muted); font-size: var(--font-body); }
+
+/* The front page's picks: today's Album of the Day, then shelves */
+.bc-highlight { display: flex; gap: 28px; align-items: center; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.bc-highlight-art { flex: none; width: 220px; }
+.bc-highlight-art .cover { width: 100%; aspect-ratio: 1; }
+.bc-highlight-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.bc-highlight-title { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; overflow-wrap: anywhere; }
+.bc-highlight-title:hover { text-decoration: underline; }
+.bc-highlight-artist { font-size: 16px; font-weight: 600; }
+.bc-highlight-blurb { color: var(--text-muted); font-size: 15px; line-height: 1.45; max-width: 640px; margin-bottom: 6px; }
+.bandcamp .bc-about { margin-top: -14px; color: var(--text-muted); font-size: 13px; }
+.bandcamp .blurb.tight { margin-top: -14px; }
+
+@media (max-width: 760px) {
+  .bandcamp .hero, .service-page .hero, .foryou .hero { font-size: 34px; letter-spacing: -0.7px; }
+  .bandcamp-tag .hero { font-size: 38px; letter-spacing: -0.8px; }
+  .bc-highlight { flex-direction: column; align-items: stretch; gap: 16px; padding: 16px; }
+  .bc-highlight-art { width: min(260px, 100%); align-self: center; }
+  .bc-highlight-title { font-size: 24px; }
+}
+/* Chart for a genre or an era (qml/ChartPage.qml) */
+.chart-page { padding-top: 64px; }
+.chart-wash { height: 380px; }
+.chart-head { display: flex; align-items: center; gap: 28px; }
+.chart-art { width: 200px; height: 200px; }
+.chart-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.chart-title { font-size: 56px; font-weight: 900; letter-spacing: -1.2px; line-height: 1.2; overflow-wrap: anywhere; }
+.chart-subtitle { color: var(--text-muted); font-size: 15px; }
+.chart-actions { display: flex; align-items: center; gap: 14px; }
+
+@media (max-width: 760px) {
+  .chart-page { padding-top: 24px; }
+  .chart-head { gap: 16px; }
+  .chart-art { width: 112px; height: 112px; }
+  .chart-title { font-size: 30px; letter-spacing: -0.6px; }
+  .chart-page .shelf.albums:not(.list) { --min: 140px !important; --gap: 16px !important; }
+}
+/* Made for you (qml/ForYouPage.qml). The hero and blurb are in bandcamp.css. */
+.foryou .intro { display: flex; align-items: flex-end; gap: 16px; }
+.foryou .intro-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.foryou .intro .pill { flex: none; }
+.foryou .making, .foryou .note { color: var(--text-muted); font-size: var(--font-body); }
+
+/* The mixes, up to four across; the chosen one has a white edge */
+.foryou .mixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(244px, 100%), calc((100% - 48px) / 4)), 1fr)); gap: 16px; }
+.foryou .mix.selected .tile { outline: 2px solid var(--text); outline-offset: -2px; }
+
+.foryou .mix-songs, .foryou .album-section { display: flex; flex-direction: column; gap: 12px; }
+.foryou .album-section { margin-top: 16px; }
+/* The home page's browse sections under the mixes */
+.foryou .browse-sections { display: flex; flex-direction: column; gap: 20px; margin-top: 16px; }
+.foryou .mix-songs { scroll-margin-top: 24px; }
+.foryou .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+
+@media (max-width: 760px) {
+  .foryou .intro { flex-direction: column; align-items: flex-start; }
+  /* On phones the mixes are one row of small tiles you swipe along, so the
+     chosen mix's songs sit right below them */
+  .foryou .mixes {
+    display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 0 -16px; padding: 0 16px;
+  }
+  .foryou .mix { flex: 0 0 150px; scroll-snap-align: start; scroll-margin-left: 16px; }
+  .foryou .mix .tile { --height: 72px !important; }
+  .foryou .mix .tile-text { top: 12px; left: 12px; }
+  .foryou .mix .tile .title { font-size: 15px; }
+  .foryou .mix .tile .subtitle { font-size: 12px; }
+}
+/* The songs you've listened to (qml/HistoryPage.qml) */
+.history-page-head { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.history-page-head .hero { flex: 1; }
+@media (max-width: 760px) {
+  .history-page-head .hero { flex-basis: 100%; }
+  .history .playlist-actions .spacer { display: none; }
+}
+/* Home (qml/HomePage.qml) */
+.quick-picks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+@media (min-width: 1349px) { .quick-picks { grid-template-columns: repeat(3, 1fr); } }
+.quick {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; border-radius: 8px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.06); cursor: pointer; transition: background-color 120ms;
+}
+.quick:hover { background: var(--surface-hover); }
+.quick > .cover { width: 64px; align-self: stretch; height: auto; min-height: 64px; border-radius: 8px 0 0 8px !important; }
+.quick-text { flex: 1; min-width: 0; padding: 8px 0; }
+.quick-text .title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.quick.current .quick-text .title { color: var(--accent); }
+.quick-text .subtitle { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+.quick .icon-button { margin-right: 10px; opacity: 0; transition: opacity 140ms; }
+.quick:hover .icon-button, .quick.current .icon-button { opacity: 1; }
+/* Saved albums (qml/LibraryAlbumsPage.qml) and the phone's Library tab */
+.albums-sort { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.albums-count { margin-right: 12px; }
+@media (max-width: 760px) {
+  /* Two covers a row on phones, rather than one huge one */
+  .albums .shelf:not(.list) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+}
+.library-list {display: flex; flex-direction: column; gap: 2px; }
+.library-list .nav-item { min-height: 48px; font-size: 15px; }
+.library-list .nav-item .detail { font-size: 13px; }
+.library-list .nav-heading { margin-left: 12px; }
+.library-list .sidebar-hint { margin: 12px; }
+/* A playlist or Liked songs (qml/PlaylistPage.qml) */
+.page.playlist { padding-top: 64px; gap: 22px; }
+.playlist .wash { height: 400px; }
+.playlist-head { display: flex; align-items: flex-end; gap: 28px; }
+.playlist-art {
+  width: 232px; height: 232px; flex: none; border-radius: var(--radius); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(#2a3150, #151821);
+}
+.playlist-art.special { background: linear-gradient(var(--accent), var(--accent2)); }
+.playlist-art .mosaic { width: 100%; height: 100%; display: grid; }
+.playlist-art .mosaic.four { grid-template-columns: 1fr 1fr; }
+.playlist-art .cover { width: 100%; height: 100%; }
+.playlist-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.playlist-kind { font-size: var(--font-small); font-weight: 600; letter-spacing: 1.5px; }
+.playlist-name { font-size: 56px; font-weight: 900; letter-spacing: -1px; line-height: 1.1; overflow-wrap: anywhere; }
+.playlist-name.long { font-size: 40px; }
+.playlist-name.renamable { cursor: pointer; }
+.playlist-meta { color: var(--text-muted); font-size: 15px; }
+.playlist-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.playlist-filter { position: relative; display: flex; align-items: center; width: 220px; height: 36px; }
+.playlist-filter .icon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+.playlist-filter input {
+  width: 100%; height: 100%; padding: 0 14px 0 36px; border-radius: 18px; outline: none;
+  background: var(--surface); border: 1px solid var(--border); font-size: var(--font-body);
+}
+.playlist-filter input:focus { border-color: var(--text); }
+.playlist-filter input::placeholder { color: var(--text-faint); }
+.delete-dialog { width: min(400px, 100%); gap: 16px; }
+.delete-dialog .pill.primary { height: 36px; padding: 0 16px; font-size: var(--font-body); }
+@media (max-width: 760px) {
+  .page.playlist { padding-top: 32px; }
+  .playlist-head { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .playlist-art { width: 180px; height: 180px; align-self: center; }
+  .playlist-name { font-size: 36px; }
+  .playlist-name.long { font-size: 28px; }
+  .playlist-actions .spacer { display: none; }
+  .playlist-filter { width: 100%; }
+}
+/* The queue (qml/QueuePage.qml) */
+.queue-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.queue-head .hero { flex: 1; }
+.queue .track-list + .section-header { margin-top: 12px; }
+@media (max-width: 760px) {
+  .queue-head { gap: 8px; }
+  .queue-head .hero { flex-basis: 100%; }
+}
+/* Reddit radio (qml/RadioPage.qml) */
+.page.radio { gap: 18px; }
+.radio .wash { height: 320px; }
+.radio .lead { margin-top: -10px; }
+.station-group { display: flex; flex-direction: column; gap: 8px; }
+.station-group-name { color: var(--text-faint); font-size: 11px; font-weight: 600; letter-spacing: 1.2px; }
+.stations { display: flex; flex-wrap: wrap; gap: 8px; }
+.station { display: inline-flex; }
+/* The listener's own stations: an × inside the pill */
+.station.saved { position: relative; }
+.station.saved .pill { padding-right: 36px; }
+.station.saved .icon-button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.station.saved .icon-button:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
+.station.saved .pill.checked + .icon-button { color: var(--background); }
+.station.saved .pill.checked + .icon-button:hover { background: rgba(0, 0, 0, 0.1); }
+/* The box for any subreddit */
+.station-add { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.station-field { position: relative; display: block; flex: 1; min-width: 0; max-width: 520px; height: 44px; }
+.station-field > .icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.station-field input {
+  width: 100%; height: 100%; padding: 0 16px 0 44px; border-radius: 22px; outline: none;
+  background: var(--surface); border: 1px solid var(--border); font-size: 15px; text-overflow: ellipsis;
+}
+.station-field input::placeholder { color: var(--text-faint); }
+.station-field input:focus { background: var(--surface-raised); border-color: var(--text); }
+.station-field-error { margin-top: -8px; color: var(--danger); font-size: var(--font-body); }
+.radio-head { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.radio-title { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.radio-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.radio-name .name { font-size: var(--font-title); font-weight: 700; overflow-wrap: anywhere; }
+.radio-actions { display: flex; flex-wrap: wrap; gap: 16px; }
+.radio-wait {
+  padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
+  color: var(--text-muted); font-size: var(--font-body);
+}
+@media (max-width: 760px) {
+  .radio-head { margin-top: 8px; }
+  .radio-actions { gap: 8px; }
+}
+/* Search (qml/SearchPage.qml) */
+.page.search { container: search / inline-size; }
+/* Measures the shelves' width; takes no room. */
+.page.search > .search-measure { position: absolute; left: var(--page-padding); right: var(--page-padding); top: 0; height: 0; }
+
+.search-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-note { color: var(--text-muted); font-size: var(--font-body); overflow-wrap: anywhere; }
+
+/* Top result beside the first songs */
+.top-and-songs { display: flex; align-items: flex-start; gap: 24px; }
+.top-and-songs .section-header { margin-top: 0; }
+.top-column { flex: none; width: 380px; display: flex; flex-direction: column; gap: 12px; }
+.songs-column { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.top-result {
+  position: relative; display: flex; flex-direction: column; gap: 10px; height: 240px; padding: 20px;
+  border-radius: var(--radius-large); background: var(--surface); transition: background-color 120ms;
+}
+.top-result:hover { background: var(--surface-hover); }
+.top-result > .cover { width: 100px; height: 100px; }
+.top-result .grow { flex: 1; }
+.top-result .top-name { font-size: 28px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.top-result .top-kind { color: var(--text-muted); font-size: var(--font-body); }
+.top-result .icon-button { position: absolute; right: 20px; bottom: 20px; opacity: 0; transition: opacity 140ms; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.top-result:hover .icon-button, .top-result.playing .icon-button { opacity: 1; }
+/* The Qt app shows the top result only when the page is wider than 980 px. */
+@container search (max-width: 916px) { .top-column { display: none; } }
+
+/* Bandcamp, SoundCloud, Mixcloud, the Internet Archive */
+.search-service { display: flex; flex-direction: column; gap: 16px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Phones: the tabs scroll sideways on their own instead of taking four rows */
+@media (max-width: 760px) {
+  .search-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--page-padding)); padding: 0 var(--page-padding); }
+  .search-tabs::-webkit-scrollbar { display: none; }
+  .top-result .icon-button { opacity: 1; }
+}
+/* YouTube, SoundCloud, Mixcloud, the Internet Archive (qml/ServicePage.qml).
+   The hero, blurb and tag box are in bandcamp.css. */
+.service-page .genre-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.service-page .actions { display: flex; align-items: center; gap: 14px; }
+
+/* The site's own front page: one section per chart, list or pick */
+.service-page .featured { display: flex; flex-direction: column; gap: 12px; }
+.service-page .featured + .featured { margin-top: 8px; }
+.service-page .featured .note { margin-top: -4px; color: var(--text-muted); font-size: var(--font-body); }
+.service-page .featured + .section-header { margin-top: 28px; }
