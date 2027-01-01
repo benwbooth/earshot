@@ -2,3 +2,6 @@
 gcm.cache/
 
 /out/
+
+/tests/features
+/tests/validate
