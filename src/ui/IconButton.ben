@@ -26,12 +26,8 @@ def view1 -> ui.Entry
     filled: false
     tip: ""
     implicitWidth:
-      mut value0 = undefined
-      if truthy (ui.lookup s "filled")
-        value0 = (add (mul (ui.lookup s "iconSize") (num 2.0)) (num 8.0))
-      else
-        value0 = (add (ui.lookup s "iconSize") (num 16.0))
-      value0
+      value0 = if truthy (ui.lookup s "filled") then (add (mul (ui.lookup s "iconSize") (num 2.0)) (num 8.0)) else (add (ui.lookup s "iconSize") (num 16.0))
+      if truthy (ui.lookup s "filled") then (add (mul (ui.lookup s "iconSize") (num 2.0)) (num 8.0)) else (add (ui.lookup s "iconSize") (num 16.0))
     implicitHeight: ui.lookup s "implicitWidth"
     hoverEnabled: true
     focusPolicy: get (ui.lookup s "Qt") "NoFocus"
@@ -52,27 +48,15 @@ def view1 -> ui.Entry
       color:
         mut value5 = undefined
         if truthy (get (ui.lookup s "root") "filled")
-          mut value6 = undefined
-          if truthy (get (ui.lookup s "root") "hovered")
-            value6 = (get (ui.lookup s "Theme") "accentHover")
-          else
-            value6 = (get (ui.lookup s "Theme") "accent")
+          value6 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
           value5 = value6
         else
-          mut value7 = undefined
-          if truthy (get (ui.lookup s "root") "hovered")
-            value7 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)])
-          else
-            value7 = (str "transparent")
+          value7 = if truthy (get (ui.lookup s "root") "hovered") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)]) else (str "transparent")
           value5 = value7
         value5
       scale:
-        mut value8 = undefined
-        if truthy (get (ui.lookup s "root") "pressed")
-          value8 = (num 0.94)
-        else
-          value8 = (num 1.0)
-        value8
+        value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
+        if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
       Behavior
         ui.reference "animation" 3
         NumberAnimation
@@ -99,21 +83,13 @@ def view1 -> ui.Entry
             if truthy (get (ui.lookup s "root") "active")
               value10 = (get (ui.lookup s "Theme") "accent")
             else
-              mut value11 = undefined
-              if truthy (get (ui.lookup s "root") "hovered")
-                value11 = (get (ui.lookup s "root") "hoverColor")
-              else
-                value11 = (get (ui.lookup s "root") "color")
+              value11 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "root") "hoverColor") else (get (ui.lookup s "root") "color")
               value10 = value11
             value9 = value10
           value9
         opacity:
-          mut value12 = undefined
-          if truthy (get (ui.lookup s "root") "enabled")
-            value12 = (num 1.0)
-          else
-            value12 = (num 0.35)
-          value12
+          value12 = if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)
+          if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)
       Rectangle
         visible:
           mut value13 = (get (ui.lookup s "root") "active")

@@ -31,12 +31,8 @@ def view1 -> ui.Entry
       visible: sne (get (ui.lookup s "header") "action") (str "")
       text: get (ui.lookup s "header") "action"
       color:
-        mut value3 = undefined
-        if truthy (get (ui.lookup s "mouse") "containsMouse")
-          value3 = (get (ui.lookup s "Theme") "text")
-        else
-          value3 = (get (ui.lookup s "Theme") "textMuted")
-        value3
+        value3 = if truthy (get (ui.lookup s "mouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
+        if truthy (get (ui.lookup s "mouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
       ui.bind "pixelSize" Text_font_pixelSize "font"
       font.weight: get (ui.lookup s "Font") "DemiBold"
       MouseArea

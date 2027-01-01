@@ -55,21 +55,13 @@ def view1 -> ui.Entry
     cardWidth:
       (div (sub (ui.lookup s "width") (mul (sub (ui.lookup s "fitColumns") (num 1.0)) (ui.lookup s "spacing"))) (ui.lookup s "fitColumns"))
     limit:
-      mut value3 = undefined
-      if truthy (gt (ui.lookup s "maxRows") (num 0.0))
-        value3 = (mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows"))
-      else
-        value3 = (num 100000.0)
-      value3
+      value3 = if truthy (gt (ui.lookup s "maxRows") (num 0.0)) then (mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows")) else (num 100000.0)
+      if truthy (gt (ui.lookup s "maxRows") (num 0.0)) then (mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows")) else (num 100000.0)
     columns: ui.lookup s "fitColumns"
     columnSpacing: ui.lookup s "spacing"
     rowSpacing:
-      mut value5 = undefined
-      if truthy (ui.lookup s "listMode")
-        value5 = (num 8.0)
-      else
-        value5 = (add (ui.lookup s "spacing") (num 8.0))
-      value5
+      value5 = if truthy (ui.lookup s "listMode") then (num 8.0) else (add (ui.lookup s "spacing") (num 8.0))
+      if truthy (ui.lookup s "listMode") then (num 8.0) else (add (ui.lookup s "spacing") (num 8.0))
     @attached Layout
       fillWidth: true
 

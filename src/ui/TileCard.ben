@@ -8,12 +8,8 @@ from ui_values import mul, num, add, color, call_method, neg
 
 pub def Column_anchors_rightMargin context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = undefined
-  if truthy (sne (get (lookup context scopeObject locals "tile") "image") (str ""))
-    value2 = (mul (get (lookup context scopeObject locals "tile") "height") (num 0.7))
-  else
-    value2 = (num 16.0)
-  value2
+  value2 = if truthy (sne (get (lookup context scopeObject locals "tile") "image") (str "")) then (mul (get (lookup context scopeObject locals "tile") "height") (num 0.7)) else (num 16.0)
+  if truthy (sne (get (lookup context scopeObject locals "tile") "image") (str "")) then (mul (get (lookup context scopeObject locals "tile") "height") (num 0.7)) else (num 16.0)
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -44,20 +40,12 @@ def view1 -> ui.Entry
       GradientStop
         position: 0.0
         color:
-          mut value0 = undefined
-          if truthy (get (ui.lookup s "hover") "hovered")
-            value0 = (num 1.5)
-          else
-            value0 = (num 1.9)
+          value0 = if truthy (get (ui.lookup s "hover") "hovered") then (num 1.5) else (num 1.9)
           (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "tile") "tint"), value0])
       GradientStop
         position: 1.0
         color:
-          mut value1 = undefined
-          if truthy (get (ui.lookup s "hover") "hovered")
-            value1 = (num 2.4)
-          else
-            value1 = (num 3.0)
+          value1 = if truthy (get (ui.lookup s "hover") "hovered") then (num 2.4) else (num 3.0)
           (call_method (ui.lookup s "Qt") "darker" [(get (ui.lookup s "tile") "tint"), value1])
     HoverHandler
       @id hover

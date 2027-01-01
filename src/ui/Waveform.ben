@@ -9,12 +9,8 @@ from ui_values import call_method, mul, add, div, bool, color, sub, gt
 
 pub def Rectangle_anchors_verticalCenter context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value2 = undefined
-  if truthy (lookup context scopeObject locals "parent")
-    value2 = (get (lookup context scopeObject locals "parent") "verticalCenter")
-  else
-    value2 = undefined
-  value2
+  value2 = if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "verticalCenter") else undefined
+  if truthy (lookup context scopeObject locals "parent") then (get (lookup context scopeObject locals "parent") "verticalCenter") else undefined
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -64,21 +60,13 @@ def view2 -> ui.Entry
     gap: 2.0
     bars: 6.0
     implicitWidth:
-      mut value3 = undefined
-      if truthy (ui.lookup s "shown")
-        value3 = (add (mul (ui.lookup s "bars") (ui.lookup s "barWidth")) (mul (sub (ui.lookup s "bars") (num 1.0)) (ui.lookup s "gap")))
-      else
-        value3 = (num 0.0)
-      value3
+      value3 = if truthy (ui.lookup s "shown") then (add (mul (ui.lookup s "bars") (ui.lookup s "barWidth")) (mul (sub (ui.lookup s "bars") (num 1.0)) (ui.lookup s "gap"))) else (num 0.0)
+      if truthy (ui.lookup s "shown") then (add (mul (ui.lookup s "bars") (ui.lookup s "barWidth")) (mul (sub (ui.lookup s "bars") (num 1.0)) (ui.lookup s "gap"))) else (num 0.0)
     implicitHeight: 16.0
     visible: gt (ui.lookup s "implicitWidth") (num 0.5)
     opacity:
-      mut value4 = undefined
-      if truthy (ui.lookup s "shown")
-        value4 = (num 1.0)
-      else
-        value4 = (num 0.0)
-      value4
+      value4 = if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
+      if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
     clip: true
     Behavior
       ui.reference "animation" 2

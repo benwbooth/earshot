@@ -36,12 +36,8 @@ def view1 -> ui.Entry
         mut value0 = (get (ui.lookup s "slider") "hovered")
         if not (truthy value0)
           value0 = (get (ui.lookup s "slider") "pressed")
-        mut value1 = undefined
-        if truthy value0
-          value1 = (num 6.0)
-        else
-          value1 = (num 4.0)
-        value1
+        value1 = if truthy value0 then (num 6.0) else (num 4.0)
+        if truthy value0 then (num 6.0) else (num 4.0)
       radius: div (ui.lookup s "height") (num 2.0)
       color:
         (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.14)])
@@ -60,12 +56,8 @@ def view1 -> ui.Entry
           mut value2 = (get (ui.lookup s "slider") "hovered")
           if not (truthy value2)
             value2 = (get (ui.lookup s "slider") "pressed")
-          mut value3 = undefined
-          if truthy value2
-            value3 = (get (ui.lookup s "Theme") "accent")
-          else
-            value3 = (get (ui.lookup s "Theme") "text")
-          value3
+          value3 = if truthy value2 then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
+          if truthy value2 then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
     Rectangle
       x:
         (sub (add (get (ui.lookup s "slider") "leftPadding") (mul (get (ui.lookup s "slider") "visualPosition") (get (ui.lookup s "slider") "availableWidth"))) (div (ui.lookup s "width") (num 2.0)))

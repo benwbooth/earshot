@@ -22,12 +22,8 @@ def view1 -> ui.Entry
       @id image
       anchors.fill: ui.lookup s "parent"
       source:
-        mut value0 = undefined
-        if truthy (get (ui.lookup s "root") "name")
-          value0 = (call_method (ui.lookup s "Theme") "icon" [(get (ui.lookup s "root") "name")])
-        else
-          value0 = (str "")
-        value0
+        value0 = if truthy (get (ui.lookup s "root") "name") then (call_method (ui.lookup s "Theme") "icon" [(get (ui.lookup s "root") "name")]) else (str "")
+        if truthy (get (ui.lookup s "root") "name") then (call_method (ui.lookup s "Theme") "icon" [(get (ui.lookup s "root") "name")]) else (str "")
       sourceSize:
         (call_method (ui.lookup s "Qt") "size" [(mul (get (ui.lookup s "root") "size") (num 2.0)), (mul (get (ui.lookup s "root") "size") (num 2.0))])
       smooth: true

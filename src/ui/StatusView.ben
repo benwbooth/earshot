@@ -54,12 +54,8 @@ def view1 -> ui.Entry
       @attached Layout
         alignment: get (ui.lookup s "Qt") "AlignHCenter"
       name:
-        mut value8 = undefined
-        if truthy (sne (get (ui.lookup s "status") "error") (str ""))
-          value8 = (str "close")
-        else
-          value8 = (get (ui.lookup s "status") "emptyIcon")
-        value8
+        value8 = if truthy (sne (get (ui.lookup s "status") "error") (str "")) then (str "close") else (get (ui.lookup s "status") "emptyIcon")
+        if truthy (sne (get (ui.lookup s "status") "error") (str "")) then (str "close") else (get (ui.lookup s "status") "emptyIcon")
       size: 40.0
       color: get (ui.lookup s "Theme") "textFaint"
     Text
@@ -80,12 +76,8 @@ def view1 -> ui.Entry
       horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
       wrapMode: get (ui.lookup s "Text") "WordWrap"
       text:
-        mut value14 = undefined
-        if truthy (sne (get (ui.lookup s "status") "error") (str ""))
-          value14 = (get (ui.lookup s "status") "error")
-        else
-          value14 = (get (ui.lookup s "status") "empty")
-        value14
+        value14 = if truthy (sne (get (ui.lookup s "status") "error") (str "")) then (get (ui.lookup s "status") "error") else (get (ui.lookup s "status") "empty")
+        if truthy (sne (get (ui.lookup s "status") "error") (str "")) then (get (ui.lookup s "status") "error") else (get (ui.lookup s "status") "empty")
       color: get (ui.lookup s "Theme") "textMuted"
       ui.bind "pixelSize" Text_font_pixelSize "font"
     PillButton
