@@ -46,6 +46,8 @@ def _srv_reason status:i64 -> String
     return "Unauthorized"
   if status == 404
     return "Not Found"
+  if status == 409
+    return "Conflict"
   if status == 500
     return "Internal Server Error"
   if status == 502
@@ -189,7 +191,7 @@ def _mime_for_path p:String -> String
     return "text/html; charset=utf-8"
   if lp.ends_with ".css"
     return "text/css; charset=utf-8"
-  if lp.ends_with ".js"
+  if lp.ends_with ".js" or lp.ends_with ".mjs"
     return "application/javascript; charset=utf-8"
   if lp.ends_with ".wasm"
     return "application/wasm"
@@ -783,6 +785,23 @@ def _radio_more_tracks store:LibraryStore body:String -> Array[Track]
       return found
   []
 
+## Browser callers allocate a UUID before sending an asynchronous creation, so
+## the native QML can immediately navigate to the same persistent playlist id.
+def valid_client_playlist_id value:String -> bool
+  if value.length != 43 or not (value.starts_with "pl-web-")
+    return false
+  mut i:i64 = 7
+  while i < value.length
+    byte = str_byte_at value i
+    dash = i == 15 or i == 20 or i == 25 or i == 30
+    if dash
+      if byte != 45
+        return false
+    elif not ((byte >= 48 and byte <= 57) or (byte >= 97 and byte <= 102))
+      return false
+    i += 1
+  true
+
 pub def handle_api_status store:LibraryStore method:String body:String -> (i64, String)
   if method == "home"
     now_h = time_unix_secs
@@ -1070,7 +1089,12 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
   elif method == "createPlaylist"
     pname = (json.get body "name") ?? "New Playlist"
     trs = _extract_tracks_from_body body
-    pid = library.create_playlist store pname trs
+    requested_id = (json.get body "client_id") ?? ""
+    if not requested_id.is_empty and not (valid_client_playlist_id requested_id)
+      return (400, json.obj [json.kv "error" "The playlist request id is invalid."])
+    pid = if requested_id.is_empty then library.create_playlist store pname trs else library.create_playlist_with_id store requested_id pname trs false
+    if pid.is_empty
+      return (409, json.obj [json.kv "error" "That playlist request already exists or could not be saved."])
     bump_library_rev
     return (200, json.quote pid)
   elif method == "renamePlaylist"

@@ -146,7 +146,7 @@ def playlists store:LibraryStore -> Array[Playlist]
   store.lock.unlock
   out
 
-def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Array[Track] -> String
+def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Array[Track] overwrite:bool=true -> String
   if pid.is_empty
     return ""
   _ = store.lock.lock
@@ -158,7 +158,12 @@ def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Arr
     mut pos: i64 = 1
     if pos_rows.length > 0 and pos_rows[0].length > 0
       pos = pos_rows[0][0].to_i64 ?? 1
-    _ = sqlite.exec store.db "INSERT OR REPLACE INTO playlists (id, name, created, position) VALUES (${sqlite.sql_quote pid}, ${sqlite.sql_quote name}, ${now}, ${pos});"
+    insert = if overwrite then "INSERT OR REPLACE" else "INSERT"
+    failure = sqlite.exec store.db "$insert INTO playlists (id, name, created, position) VALUES (${sqlite.sql_quote pid}, ${sqlite.sql_quote name}, ${now}, ${pos});"
+    if not failure.is_empty
+      _ = sqlite.exec store.db "ROLLBACK;"
+      store.lock.unlock
+      return ""
     _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid};"
     mut ti: i64 = 0
     for t in tracks

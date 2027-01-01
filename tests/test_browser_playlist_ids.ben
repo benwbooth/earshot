@@ -1,0 +1,40 @@
+## Browser QML uses the same synchronous playlist ids as native, while writes
+## finish asynchronously. Verify persistence, conflict safety and malformed ids.
+import env
+import fs
+import json
+import library
+import server
+import sqlite
+import string
+
+def main -> i64
+  root = (env.get "EARSHOT_TEST_DATA") ?? "/tmp/earshot-shared-ui-playlist-test"
+  directory = Path root
+  if directory.exists
+    eprint "Use an empty EARSHOT_TEST_DATA directory for this test."
+    return 2
+  store = library.open_library_at root
+  id = "pl-web-12345678-1234-4234-8234-123456789abc"
+  body = json.obj [json.kv "client_id" id, json.kv "name" "Shared UI playlist"]
+  created = server.handle_api_status store "createPlaylist" body
+  assert_eq created.0 200
+  assert_eq ((json.try_parse created.1) ?? json.null_val) (json.from_str id)
+  duplicate = server.handle_api_status store "createPlaylist" (json.obj [json.kv "client_id" id, json.kv "name" "Must not replace"])
+  assert_eq duplicate.0 409
+  detail = server.handle_api store "playlist" (json.obj [json.kv "id" id])
+  assert_eq (((json.try_parse detail) ?? json.null_val).get "name") (json.from_str "Shared UI playlist")
+  bad = server.handle_api_status store "createPlaylist" "{\"client_id\":\"liked\",\"name\":\"No\"}"
+  assert_eq bad.0 400
+  legacy = server.handle_api_status store "createPlaylist" "{\"name\":\"Legacy caller\"}"
+  assert_eq legacy.0 200
+  sqlite.close store.db
+  reopened = library.open_library_at root
+  persisted = server.handle_api reopened "playlist" (json.obj [json.kv "id" id])
+  assert_eq (((json.try_parse persisted) ?? json.null_val).get "name") (json.from_str "Shared UI playlist")
+  sqlite.close reopened.db
+  for name in ["earshot.db", "earshot.db-wal", "earshot.db-shm"]
+    _ = fs.remove_file (directory.join name)
+  _ = fs.remove_dir directory
+  print "4 browser playlist API cases passed, including restart persistence"
+  0

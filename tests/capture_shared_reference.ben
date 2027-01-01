@@ -1,0 +1,50 @@
+## Render the original native QML against an isolated, populated library.
+## This is a visual reference fixture, not evidence of production service use.
+import bridge
+import catalog
+import datetime
+import env
+import fs
+import library
+import libc
+import sqlite
+import ui.qml_registry
+import ui_canvas
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+import ui_scene
+
+def main -> i64
+  output = (env.get "EARSHOT_REFERENCE_PNG") ?? "/tmp/earshot-native-reference.png"
+  data = "/tmp/earshot-reference-${libc.getpid}"
+  env.set_var "EARSHOT_DATA_DIR" data
+  env.set_var "BENUI_SCREENSHOT" output
+  store = library.open_library_at data
+  track = catalog.track_from_json "{\"key\":\"local:silent\",\"title\":\"Quiet test track\",\"artist\":\"Test artist\",\"album\":\"Test album\",\"duration\":60,\"cover\":\"\"}"
+  library.set_liked store track true
+  bridge.set_store store
+  ui_controls_basic.init
+  bridge.register_backend
+  ui.qml_registry.register_all
+  api = ui_core.resolve_target_obj (ui_js.raw_ref (ui_core.lookup ui_core.root_ctx -1 "Api"))
+  now = datetime.now_local
+  today = (now.unix_secs + now.offset_secs) / 86400
+  ui_core.write_raw api "forYouCache" (ui_js.json_parse "{\"daily\":[],\"weekly\":null,\"radar\":null,\"albums\":[]}")
+  ui_core.write_raw api "forYouDay" (ui_js.num (today as f64))
+  ui_core.write_raw api "homeCache" (ui_js.json_parse "{\"tracks\":[],\"albums\":[],\"genres\":[],\"eras\":[]}")
+  app = ui_items.qt_application_obj
+  ui_core.write_raw app "arguments" (ui_js.arr [ui_js.str "earshot", ui_js.str "--page=playlist:liked"])
+  window = ui_core.create "Main" ui_core.root_ctx -1
+  ui_core.write_raw window "width" (ui_js.num 1320.0)
+  ui_core.write_raw window "height" (ui_js.num 860.0)
+  ui_items.polish_all
+  result = ui_scene.run window
+  bridge.shutdown_audio
+  bridge.shutdown_db
+  sqlite.close store.db
+  for name in ["earshot.db", "earshot.db-wal", "earshot.db-shm"]
+    _ = fs.remove_file ((Path data).join name)
+  _ = fs.remove_dir (Path data)
+  result as i64
