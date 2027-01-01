@@ -1,0 +1,207 @@
+def setup -> ()
+  services = create (el "tools") "select" ""
+  attr services "aria-label" (lit "Search service")
+  save "services" services
+  option services (lit "search") (lit "Catalog")
+  option services (lit "searchBandcamp") (lit "Bandcamp")
+  option services (lit "searchYoutube") (lit "YouTube")
+  option services (lit "searchArchive") (lit "Archive")
+  option services (lit "searchSoundcloud") (lit "SoundCloud")
+  option services (lit "searchMixcloud") (lit "Mixcloud")
+  set_field (el "audio") "volume" (realref (num (fallback (local_get (lit "volume")) (lit "1"))))
+
+def request method:i32 body:i32 -> ()
+  page method
+  save "body" body
+  fetch_json "POST" (cat (lit "/api/") method) body "results" (load "view")
+
+def route -> ()
+  name = fallback hash (lit "home")
+  if eq name "liked"
+    request (lit "playlist") (pair "id" (lit "liked"))
+  elif eq name "settings"
+    page name
+    r = heading (lit "Settings")
+    l = label r "label" "" (lit "Playback volume ")
+    s = create l "input" ""
+    attr s "type" (lit "range")
+    attr s "max" (lit "1")
+    attr s "step" (lit "0.01")
+    set_field s "value" (g (el "audio") "volume")
+    bind s "input" "volume" 0
+  else
+    nav = all (el "nav") "button"
+    mut i:i32 = 0
+    while i < size_of nav
+      if same (g (at nav i) "id") name
+        request name obj
+        return ()
+      i += 1
+    request (lit "home") obj
+
+def resolve_audio data:i32 -> ()
+  fetch_json "POST" (lit "/api/streamUrl") (pair "track" data) "audio" (load "playback")
+
+def checkpoint -> ()
+  local_set (lit "volume") (fixed (num (g (el "audio") "volume")) 2)
+
+def on_play data:i32 -> ()
+  fetch_json "POST" (lit "/api/recordPlay") (pair "track" data) "ignore" 0
+
+def collection root:i32 xs:i32 method:String -> ()
+  mut i:i32 = 0
+  while i < size_of xs
+    t = at xs i
+    r = row root (fallback (g t "title") (g t "name")) (fallback (g t "artist") (g t "about")) (fallback (g t "cover") (g t "picture"))
+    _ = button r (lit "Open") method t
+    if eq (lit method) "album"
+      _ = button r (lit "Save / unsave") "toggleSaveAlbum" t
+    if eq (lit method) "radioStation"
+      if tab "savedStations"
+        _ = button r (lit "Remove") "removeStation" t
+      else
+        _ = button r (lit "Save") "saveStation" t
+    i += 1
+
+def songs root:i32 xs:i32 -> ()
+  items = list
+  mut i:i32 = 0
+  while i < size_of xs
+    t = at xs i
+    r = clip_row root items (clip (g t "title") (line (g t "artist") (g t "album")) (g t "cover") t)
+    _ = button r (lit "More") "more" t
+    if tab "playlist" and not eq (g (load "body") "id") "liked"
+      _ = button r (lit "Remove") "remove" (intref i)
+    i += 1
+
+def section root:i32 d:i32 -> ()
+  if yes (g d "title")
+    _ = label root "h2" "" (g d "title")
+  songs root (g d "tracks")
+  collection root (g d "albums") "album"
+
+def sections root:i32 xs:i32 -> ()
+  mut i:i32 = 0
+  while i < size_of xs
+    section root (at xs i)
+    i += 1
+
+def results d:i32 -> ()
+  root = heading (fallback (g d "name") (fallback (g d "title") (fallback (g (select (el "nav") ".active") "textContent") (lit "Results"))))
+  if tab "history"
+    _ = button root (lit "Clear history") "clearHistory" 0
+    songs root d
+  elif tab "savedAlbums"
+    collection root d "album"
+  elif tab "radioStations" or tab "savedStations"
+    _ = form root "Save station" "Subreddit" "station" 0
+    collection root d "radioStation"
+  elif tab "playlists"
+    _ = form root "Create playlist" "Playlist name" "new" 0
+    collection root d "playlist"
+  else
+    if tab "playlist" and not eq (g (load "body") "id") "liked"
+      _ = form root "Rename" "Playlist name" "rename" 0
+      _ = button root (lit "Delete playlist") "deletePlaylist" 0
+    if tab "bandcampFeatured" or tab "bandcampTag"
+      _ = form root "Browse" "Bandcamp tag" "tag" 0
+    if yes (g d "needMore")
+      _ = label root "p" "" (lit "Listen to more tracks to generate your mixes.")
+    if tab "forYou"
+      section root (g d "weekly")
+      sections root (g d "daily")
+      section root (g d "radar")
+      section root (g d "albums")
+    else
+      collection root (g d "albums") "album"
+    sections root (g d "sections")
+    collection root (g d "playlists") "playlist"
+    collection root (g d "artists") "artist"
+    songs root (g d "topTracks")
+    songs root (g d "tracks")
+    collection root (g d "singles") "album"
+    collection root (g d "eras") "era"
+    collection root (g d "genres") "genre"
+  if size_of (g root "children") == 1
+    _ = label root "p" "" (lit "Nothing here yet.")
+
+def change method:i32 body:i32 -> ()
+  fetch_json "POST" (cat (lit "/api/") method) body "refresh" (load "view")
+
+def handle tag:i32 x:i32 node:i32 e:i32 -> ()
+  id = g x "id"
+  pid = g (load "body") "id"
+  if eq tag "volume"
+    set_field (el "audio") "volume" (realref (num (value node)))
+    checkpoint
+  elif eq tag "search"
+    request (value (load "services")) (pair "query" (value (el "query")))
+  elif eq tag "tag"
+    request (lit "bandcampTag") (pair "tag" (value (select node "input")))
+  elif eq tag "album" or eq tag "artist" or eq tag "genre" or eq tag "era" or eq tag "playlist"
+    request tag (pair "id" id)
+  elif eq tag "radioStation"
+    request tag (pair "subreddit" id)
+  elif eq tag "station"
+    change (lit "saveStation") (pair "subreddit" (value (select node "input")))
+  elif eq tag "saveStation" or eq tag "removeStation"
+    change tag (pair "subreddit" id)
+  elif eq tag "new" or eq tag "rename"
+    body = pair "name" (value (select node "input"))
+    if eq tag "new"
+      change (lit "createPlaylist") body
+    else
+      set_field body "id" pid
+      change (lit "renamePlaylist") body
+  elif eq tag "deletePlaylist"
+    if confirm_text (lit "Delete this playlist?")
+      fetch_json "POST" (lit "/api/deletePlaylist") (pair "id" pid) "deleted" (load "view")
+  elif eq tag "clearHistory"
+    if confirm_text (lit "Clear listening history?")
+      change tag obj
+  elif eq tag "remove"
+    b = pair "id" pid
+    set_field b "index" x
+    change (lit "removeFromPlaylist") b
+  elif eq tag "toggleSaveAlbum"
+    change tag (pair "album" x)
+  elif eq tag "more"
+    sheet = popup (g x "title")
+    save "selected" x
+    if yes (g x "artistId")
+      _ = button sheet (lit "Artist") "artist" (pair "id" (g x "artistId"))
+    if yes (g x "albumId")
+      _ = button sheet (lit "Album") "album" (pair "id" (g x "albumId"))
+    if tab "history"
+      _ = button sheet (lit "Forget") "forget" x
+    save "choice" obj
+    fetch_json "POST" (lit "/api/isLiked") (pair "key" (g x "key")) "liked" (load "choice")
+    fetch_json "POST" (lit "/api/playlists") obj "addTo" (load "choice")
+  elif eq tag "forget"
+    change (lit "forgetPlay") (pair "key" (g x "key"))
+  elif eq tag "like"
+    b = pair "track" (load "selected")
+    set_field b "liked" (flag (not yes x))
+    change (lit "setLiked") b
+  elif eq tag "add"
+    xs = list
+    append xs (load "selected")
+    b = pair "tracks" xs
+    set_field b "id" id
+    change (lit "addToPlaylist") b
+
+def reply tag:i32 data:i32 -> ()
+  if eq tag "results"
+    results data
+  elif eq tag "audio"
+    attach_audio (g data "url") 0.0
+  elif eq tag "refresh"
+    notice (lit "Library updated")
+    request (load "page") (load "body")
+  elif eq tag "deleted"
+    route
+  elif eq tag "liked"
+    _ = button (el "sheet") (if yes data then lit "Unlike" else lit "Like") "like" data
+  elif eq tag "addTo"
+    _ = label (el "sheet") "h2" "" (lit "Add to playlist")
+    collection (el "sheet") data "add"

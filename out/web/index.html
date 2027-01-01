@@ -1,29 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#090b0f">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Earshot">
-  <meta name="description" content="Earshot: charts by genre and era, Reddit radio, albums, playlists and mixes made for you, played from YouTube, Bandcamp, SoundCloud, Mixcloud and the Internet Archive.">
-  <title>Earshot</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/earshot-256.png">
-  <link rel="icon" href="/icons/earshot-app.svg" type="image/svg+xml">
-  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/pages.css">
-  <!-- The interface is Rust compiled to WebAssembly; wasm-bindgen's generated loader starts it. -->
-  <link rel="modulepreload" href="/earshot_web.js">
-  <!-- No pinch zoom: Safari ignores user-scalable=no, so its gesture events are stopped too. -->
-  <script>document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });</script>
-  <script type="module">
-    import start from "/earshot_web.js";
-    import { setupSidebar } from "/sidebar.js";
-    await start();
-    setupSidebar();
-  </script>
-</head>
-<body></body>
-</html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b0f"><title>Earshot</title>
+<link rel="icon" href="/icons/earshot-app.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/media.css">
+<body><div class="ben-window"><div class="ben-col" id="nav"><span class="ben-label" id="brand">Earshot</span><button type="button" class="ben-btn" id="home">Home</button><button type="button" class="ben-btn" id="forYou">For you</button><button type="button" class="ben-btn" id="radioStations">Reddit radio</button><button type="button" class="ben-btn" id="savedStations">Saved stations</button><button type="button" class="ben-btn" id="library">Library</button><button type="button" class="ben-btn" id="liked">Liked songs</button><button type="button" class="ben-btn" id="history">History</button><button type="button" class="ben-btn" id="playlists">Playlists</button><button type="button" class="ben-btn" id="savedAlbums">Saved albums</button><button type="button" class="ben-btn" id="bandcampFeatured">Bandcamp</button><button type="button" class="ben-btn" id="featured">Featured</button><button type="button" class="ben-btn" id="settings">Settings</button></div><div class="ben-col" id="core"><form id="tools" role="search"><input type="text" class="ben-input" id="query" aria-label="Search" value="" placeholder="Search Earshot"><button type="submit" id="search">Search</button></form><div class="ben-col" id="content"></div></div><div class="ben-row ben-responsive" id="transport"><span class="ben-label" id="playing">Earshot</span><button type="button" class="ben-btn" id="previous">Previous</button><audio controls preload="none" id="audio"></audio><button type="button" class="ben-btn" id="next">Next</button><button type="button" class="ben-btn" id="queue">Queue</button></div><template><button type="button" class="control"></button></template></div><p id="status" role="status">Opening Earshot…</p><dialog id="sheet"></dialog>
+<script type="module" src="/benui.js" data-wasm="/earshot.ben.wasm"></script>
