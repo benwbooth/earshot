@@ -1,5 +1,5 @@
 // Browser implementations of Earshot's native service boundary. All views,
-// navigation, queue policy and playback behavior come from the desktop QML.
+// navigation, queue policy and playback behavior come from the desktop BenUI scene.
 import {BrowserMedia} from './benui/media.mjs';
 
 const parse=value=>typeof value==='string'?JSON.parse(value):value;

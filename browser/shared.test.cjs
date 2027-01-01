@@ -102,13 +102,13 @@ test('shared BenUI Backend preserves request ids, playlist ids, rollback and reo
     const field=page.getByPlaceholder('Playlist name');
     await field.waitFor();
     assert.ok(await field.evaluate(input=>document.activeElement===input));
-    await page.keyboard.type('Created through original QML');
+    await page.keyboard.type('Created through shared BenUI');
     await page.getByRole('button',{name:'Create',exact:true}).click();
-    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
-    assert.ok(database.playlists.some(p=>p.name==='Created through original QML'));
+    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through shared BenUI'}).waitFor();
+    assert.ok(database.playlists.some(p=>p.name==='Created through shared BenUI'));
     const start=Date.now();
     await page.reload();
-    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through original QML'}).waitFor();
+    await page.locator('[data-component-id="Sidebar.item"]').filter({hasText:'Created through shared BenUI'}).waitFor();
     console.log('Populated Main reload including playlist restore (ms)',Date.now()-start);
     assert.deepEqual(errors,[]);
   }finally{await browser?.close();await new Promise(resolve=>server?server.close(resolve):resolve());}
