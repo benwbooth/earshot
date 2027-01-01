@@ -2,547 +2,507 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
-
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
-
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "list" (ui_js.arg _q_args 0)
-  ui_js.obj_put _q_env "anchorItem" (ui_js.arg _q_args 1)
-  _ = (_q_env_set _q_ctx _q_scope _q_env "tracks" (_q_env_get _q_ctx _q_scope _q_env "list"))
-  _ = (_q_env_set _q_ctx _q_scope _q_env "playlists" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Api") "playlists" []))
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "anchorItem")
-    _ = (_q_env_call _q_ctx _q_scope _q_env "popup" [(_q_env_get _q_ctx _q_scope _q_env "anchorItem"), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "anchorItem") "width") (_q_env_get _q_ctx _q_scope _q_env "width")), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "anchorItem") "height")])
+pub def handle_openFor_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "list" (ui_js.arg arguments 0)
+  ui_js.obj_put locals "anchorItem" (ui_js.arg arguments 1)
+  _ = (ui_qml.env_set qmlContext scopeObject locals "tracks" (ui_qml.env_get qmlContext scopeObject locals "list"))
+  _ = (ui_qml.env_set qmlContext scopeObject locals "playlists" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "playlists" []))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "anchorItem")
+    _ = (ui_qml.env_call qmlContext scopeObject locals "popup" [(ui_qml.env_get qmlContext scopeObject locals "anchorItem"), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "anchorItem") "width") (ui_qml.env_get qmlContext scopeObject locals "width")), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "anchorItem") "height")])
   else
-    _ = (_q_env_call _q_ctx _q_scope _q_env "popup" [])
+    _ = (ui_qml.env_call qmlContext scopeObject locals "popup" [])
   ui_js.Val.Undef
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "modelData") "name")
+pub def bind_text_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name")
 
-pub def _q_hdl_3 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "added" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "addToPlaylist" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "modelData") "id"), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "stringify" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "tracks")])])
+pub def handle_triggered_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "added" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "addToPlaylist" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "id"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "tracks")])])
   mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "added") (ui_js.num 0.0))
+  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "added") (ui_js.num 0.0))
     mut _q_t1 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "added") (ui_js.num 1.0))
+    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "added") (ui_js.num 1.0))
       _q_t1 = (ui_js.str "1 song")
     else
-      _q_t1 = (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "added") (ui_js.str " songs"))
-    _q_t0 = (ui_js.add (ui_js.add (ui_js.add (ui_js.str "Added ") _q_t1) (ui_js.str " to ")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "modelData") "name"))
+      _q_t1 = (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "added") (ui_js.str " songs"))
+    _q_t0 = (ui_js.add (ui_js.add (ui_js.add (ui_js.str "Added ") _q_t1) (ui_js.str " to ")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name"))
   else
-    _q_t0 = (ui_js.add (ui_js.str "Already in ") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "modelData") "name"))
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Nav") "notify" [_q_t0])
+    _q_t0 = (ui_js.add (ui_js.str "Already in ") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name"))
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "notify" [_q_t0])
   ui_js.Val.Undef
 
-pub def _q_comp_1 _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o8 = ui_core.create "MacMenuItem" _q_ctx _q_req.parent
-  ui_core.set_ctx_root _q_ctx _q_o8
-  _ = ui_core.declare_required _q_o8 "modelData" "var" (ui_js.Val.Undef)
+pub def _q_comp_1 buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_MacMenuItem_8 = ui_core.create "MacMenuItem" qmlContext buildRequest.parent
+  ui_core.set_ctx_root qmlContext item_MacMenuItem_8
+  _ = ui_core.declare_required item_MacMenuItem_8 "modelData" "var" (ui_js.Val.Undef)
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o8 "text" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o8)
-  ui_core.on _q_o8 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_3 _q_ctx _q_o8 _q_args)
+  ui_core.bind item_MacMenuItem_8 "text" (fn () -> ui_js.Val = bind_text_2 qmlContext item_MacMenuItem_8)
+  ui_core.on item_MacMenuItem_8 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_3 qmlContext item_MacMenuItem_8 arguments)
   ui_core.defer_bindings_end
-  _q_o8
+  item_MacMenuItem_8
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_tracks_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   (ui_js.arr [])
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_playlistIndex_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   (ui_js.neg (ui_js.num 1.0))
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_queueIndex_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   (ui_js.neg (ui_js.num 1.0))
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_playlists_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   (ui_js.arr [])
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_track_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "tracks") "length") (ui_js.num 1.0))
-    _q_t2 = (ui_js.get_idx (_q_env_get _q_ctx _q_scope _q_env "tracks") (ui_js.num 0.0))
+  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tracks") "length") (ui_js.num 1.0))
+    _q_t2 = (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "tracks") (ui_js.num 0.0))
   else
     _q_t2 = ui_js.Val.Null
   _q_t2
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_liked_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "track")
-    _ = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Backend") "libraryRevision")
-    _q_t3 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "isLiked" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "track") "key")])
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "track")
+    _ = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Backend") "libraryRevision")
+    _q_t3 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "isLiked" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "track") "key")])
   else
     _q_t3 = (ui_js.bool false)
   _q_t3
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Api") "songPage" [(_q_env_get _q_ctx _q_scope _q_env "track")])
+pub def bind_webPage_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "songPage" [(ui_qml.env_get qmlContext scopeObject locals "track")])
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accent")
+pub def bind_accent_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_text_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "tracks") "length") (ui_js.num 1.0))
+  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "tracks") "length") (ui_js.num 1.0))
     _q_t4 = (ui_js.str "Play all next")
   else
     _q_t4 = (ui_js.str "Play next")
   _q_t4
 
-pub def _q_hdl_13 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Player") "playNext" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "tracks")])
+pub def handle_triggered_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Player") "playNext" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "tracks")])
   ui_js.Val.Undef
 
-pub def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Player") "enqueue" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "tracks")])
+pub def handle_triggered_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Player") "enqueue" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "tracks")])
   ui_js.Val.Undef
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.add (ui_js.str "Open on ") (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Api") "siteName" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "webPage")]))
+pub def bind_text_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.add (ui_js.str "Open on ") (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "siteName" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "webPage")]))
 
-pub def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "webPage") (ui_js.str ""))
+pub def bind_visible_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "webPage") (ui_js.str ""))
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_height_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "visible")
-    _q_t5 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visible")
+    _q_t5 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t5 = (ui_js.num 0.0)
   _q_t5
 
-pub def _q_hdl_18 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Api") "openWeb" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "webPage")])
+pub def handle_triggered_18 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "openWeb" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "webPage")])
   ui_js.Val.Undef
 
-pub def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accent")
+pub def bind_accent_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
 
-pub def _q_hdl_20 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Nav") "askNewPlaylist" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "tracks")])
+pub def handle_triggered_20 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "askNewPlaylist" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "tracks")])
   ui_js.Val.Undef
 
-pub def _q_fn_22 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  ui_js.obj_put _q_env "p" (ui_js.arg _q_args 0)
-  (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "p") "id") (ui_js.str "liked"))
+pub def _q_fn_22 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  ui_js.obj_put locals "p" (ui_js.arg arguments 0)
+  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "id") (ui_js.str "liked"))
 
-pub def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlists") "filter" [(ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_22 _q_ctx _q_scope _q_env _q_call.args))])
+pub def bind_model_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlists") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_22 qmlContext scopeObject locals invocation.args))])
 
-pub def _q_hdl_23 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "index" (ui_js.arg _q_args 0)
-  ui_js.obj_put _q_env "object" (ui_js.arg _q_args 1)
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "addMenu") "insertItem" [(ui_js.add (_q_env_get _q_ctx _q_scope _q_env "index") (ui_js.num 2.0)), (_q_env_get _q_ctx _q_scope _q_env "object")])
+pub def handle_objectAdded_23 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "index" (ui_js.arg arguments 0)
+  ui_js.obj_put locals "object" (ui_js.arg arguments 1)
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "addMenu") "insertItem" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 2.0)), (ui_qml.env_get qmlContext scopeObject locals "object")])
 
-pub def _q_hdl_24 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  ui_js.obj_put _q_env "index" (ui_js.arg _q_args 0)
-  ui_js.obj_put _q_env "object" (ui_js.arg _q_args 1)
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "addMenu") "removeItem" [(_q_env_get _q_ctx _q_scope _q_env "object")])
+pub def handle_objectRemoved_24 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  ui_js.obj_put locals "index" (ui_js.arg arguments 0)
+  ui_js.obj_put locals "object" (ui_js.arg arguments 1)
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "addMenu") "removeItem" [(ui_qml.env_get qmlContext scopeObject locals "object")])
 
-pub def _q_bind_25 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_text_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "liked")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "liked")
     _q_t6 = (ui_js.str "Remove from Liked songs")
   else
     _q_t6 = (ui_js.str "Add to Liked songs")
   _q_t6
 
-pub def _q_bind_26 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") ui_js.Val.Null)
+pub def bind_visible_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") ui_js.Val.Null)
 
-pub def _q_bind_27 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_height_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "visible")
-    _q_t7 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visible")
+    _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t7 = (ui_js.num 0.0)
   _q_t7
 
-pub def _q_hdl_28 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "setLiked" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "stringify" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track")]), (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "liked"))])
+pub def handle_triggered_28 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "setLiked" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track")]), (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "liked"))])
   ui_js.Val.Undef
 
-pub def _q_bind_29 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t8 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") ui_js.Val.Null)
+pub def bind_enabled_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t8 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") ui_js.Val.Null)
   if ui_js.truthy _q_t8
-    _q_t8 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "albumId")))
+    _q_t8 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "albumId")))
   _q_t8
 
-pub def _q_bind_30 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t9 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track")
+pub def bind_height_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track")
   if ui_js.truthy _q_t9
-    _q_t9 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "albumId")
+    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "albumId")
   mut _q_t10 = ui_js.Val.Undef
   if ui_js.truthy _q_t9
-    _q_t10 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t10 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t10 = (ui_js.num 0.0)
   _q_t10
 
-pub def _q_bind_31 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_32 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Nav") "album" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "albumId")])
+pub def handle_triggered_32 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "album" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "albumId")])
   ui_js.Val.Undef
 
-pub def _q_bind_33 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t11 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") ui_js.Val.Null)
+pub def bind_enabled_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t11 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") ui_js.Val.Null)
   if ui_js.truthy _q_t11
-    _q_t11 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "artistId")))
+    _q_t11 = (ui_js.lnot (ui_js.lnot (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "artistId")))
   _q_t11
 
-pub def _q_bind_34 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t12 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track")
+pub def bind_height_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track")
   if ui_js.truthy _q_t12
-    _q_t12 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "artistId")
+    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "artistId")
   mut _q_t13 = ui_js.Val.Undef
   if ui_js.truthy _q_t12
-    _q_t13 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t13 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t13 = (ui_js.num 0.0)
   _q_t13
 
-pub def _q_bind_35 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_36 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Nav") "artist" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "artistId")])
+pub def handle_triggered_36 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "artist" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "artistId")])
   ui_js.Val.Undef
 
-pub def _q_bind_37 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t14 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track")
+pub def bind_height_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t14 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track")
   if ui_js.truthy _q_t14
-    _q_t14 = (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "link")
+    _q_t14 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "link")
   mut _q_t15 = ui_js.Val.Undef
   if ui_js.truthy _q_t14
-    _q_t15 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t15 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t15 = (ui_js.num 0.0)
   _q_t15
 
-pub def _q_bind_38 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_39 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "openUrlExternally" [(ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "link")])
+pub def handle_triggered_39 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "openUrlExternally" [(ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "link")])
   ui_js.Val.Undef
 
-pub def _q_bind_40 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t16 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId") (ui_js.str ""))
+pub def bind_height_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t16 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId") (ui_js.str ""))
   if ui_js.truthy _q_t16
-    _q_t16 = (ui_js.gt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.num 0.0))
+    _q_t16 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.num 0.0))
   mut _q_t17 = ui_js.Val.Undef
   if ui_js.truthy _q_t16
-    _q_t17 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t17 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t17 = (ui_js.num 0.0)
   _q_t17
 
-pub def _q_bind_41 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_42 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "moveInPlaylist" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex"), (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.num 1.0))])
+pub def handle_triggered_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "moveInPlaylist" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex"), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.num 1.0))])
   ui_js.Val.Undef
 
-pub def _q_bind_43 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t19 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId") (ui_js.str ""))
+pub def bind_height_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t19 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId") (ui_js.str ""))
   if ui_js.truthy _q_t19
-    _q_t19 = (ui_js.ge (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.num 0.0))
+    _q_t19 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.num 0.0))
   mut _q_t18 = _q_t19
   if ui_js.truthy _q_t18
-    _q_t18 = (ui_js.lt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistLength") (ui_js.num 1.0)))
+    _q_t18 = (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistLength") (ui_js.num 1.0)))
   mut _q_t20 = ui_js.Val.Undef
   if ui_js.truthy _q_t18
-    _q_t20 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t20 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t20 = (ui_js.num 0.0)
   _q_t20
 
-pub def _q_bind_44 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_45 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "moveInPlaylist" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex"), (ui_js.add (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.num 1.0))])
+pub def handle_triggered_45 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "moveInPlaylist" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex"), (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.num 1.0))])
   ui_js.Val.Undef
 
-pub def _q_bind_46 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t21 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId") (ui_js.str ""))
+pub def bind_height_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t21 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId") (ui_js.str ""))
   if ui_js.truthy _q_t21
-    _q_t21 = (ui_js.ge (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex") (ui_js.num 0.0))
+    _q_t21 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex") (ui_js.num 0.0))
   mut _q_t22 = ui_js.Val.Undef
   if ui_js.truthy _q_t21
-    _q_t22 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t22 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t22 = (ui_js.num 0.0)
   _q_t22
 
-pub def _q_bind_47 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_48 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "removeFromPlaylist" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistId"), (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "playlistIndex")])
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "menu") "removed" [])
+pub def handle_triggered_48 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "removeFromPlaylist" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistId"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "playlistIndex")])
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "menu") "removed" [])
   ui_js.Val.Undef
 
-pub def _q_bind_49 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t23 = (ui_js.ge (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "queueIndex") (ui_js.num 0.0))
+pub def bind_height_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t23 = (ui_js.ge (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "queueIndex") (ui_js.num 0.0))
   if ui_js.truthy _q_t23
-    _q_t23 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "queueIndex") (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Player") "index"))
+    _q_t23 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "queueIndex") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "index"))
   mut _q_t24 = ui_js.Val.Undef
   if ui_js.truthy _q_t23
-    _q_t24 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t24 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t24 = (ui_js.num 0.0)
   _q_t24
 
-pub def _q_bind_50 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_hdl_51 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Player") "removeAt" [(ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "queueIndex")])
+pub def handle_triggered_51 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Player") "removeAt" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "queueIndex")])
   ui_js.Val.Undef
 
-pub def _q_bind_52 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t25 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "historyMode")
+pub def bind_height_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "historyMode")
   if ui_js.truthy _q_t25
-    _q_t25 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") ui_js.Val.Null)
+    _q_t25 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") ui_js.Val.Null)
   mut _q_t26 = ui_js.Val.Undef
   if ui_js.truthy _q_t25
-    _q_t26 = (_q_env_get _q_ctx _q_scope _q_env "implicitHeight")
+    _q_t26 = (ui_qml.env_get qmlContext scopeObject locals "implicitHeight")
   else
     _q_t26 = (ui_js.num 0.0)
   _q_t26
 
-pub def _q_bind_53 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "height") (ui_js.num 0.0))
+pub def bind_visible_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 0.0))
 
-pub def _q_fn_55 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
+pub def _q_fn_55 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
   ui_js.Val.Undef
 
-pub def _q_fn_56 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  ui_js.obj_put _q_env "message" (ui_js.arg _q_args 0)
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Nav") "notify" [(_q_env_get _q_ctx _q_scope _q_env "message")])
+pub def _q_fn_56 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  ui_js.obj_put locals "message" (ui_js.arg arguments 0)
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "notify" [(ui_qml.env_get qmlContext scopeObject locals "message")])
   ui_js.Val.Undef
 
-pub def _q_hdl_54 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
+pub def handle_triggered_54 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
   _q_t27 = ui_js.new_obj
-  ui_js.obj_put _q_t27 "key" (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "menu") "track") "key")
-  _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Api") "call" [(ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Backend") "call" [(ui_js.str "forgetPlay"), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "JSON") "stringify" [(ui_js.Val.Obj _q_t27)])]), (ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_55 _q_ctx _q_scope _q_env _q_call.args)), (ui_js.fun "" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_fn_56 _q_ctx _q_scope _q_env _q_call.args))])
+  ui_js.obj_put _q_t27 "key" (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "menu") "track") "key")
+  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "call" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "call" [(ui_js.str "forgetPlay"), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "stringify" [(ui_js.Val.Obj _q_t27)])]), (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_55 qmlContext scopeObject locals invocation.args)), (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_56 qmlContext scopeObject locals invocation.args))])
   ui_js.Val.Undef
 
-pub def build_TrackMenu _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "TrackMenu" "MacMenu" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "menu" _q_o0
-  _ = ui_core.declare _q_o0 "tracks" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare _q_o0 "playlistId" "string" (ui_js.str "")
-  _ = ui_core.declare _q_o0 "playlistIndex" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "playlistLength" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "queueIndex" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "historyMode" "bool" (ui_js.bool false)
-  _ = ui_core.declare _q_o0 "playlists" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly _q_o0 "track" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly _q_o0 "liked" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly _q_o0 "webPage" "string" (ui_js.str "")
-  ui_core.declare_signal _q_o0 "removed" []
-  ui_core.declare_method _q_o0 "openFor" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
-  _q_o1 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o2 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o3 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o4 = ui_core.child "MacMenu" _q_ctx _q_o0
-  ui_core.set_id _q_ctx "addMenu" _q_o4
-  _q_o5 = ui_core.child "MacMenuItem" _q_ctx _q_o4
-  _q_o6 = ui_core.child "MacMenuSeparator" _q_ctx _q_o4
-  _q_o7 = ui_core.child "Instantiator" _q_ctx _q_o4
-  _q_o9 = ui_js.raw_ref (ui_core.component "MacMenuItem" _q_ctx _q_comp_1)
-  _q_o10 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o11 = ui_core.child "MacMenuSeparator" _q_ctx _q_o0
-  _q_o12 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o13 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o14 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o15 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o16 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o17 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o18 = ui_core.child "MacMenuItem" _q_ctx _q_o0
-  _q_o19 = ui_core.child "MacMenuItem" _q_ctx _q_o0
+pub def build_TrackMenu buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_TrackMenu_0 = ui_core.begin_root "TrackMenu" "MacMenu" buildRequest
+  ui_core.set_ctx_root qmlContext item_TrackMenu_0
+  ui_core.set_id qmlContext "menu" item_TrackMenu_0
+  _ = ui_core.declare item_TrackMenu_0 "tracks" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare item_TrackMenu_0 "playlistId" "string" (ui_js.str "")
+  _ = ui_core.declare item_TrackMenu_0 "playlistIndex" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_TrackMenu_0 "playlistLength" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_TrackMenu_0 "queueIndex" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_TrackMenu_0 "historyMode" "bool" (ui_js.bool false)
+  _ = ui_core.declare item_TrackMenu_0 "playlists" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_readonly item_TrackMenu_0 "track" "var" (ui_js.Val.Undef)
+  _ = ui_core.declare_readonly item_TrackMenu_0 "liked" "bool" (ui_js.bool false)
+  _ = ui_core.declare_readonly item_TrackMenu_0 "webPage" "string" (ui_js.str "")
+  ui_core.declare_signal item_TrackMenu_0 "removed" []
+  ui_core.declare_method item_TrackMenu_0 "openFor" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_openFor_0 qmlContext item_TrackMenu_0 invocation.args)
+  item_MacMenuItem_1 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_2 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_3 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenu_4 = ui_core.child "MacMenu" qmlContext item_TrackMenu_0
+  ui_core.set_id qmlContext "addMenu" item_MacMenu_4
+  item_MacMenuItem_5 = ui_core.child "MacMenuItem" qmlContext item_MacMenu_4
+  item_MacMenuSeparator_6 = ui_core.child "MacMenuSeparator" qmlContext item_MacMenu_4
+  item_Instantiator_7 = ui_core.child "Instantiator" qmlContext item_MacMenu_4
+  _q_o9 = ui_js.raw_ref (ui_core.component "MacMenuItem" qmlContext _q_comp_1)
+  item_MacMenuItem_10 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuSeparator_11 = ui_core.child "MacMenuSeparator" qmlContext item_TrackMenu_0
+  item_MacMenuItem_12 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_13 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_14 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_15 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_16 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_17 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_18 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
+  item_MacMenuItem_19 = ui_core.child "MacMenuItem" qmlContext item_TrackMenu_0
   ui_core.defer_bindings_begin
-  ui_core.bind _q_o0 "tracks" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "playlistId" (ui_js.str "")
-  ui_core.bind _q_o0 "playlistIndex" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "playlistLength" (ui_js.num 0.0)
-  ui_core.bind _q_o0 "queueIndex" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "historyMode" (ui_js.bool false)
-  ui_core.bind _q_o0 "playlists" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "track" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "liked" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "webPage" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "dark" (ui_js.bool true)
-  ui_core.bind _q_o0 "accent" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o0)
-  ui_core.bind _q_o1 "text" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o1)
-  ui_core.on _q_o1 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_13 _q_ctx _q_o1 _q_args)
-  ui_core.set_value _q_o2 "text" (ui_js.str "Add to queue")
-  ui_core.on _q_o2 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_14 _q_ctx _q_o2 _q_args)
-  ui_core.bind _q_o3 "text" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o3)
-  ui_core.bind _q_o3 "visible" (fn () -> ui_js.Val = _q_bind_16 _q_ctx _q_o3)
-  ui_items.mark_explicit_h _q_o3
-  ui_core.bind _q_o3 "height" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o3)
-  ui_core.on _q_o3 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_18 _q_ctx _q_o3 _q_args)
-  ui_core.set_value _q_o4 "title" (ui_js.str "Add to playlist")
-  ui_core.set_value _q_o4 "dark" (ui_js.bool true)
-  ui_core.bind _q_o4 "accent" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o4)
-  ui_core.set_value _q_o5 "text" (ui_js.str "New playlist…")
-  ui_core.on _q_o5 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_20 _q_ctx _q_o5 _q_args)
-  ui_core.bind _q_o7 "model" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o7)
-  ui_core.set_value _q_o7 "delegate" (ui_js.ref _q_o9)
-  ui_core.on _q_o7 "objectAdded" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_23 _q_ctx _q_o7 _q_args)
-  ui_core.on _q_o7 "objectRemoved" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_24 _q_ctx _q_o7 _q_args)
-  ui_core.bind _q_o10 "text" (fn () -> ui_js.Val = _q_bind_25 _q_ctx _q_o10)
-  ui_core.bind _q_o10 "visible" (fn () -> ui_js.Val = _q_bind_26 _q_ctx _q_o10)
-  ui_items.mark_explicit_h _q_o10
-  ui_core.bind _q_o10 "height" (fn () -> ui_js.Val = _q_bind_27 _q_ctx _q_o10)
-  ui_core.on _q_o10 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_28 _q_ctx _q_o10 _q_args)
-  ui_core.set_value _q_o12 "text" (ui_js.str "Go to album")
-  ui_core.bind _q_o12 "enabled" (fn () -> ui_js.Val = _q_bind_29 _q_ctx _q_o12)
-  ui_items.mark_explicit_h _q_o12
-  ui_core.bind _q_o12 "height" (fn () -> ui_js.Val = _q_bind_30 _q_ctx _q_o12)
-  ui_core.bind _q_o12 "visible" (fn () -> ui_js.Val = _q_bind_31 _q_ctx _q_o12)
-  ui_core.on _q_o12 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_32 _q_ctx _q_o12 _q_args)
-  ui_core.set_value _q_o13 "text" (ui_js.str "Go to artist")
-  ui_core.bind _q_o13 "enabled" (fn () -> ui_js.Val = _q_bind_33 _q_ctx _q_o13)
-  ui_items.mark_explicit_h _q_o13
-  ui_core.bind _q_o13 "height" (fn () -> ui_js.Val = _q_bind_34 _q_ctx _q_o13)
-  ui_core.bind _q_o13 "visible" (fn () -> ui_js.Val = _q_bind_35 _q_ctx _q_o13)
-  ui_core.on _q_o13 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_36 _q_ctx _q_o13 _q_args)
-  ui_core.set_value _q_o14 "text" (ui_js.str "Open on Reddit")
-  ui_items.mark_explicit_h _q_o14
-  ui_core.bind _q_o14 "height" (fn () -> ui_js.Val = _q_bind_37 _q_ctx _q_o14)
-  ui_core.bind _q_o14 "visible" (fn () -> ui_js.Val = _q_bind_38 _q_ctx _q_o14)
-  ui_core.on _q_o14 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_39 _q_ctx _q_o14 _q_args)
-  ui_core.set_value _q_o15 "text" (ui_js.str "Move up")
-  ui_items.mark_explicit_h _q_o15
-  ui_core.bind _q_o15 "height" (fn () -> ui_js.Val = _q_bind_40 _q_ctx _q_o15)
-  ui_core.bind _q_o15 "visible" (fn () -> ui_js.Val = _q_bind_41 _q_ctx _q_o15)
-  ui_core.on _q_o15 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_42 _q_ctx _q_o15 _q_args)
-  ui_core.set_value _q_o16 "text" (ui_js.str "Move down")
-  ui_items.mark_explicit_h _q_o16
-  ui_core.bind _q_o16 "height" (fn () -> ui_js.Val = _q_bind_43 _q_ctx _q_o16)
-  ui_core.bind _q_o16 "visible" (fn () -> ui_js.Val = _q_bind_44 _q_ctx _q_o16)
-  ui_core.on _q_o16 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_45 _q_ctx _q_o16 _q_args)
-  ui_core.set_value _q_o17 "text" (ui_js.str "Remove from this playlist")
-  ui_items.mark_explicit_h _q_o17
-  ui_core.bind _q_o17 "height" (fn () -> ui_js.Val = _q_bind_46 _q_ctx _q_o17)
-  ui_core.bind _q_o17 "visible" (fn () -> ui_js.Val = _q_bind_47 _q_ctx _q_o17)
-  ui_core.on _q_o17 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_48 _q_ctx _q_o17 _q_args)
-  ui_core.set_value _q_o18 "text" (ui_js.str "Remove from queue")
-  ui_items.mark_explicit_h _q_o18
-  ui_core.bind _q_o18 "height" (fn () -> ui_js.Val = _q_bind_49 _q_ctx _q_o18)
-  ui_core.bind _q_o18 "visible" (fn () -> ui_js.Val = _q_bind_50 _q_ctx _q_o18)
-  ui_core.on _q_o18 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_51 _q_ctx _q_o18 _q_args)
-  ui_core.set_value _q_o19 "text" (ui_js.str "Remove from History")
-  ui_items.mark_explicit_h _q_o19
-  ui_core.bind _q_o19 "height" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o19)
-  ui_core.bind _q_o19 "visible" (fn () -> ui_js.Val = _q_bind_53 _q_ctx _q_o19)
-  ui_core.on _q_o19 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_54 _q_ctx _q_o19 _q_args)
+  ui_core.bind item_TrackMenu_0 "tracks" (fn () -> ui_js.Val = bind_tracks_4 qmlContext item_TrackMenu_0)
+  ui_core.set_value item_TrackMenu_0 "playlistId" (ui_js.str "")
+  ui_core.bind item_TrackMenu_0 "playlistIndex" (fn () -> ui_js.Val = bind_playlistIndex_5 qmlContext item_TrackMenu_0)
+  ui_core.set_value item_TrackMenu_0 "playlistLength" (ui_js.num 0.0)
+  ui_core.bind item_TrackMenu_0 "queueIndex" (fn () -> ui_js.Val = bind_queueIndex_6 qmlContext item_TrackMenu_0)
+  ui_core.set_value item_TrackMenu_0 "historyMode" (ui_js.bool false)
+  ui_core.bind item_TrackMenu_0 "playlists" (fn () -> ui_js.Val = bind_playlists_7 qmlContext item_TrackMenu_0)
+  ui_core.bind item_TrackMenu_0 "track" (fn () -> ui_js.Val = bind_track_8 qmlContext item_TrackMenu_0)
+  ui_core.bind item_TrackMenu_0 "liked" (fn () -> ui_js.Val = bind_liked_9 qmlContext item_TrackMenu_0)
+  ui_core.bind item_TrackMenu_0 "webPage" (fn () -> ui_js.Val = bind_webPage_10 qmlContext item_TrackMenu_0)
+  ui_core.set_value item_TrackMenu_0 "dark" (ui_js.bool true)
+  ui_core.bind item_TrackMenu_0 "accent" (fn () -> ui_js.Val = bind_accent_11 qmlContext item_TrackMenu_0)
+  ui_core.bind item_MacMenuItem_1 "text" (fn () -> ui_js.Val = bind_text_12 qmlContext item_MacMenuItem_1)
+  ui_core.on item_MacMenuItem_1 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_13 qmlContext item_MacMenuItem_1 arguments)
+  ui_core.set_value item_MacMenuItem_2 "text" (ui_js.str "Add to queue")
+  ui_core.on item_MacMenuItem_2 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_14 qmlContext item_MacMenuItem_2 arguments)
+  ui_core.bind item_MacMenuItem_3 "text" (fn () -> ui_js.Val = bind_text_15 qmlContext item_MacMenuItem_3)
+  ui_core.bind item_MacMenuItem_3 "visible" (fn () -> ui_js.Val = bind_visible_16 qmlContext item_MacMenuItem_3)
+  ui_items.mark_explicit_h item_MacMenuItem_3
+  ui_core.bind item_MacMenuItem_3 "height" (fn () -> ui_js.Val = bind_height_17 qmlContext item_MacMenuItem_3)
+  ui_core.on item_MacMenuItem_3 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_18 qmlContext item_MacMenuItem_3 arguments)
+  ui_core.set_value item_MacMenu_4 "title" (ui_js.str "Add to playlist")
+  ui_core.set_value item_MacMenu_4 "dark" (ui_js.bool true)
+  ui_core.bind item_MacMenu_4 "accent" (fn () -> ui_js.Val = bind_accent_19 qmlContext item_MacMenu_4)
+  ui_core.set_value item_MacMenuItem_5 "text" (ui_js.str "New playlist…")
+  ui_core.on item_MacMenuItem_5 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_20 qmlContext item_MacMenuItem_5 arguments)
+  ui_core.bind item_Instantiator_7 "model" (fn () -> ui_js.Val = bind_model_21 qmlContext item_Instantiator_7)
+  ui_core.set_value item_Instantiator_7 "delegate" (ui_js.ref _q_o9)
+  ui_core.on item_Instantiator_7 "objectAdded" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_objectAdded_23 qmlContext item_Instantiator_7 arguments)
+  ui_core.on item_Instantiator_7 "objectRemoved" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_objectRemoved_24 qmlContext item_Instantiator_7 arguments)
+  ui_core.bind item_MacMenuItem_10 "text" (fn () -> ui_js.Val = bind_text_25 qmlContext item_MacMenuItem_10)
+  ui_core.bind item_MacMenuItem_10 "visible" (fn () -> ui_js.Val = bind_visible_26 qmlContext item_MacMenuItem_10)
+  ui_items.mark_explicit_h item_MacMenuItem_10
+  ui_core.bind item_MacMenuItem_10 "height" (fn () -> ui_js.Val = bind_height_27 qmlContext item_MacMenuItem_10)
+  ui_core.on item_MacMenuItem_10 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_28 qmlContext item_MacMenuItem_10 arguments)
+  ui_core.set_value item_MacMenuItem_12 "text" (ui_js.str "Go to album")
+  ui_core.bind item_MacMenuItem_12 "enabled" (fn () -> ui_js.Val = bind_enabled_29 qmlContext item_MacMenuItem_12)
+  ui_items.mark_explicit_h item_MacMenuItem_12
+  ui_core.bind item_MacMenuItem_12 "height" (fn () -> ui_js.Val = bind_height_30 qmlContext item_MacMenuItem_12)
+  ui_core.bind item_MacMenuItem_12 "visible" (fn () -> ui_js.Val = bind_visible_31 qmlContext item_MacMenuItem_12)
+  ui_core.on item_MacMenuItem_12 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_32 qmlContext item_MacMenuItem_12 arguments)
+  ui_core.set_value item_MacMenuItem_13 "text" (ui_js.str "Go to artist")
+  ui_core.bind item_MacMenuItem_13 "enabled" (fn () -> ui_js.Val = bind_enabled_33 qmlContext item_MacMenuItem_13)
+  ui_items.mark_explicit_h item_MacMenuItem_13
+  ui_core.bind item_MacMenuItem_13 "height" (fn () -> ui_js.Val = bind_height_34 qmlContext item_MacMenuItem_13)
+  ui_core.bind item_MacMenuItem_13 "visible" (fn () -> ui_js.Val = bind_visible_35 qmlContext item_MacMenuItem_13)
+  ui_core.on item_MacMenuItem_13 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_36 qmlContext item_MacMenuItem_13 arguments)
+  ui_core.set_value item_MacMenuItem_14 "text" (ui_js.str "Open on Reddit")
+  ui_items.mark_explicit_h item_MacMenuItem_14
+  ui_core.bind item_MacMenuItem_14 "height" (fn () -> ui_js.Val = bind_height_37 qmlContext item_MacMenuItem_14)
+  ui_core.bind item_MacMenuItem_14 "visible" (fn () -> ui_js.Val = bind_visible_38 qmlContext item_MacMenuItem_14)
+  ui_core.on item_MacMenuItem_14 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_39 qmlContext item_MacMenuItem_14 arguments)
+  ui_core.set_value item_MacMenuItem_15 "text" (ui_js.str "Move up")
+  ui_items.mark_explicit_h item_MacMenuItem_15
+  ui_core.bind item_MacMenuItem_15 "height" (fn () -> ui_js.Val = bind_height_40 qmlContext item_MacMenuItem_15)
+  ui_core.bind item_MacMenuItem_15 "visible" (fn () -> ui_js.Val = bind_visible_41 qmlContext item_MacMenuItem_15)
+  ui_core.on item_MacMenuItem_15 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_42 qmlContext item_MacMenuItem_15 arguments)
+  ui_core.set_value item_MacMenuItem_16 "text" (ui_js.str "Move down")
+  ui_items.mark_explicit_h item_MacMenuItem_16
+  ui_core.bind item_MacMenuItem_16 "height" (fn () -> ui_js.Val = bind_height_43 qmlContext item_MacMenuItem_16)
+  ui_core.bind item_MacMenuItem_16 "visible" (fn () -> ui_js.Val = bind_visible_44 qmlContext item_MacMenuItem_16)
+  ui_core.on item_MacMenuItem_16 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_45 qmlContext item_MacMenuItem_16 arguments)
+  ui_core.set_value item_MacMenuItem_17 "text" (ui_js.str "Remove from this playlist")
+  ui_items.mark_explicit_h item_MacMenuItem_17
+  ui_core.bind item_MacMenuItem_17 "height" (fn () -> ui_js.Val = bind_height_46 qmlContext item_MacMenuItem_17)
+  ui_core.bind item_MacMenuItem_17 "visible" (fn () -> ui_js.Val = bind_visible_47 qmlContext item_MacMenuItem_17)
+  ui_core.on item_MacMenuItem_17 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_48 qmlContext item_MacMenuItem_17 arguments)
+  ui_core.set_value item_MacMenuItem_18 "text" (ui_js.str "Remove from queue")
+  ui_items.mark_explicit_h item_MacMenuItem_18
+  ui_core.bind item_MacMenuItem_18 "height" (fn () -> ui_js.Val = bind_height_49 qmlContext item_MacMenuItem_18)
+  ui_core.bind item_MacMenuItem_18 "visible" (fn () -> ui_js.Val = bind_visible_50 qmlContext item_MacMenuItem_18)
+  ui_core.on item_MacMenuItem_18 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_51 qmlContext item_MacMenuItem_18 arguments)
+  ui_core.set_value item_MacMenuItem_19 "text" (ui_js.str "Remove from History")
+  ui_items.mark_explicit_h item_MacMenuItem_19
+  ui_core.bind item_MacMenuItem_19 "height" (fn () -> ui_js.Val = bind_height_52 qmlContext item_MacMenuItem_19)
+  ui_core.bind item_MacMenuItem_19 "visible" (fn () -> ui_js.Val = bind_visible_53 qmlContext item_MacMenuItem_19)
+  ui_core.on item_MacMenuItem_19 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_54 qmlContext item_MacMenuItem_19 arguments)
   ui_core.defer_bindings_end
-  _q_o0
+  item_TrackMenu_0
 
 pub def register -> ()
   ui_items.init

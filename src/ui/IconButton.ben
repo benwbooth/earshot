@@ -2,243 +2,203 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
+pub def bind_color_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
 
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
+pub def bind_hoverColor_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
 
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
-
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
-
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textMuted")
-
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
-
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_implicitWidth_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "filled")
-    _q_t0 = (ui_js.add (ui_js.mul (_q_env_get _q_ctx _q_scope _q_env "iconSize") (ui_js.num 2.0)) (ui_js.num 8.0))
+  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "filled")
+    _q_t0 = (ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "iconSize") (ui_js.num 2.0)) (ui_js.num 8.0))
   else
-    _q_t0 = (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "iconSize") (ui_js.num 16.0))
+    _q_t0 = (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "iconSize") (ui_js.num 16.0))
   _q_t0
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "implicitWidth")
+pub def bind_implicitHeight_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "implicitWidth")
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "NoFocus")
+pub def bind_focusPolicy_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "NoFocus")
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t2 = (ui_js.sne (_q_env_get _q_ctx _q_scope _q_env "tip") (ui_js.str ""))
+pub def bind_visible_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t2 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "tip") (ui_js.str ""))
   if ui_js.truthy _q_t2
-    _q_t2 = (_q_env_get _q_ctx _q_scope _q_env "hovered")
+    _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "hovered")
   _q_t2
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "tip")
+pub def bind_text_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "tip")
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.div (_q_env_get _q_ctx _q_scope _q_env "width") (ui_js.num 2.0))
+pub def bind_radius_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_color_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "filled")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "filled")
     mut _q_t6 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "hovered")
-      _q_t6 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accentHover")
+    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
+      _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accentHover")
     else
-      _q_t6 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accent")
+      _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
     _q_t5 = _q_t6
   else
     mut _q_t7 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "hovered")
-      _q_t7 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.08)])
+    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
+      _q_t7 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.08)])
     else
       _q_t7 = (ui_js.str "transparent")
     _q_t5 = _q_t7
   _q_t5
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_scale_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "pressed")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "pressed")
     _q_t8 = (ui_js.num 0.94)
   else
     _q_t8 = (ui_js.num 1.0)
   _q_t8
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "parent")
+pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "parent")
 
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "iconName")
+pub def bind_name_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "iconName")
 
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "iconSize")
+pub def bind_size_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "iconSize")
 
-pub def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_color_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "filled")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "filled")
     _q_t9 = (ui_js.str "#ffffff")
   else
     mut _q_t10 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "active")
-      _q_t10 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accent")
+    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "active")
+      _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
     else
       mut _q_t11 = ui_js.Val.Undef
-      if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "hovered")
-        _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "hoverColor")
+      if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hovered")
+        _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "hoverColor")
       else
-        _q_t11 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "color")
+        _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "color")
       _q_t10 = _q_t11
     _q_t9 = _q_t10
   _q_t9
 
-pub def _q_bind_14 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
+pub def bind_opacity_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
   mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "enabled")
+  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "enabled")
     _q_t12 = (ui_js.num 1.0)
   else
     _q_t12 = (ui_js.num 0.35)
   _q_t12
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t13 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "active")
+pub def bind_visible_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t13 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "active")
   if ui_js.truthy _q_t13
-    _q_t13 = (ui_js.lnot (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "root") "filled"))
+    _q_t13 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "filled"))
   _q_t13
 
-pub def _q_bind_16 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "accent")
+pub def bind_color_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "horizontalCenter")
+pub def bind_anchors_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
 
-pub def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "bottom")
+pub def bind_anchors_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
 
-pub def build_IconButton _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "IconButton" "AbstractButton" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "root" _q_o0
-  _ = ui_core.declare _q_o0 "iconName" "string" (ui_js.str "")
-  _ = ui_core.declare _q_o0 "iconSize" "int" (ui_js.num 0.0)
-  _ = ui_core.declare _q_o0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare _q_o0 "hoverColor" "color" (ui_js.color 0)
-  _ = ui_core.declare _q_o0 "active" "bool" (ui_js.bool false)
-  _ = ui_core.declare _q_o0 "filled" "bool" (ui_js.bool false)
-  _ = ui_core.declare _q_o0 "tip" "string" (ui_js.str "")
-  _q_o1 = ui_core.child "Rectangle" _q_ctx _q_o0
-  _q_o2 = ui_core.child "Behavior" _q_ctx _q_o1
-  _q_o3 = ui_core.child "NumberAnimation" _q_ctx _q_o2
-  _q_o4 = ui_core.child "Behavior" _q_ctx _q_o1
-  _q_o5 = ui_core.child "ColorAnimation" _q_ctx _q_o4
-  _q_o6 = ui_core.child "Item" _q_ctx _q_o0
-  _q_o7 = ui_core.child "Icon" _q_ctx _q_o6
-  _q_o8 = ui_core.child "Rectangle" _q_ctx _q_o6
+pub def build_IconButton buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_IconButton_0 = ui_core.begin_root "IconButton" "AbstractButton" buildRequest
+  ui_core.set_ctx_root qmlContext item_IconButton_0
+  ui_core.set_id qmlContext "root" item_IconButton_0
+  _ = ui_core.declare item_IconButton_0 "iconName" "string" (ui_js.str "")
+  _ = ui_core.declare item_IconButton_0 "iconSize" "int" (ui_js.num 0.0)
+  _ = ui_core.declare item_IconButton_0 "color" "color" (ui_js.color 0)
+  _ = ui_core.declare item_IconButton_0 "hoverColor" "color" (ui_js.color 0)
+  _ = ui_core.declare item_IconButton_0 "active" "bool" (ui_js.bool false)
+  _ = ui_core.declare item_IconButton_0 "filled" "bool" (ui_js.bool false)
+  _ = ui_core.declare item_IconButton_0 "tip" "string" (ui_js.str "")
+  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_IconButton_0
+  item_Behavior_2 = ui_core.child "Behavior" qmlContext item_Rectangle_1
+  item_NumberAnimation_3 = ui_core.child "NumberAnimation" qmlContext item_Behavior_2
+  item_Behavior_4 = ui_core.child "Behavior" qmlContext item_Rectangle_1
+  item_ColorAnimation_5 = ui_core.child "ColorAnimation" qmlContext item_Behavior_4
+  item_Item_6 = ui_core.child "Item" qmlContext item_IconButton_0
+  item_Icon_7 = ui_core.child "Icon" qmlContext item_Item_6
+  item_Rectangle_8 = ui_core.child "Rectangle" qmlContext item_Item_6
   ui_core.defer_bindings_begin
-  ui_core.set_value _q_o0 "iconSize" (ui_js.num 20.0)
-  ui_core.bind _q_o0 "color" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "hoverColor" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "active" (ui_js.bool false)
-  ui_core.set_value _q_o0 "filled" (ui_js.bool false)
-  ui_core.set_value _q_o0 "tip" (ui_js.str "")
-  ui_core.bind _q_o0 "implicitWidth" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o0)
-  ui_core.bind _q_o0 "implicitHeight" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
-  ui_core.set_value _q_o0 "hoverEnabled" (ui_js.bool true)
-  ui_core.bind _q_o0 "focusPolicy" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
-  _q_t1 = ui_core.attached _q_o0 "ToolTip"
-  ui_core.bind _q_t1 "visible" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o0)
-  _q_t3 = ui_core.attached _q_o0 "ToolTip"
-  ui_core.bind _q_t3 "text" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o0)
-  _q_t4 = ui_core.attached _q_o0 "ToolTip"
+  ui_core.set_value item_IconButton_0 "iconSize" (ui_js.num 20.0)
+  ui_core.bind item_IconButton_0 "color" (fn () -> ui_js.Val = bind_color_0 qmlContext item_IconButton_0)
+  ui_core.bind item_IconButton_0 "hoverColor" (fn () -> ui_js.Val = bind_hoverColor_1 qmlContext item_IconButton_0)
+  ui_core.set_value item_IconButton_0 "active" (ui_js.bool false)
+  ui_core.set_value item_IconButton_0 "filled" (ui_js.bool false)
+  ui_core.set_value item_IconButton_0 "tip" (ui_js.str "")
+  ui_core.bind item_IconButton_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_2 qmlContext item_IconButton_0)
+  ui_core.bind item_IconButton_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_3 qmlContext item_IconButton_0)
+  ui_core.set_value item_IconButton_0 "hoverEnabled" (ui_js.bool true)
+  ui_core.bind item_IconButton_0 "focusPolicy" (fn () -> ui_js.Val = bind_focusPolicy_4 qmlContext item_IconButton_0)
+  _q_t1 = ui_core.attached item_IconButton_0 "ToolTip"
+  ui_core.bind _q_t1 "visible" (fn () -> ui_js.Val = bind_visible_5 qmlContext item_IconButton_0)
+  _q_t3 = ui_core.attached item_IconButton_0 "ToolTip"
+  ui_core.bind _q_t3 "text" (fn () -> ui_js.Val = bind_text_6 qmlContext item_IconButton_0)
+  _q_t4 = ui_core.attached item_IconButton_0 "ToolTip"
   ui_core.set_value _q_t4 "delay" (ui_js.num 600.0)
-  ui_core.set_value _q_o0 "background" (ui_js.ref _q_o1)
-  ui_core.bind _q_o1 "radius" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o1)
-  ui_core.bind _q_o1 "color" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o1)
-  ui_core.bind _q_o1 "scale" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o1)
-  ui_core.set_value _q_o3 "duration" (ui_js.num 80.0)
-  ui_core.set_value _q_o2 "animation" (ui_js.ref _q_o3)
-  ui_core.set_value _q_o3 "target" (ui_js.ref _q_o1)
-  ui_core.set_value _q_o3 "property" (ui_js.str "scale")
-  ui_core.set_value _q_o5 "duration" (ui_js.num 120.0)
-  ui_core.set_value _q_o4 "animation" (ui_js.ref _q_o5)
-  ui_core.set_value _q_o5 "target" (ui_js.ref _q_o1)
-  ui_core.set_value _q_o5 "property" (ui_js.str "color")
-  ui_core.set_value _q_o0 "contentItem" (ui_js.ref _q_o6)
-  ui_core.bind_sub _q_o7 "anchors" "centerIn" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o7)
-  ui_core.bind _q_o7 "name" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o7)
-  ui_core.bind _q_o7 "size" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o7)
-  ui_core.bind _q_o7 "color" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o7)
-  ui_core.bind _q_o7 "opacity" (fn () -> ui_js.Val = _q_bind_14 _q_ctx _q_o7)
-  ui_core.bind _q_o8 "visible" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o8)
-  ui_items.mark_explicit_w _q_o8
-  ui_core.set_value _q_o8 "width" (ui_js.num 4.0)
-  ui_items.mark_explicit_h _q_o8
-  ui_core.set_value _q_o8 "height" (ui_js.num 4.0)
-  ui_core.set_value _q_o8 "radius" (ui_js.num 2.0)
-  ui_core.bind _q_o8 "color" (fn () -> ui_js.Val = _q_bind_16 _q_ctx _q_o8)
-  ui_core.bind_sub _q_o8 "anchors" "horizontalCenter" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o8)
-  ui_core.bind_sub _q_o8 "anchors" "bottom" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o8)
-  ui_core.set_sub _q_o8 "anchors" "bottomMargin" (ui_js.num 1.0)
+  ui_core.set_value item_IconButton_0 "background" (ui_js.ref item_Rectangle_1)
+  ui_core.bind item_Rectangle_1 "radius" (fn () -> ui_js.Val = bind_radius_7 qmlContext item_Rectangle_1)
+  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_8 qmlContext item_Rectangle_1)
+  ui_core.bind item_Rectangle_1 "scale" (fn () -> ui_js.Val = bind_scale_9 qmlContext item_Rectangle_1)
+  ui_core.set_value item_NumberAnimation_3 "duration" (ui_js.num 80.0)
+  ui_core.set_value item_Behavior_2 "animation" (ui_js.ref item_NumberAnimation_3)
+  ui_core.set_value item_NumberAnimation_3 "target" (ui_js.ref item_Rectangle_1)
+  ui_core.set_value item_NumberAnimation_3 "property" (ui_js.str "scale")
+  ui_core.set_value item_ColorAnimation_5 "duration" (ui_js.num 120.0)
+  ui_core.set_value item_Behavior_4 "animation" (ui_js.ref item_ColorAnimation_5)
+  ui_core.set_value item_ColorAnimation_5 "target" (ui_js.ref item_Rectangle_1)
+  ui_core.set_value item_ColorAnimation_5 "property" (ui_js.str "color")
+  ui_core.set_value item_IconButton_0 "contentItem" (ui_js.ref item_Item_6)
+  ui_core.bind_sub item_Icon_7 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_Icon_7)
+  ui_core.bind item_Icon_7 "name" (fn () -> ui_js.Val = bind_name_11 qmlContext item_Icon_7)
+  ui_core.bind item_Icon_7 "size" (fn () -> ui_js.Val = bind_size_12 qmlContext item_Icon_7)
+  ui_core.bind item_Icon_7 "color" (fn () -> ui_js.Val = bind_color_13 qmlContext item_Icon_7)
+  ui_core.bind item_Icon_7 "opacity" (fn () -> ui_js.Val = bind_opacity_14 qmlContext item_Icon_7)
+  ui_core.bind item_Rectangle_8 "visible" (fn () -> ui_js.Val = bind_visible_15 qmlContext item_Rectangle_8)
+  ui_items.mark_explicit_w item_Rectangle_8
+  ui_core.set_value item_Rectangle_8 "width" (ui_js.num 4.0)
+  ui_items.mark_explicit_h item_Rectangle_8
+  ui_core.set_value item_Rectangle_8 "height" (ui_js.num 4.0)
+  ui_core.set_value item_Rectangle_8 "radius" (ui_js.num 2.0)
+  ui_core.bind item_Rectangle_8 "color" (fn () -> ui_js.Val = bind_color_16 qmlContext item_Rectangle_8)
+  ui_core.bind_sub item_Rectangle_8 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_17 qmlContext item_Rectangle_8)
+  ui_core.bind_sub item_Rectangle_8 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_18 qmlContext item_Rectangle_8)
+  ui_core.set_sub item_Rectangle_8 "anchors" "bottomMargin" (ui_js.num 1.0)
   ui_core.defer_bindings_end
-  _q_o0
+  item_IconButton_0
 
 pub def register -> ()
   ui_items.init
