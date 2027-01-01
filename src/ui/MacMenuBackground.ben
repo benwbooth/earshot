@@ -2,12 +2,15 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_aim_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "behind"))
+  mut _q_t0 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "behind"))
+  if not (ui_js.truthy _q_t0)
+    _q_t0 = (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "vibrancy"))
+  if ui_js.truthy _q_t0
     return ui_js.Val.Undef
   ui_js.obj_put locals "p" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "bg") "mapToItem" [(ui_qml.env_get qmlContext scopeObject locals "behind"), (ui_js.num 0.0), (ui_js.num 0.0)])
   _ = (ui_qml.env_set qmlContext scopeObject locals "area" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rect" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "x"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "y"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "width"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "height")]))
@@ -24,40 +27,40 @@ pub def bind_win_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_behind_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
+  mut _q_t1 = ui_js.Val.Undef
   if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "win")
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "contentItem")
+    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "contentItem")
   else
-    _q_t0 = ui_js.Val.Null
-  _q_t0
+    _q_t1 = ui_js.Val.Null
+  _q_t1
 
 pub def bind_behindBack_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "win")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background") ui_js.Val.Undef)
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy _q_t1
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background")
+  mut _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "win")
+  if ui_js.truthy _q_t2
+    _q_t2 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background") ui_js.Val.Undef)
+  mut _q_t3 = ui_js.Val.Undef
+  if ui_js.truthy _q_t2
+    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "win") "background")
   else
-    _q_t2 = ui_js.Val.Null
-  _q_t2
+    _q_t3 = ui_js.Val.Null
+  _q_t3
 
 pub def bind_vibrancy_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t6 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "behind") ui_js.Val.Null)
+  mut _q_t7 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "behind") ui_js.Val.Null)
+  if ui_js.truthy _q_t7
+    _q_t7 = (ui_qml.env_get qmlContext scopeObject locals "visible")
+  mut _q_t6 = _q_t7
   if ui_js.truthy _q_t6
-    _q_t6 = (ui_qml.env_get qmlContext scopeObject locals "visible")
+    _q_t6 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 0.0))
   mut _q_t5 = _q_t6
   if ui_js.truthy _q_t5
-    _q_t5 = (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 0.0))
+    _q_t5 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Software"))
   mut _q_t4 = _q_t5
   if ui_js.truthy _q_t4
-    _q_t4 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Software"))
-  mut _q_t3 = _q_t4
-  if ui_js.truthy _q_t3
-    _q_t3 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Unknown"))
-  _q_t3
+    _q_t4 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "api") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "GraphicsInfo") "Unknown"))
+  _q_t4
 
 pub def bind_area_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -158,15 +161,15 @@ pub def bind_anchors_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_color_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win")
-  if ui_js.truthy _q_t7
-    _q_t7 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win") "color")
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy _q_t7
+  mut _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win")
+  if ui_js.truthy _q_t8
     _q_t8 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win") "color")
+  mut _q_t9 = ui_js.Val.Undef
+  if ui_js.truthy _q_t8
+    _q_t9 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "win") "color")
   else
-    _q_t8 = (ui_js.str "transparent")
-  _q_t8
+    _q_t9 = (ui_js.str "transparent")
+  _q_t9
 
 pub def bind_anchors_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -174,12 +177,12 @@ pub def bind_anchors_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_sourceItem_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
+  mut _q_t10 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t9 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behindBack")
+    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behindBack")
   else
-    _q_t9 = ui_js.Val.Null
-  _q_t9
+    _q_t10 = ui_js.Val.Null
+  _q_t10
 
 pub def bind_sourceRect_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -191,12 +194,12 @@ pub def bind_anchors_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_sourceItem_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t10 = ui_js.Val.Undef
+  mut _q_t11 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behind")
+    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "behind")
   else
-    _q_t10 = ui_js.Val.Null
-  _q_t10
+    _q_t11 = ui_js.Val.Null
+  _q_t11
 
 pub def bind_sourceRect_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -248,12 +251,12 @@ pub def bind_radius_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_color_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
+  mut _q_t12 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "vibrancy")
-    _q_t11 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassTint")
+    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassTint")
   else
-    _q_t11 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassSolid")
-  _q_t11
+    _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "glassSolid")
+  _q_t12
 
 pub def bind_border_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
@@ -269,12 +272,12 @@ pub def bind_radius_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
 
 pub def bind_color_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root
-  mut _q_t12 = ui_js.Val.Undef
+  mut _q_t13 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bg") "style") "dark")
-    _q_t12 = (ui_js.num 0.06)
+    _q_t13 = (ui_js.num 0.06)
   else
-    _q_t12 = (ui_js.num 0.20)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), _q_t12])
+    _q_t13 = (ui_js.num 0.20)
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), _q_t13])
 
 pub def bind_color_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
   locals = ui_qml.env_root

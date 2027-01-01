@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_genreTag_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -817,7 +817,6 @@ pub def build_ServicePage buildRequest:ui_core.BuildReq -> i64
   item_StatusView_11 = ui_core.child "StatusView" qmlContext item_ColumnLayout_7
   item_Repeater_12 = ui_core.child "Repeater" qmlContext item_ColumnLayout_7
   _q_o24 = ui_js.raw_ref (ui_core.component "ColumnLayout" qmlContext _q_comp_9)
-  ui_core.set_id qmlContext "section" _q_o24
   item_SectionHeader_25 = ui_core.child "SectionHeader" qmlContext item_ColumnLayout_7
   item_TextField_26 = ui_core.child "TextField" qmlContext item_ColumnLayout_7
   ui_core.set_id qmlContext "tagField" item_TextField_26

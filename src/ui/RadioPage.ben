@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_firstTracks_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -882,10 +882,8 @@ pub def build_RadioPage buildRequest:ui_core.BuildReq -> i64
   item_Flow_21 = ui_core.child "Flow" qmlContext item_ColumnLayout_19
   item_Repeater_22 = ui_core.child "Repeater" qmlContext item_Flow_21
   _q_o25 = ui_js.raw_ref (ui_core.component "PillButton" qmlContext _q_comp_15)
-  ui_core.set_id qmlContext "savedPill" _q_o25
   item_Repeater_26 = ui_core.child "Repeater" qmlContext item_ColumnLayout_9
   _q_o33 = ui_js.raw_ref (ui_core.component "ColumnLayout" qmlContext _q_comp_29)
-  ui_core.set_id qmlContext "group" _q_o33
   item_RowLayout_34 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_9
   item_IconButton_35 = ui_core.child "IconButton" qmlContext item_RowLayout_34
   _ = ui_core.declare_readonly item_IconButton_35 "pause" "bool" (ui_js.bool false)

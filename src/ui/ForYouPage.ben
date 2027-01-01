@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_firstTracks_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -755,7 +755,6 @@ pub def build_ForYouPage buildRequest:ui_core.BuildReq -> i64
   item_TrackList_29 = ui_core.child "TrackList" qmlContext item_ColumnLayout_22
   item_Repeater_30 = ui_core.child "Repeater" qmlContext item_ColumnLayout_9
   _q_o38 = ui_js.raw_ref (ui_core.component "ColumnLayout" qmlContext _q_comp_16)
-  ui_core.set_id qmlContext "albumSection" _q_o38
   item_BrowseSections_39 = ui_core.child "BrowseSections" qmlContext item_ColumnLayout_9
   ui_core.defer_bindings_begin
   ui_core.set_value item_ForYouPage_0 "pageName" (ui_js.str "home")

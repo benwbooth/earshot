@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def _q_fn_1 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_new parentEnv
@@ -1085,7 +1085,6 @@ pub def build_BandcampPage buildRequest:ui_core.BuildReq -> i64
   item_PillButton_26 = ui_core.child "PillButton" qmlContext item_Flow_24
   item_Repeater_27 = ui_core.child "Repeater" qmlContext item_ColumnLayout_7
   _q_o40 = ui_js.raw_ref (ui_core.component "ColumnLayout" qmlContext _q_comp_10)
-  ui_core.set_id qmlContext "section" _q_o40
   item_SectionHeader_41 = ui_core.child "SectionHeader" qmlContext item_ColumnLayout_7
   item_Text_42 = ui_core.child "Text" qmlContext item_ColumnLayout_7
   item_TextField_43 = ui_core.child "TextField" qmlContext item_ColumnLayout_7

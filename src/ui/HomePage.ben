@@ -2,8 +2,8 @@
 import ui_core
 import ui_items
 import ui_js
-import ui_qml
 
+import ui_qml
 
 pub def handle_firstTracks_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
   locals = ui_qml.env_root
@@ -501,7 +501,6 @@ pub def build_HomePage buildRequest:ui_core.BuildReq -> i64
   item_GridLayout_11 = ui_core.child "GridLayout" qmlContext item_ColumnLayout_7
   item_Repeater_12 = ui_core.child "Repeater" qmlContext item_GridLayout_11
   _q_o22 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_4)
-  ui_core.set_id qmlContext "quick" _q_o22
   item_SectionHeader_23 = ui_core.child "SectionHeader" qmlContext item_ColumnLayout_7
   item_TrackList_24 = ui_core.child "TrackList" qmlContext item_ColumnLayout_7
   item_SectionHeader_25 = ui_core.child "SectionHeader" qmlContext item_ColumnLayout_7

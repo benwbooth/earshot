@@ -1,6 +1,7 @@
 ## BenUI component registry
 import AlbumCard
 import AlbumPage
+import Api
 import AppMenu
 import ArtViewer
 import ArtistPage
@@ -12,6 +13,7 @@ import ChromeButtons
 import ChromeResizeEdges
 import ChromeTitleArea
 import Cover
+import EarshotScrollBar
 import ForYouPage
 import HistoryPage
 import HomePage
@@ -33,9 +35,11 @@ import MacMenuStyle
 import Main
 import Marquee
 import MiniPlayer
+import Nav
 import NotificationLayerShell
 import NowPlayingPopup
 import PillButton
+import Player
 import PlayerBar
 import PlaylistPage
 import QueuePage
@@ -50,6 +54,7 @@ import Spinner
 import StatusView
 import TagChips
 import TextPrompt
+import Theme
 import TileCard
 import TopBar
 import TrackList
@@ -58,15 +63,11 @@ import TrackRow
 import Waveform
 import WindowButtons
 import YouTubeEngine
-import EarshotScrollBar
-import Api
-import Nav
-import Player
-import Theme
 
 pub def register_all -> ()
   AlbumCard.register
   AlbumPage.register
+  Api.register
   AppMenu.register
   ArtViewer.register
   ArtistPage.register
@@ -78,6 +79,7 @@ pub def register_all -> ()
   ChromeResizeEdges.register
   ChromeTitleArea.register
   Cover.register
+  EarshotScrollBar.register
   ForYouPage.register
   HistoryPage.register
   HomePage.register
@@ -99,9 +101,11 @@ pub def register_all -> ()
   Main.register
   Marquee.register
   MiniPlayer.register
+  Nav.register
   NotificationLayerShell.register
   NowPlayingPopup.register
   PillButton.register
+  Player.register
   PlayerBar.register
   PlaylistPage.register
   QueuePage.register
@@ -116,6 +120,7 @@ pub def register_all -> ()
   StatusView.register
   TagChips.register
   TextPrompt.register
+  Theme.register
   TileCard.register
   TopBar.register
   TrackList.register
@@ -124,8 +129,3 @@ pub def register_all -> ()
   Waveform.register
   WindowButtons.register
   YouTubeEngine.register
-  EarshotScrollBar.register
-  Api.register
-  Nav.register
-  Player.register
-  Theme.register
