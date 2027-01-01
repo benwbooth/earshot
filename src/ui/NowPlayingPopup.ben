@@ -1,420 +1,272 @@
 ## Generated from ui/NowPlayingPopup.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_announce_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "newTrack" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "track" (ui_qml.env_get qmlContext scopeObject locals "newTrack"))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "message" (ui_js.str ""))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "appear" [])
-  ui_js.Val.Undef
+pub def popup_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "wayland"))
+    return dataValue.undefined
+  dataValue.obj_put locals "helper" (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "createComponent" [(dataValue.str "qrc:/Earshot/NotificationLayerShell.benui")])
+  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "helper") "status") (dataValue.get (dataValue.lookup context scopeObject locals "Component") "Ready"))
+    _q_t1 = dataValue.new_obj
+    dataValue.obj_put _q_t1 "target" (dataValue.lookup context scopeObject locals "popup")
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "helper") "createObject" [(dataValue.lookup context scopeObject locals "popup"), (dataValue.object _q_t1)])
+  dataValue.undefined
 
-pub def handle_notify_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "text" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "track" ui_js.Val.Null)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "message" (ui_qml.env_get qmlContext scopeObject locals "text"))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "appear" [])
-  ui_js.Val.Undef
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
-pub def handle_appear_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "card") "opacity" (ui_js.num 0.0))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "card") "offset" (ui_js.num 24.0))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "show" [])
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "card") "opacity" (ui_js.num 1.0))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "card") "offset" (ui_js.num 0.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "hideTimer") "restart" [])
-  ui_js.Val.Undef
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
 
-pub def handle_dismiss_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "card") "opacity" (ui_js.num 0.0))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "closeTimer") "restart" [])
-  ui_js.Val.Undef
-
-pub def bind_wayland_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.call_method (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "platform") "pluginName") "indexOf" [(ui_js.str "wayland")]) (ui_js.num 0.0))
-
-pub def bind_height_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 96.0), (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "body") "implicitHeight") (ui_js.num 24.0))])
-
-pub def bind_flags_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.bor (ui_js.bor (ui_js.bor (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "Tool") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "FramelessWindowHint")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "WindowStaysOnTopHint")) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "WindowDoesNotAcceptFocus"))
-
-pub def bind_x_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Screen") "desktopAvailableX") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Screen") "desktopAvailableWidth")) (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_qml.env_get qmlContext scopeObject locals "margin"))
-
-pub def bind_y_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Screen") "desktopAvailableY") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Screen") "desktopAvailableHeight")) (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_qml.env_get qmlContext scopeObject locals "margin"))
-
-pub def handle_completed_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "wayland"))
-    return ui_js.Val.Undef
-  ui_js.obj_put locals "helper" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "createComponent" [(ui_js.str "qrc:/Earshot/NotificationLayerShell.benui")])
-  if ui_js.truthy (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "helper") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Component") "Ready"))
-    _q_t1 = ui_js.new_obj
-    ui_js.obj_put _q_t1 "target" (ui_qml.env_get qmlContext scopeObject locals "popup")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "helper") "createObject" [(ui_qml.env_get qmlContext scopeObject locals "popup"), (ui_js.Val.Obj _q_t1)])
-  ui_js.Val.Undef
-
-pub def handle_triggered_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered"))
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "popup") "dismiss" [])
-  else
-    _ = (ui_qml.env_call qmlContext scopeObject locals "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_triggered_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "popup") "hide" [])
-  ui_js.Val.Undef
-
-pub def bind_width_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
-
-pub def bind_height_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height")
-
-pub def bind_y_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "offset")
-
-pub def bind_color_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "surfaceRaised")
-
-pub def bind_border_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "border")
-
-pub def bind_easing_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "OutCubic")
-
-pub def bind_cursorShape_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_tapped_19 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "popup") "openRequested" [])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "popup") "dismiss" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-    mut _q_t3 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "cover")
-    if not (ui_js.truthy _q_t3)
-      _q_t3 = (ui_js.str "")
-    _q_t2 = _q_t3
-  else
-    _q_t2 = (ui_js.str "")
-  _q_t2
-
-pub def bind_seed_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-    _q_t4 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "key")
-  else
-    _q_t4 = (ui_js.str "")
-  _q_t4
-
-pub def bind_anchors_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message") (ui_js.str ""))
-
-pub def bind_source_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Theme") "icon" [(ui_js.str "earshot-app")])
-
-pub def bind_sourceSize_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "size" [(ui_js.num 80.0), (ui_js.num 80.0)])
-
-pub def bind_alignment_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignVCenter")
-
-pub def bind_visible_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message") (ui_js.str ""))
-
-pub def bind_alignment_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignTop")
-
-pub def bind_source_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-    mut _q_t12 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "cover")
-    if not (ui_js.truthy _q_t12)
-      _q_t12 = (ui_js.str "")
-    _q_t11 = _q_t12
-  else
-    _q_t11 = (ui_js.str "")
-  _q_t11
-
-pub def bind_seed_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-    _q_t13 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "key")
-  else
-    _q_t13 = (ui_js.str "")
-  _q_t13
-
-pub def bind_alignment_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "AlignVCenter")
-
-pub def bind_shown_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t16 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message") (ui_js.str ""))
-  if ui_js.truthy _q_t16
-    _q_t16 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "playing")
-  _q_t16
-
-pub def bind_text_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message") (ui_js.str ""))
-    _q_t18 = (ui_js.str "EARSHOT")
-  else
-    _q_t18 = (ui_js.str "NOW PLAYING")
-  _q_t18
-
-pub def bind_color_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
-
-pub def bind_font_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_font_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_text_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t20 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message") (ui_js.str ""))
-    _q_t20 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "message")
-  else
-    mut _q_t21 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-      _q_t21 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "title")
-    else
-      _q_t21 = (ui_js.str "")
-    _q_t20 = _q_t21
-  _q_t20
-
-pub def bind_color_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_font_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontBody") (ui_js.num 1.0))
-
-pub def bind_font_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_wrapMode_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
-
-pub def bind_text_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t23 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track")
-    mut _q_t24 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "album")
-      _q_t24 = (ui_js.add (ui_js.str " · ") (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "album"))
-    else
-      _q_t24 = (ui_js.str "")
-    _q_t23 = (ui_js.add (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "popup") "track") "artist") _q_t24)
-  else
-    _q_t23 = (ui_js.str "")
-  _q_t23
-
-pub def bind_color_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
-
-pub def bind_font_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_wrapMode_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
+pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
 pub def build_NowPlayingPopup buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_NowPlayingPopup_0 = ui_core.begin_root "NowPlayingPopup" "Window" buildRequest
-  ui_core.set_ctx_root qmlContext item_NowPlayingPopup_0
-  ui_core.set_id qmlContext "popup" item_NowPlayingPopup_0
-  _ = ui_core.declare item_NowPlayingPopup_0 "track" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_NowPlayingPopup_0 "message" "string" (ui_js.str "")
-  _ = ui_core.declare item_NowPlayingPopup_0 "margin" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_NowPlayingPopup_0 "wayland" "bool" (ui_js.bool false)
-  ui_core.declare_signal item_NowPlayingPopup_0 "openRequested" []
-  ui_core.declare_method item_NowPlayingPopup_0 "announce" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_announce_0 qmlContext item_NowPlayingPopup_0 invocation.args)
-  ui_core.declare_method item_NowPlayingPopup_0 "notify" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_notify_1 qmlContext item_NowPlayingPopup_0 invocation.args)
-  ui_core.declare_method item_NowPlayingPopup_0 "appear" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_appear_2 qmlContext item_NowPlayingPopup_0 invocation.args)
-  ui_core.declare_method item_NowPlayingPopup_0 "dismiss" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_dismiss_3 qmlContext item_NowPlayingPopup_0 invocation.args)
-  _q_t0 = ui_core.peek_ref item_NowPlayingPopup_0 "contentItem"
-  item_Timer_1 = ui_core.child "Timer" qmlContext item_NowPlayingPopup_0
-  ui_core.set_id qmlContext "hideTimer" item_Timer_1
-  item_Timer_2 = ui_core.child "Timer" qmlContext item_NowPlayingPopup_0
-  ui_core.set_id qmlContext "closeTimer" item_Timer_2
-  item_Rectangle_3 = ui_core.child "Rectangle" qmlContext _q_t0
-  ui_core.set_id qmlContext "card" item_Rectangle_3
-  _ = ui_core.declare item_Rectangle_3 "offset" "real" (ui_js.num 0.0)
-  item_Behavior_4 = ui_core.child "Behavior" qmlContext item_Rectangle_3
-  item_NumberAnimation_5 = ui_core.child "NumberAnimation" qmlContext item_Behavior_4
-  item_Behavior_6 = ui_core.child "Behavior" qmlContext item_Rectangle_3
-  item_NumberAnimation_7 = ui_core.child "NumberAnimation" qmlContext item_Behavior_6
-  item_HoverHandler_8 = ui_core.child "HoverHandler" qmlContext item_Rectangle_3
-  ui_core.set_id qmlContext "hover" item_HoverHandler_8
-  item_TapHandler_9 = ui_core.child "TapHandler" qmlContext item_Rectangle_3
-  item_Cover_10 = ui_core.child "Cover" qmlContext item_Rectangle_3
-  item_RowLayout_11 = ui_core.child "RowLayout" qmlContext item_Rectangle_3
-  ui_core.set_id qmlContext "body" item_RowLayout_11
-  item_Image_12 = ui_core.child "Image" qmlContext item_RowLayout_11
-  item_Cover_13 = ui_core.child "Cover" qmlContext item_RowLayout_11
-  item_ColumnLayout_14 = ui_core.child "ColumnLayout" qmlContext item_RowLayout_11
-  item_RowLayout_15 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_14
-  item_Waveform_16 = ui_core.child "Waveform" qmlContext item_RowLayout_15
-  item_Text_17 = ui_core.child "Text" qmlContext item_RowLayout_15
-  item_Text_18 = ui_core.child "Text" qmlContext item_ColumnLayout_14
-  item_Text_19 = ui_core.child "Text" qmlContext item_ColumnLayout_14
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_NowPlayingPopup_0 "track" (ui_js.Val.Null)
-  ui_core.set_value item_NowPlayingPopup_0 "message" (ui_js.str "")
-  ui_core.set_value item_NowPlayingPopup_0 "margin" (ui_js.num 16.0)
-  ui_core.bind item_NowPlayingPopup_0 "wayland" (fn () -> ui_js.Val = bind_wayland_4 qmlContext item_NowPlayingPopup_0)
-  ui_items.mark_explicit_w item_NowPlayingPopup_0
-  ui_core.set_value item_NowPlayingPopup_0 "width" (ui_js.num 380.0)
-  ui_items.mark_explicit_h item_NowPlayingPopup_0
-  ui_core.bind item_NowPlayingPopup_0 "height" (fn () -> ui_js.Val = bind_height_5 qmlContext item_NowPlayingPopup_0)
-  ui_core.set_value item_NowPlayingPopup_0 "color" (ui_js.str "transparent")
-  ui_core.bind item_NowPlayingPopup_0 "flags" (fn () -> ui_js.Val = bind_flags_6 qmlContext item_NowPlayingPopup_0)
-  ui_core.set_value item_NowPlayingPopup_0 "title" (ui_js.str "Earshot — now playing")
-  ui_core.bind item_NowPlayingPopup_0 "x" (fn () -> ui_js.Val = bind_x_7 qmlContext item_NowPlayingPopup_0)
-  ui_core.bind item_NowPlayingPopup_0 "y" (fn () -> ui_js.Val = bind_y_8 qmlContext item_NowPlayingPopup_0)
-  ui_core.on item_NowPlayingPopup_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_9 qmlContext item_NowPlayingPopup_0 arguments)
-  ui_core.set_value item_Timer_1 "interval" (ui_js.num 5000.0)
-  ui_core.on item_Timer_1 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_10 qmlContext item_Timer_1 arguments)
-  ui_core.set_value item_Timer_2 "interval" (ui_js.num 220.0)
-  ui_core.on item_Timer_2 "triggered" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_triggered_11 qmlContext item_Timer_2 arguments)
-  ui_core.set_value item_Rectangle_3 "offset" (ui_js.num 0.0)
-  ui_items.mark_explicit_w item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "width" (fn () -> ui_js.Val = bind_width_12 qmlContext item_Rectangle_3)
-  ui_items.mark_explicit_h item_Rectangle_3
-  ui_core.bind item_Rectangle_3 "height" (fn () -> ui_js.Val = bind_height_13 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "y" (fn () -> ui_js.Val = bind_y_14 qmlContext item_Rectangle_3)
-  ui_core.set_value item_Rectangle_3 "radius" (ui_js.num 16.0)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_15 qmlContext item_Rectangle_3)
-  ui_core.bind_sub item_Rectangle_3 "border" "color" (fn () -> ui_js.Val = bind_border_16 qmlContext item_Rectangle_3)
-  ui_core.set_value item_Rectangle_3 "opacity" (ui_js.num 0.0)
-  ui_core.set_value item_NumberAnimation_5 "duration" (ui_js.num 200.0)
-  ui_core.set_value item_Behavior_4 "animation" (ui_js.ref item_NumberAnimation_5)
-  ui_core.set_value item_NumberAnimation_5 "target" (ui_js.ref item_Rectangle_3)
-  ui_core.set_value item_NumberAnimation_5 "property" (ui_js.str "opacity")
-  ui_core.set_value item_NumberAnimation_7 "duration" (ui_js.num 260.0)
-  ui_core.bind_sub item_NumberAnimation_7 "easing" "type" (fn () -> ui_js.Val = bind_easing_17 qmlContext item_NumberAnimation_7)
-  ui_core.set_value item_Behavior_6 "animation" (ui_js.ref item_NumberAnimation_7)
-  ui_core.set_value item_NumberAnimation_7 "target" (ui_js.ref item_Rectangle_3)
-  ui_core.set_value item_NumberAnimation_7 "property" (ui_js.str "offset")
-  ui_core.bind item_HoverHandler_8 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_18 qmlContext item_HoverHandler_8)
-  ui_core.on item_TapHandler_9 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_19 qmlContext item_TapHandler_9 arguments)
-  ui_core.bind_sub item_Cover_10 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_20 qmlContext item_Cover_10)
-  ui_core.set_value item_Cover_10 "radius" (ui_js.num 16.0)
-  ui_core.bind item_Cover_10 "source" (fn () -> ui_js.Val = bind_source_21 qmlContext item_Cover_10)
-  ui_core.bind item_Cover_10 "seed" (fn () -> ui_js.Val = bind_seed_22 qmlContext item_Cover_10)
-  ui_core.set_value item_Cover_10 "opacity" (ui_js.num 0.12)
-  ui_core.bind_sub item_RowLayout_11 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_23 qmlContext item_RowLayout_11)
-  ui_core.set_sub item_RowLayout_11 "anchors" "margins" (ui_js.num 12.0)
-  ui_core.set_value item_RowLayout_11 "spacing" (ui_js.num 14.0)
-  ui_core.bind item_Image_12 "visible" (fn () -> ui_js.Val = bind_visible_24 qmlContext item_Image_12)
-  ui_core.bind item_Image_12 "source" (fn () -> ui_js.Val = bind_source_25 qmlContext item_Image_12)
-  ui_core.bind item_Image_12 "sourceSize" (fn () -> ui_js.Val = bind_sourceSize_26 qmlContext item_Image_12)
-  _q_t5 = ui_core.attached item_Image_12 "Layout"
-  ui_core.set_value _q_t5 "preferredWidth" (ui_js.num 40.0)
-  _q_t6 = ui_core.attached item_Image_12 "Layout"
-  ui_core.set_value _q_t6 "preferredHeight" (ui_js.num 40.0)
-  _q_t7 = ui_core.attached item_Image_12 "Layout"
-  ui_core.bind _q_t7 "alignment" (fn () -> ui_js.Val = bind_alignment_27 qmlContext item_Image_12)
-  ui_core.bind item_Cover_13 "visible" (fn () -> ui_js.Val = bind_visible_28 qmlContext item_Cover_13)
-  _q_t8 = ui_core.attached item_Cover_13 "Layout"
-  ui_core.set_value _q_t8 "preferredWidth" (ui_js.num 72.0)
-  _q_t9 = ui_core.attached item_Cover_13 "Layout"
-  ui_core.set_value _q_t9 "preferredHeight" (ui_js.num 72.0)
-  _q_t10 = ui_core.attached item_Cover_13 "Layout"
-  ui_core.bind _q_t10 "alignment" (fn () -> ui_js.Val = bind_alignment_29 qmlContext item_Cover_13)
-  ui_core.set_value item_Cover_13 "radius" (ui_js.num 10.0)
-  ui_core.bind item_Cover_13 "source" (fn () -> ui_js.Val = bind_source_30 qmlContext item_Cover_13)
-  ui_core.bind item_Cover_13 "seed" (fn () -> ui_js.Val = bind_seed_31 qmlContext item_Cover_13)
-  _q_t14 = ui_core.attached item_ColumnLayout_14 "Layout"
-  ui_core.set_value _q_t14 "fillWidth" (ui_js.bool true)
-  _q_t15 = ui_core.attached item_ColumnLayout_14 "Layout"
-  ui_core.bind _q_t15 "alignment" (fn () -> ui_js.Val = bind_alignment_32 qmlContext item_ColumnLayout_14)
-  ui_core.set_value item_ColumnLayout_14 "spacing" (ui_js.num 3.0)
-  ui_core.set_value item_RowLayout_15 "spacing" (ui_js.num 8.0)
-  ui_core.bind item_Waveform_16 "shown" (fn () -> ui_js.Val = bind_shown_33 qmlContext item_Waveform_16)
-  _q_t17 = ui_core.attached item_Waveform_16 "Layout"
-  ui_core.set_value _q_t17 "preferredHeight" (ui_js.num 12.0)
-  ui_core.set_value item_Waveform_16 "barWidth" (ui_js.num 2.5)
-  ui_core.set_value item_Waveform_16 "gap" (ui_js.num 1.5)
-  ui_core.bind item_Text_17 "text" (fn () -> ui_js.Val = bind_text_34 qmlContext item_Text_17)
-  ui_core.bind item_Text_17 "color" (fn () -> ui_js.Val = bind_color_35 qmlContext item_Text_17)
-  ui_core.bind_sub item_Text_17 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_36 qmlContext item_Text_17)
-  ui_core.bind_sub item_Text_17 "font" "weight" (fn () -> ui_js.Val = bind_font_37 qmlContext item_Text_17)
-  ui_core.set_sub item_Text_17 "font" "letterSpacing" (ui_js.num 1.0)
-  _q_t19 = ui_core.attached item_Text_18 "Layout"
-  ui_core.set_value _q_t19 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Text_18 "text" (fn () -> ui_js.Val = bind_text_38 qmlContext item_Text_18)
-  ui_core.bind item_Text_18 "color" (fn () -> ui_js.Val = bind_color_39 qmlContext item_Text_18)
-  ui_core.bind_sub item_Text_18 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_40 qmlContext item_Text_18)
-  ui_core.bind_sub item_Text_18 "font" "weight" (fn () -> ui_js.Val = bind_font_41 qmlContext item_Text_18)
-  ui_core.bind item_Text_18 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_42 qmlContext item_Text_18)
-  _q_t22 = ui_core.attached item_Text_19 "Layout"
-  ui_core.set_value _q_t22 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Text_19 "text" (fn () -> ui_js.Val = bind_text_43 qmlContext item_Text_19)
-  ui_core.bind item_Text_19 "color" (fn () -> ui_js.Val = bind_color_44 qmlContext item_Text_19)
-  ui_core.bind_sub item_Text_19 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_45 qmlContext item_Text_19)
-  ui_core.bind item_Text_19 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_46 qmlContext item_Text_19)
-  ui_core.defer_bindings_end
-  item_NowPlayingPopup_0
+  ui.mount "NowPlayingPopup" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Window"
+    ui.id "popup"
+    ui.property "track" "var" (dataValue.undefined)
+    ui.property "message" "string" (dataValue.str "")
+    ui.property "margin" "int" (dataValue.num 0.0)
+    ui.readonly "wayland" "bool" (dataValue.bool false)
+    ui.signal "openRequested" []
+    ui.method "announce" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "newTrack" (dataValue.arg arguments 0)
+      _ = (dataValue.assign context scopeObject locals "track" (dataValue.lookup context scopeObject locals "newTrack"))
+      _ = (dataValue.assign context scopeObject locals "message" (dataValue.str ""))
+      _ = (dataValue.invoke context scopeObject locals "appear" [])
+      dataValue.undefined
+    ui.method "notify" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "text" (dataValue.arg arguments 0)
+      _ = (dataValue.assign context scopeObject locals "track" dataValue.nullValue)
+      _ = (dataValue.assign context scopeObject locals "message" (dataValue.lookup context scopeObject locals "text"))
+      _ = (dataValue.invoke context scopeObject locals "appear" [])
+      dataValue.undefined
+    ui.method "appear" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 0.0))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "offset" (dataValue.num 24.0))
+      _ = (dataValue.invoke context scopeObject locals "show" [])
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 1.0))
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "offset" (dataValue.num 0.0))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "hideTimer") "restart" [])
+      dataValue.undefined
+    ui.method "dismiss" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "card") "opacity" (dataValue.num 0.0))
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "closeTimer") "restart" [])
+      dataValue.undefined
+    ui.value "track" (dataValue.nullValue)
+    ui.text "message" ""
+    ui.num "margin" 16.0
+    ui.live "wayland" fn (s:ui.Scope) -> ui.Value
+      (dataValue.seq (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "Qt") "platform") "pluginName") "indexOf" [(dataValue.str "wayland")]) (dataValue.num 0.0))
+    ui.explicit "width"
+    ui.num "width" 380.0
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 96.0), (dataValue.add (dataValue.get (ui.lookup s "body") "implicitHeight") (dataValue.num 24.0))])
+    ui.text "color" "transparent"
+    ui.live "flags" fn (s:ui.Scope) -> ui.Value
+      (dataValue.bor (dataValue.bor (dataValue.bor (dataValue.get (ui.lookup s "Qt") "Tool") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint")) (dataValue.get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (dataValue.get (ui.lookup s "Qt") "WindowDoesNotAcceptFocus"))
+    ui.text "title" "Earshot — now playing"
+    ui.live "x" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "Screen") "desktopAvailableX") (dataValue.get (ui.lookup s "Screen") "desktopAvailableWidth")) (ui.lookup s "width")) (ui.lookup s "margin"))
+    ui.live "y" fn (s:ui.Scope) -> ui.Value
+      (dataValue.sub (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "Screen") "desktopAvailableY") (dataValue.get (ui.lookup s "Screen") "desktopAvailableHeight")) (ui.lookup s "height")) (ui.lookup s "margin"))
+    ui.on "completed" popup_completed
+    ui.Widget "Timer"
+      ui.id "hideTimer"
+      ui.num "interval" 5000.0
+      ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "hover") "hovered"))
+          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "dismiss" [])
+        else
+          _ = (dataValue.invoke context scopeObject locals "restart" [])
+        dataValue.undefined
+    ui.Widget "Timer"
+      ui.id "closeTimer"
+      ui.num "interval" 220.0
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "popup") "hide" []))
+    ui.Content "contentItem"
+      ui.Widget "Rectangle"
+        ui.id "card"
+        ui.property "offset" "real" (dataValue.num 0.0)
+        ui.num "offset" 0.0
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+        ui.explicit "height"
+        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
+        ui.live "y" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "offset")
+        ui.num "radius" 16.0
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
+        ui.num "opacity" 0.0
+        ui.Widget "Behavior"
+          ui.reference "animation" 5
+          ui.Widget "NumberAnimation"
+            ui.num "duration" 200.0
+            ui.reference "target" 3
+            ui.text "property" "opacity"
+        ui.Widget "Behavior"
+          ui.reference "animation" 7
+          ui.Widget "NumberAnimation"
+            ui.num "duration" 260.0
+            ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutCubic") "easing"
+            ui.reference "target" 3
+            ui.text "property" "offset"
+        ui.Widget "HoverHandler"
+          ui.id "hover"
+          ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+        ui.Widget "TapHandler"
+          ui.on "tapped" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+            locals = dataValue.rootScope
+            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "openRequested" [])
+            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "popup") "dismiss" [])
+            dataValue.undefined
+        ui.Widget "Cover"
+          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          ui.num "radius" 16.0
+          ui.live "source" fn (s:ui.Scope) -> ui.Value
+            mut _q_t2 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+              mut _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "cover")
+              if not (dataValue.truthy _q_t3)
+                _q_t3 = (dataValue.str "")
+              _q_t2 = _q_t3
+            else
+              _q_t2 = (dataValue.str "")
+            _q_t2
+          ui.live "seed" fn (s:ui.Scope) -> ui.Value
+            mut _q_t4 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+              _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "key")
+            else
+              _q_t4 = (dataValue.str "")
+            _q_t4
+          ui.num "opacity" 0.12
+        ui.Widget "RowLayout"
+          ui.id "body"
+          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          ui.value "margins" (dataValue.num 12.0) "anchors"
+          ui.num "spacing" 14.0
+          ui.Widget "Image"
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
+            ui.live "source" fn (s:ui.Scope) -> ui.Value
+              (dataValue.call_method (ui.lookup s "Theme") "icon" [(dataValue.str "earshot-app")])
+            ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
+              (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.num 80.0), (dataValue.num 80.0)])
+            ui.Attached "Layout"
+              ui.num "preferredWidth" 40.0
+            ui.Attached "Layout"
+              ui.num "preferredHeight" 40.0
+            ui.Attached "Layout"
+              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignVCenter")
+          ui.Widget "Cover"
+            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
+            ui.Attached "Layout"
+              ui.num "preferredWidth" 72.0
+            ui.Attached "Layout"
+              ui.num "preferredHeight" 72.0
+            ui.Attached "Layout"
+              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignTop")
+            ui.num "radius" 10.0
+            ui.live "source" fn (s:ui.Scope) -> ui.Value
+              mut _q_t11 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+                mut _q_t12 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "cover")
+                if not (dataValue.truthy _q_t12)
+                  _q_t12 = (dataValue.str "")
+                _q_t11 = _q_t12
+              else
+                _q_t11 = (dataValue.str "")
+              _q_t11
+            ui.live "seed" fn (s:ui.Scope) -> ui.Value
+              mut _q_t13 = dataValue.undefined
+              if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+                _q_t13 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "key")
+              else
+                _q_t13 = (dataValue.str "")
+              _q_t13
+          ui.Widget "ColumnLayout"
+            ui.Attached "Layout"
+              ui.flag "fillWidth" true
+            ui.Attached "Layout"
+              ui.live "alignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "AlignVCenter")
+            ui.num "spacing" 3.0
+            ui.Widget "RowLayout"
+              ui.num "spacing" 8.0
+              ui.Widget "Waveform"
+                ui.live "shown" fn (s:ui.Scope) -> ui.Value
+                  mut _q_t16 = (dataValue.seq (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
+                  if dataValue.truthy _q_t16
+                    _q_t16 = (dataValue.get (ui.lookup s "Player") "playing")
+                  _q_t16
+                ui.Attached "Layout"
+                  ui.num "preferredHeight" 12.0
+                ui.num "barWidth" 2.5
+                ui.num "gap" 1.5
+              ui.Widget "Text"
+                ui.live "text" fn (s:ui.Scope) -> ui.Value
+                  mut _q_t18 = dataValue.undefined
+                  if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
+                    _q_t18 = (dataValue.str "EARSHOT")
+                  else
+                    _q_t18 = (dataValue.str "NOW PLAYING")
+                  _q_t18
+                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
+                ui.bind "pixelSize" Text_font_pixelSize "font"
+                ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+                ui.value "letterSpacing" (dataValue.num 1.0) "font"
+            ui.Widget "Text"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.live "text" fn (s:ui.Scope) -> ui.Value
+                mut _q_t20 = dataValue.undefined
+                if dataValue.truthy (dataValue.sne (dataValue.get (ui.lookup s "popup") "message") (dataValue.str ""))
+                  _q_t20 = (dataValue.get (ui.lookup s "popup") "message")
+                else
+                  mut _q_t21 = dataValue.undefined
+                  if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+                    _q_t21 = (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "title")
+                  else
+                    _q_t21 = (dataValue.str "")
+                  _q_t20 = _q_t21
+                _q_t20
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+              ui.bind "pixelSize" Text_font_pixelSize2 "font"
+              ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+            ui.Widget "Text"
+              ui.Attached "Layout"
+                ui.flag "fillWidth" true
+              ui.live "text" fn (s:ui.Scope) -> ui.Value
+                mut _q_t23 = dataValue.undefined
+                if dataValue.truthy (dataValue.get (ui.lookup s "popup") "track")
+                  mut _q_t24 = dataValue.undefined
+                  if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "album")
+                    _q_t24 = (dataValue.add (dataValue.str " · ") (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "album"))
+                  else
+                    _q_t24 = (dataValue.str "")
+                  _q_t23 = (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "popup") "track") "artist") _q_t24)
+                else
+                  _q_t23 = (dataValue.str "")
+                _q_t23
+              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+              ui.bind "pixelSize" Text_font_pixelSize3 "font"
+              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
 
 pub def register -> ()
   ui_items.init

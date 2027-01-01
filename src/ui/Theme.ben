@@ -1,120 +1,118 @@
 ## Generated from ui/Theme.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_duration_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "seconds" (ui_js.arg arguments 0)
-  mut _q_t0 = (ui_qml.env_get qmlContext scopeObject locals "seconds")
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.num 0.0)
-  _ = (ui_qml.env_set qmlContext scopeObject locals "seconds" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [_q_t0])]))
-  ui_js.obj_put locals "h" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "seconds") (ui_js.num 3600.0))])
-  ui_js.obj_put locals "m" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "seconds") (ui_js.num 3600.0)) (ui_js.num 60.0))])
-  ui_js.obj_put locals "s" (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "seconds") (ui_js.num 60.0))
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "s") (ui_js.num 10.0))
-    _q_t1 = (ui_js.add (ui_js.str "0") (ui_qml.env_get qmlContext scopeObject locals "s"))
+pub def duration context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
+  mut _q_t0 = (dataValue.lookup context scopeObject locals "seconds")
+  if not (dataValue.truthy _q_t0)
+    _q_t0 = (dataValue.num 0.0)
+  _ = (dataValue.assign context scopeObject locals "seconds" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.num 0.0), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [_q_t0])]))
+  dataValue.obj_put locals "h" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 3600.0))])
+  dataValue.obj_put locals "m" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.mod (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 3600.0)) (dataValue.num 60.0))])
+  dataValue.obj_put locals "s" (dataValue.mod (dataValue.lookup context scopeObject locals "seconds") (dataValue.num 60.0))
+  mut _q_t1 = dataValue.undefined
+  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "s") (dataValue.num 10.0))
+    _q_t1 = (dataValue.add (dataValue.str "0") (dataValue.lookup context scopeObject locals "s"))
   else
-    _q_t1 = (ui_js.add (ui_js.str "") (ui_qml.env_get qmlContext scopeObject locals "s"))
-  ui_js.obj_put locals "ss" _q_t1
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.num 0.0))
-    mut _q_t2 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "m") (ui_js.num 10.0))
-      _q_t2 = (ui_js.add (ui_js.str "0") (ui_qml.env_get qmlContext scopeObject locals "m"))
+    _q_t1 = (dataValue.add (dataValue.str "") (dataValue.lookup context scopeObject locals "s"))
+  dataValue.obj_put locals "ss" _q_t1
+  if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "h") (dataValue.num 0.0))
+    mut _q_t2 = dataValue.undefined
+    if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "m") (dataValue.num 10.0))
+      _q_t2 = (dataValue.add (dataValue.str "0") (dataValue.lookup context scopeObject locals "m"))
     else
-      _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "m")
-    return (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.str ":")) _q_t2) (ui_js.str ":")) (ui_qml.env_get qmlContext scopeObject locals "ss"))
-  return (ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "m") (ui_js.str ":")) (ui_qml.env_get qmlContext scopeObject locals "ss"))
-  ui_js.Val.Undef
+      _q_t2 = (dataValue.lookup context scopeObject locals "m")
+    return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "h") (dataValue.str ":")) _q_t2) (dataValue.str ":")) (dataValue.lookup context scopeObject locals "ss"))
+  return (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "m") (dataValue.str ":")) (dataValue.lookup context scopeObject locals "ss"))
+  dataValue.undefined
 
-pub def handle_longDuration_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "seconds" (ui_js.arg arguments 0)
-  mut _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "seconds")
-  if not (ui_js.truthy _q_t3)
-    _q_t3 = (ui_js.num 0.0)
-  ui_js.obj_put locals "minutes" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.div _q_t3 (ui_js.num 60.0))])
-  if ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "minutes") (ui_js.num 60.0))
-    return (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "minutes") (ui_js.str " min"))
-  return (ui_js.add (ui_js.add (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "minutes") (ui_js.num 60.0))]) (ui_js.str " hr ")) (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "minutes") (ui_js.num 60.0))) (ui_js.str " min"))
-  ui_js.Val.Undef
+pub def longDuration context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "seconds" (dataValue.arg arguments 0)
+  mut _q_t3 = (dataValue.lookup context scopeObject locals "seconds")
+  if not (dataValue.truthy _q_t3)
+    _q_t3 = (dataValue.num 0.0)
+  dataValue.obj_put locals "minutes" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.div _q_t3 (dataValue.num 60.0))])
+  if dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))
+    return (dataValue.add (dataValue.lookup context scopeObject locals "minutes") (dataValue.str " min"))
+  return (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "floor" [(dataValue.div (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))]) (dataValue.str " hr ")) (dataValue.mod (dataValue.lookup context scopeObject locals "minutes") (dataValue.num 60.0))) (dataValue.str " min"))
+  dataValue.undefined
 
-pub def handle_icon_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "name" (ui_js.arg arguments 0)
-  mut _q_t4 = (ui_qml.env_get qmlContext scopeObject locals "name")
-  if ui_js.truthy _q_t4
-    mut _q_t5 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "name") "indexOf" [(ui_js.str "-symbolic")]) (ui_js.num 0.0))
-    if not (ui_js.truthy _q_t5)
-      _q_t5 = (ui_js.ge (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "name") "indexOf" [(ui_js.str "|")]) (ui_js.num 0.0))
+pub def icon context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "name" (dataValue.arg arguments 0)
+  mut _q_t4 = (dataValue.lookup context scopeObject locals "name")
+  if dataValue.truthy _q_t4
+    mut _q_t5 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "indexOf" [(dataValue.str "-symbolic")]) (dataValue.num 0.0))
+    if not (dataValue.truthy _q_t5)
+      _q_t5 = (dataValue.ge (dataValue.call_method (dataValue.lookup context scopeObject locals "name") "indexOf" [(dataValue.str "|")]) (dataValue.num 0.0))
     _q_t4 = _q_t5
-  if ui_js.truthy _q_t4
-    return (ui_js.add (ui_js.str "image://icon/") (ui_qml.env_get qmlContext scopeObject locals "name"))
-  return (ui_js.add (ui_js.add (ui_js.str "qrc:/Earshot/icons/") (ui_qml.env_get qmlContext scopeObject locals "name")) (ui_js.str ".svg"))
-  ui_js.Val.Undef
+  if dataValue.truthy _q_t4
+    return (dataValue.add (dataValue.str "image://icon/") (dataValue.lookup context scopeObject locals "name"))
+  return (dataValue.add (dataValue.add (dataValue.str "qrc:/Earshot/icons/") (dataValue.lookup context scopeObject locals "name")) (dataValue.str ".svg"))
+  dataValue.undefined
 
 pub def build_Theme buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Theme_0 = ui_core.begin_root "Theme" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_Theme_0
-  _ = ui_core.declare_readonly item_Theme_0 "background" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "sidebar" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "surface" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "surfaceRaised" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "surfaceHover" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "border" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "text" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "textMuted" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "textFaint" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "accent" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "accentHover" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "accent2" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "success" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "danger" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Theme_0 "fontFamily" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_Theme_0 "fontSmall" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "fontBody" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "fontLarge" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "fontTitle" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "fontHero" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "radius" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "radiusLarge" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "pagePadding" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Theme_0 "gap" "int" (ui_js.num 0.0)
-  ui_core.declare_method item_Theme_0 "duration" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_duration_0 qmlContext item_Theme_0 invocation.args)
-  ui_core.declare_method item_Theme_0 "longDuration" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_longDuration_1 qmlContext item_Theme_0 invocation.args)
-  ui_core.declare_method item_Theme_0 "icon" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_icon_2 qmlContext item_Theme_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Theme_0 "background" (ui_js.str "#0d0f14")
-  ui_core.set_value item_Theme_0 "sidebar" (ui_js.str "#090b0f")
-  ui_core.set_value item_Theme_0 "surface" (ui_js.str "#151821")
-  ui_core.set_value item_Theme_0 "surfaceRaised" (ui_js.str "#1c2030")
-  ui_core.set_value item_Theme_0 "surfaceHover" (ui_js.str "#232838")
-  ui_core.set_value item_Theme_0 "border" (ui_js.str "#262b3a")
-  ui_core.set_value item_Theme_0 "text" (ui_js.str "#f2f3f7")
-  ui_core.set_value item_Theme_0 "textMuted" (ui_js.str "#9aa1b5")
-  ui_core.set_value item_Theme_0 "textFaint" (ui_js.str "#636a80")
-  ui_core.set_value item_Theme_0 "accent" (ui_js.str "#ff5f7e")
-  ui_core.set_value item_Theme_0 "accentHover" (ui_js.str "#ff7a93")
-  ui_core.set_value item_Theme_0 "accent2" (ui_js.str "#7a5cff")
-  ui_core.set_value item_Theme_0 "success" (ui_js.str "#3ddc97")
-  ui_core.set_value item_Theme_0 "danger" (ui_js.str "#ff6b6b")
-  ui_core.set_value item_Theme_0 "fontFamily" (ui_js.str "Inter, Noto Sans, Cantarell, sans-serif")
-  ui_core.set_value item_Theme_0 "fontSmall" (ui_js.num 12.0)
-  ui_core.set_value item_Theme_0 "fontBody" (ui_js.num 14.0)
-  ui_core.set_value item_Theme_0 "fontLarge" (ui_js.num 16.0)
-  ui_core.set_value item_Theme_0 "fontTitle" (ui_js.num 22.0)
-  ui_core.set_value item_Theme_0 "fontHero" (ui_js.num 40.0)
-  ui_core.set_value item_Theme_0 "radius" (ui_js.num 10.0)
-  ui_core.set_value item_Theme_0 "radiusLarge" (ui_js.num 16.0)
-  ui_core.set_value item_Theme_0 "pagePadding" (ui_js.num 32.0)
-  ui_core.set_value item_Theme_0 "gap" (ui_js.num 16.0)
-  ui_core.defer_bindings_end
-  item_Theme_0
+  ui.mount "Theme" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.readonly "background" "color" (dataValue.color 0)
+    ui.readonly "sidebar" "color" (dataValue.color 0)
+    ui.readonly "surface" "color" (dataValue.color 0)
+    ui.readonly "surfaceRaised" "color" (dataValue.color 0)
+    ui.readonly "surfaceHover" "color" (dataValue.color 0)
+    ui.readonly "border" "color" (dataValue.color 0)
+    ui.readonly "text" "color" (dataValue.color 0)
+    ui.readonly "textMuted" "color" (dataValue.color 0)
+    ui.readonly "textFaint" "color" (dataValue.color 0)
+    ui.readonly "accent" "color" (dataValue.color 0)
+    ui.readonly "accentHover" "color" (dataValue.color 0)
+    ui.readonly "accent2" "color" (dataValue.color 0)
+    ui.readonly "success" "color" (dataValue.color 0)
+    ui.readonly "danger" "color" (dataValue.color 0)
+    ui.readonly "fontFamily" "string" (dataValue.str "")
+    ui.readonly "fontSmall" "int" (dataValue.num 0.0)
+    ui.readonly "fontBody" "int" (dataValue.num 0.0)
+    ui.readonly "fontLarge" "int" (dataValue.num 0.0)
+    ui.readonly "fontTitle" "int" (dataValue.num 0.0)
+    ui.readonly "fontHero" "int" (dataValue.num 0.0)
+    ui.readonly "radius" "int" (dataValue.num 0.0)
+    ui.readonly "radiusLarge" "int" (dataValue.num 0.0)
+    ui.readonly "pagePadding" "int" (dataValue.num 0.0)
+    ui.readonly "gap" "int" (dataValue.num 0.0)
+    ui.method "duration" duration
+    ui.method "longDuration" longDuration
+    ui.method "icon" icon
+    ui.text "background" "#0d0f14"
+    ui.text "sidebar" "#090b0f"
+    ui.text "surface" "#151821"
+    ui.text "surfaceRaised" "#1c2030"
+    ui.text "surfaceHover" "#232838"
+    ui.text "border" "#262b3a"
+    ui.text "text" "#f2f3f7"
+    ui.text "textMuted" "#9aa1b5"
+    ui.text "textFaint" "#636a80"
+    ui.text "accent" "#ff5f7e"
+    ui.text "accentHover" "#ff7a93"
+    ui.text "accent2" "#7a5cff"
+    ui.text "success" "#3ddc97"
+    ui.text "danger" "#ff6b6b"
+    ui.text "fontFamily" "Inter, Noto Sans, Cantarell, sans-serif"
+    ui.num "fontSmall" 12.0
+    ui.num "fontBody" 14.0
+    ui.num "fontLarge" 16.0
+    ui.num "fontTitle" 22.0
+    ui.num "fontHero" 40.0
+    ui.num "radius" 10.0
+    ui.num "radiusLarge" 16.0
+    ui.num "pagePadding" 32.0
+    ui.num "gap" 16.0
 
 pub def register -> ()
   ui_items.init

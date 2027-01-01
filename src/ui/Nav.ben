@@ -1,82 +1,67 @@
 ## Generated from ui/Nav.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def handle_open_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "page" (ui_js.arg arguments 0)
-  ui_js.obj_put locals "args" (ui_js.arg arguments 1)
-  mut _q_t0 = (ui_qml.env_get qmlContext scopeObject locals "args")
-  if not (ui_js.truthy _q_t0)
-    _q_t1 = ui_js.new_obj
-    _q_t0 = (ui_js.Val.Obj _q_t1)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "go" [(ui_qml.env_get qmlContext scopeObject locals "page"), _q_t0])
-  ui_js.Val.Undef
-
-pub def handle_album_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "id" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "id")
-    _q_t2 = ui_js.new_obj
-    ui_js.obj_put _q_t2 "id" (ui_qml.env_get qmlContext scopeObject locals "id")
-    _ = (ui_qml.env_call qmlContext scopeObject locals "go" [(ui_js.str "album"), (ui_js.Val.Obj _q_t2)])
-  ui_js.Val.Undef
-
-pub def handle_artist_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "id" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "id")
-    _q_t3 = ui_js.new_obj
-    ui_js.obj_put _q_t3 "id" (ui_qml.env_get qmlContext scopeObject locals "id")
-    _ = (ui_qml.env_call qmlContext scopeObject locals "go" [(ui_js.str "artist"), (ui_js.Val.Obj _q_t3)])
-  ui_js.Val.Undef
-
-pub def handle_playlist_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "id" (ui_js.arg arguments 0)
-  _q_t4 = ui_js.new_obj
-  ui_js.obj_put _q_t4 "id" (ui_qml.env_get qmlContext scopeObject locals "id")
-  _ = (ui_qml.env_call qmlContext scopeObject locals "go" [(ui_js.str "playlist"), (ui_js.Val.Obj _q_t4)])
-  ui_js.Val.Undef
-
-pub def handle_notify_4 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "message" (ui_js.arg arguments 0)
-  _ = (ui_qml.env_call qmlContext scopeObject locals "toast" [(ui_qml.env_get qmlContext scopeObject locals "message")])
-  ui_js.Val.Undef
-
-pub def bind_currentArgs_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t5 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t5)
 
 pub def build_Nav buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Nav_0 = ui_core.begin_root "Nav" "QtObject" buildRequest
-  ui_core.set_ctx_root qmlContext item_Nav_0
-  _ = ui_core.declare item_Nav_0 "current" "string" (ui_js.str "")
-  _ = ui_core.declare item_Nav_0 "currentArgs" "var" (ui_js.Val.Undef)
-  ui_core.declare_signal item_Nav_0 "go" ["page", "args"]
-  ui_core.declare_signal item_Nav_0 "back" []
-  ui_core.declare_signal item_Nav_0 "toast" ["message"]
-  ui_core.declare_signal item_Nav_0 "askNewPlaylist" ["tracks"]
-  ui_core.declare_signal item_Nav_0 "askImportPlaylist" []
-  ui_core.declare_signal item_Nav_0 "search" ["query"]
-  ui_core.declare_signal item_Nav_0 "toggleMini" []
-  ui_core.declare_signal item_Nav_0 "showArt" ["url"]
-  ui_core.declare_method item_Nav_0 "open" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_open_0 qmlContext item_Nav_0 invocation.args)
-  ui_core.declare_method item_Nav_0 "album" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_album_1 qmlContext item_Nav_0 invocation.args)
-  ui_core.declare_method item_Nav_0 "artist" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_artist_2 qmlContext item_Nav_0 invocation.args)
-  ui_core.declare_method item_Nav_0 "playlist" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_playlist_3 qmlContext item_Nav_0 invocation.args)
-  ui_core.declare_method item_Nav_0 "notify" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_notify_4 qmlContext item_Nav_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Nav_0 "current" (ui_js.str "home")
-  ui_core.bind item_Nav_0 "currentArgs" (fn () -> ui_js.Val = bind_currentArgs_5 qmlContext item_Nav_0)
-  ui_core.defer_bindings_end
-  item_Nav_0
+  ui.mount "Nav" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "QtObject"
+    ui.property "current" "string" (dataValue.str "")
+    ui.property "currentArgs" "var" (dataValue.undefined)
+    ui.signal "go" ["page", "args"]
+    ui.signal "back" []
+    ui.signal "toast" ["message"]
+    ui.signal "askNewPlaylist" ["tracks"]
+    ui.signal "askImportPlaylist" []
+    ui.signal "search" ["query"]
+    ui.signal "toggleMini" []
+    ui.signal "showArt" ["url"]
+    ui.method "open" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "page" (dataValue.arg arguments 0)
+      dataValue.obj_put locals "args" (dataValue.arg arguments 1)
+      mut _q_t0 = (dataValue.lookup context scopeObject locals "args")
+      if not (dataValue.truthy _q_t0)
+        _q_t1 = dataValue.new_obj
+        _q_t0 = (dataValue.object _q_t1)
+      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.lookup context scopeObject locals "page"), _q_t0])
+      dataValue.undefined
+    ui.method "album" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "id")
+        _q_t2 = dataValue.new_obj
+        dataValue.obj_put _q_t2 "id" (dataValue.lookup context scopeObject locals "id")
+        _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "album"), (dataValue.object _q_t2)])
+      dataValue.undefined
+    ui.method "artist" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
+      if dataValue.truthy (dataValue.lookup context scopeObject locals "id")
+        _q_t3 = dataValue.new_obj
+        dataValue.obj_put _q_t3 "id" (dataValue.lookup context scopeObject locals "id")
+        _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "artist"), (dataValue.object _q_t3)])
+      dataValue.undefined
+    ui.method "playlist" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
+      _q_t4 = dataValue.new_obj
+      dataValue.obj_put _q_t4 "id" (dataValue.lookup context scopeObject locals "id")
+      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "playlist"), (dataValue.object _q_t4)])
+      dataValue.undefined
+    ui.method "notify" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      dataValue.obj_put locals "message" (dataValue.arg arguments 0)
+      _ = (dataValue.invoke context scopeObject locals "toast" [(dataValue.lookup context scopeObject locals "message")])
+      dataValue.undefined
+    ui.text "current" "home"
+    ui.live "currentArgs" fn (s:ui.Scope) -> ui.Value
+      _q_t5 = dataValue.new_obj
+      (dataValue.object _q_t5)
 
 pub def register -> ()
   ui_items.init

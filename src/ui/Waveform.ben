@@ -1,171 +1,106 @@
 ## Generated from ui/Waveform.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_level_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "active")
-    mut _q_t1 = (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "levels") (ui_qml.env_get qmlContext scopeObject locals "index"))
-    if not (ui_js.truthy _q_t1)
-      _q_t1 = (ui_js.num 0.0)
-    _q_t0 = _q_t1
+pub def Rectangle_anchors_verticalCenter context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t2 = dataValue.undefined
+  if dataValue.truthy (dataValue.lookup context scopeObject locals "parent")
+    _q_t2 = (dataValue.get (dataValue.lookup context scopeObject locals "parent") "verticalCenter")
   else
-    _q_t0 = (ui_js.num 0.0)
-  _q_t0
-
-pub def bind_anchors_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "parent")
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "verticalCenter")
-  else
-    _q_t2 = ui_js.Val.Undef
+    _q_t2 = dataValue.undefined
   _q_t2
 
-pub def bind_width_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "barWidth")
+pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_height_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "barWidth"), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "height") (ui_js.add (ui_js.num 0.15) (ui_js.mul (ui_js.num 0.85) (ui_qml.env_get qmlContext scopeObject locals "level"))))])
-
-pub def bind_radius_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-
-pub def bind_color_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "color")
-
-pub def bind_easing_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "OutQuad")
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_7 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_7
-  _ = ui_core.declare_required item_Rectangle_7 "index" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Rectangle_7 "level" "real" (ui_js.num 0.0)
-  item_Behavior_8 = ui_core.child "Behavior" qmlContext item_Rectangle_7
-  item_NumberAnimation_9 = ui_core.child "NumberAnimation" qmlContext item_Behavior_8
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Rectangle_7 "level" (fn () -> ui_js.Val = bind_level_1 qmlContext item_Rectangle_7)
-  ui_core.bind_sub item_Rectangle_7 "anchors" "verticalCenter" (fn () -> ui_js.Val = bind_anchors_2 qmlContext item_Rectangle_7)
-  ui_items.mark_explicit_w item_Rectangle_7
-  ui_core.bind item_Rectangle_7 "width" (fn () -> ui_js.Val = bind_width_3 qmlContext item_Rectangle_7)
-  ui_items.mark_explicit_h item_Rectangle_7
-  ui_core.bind item_Rectangle_7 "height" (fn () -> ui_js.Val = bind_height_4 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "radius" (fn () -> ui_js.Val = bind_radius_5 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "color" (fn () -> ui_js.Val = bind_color_6 qmlContext item_Rectangle_7)
-  ui_core.set_value item_NumberAnimation_9 "duration" (ui_js.num 60.0)
-  ui_core.bind_sub item_NumberAnimation_9 "easing" "type" (fn () -> ui_js.Val = bind_easing_7 qmlContext item_NumberAnimation_9)
-  ui_core.set_value item_Behavior_8 "animation" (ui_js.ref item_NumberAnimation_9)
-  ui_core.set_value item_NumberAnimation_9 "target" (ui_js.ref item_Rectangle_7)
-  ui_core.set_value item_NumberAnimation_9 "property" (ui_js.str "height")
-  ui_core.defer_bindings_end
-  item_Rectangle_7
-
-pub def bind_active_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "playing")
-
-pub def bind_shown_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "active")
-
-pub def bind_color_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
-
-pub def bind_implicitWidth_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "shown")
-    _q_t3 = (ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "bars") (ui_qml.env_get qmlContext scopeObject locals "barWidth")) (ui_js.mul (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "bars") (ui_js.num 1.0)) (ui_qml.env_get qmlContext scopeObject locals "gap")))
-  else
-    _q_t3 = (ui_js.num 0.0)
-  _q_t3
-
-pub def bind_visible_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "implicitWidth") (ui_js.num 0.5))
-
-pub def bind_opacity_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "shown")
-    _q_t4 = (ui_js.num 1.0)
-  else
-    _q_t4 = (ui_js.num 0.0)
-  _q_t4
-
-pub def bind_easing_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "OutCubic")
-
-pub def bind_anchors_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_spacing_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "gap")
-
-pub def bind_model_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "wave") "bars")
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.readonly "level" "real" (dataValue.num 0.0)
+    ui.live "level" fn (s:ui.Scope) -> ui.Value
+      mut _q_t0 = dataValue.undefined
+      if dataValue.truthy (dataValue.get (ui.lookup s "wave") "active")
+        mut _q_t1 = (dataValue.get_idx (dataValue.get (ui.lookup s "Player") "levels") (ui.lookup s "index"))
+        if not (dataValue.truthy _q_t1)
+          _q_t1 = (dataValue.num 0.0)
+        _q_t0 = _q_t1
+      else
+        _q_t0 = (dataValue.num 0.0)
+      _q_t0
+    ui.bind "verticalCenter" Rectangle_anchors_verticalCenter "anchors"
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "wave") "barWidth")
+    ui.explicit "height"
+    ui.live "height" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.get (ui.lookup s "wave") "barWidth"), (dataValue.mul (dataValue.get (ui.lookup s "wave") "height") (dataValue.add (dataValue.num 0.15) (dataValue.mul (dataValue.num 0.85) (ui.lookup s "level"))))])
+    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "wave") "color")
+    ui.Widget "Behavior"
+      ui.reference "animation" 2
+      ui.Widget "NumberAnimation"
+        ui.num "duration" 60.0
+        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutQuad") "easing"
+        ui.reference "target" 0
+        ui.text "property" "height"
 
 pub def build_Waveform buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Waveform_0 = ui_core.begin_root "Waveform" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_Waveform_0
-  ui_core.set_id qmlContext "wave" item_Waveform_0
-  _ = ui_core.declare item_Waveform_0 "active" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_Waveform_0 "shown" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_Waveform_0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare item_Waveform_0 "barWidth" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Waveform_0 "gap" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Waveform_0 "bars" "int" (ui_js.num 0.0)
-  item_Behavior_1 = ui_core.child "Behavior" qmlContext item_Waveform_0
-  item_NumberAnimation_2 = ui_core.child "NumberAnimation" qmlContext item_Behavior_1
-  item_Behavior_3 = ui_core.child "Behavior" qmlContext item_Waveform_0
-  item_NumberAnimation_4 = ui_core.child "NumberAnimation" qmlContext item_Behavior_3
-  item_Row_5 = ui_core.child "Row" qmlContext item_Waveform_0
-  item_Repeater_6 = ui_core.child "Repeater" qmlContext item_Row_5
-  _q_o10 = ui_js.raw_ref (ui_core.component "Rectangle" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Waveform_0 "active" (fn () -> ui_js.Val = bind_active_8 qmlContext item_Waveform_0)
-  ui_core.bind item_Waveform_0 "shown" (fn () -> ui_js.Val = bind_shown_9 qmlContext item_Waveform_0)
-  ui_core.bind item_Waveform_0 "color" (fn () -> ui_js.Val = bind_color_10 qmlContext item_Waveform_0)
-  ui_core.set_value item_Waveform_0 "barWidth" (ui_js.num 3.0)
-  ui_core.set_value item_Waveform_0 "gap" (ui_js.num 2.0)
-  ui_core.set_value item_Waveform_0 "bars" (ui_js.num 6.0)
-  ui_core.bind item_Waveform_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_11 qmlContext item_Waveform_0)
-  ui_core.set_value item_Waveform_0 "implicitHeight" (ui_js.num 16.0)
-  ui_core.bind item_Waveform_0 "visible" (fn () -> ui_js.Val = bind_visible_12 qmlContext item_Waveform_0)
-  ui_core.bind item_Waveform_0 "opacity" (fn () -> ui_js.Val = bind_opacity_13 qmlContext item_Waveform_0)
-  ui_core.set_value item_Waveform_0 "clip" (ui_js.bool true)
-  ui_core.set_value item_NumberAnimation_2 "duration" (ui_js.num 200.0)
-  ui_core.bind_sub item_NumberAnimation_2 "easing" "type" (fn () -> ui_js.Val = bind_easing_14 qmlContext item_NumberAnimation_2)
-  ui_core.set_value item_Behavior_1 "animation" (ui_js.ref item_NumberAnimation_2)
-  ui_core.set_value item_NumberAnimation_2 "target" (ui_js.ref item_Waveform_0)
-  ui_core.set_value item_NumberAnimation_2 "property" (ui_js.str "implicitWidth")
-  ui_core.set_value item_NumberAnimation_4 "duration" (ui_js.num 200.0)
-  ui_core.set_value item_Behavior_3 "animation" (ui_js.ref item_NumberAnimation_4)
-  ui_core.set_value item_NumberAnimation_4 "target" (ui_js.ref item_Waveform_0)
-  ui_core.set_value item_NumberAnimation_4 "property" (ui_js.str "opacity")
-  ui_core.bind_sub item_Row_5 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_15 qmlContext item_Row_5)
-  ui_core.bind item_Row_5 "spacing" (fn () -> ui_js.Val = bind_spacing_16 qmlContext item_Row_5)
-  ui_core.bind item_Repeater_6 "model" (fn () -> ui_js.Val = bind_model_17 qmlContext item_Repeater_6)
-  ui_core.set_value item_Repeater_6 "delegate" (ui_js.ref _q_o10)
-  ui_core.defer_bindings_end
-  item_Waveform_0
+  ui.mount "Waveform" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "wave"
+    ui.property "active" "bool" (dataValue.bool false)
+    ui.property "shown" "bool" (dataValue.bool false)
+    ui.property "color" "color" (dataValue.color 0)
+    ui.property "barWidth" "real" (dataValue.num 0.0)
+    ui.property "gap" "real" (dataValue.num 0.0)
+    ui.readonly "bars" "int" (dataValue.num 0.0)
+    ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Player") "playing")
+    ui.live "shown" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "active")
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
+    ui.num "barWidth" 3.0
+    ui.num "gap" 2.0
+    ui.num "bars" 6.0
+    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
+      mut _q_t3 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "shown")
+        _q_t3 = (dataValue.add (dataValue.mul (ui.lookup s "bars") (ui.lookup s "barWidth")) (dataValue.mul (dataValue.sub (ui.lookup s "bars") (dataValue.num 1.0)) (ui.lookup s "gap")))
+      else
+        _q_t3 = (dataValue.num 0.0)
+      _q_t3
+    ui.num "implicitHeight" 16.0
+    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "implicitWidth") (dataValue.num 0.5))
+    ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+      mut _q_t4 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "shown")
+        _q_t4 = (dataValue.num 1.0)
+      else
+        _q_t4 = (dataValue.num 0.0)
+      _q_t4
+    ui.flag "clip" true
+    ui.Widget "Behavior"
+      ui.reference "animation" 2
+      ui.Widget "NumberAnimation"
+        ui.num "duration" 200.0
+        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutCubic") "easing"
+        ui.reference "target" 0
+        ui.text "property" "implicitWidth"
+    ui.Widget "Behavior"
+      ui.reference "animation" 4
+      ui.Widget "NumberAnimation"
+        ui.num "duration" 200.0
+        ui.reference "target" 0
+        ui.text "property" "opacity"
+    ui.Widget "Row"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "spacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "wave") "gap")
+      ui.Widget "Repeater"
+        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "wave") "bars")
+        ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def register -> ()
   ui_items.init

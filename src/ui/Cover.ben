@@ -1,212 +1,131 @@
 ## Generated from ui/Cover.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_swatches_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [(ui_js.arr [(ui_js.str "#ff5f7e"), (ui_js.str "#7a5cff")]), (ui_js.arr [(ui_js.str "#3db8ff"), (ui_js.str "#3ddc97")]), (ui_js.arr [(ui_js.str "#ff8a3d"), (ui_js.str "#ff5f7e")]), (ui_js.arr [(ui_js.str "#7a5cff"), (ui_js.str "#3db8ff")]), (ui_js.arr [(ui_js.str "#f5c542"), (ui_js.str "#ff8a3d")]), (ui_js.arr [(ui_js.str "#3ddc97"), (ui_js.str "#7a5cff")])])
-
-pub def _q_fn_2 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "h" (ui_js.num 0.0)
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "seed")
-  if not (ui_js.truthy _q_t1)
-    _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "source")
+pub def root_colorsCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "h" (dataValue.num 0.0)
+  mut _q_t1 = (dataValue.lookup context scopeObject locals "seed")
+  if not (dataValue.truthy _q_t1)
+    _q_t1 = (dataValue.lookup context scopeObject locals "source")
   mut _q_t0 = _q_t1
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.str "")
-  ui_js.obj_put locals "text" _q_t0
-  ui_js.obj_put locals "i" (ui_js.num 0.0)
+  if not (dataValue.truthy _q_t0)
+    _q_t0 = (dataValue.str "")
+  dataValue.obj_put locals "text" _q_t0
+  dataValue.obj_put locals "i" (dataValue.num 0.0)
   mut _q_t2 = true
   while true
     if not _q_t2
-      _q_t3 = ui_js.num (ui_js.to_num (ui_qml.env_get qmlContext scopeObject locals "i"))
-      _q_t4 = ui_js.add _q_t3 (ui_js.num 1.0)
-      _ = ui_qml.env_set qmlContext scopeObject locals "i" _q_t4
+      _q_t3 = dataValue.num (dataValue.to_num (dataValue.lookup context scopeObject locals "i"))
+      _q_t4 = dataValue.add _q_t3 (dataValue.num 1.0)
+      _ = dataValue.assign context scopeObject locals "i" _q_t4
       _ = _q_t4
     _q_t2 = false
-    if not (ui_js.truthy (ui_js.lt (ui_qml.env_get qmlContext scopeObject locals "i") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "text") "length")))
+    if not (dataValue.truthy (dataValue.lt (dataValue.lookup context scopeObject locals "i") (dataValue.get (dataValue.lookup context scopeObject locals "text") "length")))
       break
-    _ = (ui_qml.env_set qmlContext scopeObject locals "h" (ui_js.ushr (ui_js.add (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.num 31.0)) (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "text") "charCodeAt" [(ui_qml.env_get qmlContext scopeObject locals "i")])) (ui_js.num 0.0)))
-  return (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "swatches") (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "h") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "swatches") "length")))
-  ui_js.Val.Undef
-
-pub def bind_colors_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (_q_fn_2 qmlContext scopeObject locals [])
-
-pub def bind_anchors_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "round")
-    _q_t5 = (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-  else
-    _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "radius")
-  _q_t5
-
-pub def bind_visible_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "image") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-
-pub def bind_orientation_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Gradient") "Vertical")
-
-pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "darker" [(ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "colors") (ui_js.num 0.0)), (ui_js.num 1.6)])
-
-pub def bind_color_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "darker" [(ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "colors") (ui_js.num 1.0)), (ui_js.num 2.2)])
-
-pub def bind_anchors_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_name_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "placeholderIcon")
-
-pub def bind_size_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 14.0), (ui_js.mul (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height")]) (ui_js.num 0.32))])
-
-pub def bind_color_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.55)])
-
-pub def bind_anchors_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "source")
-
-pub def bind_fillMode_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectCrop")
-
-pub def bind_sourceSize_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "size" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 64.0), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "width") (ui_js.num 2.0))]), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 64.0), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "height") (ui_js.num 2.0))])])
-
-pub def bind_anchors_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "round")
-    _q_t6 = (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-  else
-    _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "radius")
-  _q_t6
-
-pub def bind_anchors_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "image")
-
-pub def bind_visible_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "image") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Ready"))
-
-pub def bind_maskSource_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "mask")
-
-pub def bind_opacity_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "visible")
-    _q_t7 = (ui_js.num 1.0)
-  else
-    _q_t7 = (ui_js.num 0.0)
-  _q_t7
+    _ = (dataValue.assign context scopeObject locals "h" (dataValue.ushr (dataValue.add (dataValue.mul (dataValue.lookup context scopeObject locals "h") (dataValue.num 31.0)) (dataValue.call_method (dataValue.lookup context scopeObject locals "text") "charCodeAt" [(dataValue.lookup context scopeObject locals "i")])) (dataValue.num 0.0)))
+  return (dataValue.get_idx (dataValue.lookup context scopeObject locals "swatches") (dataValue.mod (dataValue.lookup context scopeObject locals "h") (dataValue.get (dataValue.lookup context scopeObject locals "swatches") "length")))
+  dataValue.undefined
 
 pub def build_Cover buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Cover_0 = ui_core.begin_root "Cover" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_Cover_0
-  ui_core.set_id qmlContext "root" item_Cover_0
-  _ = ui_core.declare item_Cover_0 "source" "string" (ui_js.str "")
-  _ = ui_core.declare item_Cover_0 "radius" "real" (ui_js.num 0.0)
-  _ = ui_core.declare item_Cover_0 "seed" "string" (ui_js.str "")
-  _ = ui_core.declare item_Cover_0 "round" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_Cover_0 "placeholderIcon" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_Cover_0 "swatches" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_readonly item_Cover_0 "colors" "var" (ui_js.Val.Undef)
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_Cover_0
-  ui_core.set_id qmlContext "placeholder" item_Rectangle_1
-  item_Gradient_2 = ui_core.child "Gradient" qmlContext item_Rectangle_1
-  item_GradientStop_3 = ui_core.child "GradientStop" qmlContext item_Gradient_2
-  item_GradientStop_4 = ui_core.child "GradientStop" qmlContext item_Gradient_2
-  item_Icon_5 = ui_core.child "Icon" qmlContext item_Rectangle_1
-  item_Image_6 = ui_core.child "Image" qmlContext item_Cover_0
-  ui_core.set_id qmlContext "image" item_Image_6
-  item_Rectangle_7 = ui_core.child "Rectangle" qmlContext item_Cover_0
-  ui_core.set_id qmlContext "mask" item_Rectangle_7
-  item_MultiEffect_8 = ui_core.child "MultiEffect" qmlContext item_Cover_0
-  item_Behavior_9 = ui_core.child "Behavior" qmlContext item_MultiEffect_8
-  item_NumberAnimation_10 = ui_core.child "NumberAnimation" qmlContext item_Behavior_9
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_Cover_0 "radius" (ui_js.num 8.0)
-  ui_core.set_value item_Cover_0 "seed" (ui_js.str "")
-  ui_core.set_value item_Cover_0 "round" (ui_js.bool false)
-  ui_core.set_value item_Cover_0 "placeholderIcon" (ui_js.str "music")
-  ui_core.bind item_Cover_0 "swatches" (fn () -> ui_js.Val = bind_swatches_0 qmlContext item_Cover_0)
-  ui_core.bind item_Cover_0 "colors" (fn () -> ui_js.Val = bind_colors_1 qmlContext item_Cover_0)
-  ui_core.bind_sub item_Rectangle_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_3 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "radius" (fn () -> ui_js.Val = bind_radius_4 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "visible" (fn () -> ui_js.Val = bind_visible_5 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Rectangle_1 "gradient" (ui_js.ref item_Gradient_2)
-  ui_core.bind item_Gradient_2 "orientation" (fn () -> ui_js.Val = bind_orientation_6 qmlContext item_Gradient_2)
-  ui_core.set_value item_GradientStop_3 "position" (ui_js.num 0.0)
-  ui_core.bind item_GradientStop_3 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_GradientStop_3)
-  ui_core.set_value item_GradientStop_4 "position" (ui_js.num 1.0)
-  ui_core.bind item_GradientStop_4 "color" (fn () -> ui_js.Val = bind_color_8 qmlContext item_GradientStop_4)
-  ui_core.bind_sub item_Icon_5 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_9 qmlContext item_Icon_5)
-  ui_core.bind item_Icon_5 "name" (fn () -> ui_js.Val = bind_name_10 qmlContext item_Icon_5)
-  ui_core.bind item_Icon_5 "size" (fn () -> ui_js.Val = bind_size_11 qmlContext item_Icon_5)
-  ui_core.bind item_Icon_5 "color" (fn () -> ui_js.Val = bind_color_12 qmlContext item_Icon_5)
-  ui_core.bind_sub item_Image_6 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_13 qmlContext item_Image_6)
-  ui_core.bind item_Image_6 "source" (fn () -> ui_js.Val = bind_source_14 qmlContext item_Image_6)
-  ui_core.bind item_Image_6 "fillMode" (fn () -> ui_js.Val = bind_fillMode_15 qmlContext item_Image_6)
-  ui_core.set_value item_Image_6 "asynchronous" (ui_js.bool true)
-  ui_core.set_value item_Image_6 "cache" (ui_js.bool true)
-  ui_core.bind item_Image_6 "sourceSize" (fn () -> ui_js.Val = bind_sourceSize_16 qmlContext item_Image_6)
-  ui_core.set_value item_Image_6 "visible" (ui_js.bool false)
-  ui_core.bind_sub item_Rectangle_7 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_17 qmlContext item_Rectangle_7)
-  ui_core.bind item_Rectangle_7 "radius" (fn () -> ui_js.Val = bind_radius_18 qmlContext item_Rectangle_7)
-  ui_core.set_value item_Rectangle_7 "visible" (ui_js.bool false)
-  ui_core.set_sub item_Rectangle_7 "layer" "enabled" (ui_js.bool true)
-  ui_core.bind_sub item_MultiEffect_8 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_19 qmlContext item_MultiEffect_8)
-  ui_core.bind item_MultiEffect_8 "source" (fn () -> ui_js.Val = bind_source_20 qmlContext item_MultiEffect_8)
-  ui_core.bind item_MultiEffect_8 "visible" (fn () -> ui_js.Val = bind_visible_21 qmlContext item_MultiEffect_8)
-  ui_core.set_value item_MultiEffect_8 "maskEnabled" (ui_js.bool true)
-  ui_core.bind item_MultiEffect_8 "maskSource" (fn () -> ui_js.Val = bind_maskSource_22 qmlContext item_MultiEffect_8)
-  ui_core.set_value item_MultiEffect_8 "maskThresholdMin" (ui_js.num 0.5)
-  ui_core.set_value item_MultiEffect_8 "maskSpreadAtMin" (ui_js.num 1.0)
-  ui_core.bind item_MultiEffect_8 "opacity" (fn () -> ui_js.Val = bind_opacity_23 qmlContext item_MultiEffect_8)
-  ui_core.set_value item_NumberAnimation_10 "duration" (ui_js.num 200.0)
-  ui_core.set_value item_Behavior_9 "animation" (ui_js.ref item_NumberAnimation_10)
-  ui_core.set_value item_NumberAnimation_10 "target" (ui_js.ref item_MultiEffect_8)
-  ui_core.set_value item_NumberAnimation_10 "property" (ui_js.str "opacity")
-  ui_core.defer_bindings_end
-  item_Cover_0
+  ui.mount "Cover" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "root"
+    ui.property "source" "string" (dataValue.str "")
+    ui.property "radius" "real" (dataValue.num 0.0)
+    ui.property "seed" "string" (dataValue.str "")
+    ui.property "round" "bool" (dataValue.bool false)
+    ui.property "placeholderIcon" "string" (dataValue.str "")
+    ui.readonly "swatches" "var" (dataValue.undefined)
+    ui.readonly "colors" "var" (dataValue.undefined)
+    ui.num "radius" 8.0
+    ui.text "seed" ""
+    ui.flag "round" false
+    ui.text "placeholderIcon" "music"
+    ui.live "swatches" fn (s:ui.Scope) -> ui.Value
+      (dataValue.arr [(dataValue.arr [(dataValue.str "#ff5f7e"), (dataValue.str "#7a5cff")]), (dataValue.arr [(dataValue.str "#3db8ff"), (dataValue.str "#3ddc97")]), (dataValue.arr [(dataValue.str "#ff8a3d"), (dataValue.str "#ff5f7e")]), (dataValue.arr [(dataValue.str "#7a5cff"), (dataValue.str "#3db8ff")]), (dataValue.arr [(dataValue.str "#f5c542"), (dataValue.str "#ff8a3d")]), (dataValue.arr [(dataValue.str "#3ddc97"), (dataValue.str "#7a5cff")])])
+    ui.bind "colors" fn (context:i64, scopeObject:i64) -> ui.Value
+      locals = dataValue.rootScope
+      (root_colorsCallback context scopeObject locals [])
+    ui.Widget "Rectangle"
+      ui.id "placeholder"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" fn (s:ui.Scope) -> ui.Value
+        mut _q_t5 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "root") "round")
+          _q_t5 = (dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+        else
+          _q_t5 = (dataValue.get (ui.lookup s "root") "radius")
+        _q_t5
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sne (dataValue.get (ui.lookup s "image") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+      ui.reference "gradient" 2
+      ui.Widget "Gradient"
+        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Vertical")
+        ui.Widget "GradientStop"
+          ui.num "position" 0.0
+          ui.live "color" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get_idx (dataValue.get (ui.lookup s "root") "colors") (dataValue.num 0.0)), (dataValue.num 1.6)])
+        ui.Widget "GradientStop"
+          ui.num "position" 1.0
+          ui.live "color" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get_idx (dataValue.get (ui.lookup s "root") "colors") (dataValue.num 1.0)), (dataValue.num 2.2)])
+      ui.Widget "Icon"
+        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "placeholderIcon")
+        ui.live "size" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 14.0), (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "parent") "width"), (dataValue.get (ui.lookup s "parent") "height")]) (dataValue.num 0.32))])
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.55)])
+    ui.Widget "Image"
+      ui.id "image"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "source")
+      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectCrop")
+      ui.flag "asynchronous" true
+      ui.flag "cache" true
+      ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 64.0), (dataValue.mul (dataValue.get (ui.lookup s "root") "width") (dataValue.num 2.0))]), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 64.0), (dataValue.mul (dataValue.get (ui.lookup s "root") "height") (dataValue.num 2.0))])])
+      ui.flag "visible" false
+    ui.Widget "Rectangle"
+      ui.id "mask"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" fn (s:ui.Scope) -> ui.Value
+        mut _q_t6 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "root") "round")
+          _q_t6 = (dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+        else
+          _q_t6 = (dataValue.get (ui.lookup s "root") "radius")
+        _q_t6
+      ui.flag "visible" false
+      ui.value "enabled" (dataValue.bool true) "layer"
+    ui.Widget "MultiEffect"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "image")
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        (dataValue.seq (dataValue.get (ui.lookup s "image") "status") (dataValue.get (ui.lookup s "Image") "Ready"))
+      ui.flag "maskEnabled" true
+      ui.live "maskSource" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mask")
+      ui.num "maskThresholdMin" 0.5
+      ui.num "maskSpreadAtMin" 1.0
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (ui.lookup s "visible")
+          _q_t7 = (dataValue.num 1.0)
+        else
+          _q_t7 = (dataValue.num 0.0)
+        _q_t7
+      ui.Widget "Behavior"
+        ui.reference "animation" 10
+        ui.Widget "NumberAnimation"
+          ui.num "duration" 200.0
+          ui.reference "target" 8
+          ui.text "property" "opacity"
 
 pub def register -> ()
   ui_items.init

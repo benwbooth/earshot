@@ -1,249 +1,152 @@
 ## Generated from ui/BrowseSections.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def _q_fn_1 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "result" (ui_js.arg arguments 0)
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "Api") "homeCache" (ui_qml.env_get qmlContext scopeObject locals "result"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "browse") "data_" (ui_qml.env_get qmlContext scopeObject locals "result"))
-  ui_js.Val.Undef
+pub def browse_loadCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.obj_put locals "result" (dataValue.arg arguments 0)
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "Api") "homeCache" (dataValue.lookup context scopeObject locals "result"))
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "browse") "data_" (dataValue.lookup context scopeObject locals "result"))
+  dataValue.undefined
 
-pub def _q_fn_2 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.Val.Undef
+pub def browse_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.childScope parentEnv
+  dataValue.undefined
 
-pub def handle_load_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "call" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "home" []), (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_1 qmlContext scopeObject locals invocation.args)), (ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_2 qmlContext scopeObject locals invocation.args))])
-  ui_js.Val.Undef
+pub def buildTileCard_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_width_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "eraShelf") "cardWidth")
+def view1 -> ui.Entry
+  ui.Widget "TileCard"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "eraShelf") "cardWidth")
+    ui.num "implicitHeight" 84.0
+    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
+    ui.text "subtitle" "Greatest hits"
+    ui.live "tint" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "color")
+    ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _q_t0 = dataValue.new_obj
+      dataValue.obj_put _q_t0 "kind" (dataValue.str "era")
+      dataValue.obj_put _q_t0 "id" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "chart"), (dataValue.object _q_t0)])
+      dataValue.undefined
 
-pub def bind_title_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name")
+pub def buildTileCard_delegate2 buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_tint_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "color")
+def view2 -> ui.Entry
+  ui.Widget "TileCard"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "genreShelf") "cardWidth")
+    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
+    ui.live "image" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "picture")
+    ui.live "tint" fn (s:ui.Scope) -> ui.Value
+      (dataValue.get_idx (dataValue.arr [(dataValue.str "#ff5f7e"), (dataValue.str "#7a5cff"), (dataValue.str "#3db8ff"), (dataValue.str "#3ddc97"), (dataValue.str "#f5c542"), (dataValue.str "#ff8a3d"), (dataValue.str "#d36cff")]) (dataValue.mod (ui.lookup s "index") (dataValue.num 7.0)))
+    ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _q_t1 = dataValue.new_obj
+      dataValue.obj_put _q_t1 "kind" (dataValue.str "genre")
+      dataValue.obj_put _q_t1 "id" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "chart"), (dataValue.object _q_t1)])
+      dataValue.undefined
 
-pub def handle_clicked_7 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t0 = ui_js.new_obj
-  ui_js.obj_put _q_t0 "kind" (ui_js.str "era")
-  ui_js.obj_put _q_t0 "id" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "id")
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.str "chart"), (ui_js.Val.Obj _q_t0)])
-  ui_js.Val.Undef
+pub def buildTileCard_delegate3 buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view3
 
-pub def _q_comp_3 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TileCard_4 = ui_core.create "TileCard" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_TileCard_4
-  _ = ui_core.declare_required item_TileCard_4 "modelData" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_TileCard_4
-  ui_core.bind item_TileCard_4 "width" (fn () -> ui_js.Val = bind_width_4 qmlContext item_TileCard_4)
-  ui_core.set_value item_TileCard_4 "implicitHeight" (ui_js.num 84.0)
-  ui_core.bind item_TileCard_4 "title" (fn () -> ui_js.Val = bind_title_5 qmlContext item_TileCard_4)
-  ui_core.set_value item_TileCard_4 "subtitle" (ui_js.str "Greatest hits")
-  ui_core.bind item_TileCard_4 "tint" (fn () -> ui_js.Val = bind_tint_6 qmlContext item_TileCard_4)
-  ui_core.on item_TileCard_4 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_7 qmlContext item_TileCard_4 arguments)
-  ui_core.defer_bindings_end
-  item_TileCard_4
-
-pub def bind_width_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "genreShelf") "cardWidth")
-
-pub def bind_title_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name")
-
-pub def bind_image_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "picture")
-
-pub def bind_tint_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.arr [(ui_js.str "#ff5f7e"), (ui_js.str "#7a5cff"), (ui_js.str "#3db8ff"), (ui_js.str "#3ddc97"), (ui_js.str "#f5c542"), (ui_js.str "#ff8a3d"), (ui_js.str "#d36cff")]) (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 7.0)))
-
-pub def handle_clicked_13 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t1 = ui_js.new_obj
-  ui_js.obj_put _q_t1 "kind" (ui_js.str "genre")
-  ui_js.obj_put _q_t1 "id" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "id")
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.str "chart"), (ui_js.Val.Obj _q_t1)])
-  ui_js.Val.Undef
-
-pub def _q_comp_8 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TileCard_9 = ui_core.create "TileCard" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_TileCard_9
-  _ = ui_core.declare_required item_TileCard_9 "modelData" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_TileCard_9 "index" "int" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_TileCard_9
-  ui_core.bind item_TileCard_9 "width" (fn () -> ui_js.Val = bind_width_9 qmlContext item_TileCard_9)
-  ui_core.bind item_TileCard_9 "title" (fn () -> ui_js.Val = bind_title_10 qmlContext item_TileCard_9)
-  ui_core.bind item_TileCard_9 "image" (fn () -> ui_js.Val = bind_image_11 qmlContext item_TileCard_9)
-  ui_core.bind item_TileCard_9 "tint" (fn () -> ui_js.Val = bind_tint_12 qmlContext item_TileCard_9)
-  ui_core.on item_TileCard_9 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_13 qmlContext item_TileCard_9 arguments)
-  ui_core.defer_bindings_end
-  item_TileCard_9
-
-pub def bind_width_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "radioShelf") "cardWidth")
-
-pub def bind_title_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name")
-
-pub def bind_subtitle_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "about")
-
-pub def bind_tint_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get_idx (ui_js.arr [(ui_js.str "#ff4500"), (ui_js.str "#ff8a3d"), (ui_js.str "#ff5f7e"), (ui_js.str "#d36cff"), (ui_js.str "#7a5cff"), (ui_js.str "#3db8ff")]) (ui_js.mod (ui_qml.env_get qmlContext scopeObject locals "index") (ui_js.num 6.0)))
-
-pub def handle_clicked_19 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t2 = ui_js.new_obj
-  ui_js.obj_put _q_t2 "station" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "id")
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.str "radio"), (ui_js.Val.Obj _q_t2)])
-  ui_js.Val.Undef
-
-pub def _q_comp_14 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TileCard_14 = ui_core.create "TileCard" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_TileCard_14
-  _ = ui_core.declare_required item_TileCard_14 "modelData" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare_required item_TileCard_14 "index" "int" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_TileCard_14
-  ui_core.bind item_TileCard_14 "width" (fn () -> ui_js.Val = bind_width_15 qmlContext item_TileCard_14)
-  ui_core.bind item_TileCard_14 "title" (fn () -> ui_js.Val = bind_title_16 qmlContext item_TileCard_14)
-  ui_core.bind item_TileCard_14 "subtitle" (fn () -> ui_js.Val = bind_subtitle_17 qmlContext item_TileCard_14)
-  ui_core.bind item_TileCard_14 "tint" (fn () -> ui_js.Val = bind_tint_18 qmlContext item_TileCard_14)
-  ui_core.on item_TileCard_14 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_19 qmlContext item_TileCard_14 arguments)
-  ui_core.defer_bindings_end
-  item_TileCard_14
-
-pub def bind_data__20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Api") "homeCache")
-
-pub def handle_completed_21 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "data_"))
-    _ = (ui_qml.env_call qmlContext scopeObject locals "load" [])
-  ui_js.Val.Undef
-
-pub def bind_visible_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")))
-
-pub def bind_visible_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")))
-
-pub def bind_model_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")
-    _q_t4 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_") "eras")
-  else
-    _q_t4 = (ui_js.arr [])
-  _q_t4
-
-pub def bind_visible_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")))
-
-pub def bind_visible_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")))
-
-pub def bind_model_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_")
-    _q_t5 = (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "browse") "data_") "genres")
-  else
-    _q_t5 = (ui_js.arr [])
-  _q_t5
-
-pub def handle_actionClicked_28 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.str "radio")])
-  ui_js.Val.Undef
-
-pub def bind_model_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "radioShelf") "take" [(ui_js.get (ui_js.get_idx (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "radioStations" [])]) (ui_js.num 0.0)) "stations")])
+def view3 -> ui.Entry
+  ui.Widget "TileCard"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.required "index" "int" (dataValue.num 0.0)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "radioShelf") "cardWidth")
+    ui.live "title" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
+    ui.live "subtitle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "about")
+    ui.live "tint" fn (s:ui.Scope) -> ui.Value
+      (dataValue.get_idx (dataValue.arr [(dataValue.str "#ff4500"), (dataValue.str "#ff8a3d"), (dataValue.str "#ff5f7e"), (dataValue.str "#d36cff"), (dataValue.str "#7a5cff"), (dataValue.str "#3db8ff")]) (dataValue.mod (ui.lookup s "index") (dataValue.num 6.0)))
+    ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _q_t2 = dataValue.new_obj
+      dataValue.obj_put _q_t2 "station" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "radio"), (dataValue.object _q_t2)])
+      dataValue.undefined
 
 pub def build_BrowseSections buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_BrowseSections_0 = ui_core.begin_root "BrowseSections" "ColumnLayout" buildRequest
-  ui_core.set_ctx_root qmlContext item_BrowseSections_0
-  ui_core.set_id qmlContext "browse" item_BrowseSections_0
-  _ = ui_core.declare item_BrowseSections_0 "data_" "var" (ui_js.Val.Undef)
-  ui_core.declare_method item_BrowseSections_0 "load" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_load_0 qmlContext item_BrowseSections_0 invocation.args)
-  item_SectionHeader_1 = ui_core.child "SectionHeader" qmlContext item_BrowseSections_0
-  item_HorizontalShelf_2 = ui_core.child "HorizontalShelf" qmlContext item_BrowseSections_0
-  ui_core.set_id qmlContext "eraShelf" item_HorizontalShelf_2
-  item_Repeater_3 = ui_core.child "Repeater" qmlContext item_HorizontalShelf_2
-  _q_o5 = ui_js.raw_ref (ui_core.component "TileCard" qmlContext _q_comp_3)
-  item_SectionHeader_6 = ui_core.child "SectionHeader" qmlContext item_BrowseSections_0
-  item_HorizontalShelf_7 = ui_core.child "HorizontalShelf" qmlContext item_BrowseSections_0
-  ui_core.set_id qmlContext "genreShelf" item_HorizontalShelf_7
-  item_Repeater_8 = ui_core.child "Repeater" qmlContext item_HorizontalShelf_7
-  _q_o10 = ui_js.raw_ref (ui_core.component "TileCard" qmlContext _q_comp_8)
-  item_SectionHeader_11 = ui_core.child "SectionHeader" qmlContext item_BrowseSections_0
-  item_HorizontalShelf_12 = ui_core.child "HorizontalShelf" qmlContext item_BrowseSections_0
-  ui_core.set_id qmlContext "radioShelf" item_HorizontalShelf_12
-  item_Repeater_13 = ui_core.child "Repeater" qmlContext item_HorizontalShelf_12
-  _q_o15 = ui_js.raw_ref (ui_core.component "TileCard" qmlContext _q_comp_14)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_BrowseSections_0 "data_" (fn () -> ui_js.Val = bind_data__20 qmlContext item_BrowseSections_0)
-  _q_t3 = ui_core.attached item_BrowseSections_0 "Layout"
-  ui_core.set_value _q_t3 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_BrowseSections_0 "spacing" (ui_js.num 20.0)
-  ui_core.on item_BrowseSections_0 "completed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_completed_21 qmlContext item_BrowseSections_0 arguments)
-  ui_core.bind item_SectionHeader_1 "visible" (fn () -> ui_js.Val = bind_visible_22 qmlContext item_SectionHeader_1)
-  ui_core.set_value item_SectionHeader_1 "title" (ui_js.str "Browse by era")
-  ui_core.set_value item_HorizontalShelf_2 "albums" (ui_js.bool false)
-  ui_core.bind item_HorizontalShelf_2 "visible" (fn () -> ui_js.Val = bind_visible_23 qmlContext item_HorizontalShelf_2)
-  ui_core.set_value item_HorizontalShelf_2 "minCardWidth" (ui_js.num 150.0)
-  ui_core.set_value item_HorizontalShelf_2 "spacing" (ui_js.num 14.0)
-  ui_core.bind item_Repeater_3 "model" (fn () -> ui_js.Val = bind_model_24 qmlContext item_Repeater_3)
-  ui_core.set_value item_Repeater_3 "delegate" (ui_js.ref _q_o5)
-  ui_core.bind item_SectionHeader_6 "visible" (fn () -> ui_js.Val = bind_visible_25 qmlContext item_SectionHeader_6)
-  ui_core.set_value item_SectionHeader_6 "title" (ui_js.str "Browse by genre")
-  ui_core.set_value item_HorizontalShelf_7 "albums" (ui_js.bool false)
-  ui_core.bind item_HorizontalShelf_7 "visible" (fn () -> ui_js.Val = bind_visible_26 qmlContext item_HorizontalShelf_7)
-  ui_core.set_value item_HorizontalShelf_7 "minCardWidth" (ui_js.num 200.0)
-  ui_core.set_value item_HorizontalShelf_7 "spacing" (ui_js.num 14.0)
-  ui_core.bind item_Repeater_8 "model" (fn () -> ui_js.Val = bind_model_27 qmlContext item_Repeater_8)
-  ui_core.set_value item_Repeater_8 "delegate" (ui_js.ref _q_o10)
-  ui_core.set_value item_SectionHeader_11 "title" (ui_js.str "Reddit radio")
-  ui_core.set_value item_SectionHeader_11 "action" (ui_js.str "ALL STATIONS")
-  ui_core.on item_SectionHeader_11 "actionClicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_actionClicked_28 qmlContext item_SectionHeader_11 arguments)
-  ui_core.set_value item_HorizontalShelf_12 "albums" (ui_js.bool false)
-  ui_core.set_value item_HorizontalShelf_12 "minCardWidth" (ui_js.num 200.0)
-  ui_core.set_value item_HorizontalShelf_12 "spacing" (ui_js.num 14.0)
-  ui_core.set_value item_HorizontalShelf_12 "maxRows" (ui_js.num 1.0)
-  ui_core.bind item_Repeater_13 "model" (fn () -> ui_js.Val = bind_model_29 qmlContext item_Repeater_13)
-  ui_core.set_value item_Repeater_13 "delegate" (ui_js.ref _q_o15)
-  ui_core.defer_bindings_end
-  item_BrowseSections_0
+  ui.mount "BrowseSections" buildRequest view4
+
+def view4 -> ui.Entry
+  ui.Widget "ColumnLayout"
+    ui.id "browse"
+    ui.property "data_" "var" (dataValue.undefined)
+    ui.method "load" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "call" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Backend") "home" []), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = browse_loadCallback context scopeObject locals invocation.args)), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = browse_loadCallback2 context scopeObject locals invocation.args))])
+      dataValue.undefined
+    ui.live "data_" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Api") "homeCache")
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.num "spacing" 20.0
+    ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "data_"))
+        _ = (dataValue.invoke context scopeObject locals "load" [])
+      dataValue.undefined
+    ui.Widget "SectionHeader"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
+      ui.text "title" "Browse by era"
+    ui.Widget "HorizontalShelf"
+      ui.id "eraShelf"
+      ui.flag "albums" false
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
+      ui.num "minCardWidth" 150.0
+      ui.num "spacing" 14.0
+      ui.Widget "Repeater"
+        ui.live "model" fn (s:ui.Scope) -> ui.Value
+          mut _q_t4 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "browse") "data_")
+            _q_t4 = (dataValue.get (dataValue.get (ui.lookup s "browse") "data_") "eras")
+          else
+            _q_t4 = (dataValue.arr [])
+          _q_t4
+        ui.delegate "delegate" "TileCard" buildTileCard_delegate
+    ui.Widget "SectionHeader"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
+      ui.text "title" "Browse by genre"
+    ui.Widget "HorizontalShelf"
+      ui.id "genreShelf"
+      ui.flag "albums" false
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "browse") "data_")))
+      ui.num "minCardWidth" 200.0
+      ui.num "spacing" 14.0
+      ui.Widget "Repeater"
+        ui.live "model" fn (s:ui.Scope) -> ui.Value
+          mut _q_t5 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "browse") "data_")
+            _q_t5 = (dataValue.get (dataValue.get (ui.lookup s "browse") "data_") "genres")
+          else
+            _q_t5 = (dataValue.arr [])
+          _q_t5
+        ui.delegate "delegate" "TileCard" buildTileCard_delegate2
+    ui.Widget "SectionHeader"
+      ui.text "title" "Reddit radio"
+      ui.text "action" "ALL STATIONS"
+      ui.action "actionClicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "open" [(dataValue.str "radio")]))
+    ui.Widget "HorizontalShelf"
+      ui.id "radioShelf"
+      ui.flag "albums" false
+      ui.num "minCardWidth" 200.0
+      ui.num "spacing" 14.0
+      ui.num "maxRows" 1.0
+      ui.Widget "Repeater"
+        ui.live "model" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "radioShelf") "take" [(dataValue.get (dataValue.get_idx (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "Backend") "radioStations" [])]) (dataValue.num 0.0)) "stations")])
+        ui.delegate "delegate" "TileCard" buildTileCard_delegate3
 
 pub def register -> ()
   ui_items.init

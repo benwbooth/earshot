@@ -1,79 +1,43 @@
 ## Generated from ui/Icon.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_color_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_implicitWidth_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "size")
-
-pub def bind_implicitHeight_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "size")
-
-pub def bind_anchors_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "name")
-    _q_t0 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Theme") "icon" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "name")])
-  else
-    _q_t0 = (ui_js.str "")
-  _q_t0
-
-pub def bind_sourceSize_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "size" [(ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "size") (ui_js.num 2.0)), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "size") (ui_js.num 2.0))])
-
-pub def bind_anchors_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_source_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "image")
-
-pub def bind_colorizationColor_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "root") "color")
 
 pub def build_Icon buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Icon_0 = ui_core.begin_root "Icon" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_Icon_0
-  ui_core.set_id qmlContext "root" item_Icon_0
-  _ = ui_core.declare item_Icon_0 "name" "string" (ui_js.str "")
-  _ = ui_core.declare item_Icon_0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare item_Icon_0 "size" "int" (ui_js.num 0.0)
-  item_Image_1 = ui_core.child "Image" qmlContext item_Icon_0
-  ui_core.set_id qmlContext "image" item_Image_1
-  item_MultiEffect_2 = ui_core.child "MultiEffect" qmlContext item_Icon_0
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Icon_0 "color" (fn () -> ui_js.Val = bind_color_0 qmlContext item_Icon_0)
-  ui_core.set_value item_Icon_0 "size" (ui_js.num 20.0)
-  ui_core.bind item_Icon_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_1 qmlContext item_Icon_0)
-  ui_core.bind item_Icon_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_2 qmlContext item_Icon_0)
-  ui_core.bind_sub item_Image_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_3 qmlContext item_Image_1)
-  ui_core.bind item_Image_1 "source" (fn () -> ui_js.Val = bind_source_4 qmlContext item_Image_1)
-  ui_core.bind item_Image_1 "sourceSize" (fn () -> ui_js.Val = bind_sourceSize_5 qmlContext item_Image_1)
-  ui_core.set_value item_Image_1 "smooth" (ui_js.bool true)
-  ui_core.set_value item_Image_1 "visible" (ui_js.bool false)
-  ui_core.bind_sub item_MultiEffect_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_6 qmlContext item_MultiEffect_2)
-  ui_core.bind item_MultiEffect_2 "source" (fn () -> ui_js.Val = bind_source_7 qmlContext item_MultiEffect_2)
-  ui_core.set_value item_MultiEffect_2 "colorization" (ui_js.num 1.0)
-  ui_core.bind item_MultiEffect_2 "colorizationColor" (fn () -> ui_js.Val = bind_colorizationColor_8 qmlContext item_MultiEffect_2)
-  ui_core.set_value item_MultiEffect_2 "brightness" (ui_js.num 1.0)
-  ui_core.defer_bindings_end
-  item_Icon_0
+  ui.mount "Icon" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "root"
+    ui.property "name" "string" (dataValue.str "")
+    ui.property "color" "color" (dataValue.color 0)
+    ui.property "size" "int" (dataValue.num 0.0)
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+    ui.num "size" 20.0
+    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "size")
+    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "size")
+    ui.Widget "Image"
+      ui.id "image"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "source" fn (s:ui.Scope) -> ui.Value
+        mut _q_t0 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "root") "name")
+          _q_t0 = (dataValue.call_method (ui.lookup s "Theme") "icon" [(dataValue.get (ui.lookup s "root") "name")])
+        else
+          _q_t0 = (dataValue.str "")
+        _q_t0
+      ui.live "sourceSize" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Qt") "size" [(dataValue.mul (dataValue.get (ui.lookup s "root") "size") (dataValue.num 2.0)), (dataValue.mul (dataValue.get (ui.lookup s "root") "size") (dataValue.num 2.0))])
+      ui.flag "smooth" true
+      ui.flag "visible" false
+    ui.Widget "MultiEffect"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "image")
+      ui.num "colorization" 1.0
+      ui.live "colorizationColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "root") "color")
+      ui.num "brightness" 1.0
 
 pub def register -> ()
   ui_items.init

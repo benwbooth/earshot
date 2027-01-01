@@ -1,218 +1,106 @@
 ## Generated from ui/TileCard.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_tint_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent2")
-
-pub def bind_radius_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "radius")
-
-pub def bind_orientation_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Gradient") "Horizontal")
-
-pub def bind_color_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-    _q_t0 = (ui_js.num 1.5)
+pub def Column_anchors_rightMargin context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t2 = dataValue.undefined
+  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "tile") "image") (dataValue.str ""))
+    _q_t2 = (dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "tile") "height") (dataValue.num 0.7))
   else
-    _q_t0 = (ui_js.num 1.9)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "darker" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "tint"), _q_t0])
-
-pub def bind_color_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-    _q_t1 = (ui_js.num 2.4)
-  else
-    _q_t1 = (ui_js.num 3.0)
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "darker" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "tint"), _q_t1])
-
-pub def bind_cursorShape_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_tapped_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "tile") "clicked" [])
-  ui_js.Val.Undef
-
-pub def bind_visible_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "image") (ui_js.str ""))
-
-pub def bind_width_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "height") (ui_js.num 0.82))
-
-pub def bind_height_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "width")
-
-pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 0.18))
-
-pub def bind_anchors_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_anchors_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 0.12))
-
-pub def bind_source_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "image")
-
-pub def bind_seed_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "title")
-
-pub def bind_anchors_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "left")
-
-pub def bind_anchors_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "image") (ui_js.str ""))
-    _q_t2 = (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "height") (ui_js.num 0.7))
-  else
-    _q_t2 = (ui_js.num 16.0)
+    _q_t2 = (dataValue.num 16.0)
   _q_t2
 
-pub def bind_width_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontLarge") (dataValue.num 2.0))
 
-pub def bind_text_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "title")
-
-pub def bind_font_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontLarge") (ui_js.num 2.0))
-
-pub def bind_font_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "Bold")
-
-pub def bind_wrapMode_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
-
-pub def bind_width_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
-
-pub def bind_visible_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "text") (ui_js.str ""))
-
-pub def bind_text_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tile") "subtitle")
-
-pub def bind_color_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.75)])
-
-pub def bind_font_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_wrapMode_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
 pub def build_TileCard buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TileCard_0 = ui_core.begin_root "TileCard" "Rectangle" buildRequest
-  ui_core.set_ctx_root qmlContext item_TileCard_0
-  ui_core.set_id qmlContext "tile" item_TileCard_0
-  _ = ui_core.declare item_TileCard_0 "title" "string" (ui_js.str "")
-  _ = ui_core.declare item_TileCard_0 "subtitle" "string" (ui_js.str "")
-  _ = ui_core.declare item_TileCard_0 "image" "string" (ui_js.str "")
-  _ = ui_core.declare item_TileCard_0 "tint" "color" (ui_js.color 0)
-  ui_core.declare_signal item_TileCard_0 "clicked" []
-  item_Gradient_1 = ui_core.child "Gradient" qmlContext item_TileCard_0
-  item_GradientStop_2 = ui_core.child "GradientStop" qmlContext item_Gradient_1
-  item_GradientStop_3 = ui_core.child "GradientStop" qmlContext item_Gradient_1
-  item_HoverHandler_4 = ui_core.child "HoverHandler" qmlContext item_TileCard_0
-  ui_core.set_id qmlContext "hover" item_HoverHandler_4
-  item_TapHandler_5 = ui_core.child "TapHandler" qmlContext item_TileCard_0
-  item_Cover_6 = ui_core.child "Cover" qmlContext item_TileCard_0
-  item_Column_7 = ui_core.child "Column" qmlContext item_TileCard_0
-  item_Text_8 = ui_core.child "Text" qmlContext item_Column_7
-  item_Text_9 = ui_core.child "Text" qmlContext item_Column_7
-  ui_core.defer_bindings_begin
-  ui_core.bind item_TileCard_0 "tint" (fn () -> ui_js.Val = bind_tint_0 qmlContext item_TileCard_0)
-  ui_core.set_value item_TileCard_0 "implicitHeight" (ui_js.num 96.0)
-  ui_core.bind item_TileCard_0 "radius" (fn () -> ui_js.Val = bind_radius_1 qmlContext item_TileCard_0)
-  ui_core.set_value item_TileCard_0 "clip" (ui_js.bool true)
-  ui_core.set_value item_TileCard_0 "gradient" (ui_js.ref item_Gradient_1)
-  ui_core.bind item_Gradient_1 "orientation" (fn () -> ui_js.Val = bind_orientation_2 qmlContext item_Gradient_1)
-  ui_core.set_value item_GradientStop_2 "position" (ui_js.num 0.0)
-  ui_core.bind item_GradientStop_2 "color" (fn () -> ui_js.Val = bind_color_3 qmlContext item_GradientStop_2)
-  ui_core.set_value item_GradientStop_3 "position" (ui_js.num 1.0)
-  ui_core.bind item_GradientStop_3 "color" (fn () -> ui_js.Val = bind_color_4 qmlContext item_GradientStop_3)
-  ui_core.bind item_HoverHandler_4 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_5 qmlContext item_HoverHandler_4)
-  ui_core.on item_TapHandler_5 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_6 qmlContext item_TapHandler_5 arguments)
-  ui_core.bind item_Cover_6 "visible" (fn () -> ui_js.Val = bind_visible_7 qmlContext item_Cover_6)
-  ui_items.mark_explicit_w item_Cover_6
-  ui_core.bind item_Cover_6 "width" (fn () -> ui_js.Val = bind_width_8 qmlContext item_Cover_6)
-  ui_items.mark_explicit_h item_Cover_6
-  ui_core.bind item_Cover_6 "height" (fn () -> ui_js.Val = bind_height_9 qmlContext item_Cover_6)
-  ui_core.bind_sub item_Cover_6 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_Cover_6)
-  ui_core.bind_sub item_Cover_6 "anchors" "rightMargin" (fn () -> ui_js.Val = bind_anchors_11 qmlContext item_Cover_6)
-  ui_core.bind_sub item_Cover_6 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_12 qmlContext item_Cover_6)
-  ui_core.bind_sub item_Cover_6 "anchors" "bottomMargin" (fn () -> ui_js.Val = bind_anchors_13 qmlContext item_Cover_6)
-  ui_core.set_value item_Cover_6 "rotation" (ui_js.num 18.0)
-  ui_core.set_value item_Cover_6 "radius" (ui_js.num 8.0)
-  ui_core.bind item_Cover_6 "source" (fn () -> ui_js.Val = bind_source_14 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "seed" (fn () -> ui_js.Val = bind_seed_15 qmlContext item_Cover_6)
-  ui_core.bind_sub item_Column_7 "anchors" "left" (fn () -> ui_js.Val = bind_anchors_16 qmlContext item_Column_7)
-  ui_core.bind_sub item_Column_7 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_17 qmlContext item_Column_7)
-  ui_core.set_sub item_Column_7 "anchors" "margins" (ui_js.num 16.0)
-  ui_core.bind_sub item_Column_7 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_18 qmlContext item_Column_7)
-  ui_core.bind_sub item_Column_7 "anchors" "rightMargin" (fn () -> ui_js.Val = bind_anchors_19 qmlContext item_Column_7)
-  ui_core.set_value item_Column_7 "spacing" (ui_js.num 4.0)
-  ui_items.mark_explicit_w item_Text_8
-  ui_core.bind item_Text_8 "width" (fn () -> ui_js.Val = bind_width_20 qmlContext item_Text_8)
-  ui_core.bind item_Text_8 "text" (fn () -> ui_js.Val = bind_text_21 qmlContext item_Text_8)
-  ui_core.set_value item_Text_8 "color" (ui_js.str "#ffffff")
-  ui_core.bind_sub item_Text_8 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_22 qmlContext item_Text_8)
-  ui_core.bind_sub item_Text_8 "font" "weight" (fn () -> ui_js.Val = bind_font_23 qmlContext item_Text_8)
-  ui_core.bind item_Text_8 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_24 qmlContext item_Text_8)
-  ui_items.mark_explicit_w item_Text_9
-  ui_core.bind item_Text_9 "width" (fn () -> ui_js.Val = bind_width_25 qmlContext item_Text_9)
-  ui_core.bind item_Text_9 "visible" (fn () -> ui_js.Val = bind_visible_26 qmlContext item_Text_9)
-  ui_core.bind item_Text_9 "text" (fn () -> ui_js.Val = bind_text_27 qmlContext item_Text_9)
-  ui_core.bind item_Text_9 "color" (fn () -> ui_js.Val = bind_color_28 qmlContext item_Text_9)
-  ui_core.bind_sub item_Text_9 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_29 qmlContext item_Text_9)
-  ui_core.bind item_Text_9 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_30 qmlContext item_Text_9)
-  ui_core.defer_bindings_end
-  item_TileCard_0
+  ui.mount "TileCard" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.id "tile"
+    ui.property "title" "string" (dataValue.str "")
+    ui.property "subtitle" "string" (dataValue.str "")
+    ui.property "image" "string" (dataValue.str "")
+    ui.property "tint" "color" (dataValue.color 0)
+    ui.signal "clicked" []
+    ui.live "tint" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent2")
+    ui.num "implicitHeight" 96.0
+    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
+    ui.flag "clip" true
+    ui.reference "gradient" 1
+    ui.Widget "Gradient"
+      ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
+      ui.Widget "GradientStop"
+        ui.num "position" 0.0
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t0 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+            _q_t0 = (dataValue.num 1.5)
+          else
+            _q_t0 = (dataValue.num 1.9)
+          (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "tile") "tint"), _q_t0])
+      ui.Widget "GradientStop"
+        ui.num "position" 1.0
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t1 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+            _q_t1 = (dataValue.num 2.4)
+          else
+            _q_t1 = (dataValue.num 3.0)
+          (dataValue.call_method (ui.lookup s "Qt") "darker" [(dataValue.get (ui.lookup s "tile") "tint"), _q_t1])
+    ui.Widget "HoverHandler"
+      ui.id "hover"
+      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+    ui.Widget "TapHandler"
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "tile") "clicked" []))
+    ui.Widget "Cover"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "tile") "image") (dataValue.str ""))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (ui.lookup s "tile") "height") (dataValue.num 0.82))
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.neg (ui.lookup s "width")) (dataValue.num 0.18)) "anchors"
+      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+      ui.live "bottomMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.neg (ui.lookup s "width")) (dataValue.num 0.12)) "anchors"
+      ui.num "rotation" 18.0
+      ui.num "radius" 8.0
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "image")
+      ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "title")
+    ui.Widget "Column"
+      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.value "margins" (dataValue.num 16.0) "anchors"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.bind "rightMargin" Column_anchors_rightMargin "anchors"
+      ui.num "spacing" 4.0
+      ui.Widget "Text"
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "title")
+        ui.text "color" "#ffffff"
+        ui.bind "pixelSize" Text_font_pixelSize "font"
+        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
+        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+      ui.Widget "Text"
+        ui.explicit "width"
+        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (ui.lookup s "text") (dataValue.str ""))
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tile") "subtitle")
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.75)])
+        ui.bind "pixelSize" Text_font_pixelSize2 "font"
+        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
 
 pub def register -> ()
   ui_items.init

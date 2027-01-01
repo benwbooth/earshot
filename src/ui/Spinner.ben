@@ -1,115 +1,67 @@
 ## Generated from ui/Spinner.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_running_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "visible")
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "alpha" [(dataValue.get (dataValue.lookup context scopeObject locals "spinner") "color"), (dataValue.num 0.2)])
 
-pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
-
-pub def handle_colorChanged_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "arc") "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def handle_thicknessChanged_3 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "arc") "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_radius_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0))
-
-pub def bind_border_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "thickness")
-
-pub def bind_border_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "alpha" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "color"), (ui_js.num 0.2)])
-
-pub def bind_anchors_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def handle_paint_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "ctx" (ui_qml.env_call qmlContext scopeObject locals "getContext" [(ui_js.str "2d")])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "reset" [])
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "lineWidth" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "thickness"))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "ctx") "strokeStyle" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "color"))
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "beginPath" [])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "arc" [(ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)), (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)), (ui_js.div (ui_js.sub (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_qml.env_get qmlContext scopeObject locals "width"), (ui_qml.env_get qmlContext scopeObject locals "height")]) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "thickness")) (ui_js.num 2.0)), (ui_js.mul (ui_js.neg (ui_js.num 0.75)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI")), (ui_js.mul (ui_js.neg (ui_js.num 0.25)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Math") "PI"))])
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "ctx") "stroke" [])
-  ui_js.Val.Undef
-
-pub def handle_widthChanged_10 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def handle_heightChanged_11 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "requestPaint" [])
-  ui_js.Val.Undef
-
-pub def bind_loops_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Animation") "Infinite")
-
-pub def bind_running_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "spinner") "running")
+pub def arc_paint context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "ctx" (dataValue.invoke context scopeObject locals "getContext" [(dataValue.str "2d")])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "reset" [])
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "lineWidth" (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "thickness"))
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "ctx") "strokeStyle" (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "color"))
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "beginPath" [])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "arc" [(dataValue.div (dataValue.lookup context scopeObject locals "width") (dataValue.num 2.0)), (dataValue.div (dataValue.lookup context scopeObject locals "height") (dataValue.num 2.0)), (dataValue.div (dataValue.sub (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "width"), (dataValue.lookup context scopeObject locals "height")]) (dataValue.get (dataValue.lookup context scopeObject locals "spinner") "thickness")) (dataValue.num 2.0)), (dataValue.mul (dataValue.neg (dataValue.num 0.75)) (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI")), (dataValue.mul (dataValue.neg (dataValue.num 0.25)) (dataValue.get (dataValue.lookup context scopeObject locals "Math") "PI"))])
+  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "ctx") "stroke" [])
+  dataValue.undefined
 
 pub def build_Spinner buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Spinner_0 = ui_core.begin_root "Spinner" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_Spinner_0
-  ui_core.set_id qmlContext "spinner" item_Spinner_0
-  _ = ui_core.declare item_Spinner_0 "running" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_Spinner_0 "color" "color" (ui_js.color 0)
-  _ = ui_core.declare item_Spinner_0 "thickness" "real" (ui_js.num 0.0)
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_Spinner_0
-  item_Canvas_2 = ui_core.child "Canvas" qmlContext item_Spinner_0
-  ui_core.set_id qmlContext "arc" item_Canvas_2
-  item_RotationAnimator_3 = ui_core.child "RotationAnimator" qmlContext item_Canvas_2
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Spinner_0 "running" (fn () -> ui_js.Val = bind_running_0 qmlContext item_Spinner_0)
-  ui_core.bind item_Spinner_0 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Spinner_0)
-  ui_core.set_value item_Spinner_0 "thickness" (ui_js.num 3.0)
-  ui_core.set_value item_Spinner_0 "implicitWidth" (ui_js.num 40.0)
-  ui_core.set_value item_Spinner_0 "implicitHeight" (ui_js.num 40.0)
-  ui_core.on item_Spinner_0 "colorChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_colorChanged_2 qmlContext item_Spinner_0 arguments)
-  ui_core.on item_Spinner_0 "thicknessChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_thicknessChanged_3 qmlContext item_Spinner_0 arguments)
-  ui_core.bind_sub item_Rectangle_1 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_4 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "radius" (fn () -> ui_js.Val = bind_radius_5 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Rectangle_1 "color" (ui_js.str "transparent")
-  ui_core.bind_sub item_Rectangle_1 "border" "width" (fn () -> ui_js.Val = bind_border_6 qmlContext item_Rectangle_1)
-  ui_core.bind_sub item_Rectangle_1 "border" "color" (fn () -> ui_js.Val = bind_border_7 qmlContext item_Rectangle_1)
-  ui_core.bind_sub item_Canvas_2 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_8 qmlContext item_Canvas_2)
-  ui_core.on item_Canvas_2 "paint" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_paint_9 qmlContext item_Canvas_2 arguments)
-  ui_core.on item_Canvas_2 "widthChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_widthChanged_10 qmlContext item_Canvas_2 arguments)
-  ui_core.on item_Canvas_2 "heightChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_heightChanged_11 qmlContext item_Canvas_2 arguments)
-  ui_core.set_value item_RotationAnimator_3 "from" (ui_js.num 0.0)
-  ui_core.set_value item_RotationAnimator_3 "to" (ui_js.num 360.0)
-  ui_core.set_value item_RotationAnimator_3 "duration" (ui_js.num 800.0)
-  ui_core.bind item_RotationAnimator_3 "loops" (fn () -> ui_js.Val = bind_loops_12 qmlContext item_RotationAnimator_3)
-  ui_core.bind item_RotationAnimator_3 "running" (fn () -> ui_js.Val = bind_running_13 qmlContext item_RotationAnimator_3)
-  ui_core.set_value item_RotationAnimator_3 "target" (ui_js.ref item_Canvas_2)
-  ui_core.set_value item_RotationAnimator_3 "property" (ui_js.str "rotation")
-  ui_core.defer_bindings_end
-  item_Spinner_0
+  ui.mount "Spinner" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "spinner"
+    ui.property "running" "bool" (dataValue.bool false)
+    ui.property "color" "color" (dataValue.color 0)
+    ui.property "thickness" "real" (dataValue.num 0.0)
+    ui.live "running" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "visible")
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
+    ui.num "thickness" 3.0
+    ui.num "implicitWidth" 40.0
+    ui.num "implicitHeight" 40.0
+    ui.action "colorChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "arc") "requestPaint" []))
+    ui.action "thicknessChanged" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "arc") "requestPaint" []))
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "width") (dataValue.num 2.0))
+      ui.text "color" "transparent"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "spinner") "thickness") "border"
+      ui.bind "color" Rectangle_border_color "border"
+    ui.Widget "Canvas"
+      ui.id "arc"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.on "paint" arc_paint
+      ui.on "widthChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+        dataValue.undefined
+      ui.on "heightChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.invoke context scopeObject locals "requestPaint" [])
+        dataValue.undefined
+      ui.Widget "RotationAnimator"
+        ui.num "from" 0.0
+        ui.num "to" 360.0
+        ui.num "duration" 800.0
+        ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
+        ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "spinner") "running")
+        ui.reference "target" 2
+        ui.text "property" "rotation"
 
 pub def register -> ()
   ui_items.init

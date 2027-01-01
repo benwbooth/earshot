@@ -1,105 +1,55 @@
 ## Generated from ui/SectionHeader.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_text_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "header") "title")
-
-pub def bind_color_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_font_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontTitle")
-
-pub def bind_font_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "Bold")
-
-pub def bind_elide_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideRight")
-
-pub def bind_visible_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "header") "action") (ui_js.str ""))
-
-pub def bind_text_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "header") "action")
-
-pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "mouse") "containsMouse")
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-  else
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
-  _q_t3
-
-pub def bind_font_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_font_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_cursorShape_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_clicked_12 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "header") "actionClicked" [])
-  ui_js.Val.Undef
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
 pub def build_SectionHeader buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SectionHeader_0 = ui_core.begin_root "SectionHeader" "RowLayout" buildRequest
-  ui_core.set_ctx_root qmlContext item_SectionHeader_0
-  ui_core.set_id qmlContext "header" item_SectionHeader_0
-  _ = ui_core.declare item_SectionHeader_0 "title" "string" (ui_js.str "")
-  _ = ui_core.declare item_SectionHeader_0 "action" "string" (ui_js.str "")
-  ui_core.declare_signal item_SectionHeader_0 "actionClicked" []
-  item_Text_1 = ui_core.child "Text" qmlContext item_SectionHeader_0
-  item_Text_2 = ui_core.child "Text" qmlContext item_SectionHeader_0
-  item_MouseArea_3 = ui_core.child "MouseArea" qmlContext item_Text_2
-  ui_core.set_id qmlContext "mouse" item_MouseArea_3
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SectionHeader_0 "action" (ui_js.str "")
-  _q_t0 = ui_core.attached item_SectionHeader_0 "Layout"
-  ui_core.set_value _q_t0 "fillWidth" (ui_js.bool true)
-  _q_t1 = ui_core.attached item_SectionHeader_0 "Layout"
-  ui_core.set_value _q_t1 "topMargin" (ui_js.num 12.0)
-  ui_core.set_value item_SectionHeader_0 "spacing" (ui_js.num 12.0)
-  _q_t2 = ui_core.attached item_Text_1 "Layout"
-  ui_core.set_value _q_t2 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Text_1 "text" (fn () -> ui_js.Val = bind_text_0 qmlContext item_Text_1)
-  ui_core.bind item_Text_1 "color" (fn () -> ui_js.Val = bind_color_1 qmlContext item_Text_1)
-  ui_core.bind_sub item_Text_1 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_2 qmlContext item_Text_1)
-  ui_core.bind_sub item_Text_1 "font" "weight" (fn () -> ui_js.Val = bind_font_3 qmlContext item_Text_1)
-  ui_core.bind item_Text_1 "elide" (fn () -> ui_js.Val = bind_elide_4 qmlContext item_Text_1)
-  ui_core.bind item_Text_2 "visible" (fn () -> ui_js.Val = bind_visible_5 qmlContext item_Text_2)
-  ui_core.bind item_Text_2 "text" (fn () -> ui_js.Val = bind_text_6 qmlContext item_Text_2)
-  ui_core.bind item_Text_2 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_Text_2)
-  ui_core.bind_sub item_Text_2 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_8 qmlContext item_Text_2)
-  ui_core.bind_sub item_Text_2 "font" "weight" (fn () -> ui_js.Val = bind_font_9 qmlContext item_Text_2)
-  ui_core.bind_sub item_MouseArea_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_MouseArea_3)
-  ui_core.set_value item_MouseArea_3 "hoverEnabled" (ui_js.bool true)
-  ui_core.bind item_MouseArea_3 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_11 qmlContext item_MouseArea_3)
-  ui_core.on item_MouseArea_3 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_12 qmlContext item_MouseArea_3 arguments)
-  ui_core.defer_bindings_end
-  item_SectionHeader_0
+  ui.mount "SectionHeader" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "RowLayout"
+    ui.id "header"
+    ui.property "title" "string" (dataValue.str "")
+    ui.property "action" "string" (dataValue.str "")
+    ui.signal "actionClicked" []
+    ui.text "action" ""
+    ui.num "spacing" 12.0
+    ui.Widget "Text"
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "header") "title")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontTitle") "font"
+      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
+      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
+    ui.Widget "Text"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "header") "action") (dataValue.str ""))
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "header") "action")
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t3 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "mouse") "containsMouse")
+          _q_t3 = (dataValue.get (ui.lookup s "Theme") "text")
+        else
+          _q_t3 = (dataValue.get (ui.lookup s "Theme") "textMuted")
+        _q_t3
+      ui.bind "pixelSize" Text_font_pixelSize "font"
+      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+      ui.Widget "MouseArea"
+        ui.id "mouse"
+        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.flag "hoverEnabled" true
+        ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "header") "actionClicked" []))
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.Attached "Layout"
+      ui.num "topMargin" 12.0
+      ui.Attached "Layout"
+        ui.flag "fillWidth" true
 
 pub def register -> ()
   ui_items.init

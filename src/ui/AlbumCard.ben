@@ -1,442 +1,280 @@
 ## Generated from ui/AlbumCard.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_seed_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "title")
-
-pub def bind_playingThis_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "albumId") (ui_js.str ""))
-  if ui_js.truthy _q_t0
-    _q_t0 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Player") "playingAlbum" [(ui_qml.env_get qmlContext scopeObject locals "albumId")])
-  _q_t0
-
-pub def bind_listMode_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Api") "albumList")
-
-pub def bind_textX_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    _q_t1 = (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "x") (ui_qml.env_get qmlContext scopeObject locals "thumb")) (ui_js.num 14.0))
+pub def Rectangle_anchors_margins context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t6 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "card") "listMode")
+    _q_t6 = (dataValue.neg (dataValue.num 4.0))
   else
-    _q_t1 = (ui_js.num 0.0)
-  _q_t1
-
-pub def bind_textWidth_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    mut _q_t3 = ui_js.Val.Undef
-    if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "playable")
-      _q_t3 = (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "playButton") "width") (ui_js.num 16.0))
-    else
-      _q_t3 = (ui_js.num 8.0)
-    _q_t2 = (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_qml.env_get qmlContext scopeObject locals "textX")) _q_t3)
-  else
-    _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "width")
-  _q_t2
-
-pub def bind_textY_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    _q_t4 = (ui_js.div (ui_js.sub (ui_js.sub (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleText") "implicitHeight")) (ui_js.num 4.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "subtitleText") "implicitHeight")) (ui_js.num 2.0))
-  else
-    _q_t4 = (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "height") (ui_js.num 12.0))
-  _q_t4
-
-pub def bind_implicitHeight_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    _q_t5 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.add (ui_qml.env_get qmlContext scopeObject locals "thumb") (ui_js.num 16.0)), (ui_js.add (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleText") "implicitHeight") (ui_js.num 4.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "subtitleText") "implicitHeight")) (ui_js.num 16.0))])
-  else
-    _q_t5 = (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "height") (ui_js.num 12.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleText") "implicitHeight")) (ui_js.num 4.0)) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "subtitleText") "implicitHeight")) (ui_js.num 8.0))
-  _q_t5
-
-pub def bind_cursorShape_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_tapped_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "card") "clicked" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t6 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t6 = (ui_js.neg (ui_js.num 4.0))
-  else
-    _q_t6 = (ui_js.neg (ui_js.num 10.0))
+    _q_t6 = (dataValue.neg (dataValue.num 10.0))
   _q_t6
 
-pub def bind_radius_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "radius") (ui_js.num 2.0))
+pub def titleText_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontBody") (dataValue.num 1.0))
 
-pub def bind_color_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "surfaceHover")
-  else
-    _q_t7 = (ui_js.str "transparent")
-  _q_t7
-
-pub def bind_x_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t8 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t8 = (ui_js.num 8.0)
-  else
-    _q_t8 = (ui_js.num 0.0)
-  _q_t8
-
-pub def bind_y_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t9 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t9 = (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 2.0))
-  else
-    _q_t9 = (ui_js.num 0.0)
-  _q_t9
-
-pub def bind_width_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "thumb")
-  else
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
-  _q_t10
-
-pub def bind_height_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "width")
-
-pub def bind_source_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "image")
-
-pub def bind_seed_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "seed")
-
-pub def bind_radius_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t11 = (ui_js.num 6.0)
-  else
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "radius")
-  _q_t11
-
-pub def bind_round_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "round")
-
-pub def bind_placeholderIcon_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "placeholderIcon")
-
-pub def bind_visible_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playable")
-
-pub def bind_iconName_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playingThis")
-  if ui_js.truthy _q_t12
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "busy")
-  mut _q_t13 = ui_js.Val.Undef
-  if ui_js.truthy _q_t12
-    _q_t13 = (ui_js.str "pause")
-  else
-    _q_t13 = (ui_js.str "play")
-  _q_t13
-
-pub def bind_iconSize_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t14 = (ui_js.num 16.0)
-  else
-    _q_t14 = (ui_js.num 20.0)
-  _q_t14
-
-pub def bind_tip_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t15 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playingThis")
-  if ui_js.truthy _q_t15
-    _q_t15 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "busy")
-  mut _q_t16 = ui_js.Val.Undef
-  if ui_js.truthy _q_t15
-    _q_t16 = (ui_js.str "Pause")
-  else
-    _q_t16 = (ui_js.str "Play")
-  _q_t16
-
-pub def bind_x_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t17 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t17 = (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "width") (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 8.0))
-  else
-    _q_t17 = (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "width") (ui_qml.env_get qmlContext scopeObject locals "width")) (ui_js.num 10.0))
-  _q_t17
-
-pub def bind_y_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t18 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode")
-    _q_t18 = (ui_js.div (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 2.0))
-  else
-    mut _q_t19 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-    if not (ui_js.truthy _q_t19)
-      _q_t19 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playingThis")
-    mut _q_t20 = ui_js.Val.Undef
-    if ui_js.truthy _q_t19
-      _q_t20 = (ui_js.num 10.0)
-    else
-      _q_t20 = (ui_js.num 2.0)
-    _q_t18 = (ui_js.sub (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "height") (ui_qml.env_get qmlContext scopeObject locals "height")) _q_t20)
-  _q_t18
-
-pub def bind_opacity_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  if not (ui_js.truthy _q_t21)
-    _q_t21 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playingThis")
-  mut _q_t22 = ui_js.Val.Undef
-  if ui_js.truthy _q_t21
-    _q_t22 = (ui_js.num 1.0)
-  else
-    _q_t22 = (ui_js.num 0.0)
-  _q_t22
-
-pub def handle_clicked_29 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t23 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "playingThis")
-    _q_t23 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Player") "toggle" [])
-  else
-    _q_t23 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "card") "playClicked" [])
-  _ = _q_t23
-  ui_js.Val.Undef
-
-pub def bind_enabled_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode"))
-
-pub def bind_x_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "textX")
-
-pub def bind_y_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "textY")
-
-pub def bind_width_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "textWidth")
-
-pub def bind_text_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "title")
-
-pub def bind_color_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_font_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontBody") (ui_js.num 1.0))
-
-pub def bind_font_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_wrapMode_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
-
-pub def bind_horizontalAlignment_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t24 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "round")
-  if ui_js.truthy _q_t24
-    _q_t24 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode"))
-  mut _q_t25 = ui_js.Val.Undef
-  if ui_js.truthy _q_t24
-    _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-  else
-    _q_t25 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignLeft")
-  _q_t25
-
-pub def bind_x_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "textX")
-
-pub def bind_y_41 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleText") "y") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "titleText") "height")) (ui_js.num 4.0))
-
-pub def bind_width_42 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "textWidth")
-
-pub def bind_text_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "subtitle")
-
-pub def bind_color_44 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
-
-pub def bind_font_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_wrapMode_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
-
-pub def bind_horizontalAlignment_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t26 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "round")
-  if ui_js.truthy _q_t26
-    _q_t26 = (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "card") "listMode"))
-  mut _q_t27 = ui_js.Val.Undef
-  if ui_js.truthy _q_t26
-    _q_t27 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
-  else
-    _q_t27 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignLeft")
-  _q_t27
+pub def subtitleText_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
 pub def build_AlbumCard buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_AlbumCard_0 = ui_core.begin_root "AlbumCard" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "card" item_AlbumCard_0
-  _ = ui_core.declare item_AlbumCard_0 "title" "string" (ui_js.str "")
-  _ = ui_core.declare item_AlbumCard_0 "subtitle" "string" (ui_js.str "")
-  _ = ui_core.declare item_AlbumCard_0 "image" "string" (ui_js.str "")
-  _ = ui_core.declare item_AlbumCard_0 "seed" "string" (ui_js.str "")
-  _ = ui_core.declare item_AlbumCard_0 "round" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AlbumCard_0 "playable" "bool" (ui_js.bool false)
-  _ = ui_core.declare item_AlbumCard_0 "placeholderIcon" "string" (ui_js.str "")
-  _ = ui_core.declare item_AlbumCard_0 "albumId" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_AlbumCard_0 "playingThis" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_AlbumCard_0 "listMode" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_AlbumCard_0 "thumb" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_AlbumCard_0 "textX" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_AlbumCard_0 "textWidth" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_AlbumCard_0 "textY" "real" (ui_js.num 0.0)
-  ui_core.declare_signal item_AlbumCard_0 "clicked" []
-  ui_core.declare_signal item_AlbumCard_0 "playClicked" []
-  item_HoverHandler_1 = ui_core.child "HoverHandler" qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "hover" item_HoverHandler_1
-  item_TapHandler_2 = ui_core.child "TapHandler" qmlContext item_AlbumCard_0
-  item_Rectangle_3 = ui_core.child "Rectangle" qmlContext item_AlbumCard_0
-  item_Behavior_4 = ui_core.child "Behavior" qmlContext item_Rectangle_3
-  item_ColorAnimation_5 = ui_core.child "ColorAnimation" qmlContext item_Behavior_4
-  item_Cover_6 = ui_core.child "Cover" qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "art" item_Cover_6
-  item_IconButton_7 = ui_core.child "IconButton" qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "playButton" item_IconButton_7
-  item_Behavior_8 = ui_core.child "Behavior" qmlContext item_IconButton_7
-  item_NumberAnimation_9 = ui_core.child "NumberAnimation" qmlContext item_Behavior_8
-  item_Behavior_10 = ui_core.child "Behavior" qmlContext item_IconButton_7
-  item_NumberAnimation_11 = ui_core.child "NumberAnimation" qmlContext item_Behavior_10
-  item_Text_12 = ui_core.child "Text" qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "titleText" item_Text_12
-  item_Text_13 = ui_core.child "Text" qmlContext item_AlbumCard_0
-  ui_core.set_id qmlContext "subtitleText" item_Text_13
-  ui_core.defer_bindings_begin
-  ui_core.bind item_AlbumCard_0 "seed" (fn () -> ui_js.Val = bind_seed_0 qmlContext item_AlbumCard_0)
-  ui_core.set_value item_AlbumCard_0 "round" (ui_js.bool false)
-  ui_core.set_value item_AlbumCard_0 "playable" (ui_js.bool true)
-  ui_core.set_value item_AlbumCard_0 "placeholderIcon" (ui_js.str "album")
-  ui_core.set_value item_AlbumCard_0 "albumId" (ui_js.str "")
-  ui_core.bind item_AlbumCard_0 "playingThis" (fn () -> ui_js.Val = bind_playingThis_1 qmlContext item_AlbumCard_0)
-  ui_core.bind item_AlbumCard_0 "listMode" (fn () -> ui_js.Val = bind_listMode_2 qmlContext item_AlbumCard_0)
-  ui_core.set_value item_AlbumCard_0 "thumb" (ui_js.num 56.0)
-  ui_core.bind item_AlbumCard_0 "textX" (fn () -> ui_js.Val = bind_textX_3 qmlContext item_AlbumCard_0)
-  ui_core.bind item_AlbumCard_0 "textWidth" (fn () -> ui_js.Val = bind_textWidth_4 qmlContext item_AlbumCard_0)
-  ui_core.bind item_AlbumCard_0 "textY" (fn () -> ui_js.Val = bind_textY_5 qmlContext item_AlbumCard_0)
-  ui_core.bind item_AlbumCard_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_6 qmlContext item_AlbumCard_0)
-  ui_core.bind item_HoverHandler_1 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_7 qmlContext item_HoverHandler_1)
-  ui_core.on item_TapHandler_2 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_8 qmlContext item_TapHandler_2 arguments)
-  ui_core.bind_sub item_Rectangle_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_9 qmlContext item_Rectangle_3)
-  ui_core.bind_sub item_Rectangle_3 "anchors" "margins" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "radius" (fn () -> ui_js.Val = bind_radius_11 qmlContext item_Rectangle_3)
-  ui_core.bind item_Rectangle_3 "color" (fn () -> ui_js.Val = bind_color_12 qmlContext item_Rectangle_3)
-  ui_core.set_value item_ColorAnimation_5 "duration" (ui_js.num 120.0)
-  ui_core.set_value item_Behavior_4 "animation" (ui_js.ref item_ColorAnimation_5)
-  ui_core.set_value item_ColorAnimation_5 "target" (ui_js.ref item_Rectangle_3)
-  ui_core.set_value item_ColorAnimation_5 "property" (ui_js.str "color")
-  ui_core.bind item_Cover_6 "x" (fn () -> ui_js.Val = bind_x_13 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "y" (fn () -> ui_js.Val = bind_y_14 qmlContext item_Cover_6)
-  ui_items.mark_explicit_w item_Cover_6
-  ui_core.bind item_Cover_6 "width" (fn () -> ui_js.Val = bind_width_15 qmlContext item_Cover_6)
-  ui_items.mark_explicit_h item_Cover_6
-  ui_core.bind item_Cover_6 "height" (fn () -> ui_js.Val = bind_height_16 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "source" (fn () -> ui_js.Val = bind_source_17 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "seed" (fn () -> ui_js.Val = bind_seed_18 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "radius" (fn () -> ui_js.Val = bind_radius_19 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "round" (fn () -> ui_js.Val = bind_round_20 qmlContext item_Cover_6)
-  ui_core.bind item_Cover_6 "placeholderIcon" (fn () -> ui_js.Val = bind_placeholderIcon_21 qmlContext item_Cover_6)
-  ui_core.bind item_IconButton_7 "visible" (fn () -> ui_js.Val = bind_visible_22 qmlContext item_IconButton_7)
-  ui_core.set_value item_IconButton_7 "filled" (ui_js.bool true)
-  ui_core.bind item_IconButton_7 "iconName" (fn () -> ui_js.Val = bind_iconName_23 qmlContext item_IconButton_7)
-  ui_core.bind item_IconButton_7 "iconSize" (fn () -> ui_js.Val = bind_iconSize_24 qmlContext item_IconButton_7)
-  ui_core.bind item_IconButton_7 "tip" (fn () -> ui_js.Val = bind_tip_25 qmlContext item_IconButton_7)
-  ui_core.bind item_IconButton_7 "x" (fn () -> ui_js.Val = bind_x_26 qmlContext item_IconButton_7)
-  ui_core.bind item_IconButton_7 "y" (fn () -> ui_js.Val = bind_y_27 qmlContext item_IconButton_7)
-  ui_core.bind item_IconButton_7 "opacity" (fn () -> ui_js.Val = bind_opacity_28 qmlContext item_IconButton_7)
-  ui_core.on item_IconButton_7 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_29 qmlContext item_IconButton_7 arguments)
-  ui_core.set_value item_NumberAnimation_9 "duration" (ui_js.num 140.0)
-  ui_core.set_value item_Behavior_8 "animation" (ui_js.ref item_NumberAnimation_9)
-  ui_core.set_value item_NumberAnimation_9 "target" (ui_js.ref item_IconButton_7)
-  ui_core.set_value item_NumberAnimation_9 "property" (ui_js.str "opacity")
-  ui_core.bind item_Behavior_10 "enabled" (fn () -> ui_js.Val = bind_enabled_30 qmlContext item_Behavior_10)
-  ui_core.set_value item_NumberAnimation_11 "duration" (ui_js.num 140.0)
-  ui_core.set_value item_Behavior_10 "animation" (ui_js.ref item_NumberAnimation_11)
-  ui_core.set_value item_NumberAnimation_11 "target" (ui_js.ref item_IconButton_7)
-  ui_core.set_value item_NumberAnimation_11 "property" (ui_js.str "y")
-  ui_core.bind item_Text_12 "x" (fn () -> ui_js.Val = bind_x_31 qmlContext item_Text_12)
-  ui_core.bind item_Text_12 "y" (fn () -> ui_js.Val = bind_y_32 qmlContext item_Text_12)
-  ui_items.mark_explicit_w item_Text_12
-  ui_core.bind item_Text_12 "width" (fn () -> ui_js.Val = bind_width_33 qmlContext item_Text_12)
-  ui_core.bind item_Text_12 "text" (fn () -> ui_js.Val = bind_text_34 qmlContext item_Text_12)
-  ui_core.bind item_Text_12 "color" (fn () -> ui_js.Val = bind_color_35 qmlContext item_Text_12)
-  ui_core.bind_sub item_Text_12 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_36 qmlContext item_Text_12)
-  ui_core.bind_sub item_Text_12 "font" "weight" (fn () -> ui_js.Val = bind_font_37 qmlContext item_Text_12)
-  ui_core.bind item_Text_12 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_38 qmlContext item_Text_12)
-  ui_core.bind item_Text_12 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_39 qmlContext item_Text_12)
-  ui_core.bind item_Text_13 "x" (fn () -> ui_js.Val = bind_x_40 qmlContext item_Text_13)
-  ui_core.bind item_Text_13 "y" (fn () -> ui_js.Val = bind_y_41 qmlContext item_Text_13)
-  ui_items.mark_explicit_w item_Text_13
-  ui_core.bind item_Text_13 "width" (fn () -> ui_js.Val = bind_width_42 qmlContext item_Text_13)
-  ui_core.bind item_Text_13 "text" (fn () -> ui_js.Val = bind_text_43 qmlContext item_Text_13)
-  ui_core.bind item_Text_13 "color" (fn () -> ui_js.Val = bind_color_44 qmlContext item_Text_13)
-  ui_core.bind_sub item_Text_13 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_45 qmlContext item_Text_13)
-  ui_core.bind item_Text_13 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_46 qmlContext item_Text_13)
-  ui_core.bind item_Text_13 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_47 qmlContext item_Text_13)
-  ui_core.defer_bindings_end
-  item_AlbumCard_0
+  ui.mount "AlbumCard" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "card"
+    ui.property "title" "string" (dataValue.str "")
+    ui.property "subtitle" "string" (dataValue.str "")
+    ui.property "image" "string" (dataValue.str "")
+    ui.property "seed" "string" (dataValue.str "")
+    ui.property "round" "bool" (dataValue.bool false)
+    ui.property "playable" "bool" (dataValue.bool false)
+    ui.property "placeholderIcon" "string" (dataValue.str "")
+    ui.property "albumId" "string" (dataValue.str "")
+    ui.readonly "playingThis" "bool" (dataValue.bool false)
+    ui.readonly "listMode" "bool" (dataValue.bool false)
+    ui.readonly "thumb" "int" (dataValue.num 0.0)
+    ui.readonly "textX" "real" (dataValue.num 0.0)
+    ui.readonly "textWidth" "real" (dataValue.num 0.0)
+    ui.readonly "textY" "real" (dataValue.num 0.0)
+    ui.signal "clicked" []
+    ui.signal "playClicked" []
+    ui.live "seed" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "title")
+    ui.flag "round" false
+    ui.flag "playable" true
+    ui.text "placeholderIcon" "album"
+    ui.text "albumId" ""
+    ui.live "playingThis" fn (s:ui.Scope) -> ui.Value
+      mut _q_t0 = (dataValue.sne (ui.lookup s "albumId") (dataValue.str ""))
+      if dataValue.truthy _q_t0
+        _q_t0 = (dataValue.call_method (ui.lookup s "Player") "playingAlbum" [(ui.lookup s "albumId")])
+      _q_t0
+    ui.live "listMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Api") "albumList")
+    ui.num "thumb" 56.0
+    ui.live "textX" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        _q_t1 = (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "art") "x") (ui.lookup s "thumb")) (dataValue.num 14.0))
+      else
+        _q_t1 = (dataValue.num 0.0)
+      _q_t1
+    ui.live "textWidth" fn (s:ui.Scope) -> ui.Value
+      mut _q_t2 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        mut _q_t3 = dataValue.undefined
+        if dataValue.truthy (ui.lookup s "playable")
+          _q_t3 = (dataValue.add (dataValue.get (ui.lookup s "playButton") "width") (dataValue.num 16.0))
+        else
+          _q_t3 = (dataValue.num 8.0)
+        _q_t2 = (dataValue.sub (dataValue.sub (ui.lookup s "width") (ui.lookup s "textX")) _q_t3)
+      else
+        _q_t2 = (ui.lookup s "width")
+      _q_t2
+    ui.live "textY" fn (s:ui.Scope) -> ui.Value
+      mut _q_t4 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        _q_t4 = (dataValue.div (dataValue.sub (dataValue.sub (dataValue.sub (ui.lookup s "height") (dataValue.get (ui.lookup s "titleText") "implicitHeight")) (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 2.0))
+      else
+        _q_t4 = (dataValue.add (dataValue.get (ui.lookup s "art") "height") (dataValue.num 12.0))
+      _q_t4
+    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+      mut _q_t5 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        _q_t5 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.add (ui.lookup s "thumb") (dataValue.num 16.0)), (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "titleText") "implicitHeight") (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 16.0))])
+      else
+        _q_t5 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "art") "height") (dataValue.num 12.0)) (dataValue.get (ui.lookup s "titleText") "implicitHeight")) (dataValue.num 4.0)) (dataValue.get (ui.lookup s "subtitleText") "implicitHeight")) (dataValue.num 8.0))
+      _q_t5
+    ui.Widget "HoverHandler"
+      ui.id "hover"
+      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+    ui.Widget "TapHandler"
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "card") "clicked" []))
+    ui.Widget "Rectangle"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.bind "margins" Rectangle_anchors_margins "anchors"
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "Theme") "radius") (dataValue.num 2.0))
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        mut _q_t7 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+          _q_t7 = (dataValue.get (ui.lookup s "Theme") "surfaceHover")
+        else
+          _q_t7 = (dataValue.str "transparent")
+        _q_t7
+      ui.Widget "Behavior"
+        ui.reference "animation" 5
+        ui.Widget "ColorAnimation"
+          ui.num "duration" 120.0
+          ui.reference "target" 3
+          ui.text "property" "color"
+    ui.Widget "Cover"
+      ui.id "art"
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        mut _q_t8 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t8 = (dataValue.num 8.0)
+        else
+          _q_t8 = (dataValue.num 0.0)
+        _q_t8
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        mut _q_t9 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t9 = (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "card") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+        else
+          _q_t9 = (dataValue.num 0.0)
+        _q_t9
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        mut _q_t10 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t10 = (dataValue.get (ui.lookup s "card") "thumb")
+        else
+          _q_t10 = (dataValue.get (ui.lookup s "parent") "width")
+        _q_t10
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+      ui.live "source" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "image")
+      ui.live "seed" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "seed")
+      ui.live "radius" fn (s:ui.Scope) -> ui.Value
+        mut _q_t11 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t11 = (dataValue.num 6.0)
+        else
+          _q_t11 = (dataValue.get (ui.lookup s "Theme") "radius")
+        _q_t11
+      ui.live "round" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "round")
+      ui.live "placeholderIcon" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "placeholderIcon")
+    ui.Widget "IconButton"
+      ui.id "playButton"
+      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "playable")
+      ui.flag "filled" true
+      ui.live "iconName" fn (s:ui.Scope) -> ui.Value
+        mut _q_t12 = (dataValue.get (ui.lookup s "card") "playingThis")
+        if dataValue.truthy _q_t12
+          _q_t12 = (dataValue.get (ui.lookup s "Player") "busy")
+        mut _q_t13 = dataValue.undefined
+        if dataValue.truthy _q_t12
+          _q_t13 = (dataValue.str "pause")
+        else
+          _q_t13 = (dataValue.str "play")
+        _q_t13
+      ui.live "iconSize" fn (s:ui.Scope) -> ui.Value
+        mut _q_t14 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t14 = (dataValue.num 16.0)
+        else
+          _q_t14 = (dataValue.num 20.0)
+        _q_t14
+      ui.live "tip" fn (s:ui.Scope) -> ui.Value
+        mut _q_t15 = (dataValue.get (ui.lookup s "card") "playingThis")
+        if dataValue.truthy _q_t15
+          _q_t15 = (dataValue.get (ui.lookup s "Player") "busy")
+        mut _q_t16 = dataValue.undefined
+        if dataValue.truthy _q_t15
+          _q_t16 = (dataValue.str "Pause")
+        else
+          _q_t16 = (dataValue.str "Play")
+        _q_t16
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        mut _q_t17 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t17 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "card") "width") (ui.lookup s "width")) (dataValue.num 8.0))
+        else
+          _q_t17 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "art") "width") (ui.lookup s "width")) (dataValue.num 10.0))
+        _q_t17
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        mut _q_t18 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "card") "listMode")
+          _q_t18 = (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "card") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+        else
+          mut _q_t19 = (dataValue.get (ui.lookup s "hover") "hovered")
+          if not (dataValue.truthy _q_t19)
+            _q_t19 = (dataValue.get (ui.lookup s "card") "playingThis")
+          mut _q_t20 = dataValue.undefined
+          if dataValue.truthy _q_t19
+            _q_t20 = (dataValue.num 10.0)
+          else
+            _q_t20 = (dataValue.num 2.0)
+          _q_t18 = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "art") "height") (ui.lookup s "height")) _q_t20)
+        _q_t18
+      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+        mut _q_t21 = (dataValue.get (ui.lookup s "hover") "hovered")
+        if not (dataValue.truthy _q_t21)
+          _q_t21 = (dataValue.get (ui.lookup s "card") "playingThis")
+        mut _q_t22 = dataValue.undefined
+        if dataValue.truthy _q_t21
+          _q_t22 = (dataValue.num 1.0)
+        else
+          _q_t22 = (dataValue.num 0.0)
+        _q_t22
+      ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t23 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "card") "playingThis")
+          _q_t23 = (dataValue.call_method (dataValue.lookup context scopeObject locals "Player") "toggle" [])
+        else
+          _q_t23 = (dataValue.call_method (dataValue.lookup context scopeObject locals "card") "playClicked" [])
+        _ = _q_t23
+        dataValue.undefined
+      ui.Widget "Behavior"
+        ui.reference "animation" 9
+        ui.Widget "NumberAnimation"
+          ui.num "duration" 140.0
+          ui.reference "target" 7
+          ui.text "property" "opacity"
+      ui.Widget "Behavior"
+        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
+        ui.reference "animation" 11
+        ui.Widget "NumberAnimation"
+          ui.num "duration" 140.0
+          ui.reference "target" 7
+          ui.text "property" "y"
+    ui.Widget "Text"
+      ui.id "titleText"
+      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textX")
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textY")
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textWidth")
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "title")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      ui.bind "pixelSize" titleText_font_pixelSize "font"
+      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+      ui.live "horizontalAlignment" fn (s:ui.Scope) -> ui.Value
+        mut _q_t24 = (dataValue.get (ui.lookup s "card") "round")
+        if dataValue.truthy _q_t24
+          _q_t24 = (dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
+        mut _q_t25 = dataValue.undefined
+        if dataValue.truthy _q_t24
+          _q_t25 = (dataValue.get (ui.lookup s "Text") "AlignHCenter")
+        else
+          _q_t25 = (dataValue.get (ui.lookup s "Text") "AlignLeft")
+        _q_t25
+    ui.Widget "Text"
+      ui.id "subtitleText"
+      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textX")
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "titleText") "y") (dataValue.get (ui.lookup s "titleText") "height")) (dataValue.num 4.0))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "textWidth")
+      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "card") "subtitle")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textMuted")
+      ui.bind "pixelSize" subtitleText_font_pixelSize "font"
+      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+      ui.live "horizontalAlignment" fn (s:ui.Scope) -> ui.Value
+        mut _q_t26 = (dataValue.get (ui.lookup s "card") "round")
+        if dataValue.truthy _q_t26
+          _q_t26 = (dataValue.lnot (dataValue.get (ui.lookup s "card") "listMode"))
+        mut _q_t27 = dataValue.undefined
+        if dataValue.truthy _q_t26
+          _q_t27 = (dataValue.get (ui.lookup s "Text") "AlignHCenter")
+        else
+          _q_t27 = (dataValue.get (ui.lookup s "Text") "AlignLeft")
+        _q_t27
 
 pub def register -> ()
   ui_items.init

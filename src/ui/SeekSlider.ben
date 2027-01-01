@@ -1,213 +1,119 @@
 ## Generated from ui/SeekSlider.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_focusPolicy_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "NoFocus")
-
-pub def bind_x_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "leftPadding")
-
-pub def bind_y_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "topPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableHeight") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))
-
-pub def bind_width_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableWidth")
-
-pub def bind_height_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "hovered")
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "pressed")
-  mut _q_t1 = ui_js.Val.Undef
-  if ui_js.truthy _q_t0
-    _q_t1 = (ui_js.num 6.0)
-  else
-    _q_t1 = (ui_js.num 4.0)
-  _q_t1
-
-pub def bind_radius_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0))
-
-pub def bind_color_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 1.0), (ui_js.num 0.14)])
-
-pub def bind_width_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "visualPosition") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width"))
-
-pub def bind_height_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height")
-
-pub def bind_radius_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0))
-
-pub def bind_color_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "hovered")
-  if not (ui_js.truthy _q_t2)
-    _q_t2 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "pressed")
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy _q_t2
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
-  else
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-  _q_t3
-
-pub def bind_x_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "leftPadding") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "visualPosition") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableWidth"))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "topPadding") (ui_js.div (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableHeight") (ui_js.num 2.0))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "height") (ui_js.num 2.0)))
-
-pub def bind_visible_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "hovered")
-  if not (ui_js.truthy _q_t4)
-    _q_t4 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "pressed")
-  _q_t4
-
-pub def bind_visible_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "tip") (ui_js.str ""))
-  if ui_js.truthy _q_t5
-    mut _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "pressed")
-    if not (ui_js.truthy _q_t6)
-      _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "hovered")
-    _q_t5 = _q_t6
-  _q_t5
-
-pub def bind_x_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "leftPadding") (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "visualPosition") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "availableWidth"))) (ui_js.div (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.num 2.0)))
-
-pub def bind_y_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.neg (ui_qml.env_get qmlContext scopeObject locals "height")) (ui_js.num 6.0))
-
-pub def bind_width_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bubbleText") "implicitWidth") (ui_js.num 14.0))
-
-pub def bind_height_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "bubbleText") "implicitHeight") (ui_js.num 8.0))
-
-pub def bind_color_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "surfaceRaised")
-
-pub def bind_border_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "border")
-
-pub def bind_anchors_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_text_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "slider") "tip")
-
-pub def bind_color_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_font_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall")
-
-pub def bind_font_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_font_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t7 = ui_js.new_obj
-  ui_js.obj_put _q_t7 "tnum" (ui_js.num 1.0)
-  (ui_js.Val.Obj _q_t7)
+pub def bubbleText_font_features context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  _q_t7 = dataValue.new_obj
+  dataValue.obj_put _q_t7 "tnum" (dataValue.num 1.0)
+  (dataValue.object _q_t7)
 
 pub def build_SeekSlider buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_SeekSlider_0 = ui_core.begin_root "SeekSlider" "Slider" buildRequest
-  ui_core.set_ctx_root qmlContext item_SeekSlider_0
-  ui_core.set_id qmlContext "slider" item_SeekSlider_0
-  _ = ui_core.declare item_SeekSlider_0 "tip" "string" (ui_js.str "")
-  item_Rectangle_1 = ui_core.child "Rectangle" qmlContext item_SeekSlider_0
-  item_Behavior_2 = ui_core.child "Behavior" qmlContext item_Rectangle_1
-  item_NumberAnimation_3 = ui_core.child "NumberAnimation" qmlContext item_Behavior_2
-  item_Rectangle_4 = ui_core.child "Rectangle" qmlContext item_Rectangle_1
-  item_Rectangle_5 = ui_core.child "Rectangle" qmlContext item_SeekSlider_0
-  item_Rectangle_6 = ui_core.child "Rectangle" qmlContext item_SeekSlider_0
-  item_Text_7 = ui_core.child "Text" qmlContext item_Rectangle_6
-  ui_core.set_id qmlContext "bubbleText" item_Text_7
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_SeekSlider_0 "tip" (ui_js.str "")
-  ui_core.set_value item_SeekSlider_0 "hoverEnabled" (ui_js.bool true)
-  ui_core.bind item_SeekSlider_0 "focusPolicy" (fn () -> ui_js.Val = bind_focusPolicy_0 qmlContext item_SeekSlider_0)
-  ui_core.set_value item_SeekSlider_0 "implicitHeight" (ui_js.num 16.0)
-  ui_core.set_value item_SeekSlider_0 "padding" (ui_js.num 0.0)
-  ui_core.set_value item_SeekSlider_0 "background" (ui_js.ref item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "x" (fn () -> ui_js.Val = bind_x_1 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "y" (fn () -> ui_js.Val = bind_y_2 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_w item_Rectangle_1
-  ui_core.bind item_Rectangle_1 "width" (fn () -> ui_js.Val = bind_width_3 qmlContext item_Rectangle_1)
-  ui_items.mark_explicit_h item_Rectangle_1
-  ui_core.bind item_Rectangle_1 "height" (fn () -> ui_js.Val = bind_height_4 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "radius" (fn () -> ui_js.Val = bind_radius_5 qmlContext item_Rectangle_1)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_6 qmlContext item_Rectangle_1)
-  ui_core.set_value item_NumberAnimation_3 "duration" (ui_js.num 100.0)
-  ui_core.set_value item_Behavior_2 "animation" (ui_js.ref item_NumberAnimation_3)
-  ui_core.set_value item_NumberAnimation_3 "target" (ui_js.ref item_Rectangle_1)
-  ui_core.set_value item_NumberAnimation_3 "property" (ui_js.str "height")
-  ui_items.mark_explicit_w item_Rectangle_4
-  ui_core.bind item_Rectangle_4 "width" (fn () -> ui_js.Val = bind_width_7 qmlContext item_Rectangle_4)
-  ui_items.mark_explicit_h item_Rectangle_4
-  ui_core.bind item_Rectangle_4 "height" (fn () -> ui_js.Val = bind_height_8 qmlContext item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "radius" (fn () -> ui_js.Val = bind_radius_9 qmlContext item_Rectangle_4)
-  ui_core.bind item_Rectangle_4 "color" (fn () -> ui_js.Val = bind_color_10 qmlContext item_Rectangle_4)
-  ui_core.set_value item_SeekSlider_0 "handle" (ui_js.ref item_Rectangle_5)
-  ui_core.bind item_Rectangle_5 "x" (fn () -> ui_js.Val = bind_x_11 qmlContext item_Rectangle_5)
-  ui_core.bind item_Rectangle_5 "y" (fn () -> ui_js.Val = bind_y_12 qmlContext item_Rectangle_5)
-  ui_items.mark_explicit_w item_Rectangle_5
-  ui_core.set_value item_Rectangle_5 "width" (ui_js.num 14.0)
-  ui_items.mark_explicit_h item_Rectangle_5
-  ui_core.set_value item_Rectangle_5 "height" (ui_js.num 14.0)
-  ui_core.set_value item_Rectangle_5 "radius" (ui_js.num 7.0)
-  ui_core.set_value item_Rectangle_5 "color" (ui_js.str "#ffffff")
-  ui_core.bind item_Rectangle_5 "visible" (fn () -> ui_js.Val = bind_visible_13 qmlContext item_Rectangle_5)
-  ui_core.bind item_Rectangle_6 "visible" (fn () -> ui_js.Val = bind_visible_14 qmlContext item_Rectangle_6)
-  ui_core.bind item_Rectangle_6 "x" (fn () -> ui_js.Val = bind_x_15 qmlContext item_Rectangle_6)
-  ui_core.bind item_Rectangle_6 "y" (fn () -> ui_js.Val = bind_y_16 qmlContext item_Rectangle_6)
-  ui_core.set_value item_Rectangle_6 "z" (ui_js.num 10.0)
-  ui_items.mark_explicit_w item_Rectangle_6
-  ui_core.bind item_Rectangle_6 "width" (fn () -> ui_js.Val = bind_width_17 qmlContext item_Rectangle_6)
-  ui_items.mark_explicit_h item_Rectangle_6
-  ui_core.bind item_Rectangle_6 "height" (fn () -> ui_js.Val = bind_height_18 qmlContext item_Rectangle_6)
-  ui_core.set_value item_Rectangle_6 "radius" (ui_js.num 6.0)
-  ui_core.bind item_Rectangle_6 "color" (fn () -> ui_js.Val = bind_color_19 qmlContext item_Rectangle_6)
-  ui_core.bind_sub item_Rectangle_6 "border" "color" (fn () -> ui_js.Val = bind_border_20 qmlContext item_Rectangle_6)
-  ui_core.bind_sub item_Text_7 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_21 qmlContext item_Text_7)
-  ui_core.bind item_Text_7 "text" (fn () -> ui_js.Val = bind_text_22 qmlContext item_Text_7)
-  ui_core.bind item_Text_7 "color" (fn () -> ui_js.Val = bind_color_23 qmlContext item_Text_7)
-  ui_core.bind_sub item_Text_7 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_24 qmlContext item_Text_7)
-  ui_core.bind_sub item_Text_7 "font" "weight" (fn () -> ui_js.Val = bind_font_25 qmlContext item_Text_7)
-  ui_core.bind_sub item_Text_7 "font" "features" (fn () -> ui_js.Val = bind_font_26 qmlContext item_Text_7)
-  ui_core.defer_bindings_end
-  item_SeekSlider_0
+  ui.mount "SeekSlider" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Slider"
+    ui.id "slider"
+    ui.property "tip" "string" (dataValue.str "")
+    ui.text "tip" ""
+    ui.flag "hoverEnabled" true
+    ui.live "focusPolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "NoFocus")
+    ui.num "implicitHeight" 16.0
+    ui.num "padding" 0.0
+    ui.reference "background" 1
+    ui.reference "handle" 5
+    ui.Widget "Rectangle"
+      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "leftPadding")
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "topPadding") (dataValue.div (dataValue.get (ui.lookup s "slider") "availableHeight") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
+      ui.explicit "width"
+      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "availableWidth")
+      ui.explicit "height"
+      ui.live "height" fn (s:ui.Scope) -> ui.Value
+        mut _q_t0 = (dataValue.get (ui.lookup s "slider") "hovered")
+        if not (dataValue.truthy _q_t0)
+          _q_t0 = (dataValue.get (ui.lookup s "slider") "pressed")
+        mut _q_t1 = dataValue.undefined
+        if dataValue.truthy _q_t0
+          _q_t1 = (dataValue.num 6.0)
+        else
+          _q_t1 = (dataValue.num 4.0)
+        _q_t1
+      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
+      ui.live "color" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.14)])
+      ui.Widget "Behavior"
+        ui.reference "animation" 3
+        ui.Widget "NumberAnimation"
+          ui.num "duration" 100.0
+          ui.reference "target" 1
+          ui.text "property" "height"
+      ui.Widget "Rectangle"
+        ui.explicit "width"
+        ui.live "width" fn (s:ui.Scope) -> ui.Value
+          (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "parent") "width"))
+        ui.explicit "height"
+        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
+        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t2 = (dataValue.get (ui.lookup s "slider") "hovered")
+          if not (dataValue.truthy _q_t2)
+            _q_t2 = (dataValue.get (ui.lookup s "slider") "pressed")
+          mut _q_t3 = dataValue.undefined
+          if dataValue.truthy _q_t2
+            _q_t3 = (dataValue.get (ui.lookup s "Theme") "accent")
+          else
+            _q_t3 = (dataValue.get (ui.lookup s "Theme") "text")
+          _q_t3
+    ui.Widget "Rectangle"
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "leftPadding") (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "slider") "availableWidth"))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+      ui.live "y" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "topPadding") (dataValue.div (dataValue.get (ui.lookup s "slider") "availableHeight") (dataValue.num 2.0))) (dataValue.div (ui.lookup s "height") (dataValue.num 2.0)))
+      ui.explicit "width"
+      ui.num "width" 14.0
+      ui.explicit "height"
+      ui.num "height" 14.0
+      ui.num "radius" 7.0
+      ui.text "color" "#ffffff"
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t4 = (dataValue.get (ui.lookup s "slider") "hovered")
+        if not (dataValue.truthy _q_t4)
+          _q_t4 = (dataValue.get (ui.lookup s "slider") "pressed")
+        _q_t4
+    ui.Widget "Rectangle"
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t5 = (dataValue.sne (dataValue.get (ui.lookup s "slider") "tip") (dataValue.str ""))
+        if dataValue.truthy _q_t5
+          mut _q_t6 = (dataValue.get (ui.lookup s "slider") "pressed")
+          if not (dataValue.truthy _q_t6)
+            _q_t6 = (dataValue.get (ui.lookup s "slider") "hovered")
+          _q_t5 = _q_t6
+        _q_t5
+      ui.live "x" fn (s:ui.Scope) -> ui.Value
+        (dataValue.sub (dataValue.add (dataValue.get (ui.lookup s "slider") "leftPadding") (dataValue.mul (dataValue.get (ui.lookup s "slider") "visualPosition") (dataValue.get (ui.lookup s "slider") "availableWidth"))) (dataValue.div (ui.lookup s "width") (dataValue.num 2.0)))
+      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.neg (ui.lookup s "height")) (dataValue.num 6.0))
+      ui.num "z" 10.0
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.add (dataValue.get (ui.lookup s "bubbleText") "implicitWidth") (dataValue.num 14.0))
+      ui.explicit "height"
+      ui.live "height" fn (s:ui.Scope) -> ui.Value
+        (dataValue.add (dataValue.get (ui.lookup s "bubbleText") "implicitHeight") (dataValue.num 8.0))
+      ui.num "radius" 6.0
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "surfaceRaised")
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "border") "border"
+      ui.Widget "Text"
+        ui.id "bubbleText"
+        ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "slider") "tip")
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
+        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+        ui.bind "features" bubbleText_font_features "font"
 
 pub def register -> ()
   ui_items.init

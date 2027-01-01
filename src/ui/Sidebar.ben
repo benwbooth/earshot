@@ -1,525 +1,341 @@
 ## Generated from ui/Sidebar.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_args_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t0 = ui_js.new_obj
-  (ui_js.Val.Obj _q_t0)
-
-pub def bind_selected_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Nav") "current") (ui_qml.env_get qmlContext scopeObject locals "page"))
-  if ui_js.truthy _q_t1
-    mut _q_t3 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "page") (ui_js.str "playlist"))
-    if ui_js.truthy _q_t3
-      _q_t3 = (ui_js.sne (ui_qml.env_get qmlContext scopeObject locals "page") (ui_js.str "service"))
-    mut _q_t2 = _q_t3
-    if not (ui_js.truthy _q_t2)
-      _q_t2 = (ui_js.seq (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Nav") "currentArgs") "id") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "args") "id"))
-    _q_t1 = _q_t2
-  _q_t1
-
-pub def bind_implicitHeight_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 36.0), (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "itemRow") "implicitHeight") (ui_js.num 12.0))])
-
-pub def bind_color_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "selected")
-    _q_t5 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "surfaceRaised")
+pub def Text_font_weight context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  mut _q_t12 = dataValue.undefined
+  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "item") "selected")
+    _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "Font") "DemiBold")
   else
-    mut _q_t6 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-      _q_t6 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "surface")
-    else
-      _q_t6 = (ui_js.str "transparent")
-    _q_t5 = _q_t6
-  _q_t5
-
-pub def bind_cursorShape_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Qt") "PointingHandCursor")
-
-pub def handle_tapped_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "page"), (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "args")])
-  ui_js.Val.Undef
-
-pub def bind_anchors_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_name_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "iconName")
-
-pub def bind_color_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t7 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "selected")
-    _q_t7 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "accent")
-  else
-    mut _q_t8 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-      _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-    else
-      _q_t8 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
-    _q_t7 = _q_t8
-  _q_t7
-
-pub def bind_text_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "label")
-
-pub def bind_color_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "selected")
-  if not (ui_js.truthy _q_t10)
-    _q_t10 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "hover") "hovered")
-  mut _q_t11 = ui_js.Val.Undef
-  if ui_js.truthy _q_t10
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-  else
-    _q_t11 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textMuted")
-  _q_t11
-
-pub def bind_font_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontBody")
-
-pub def bind_font_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t12 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "selected")
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-  else
-    _q_t12 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "Medium")
+    _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "Font") "Medium")
   _q_t12
 
-pub def bind_wrapMode_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "Wrap")
+pub def buildSidebar__NavItem_NavItem buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def bind_visible_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sne (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "detail") (ui_js.str ""))
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.id "item"
+    ui.property "iconName" "string" (dataValue.str "")
+    ui.property "label" "string" (dataValue.str "")
+    ui.property "page" "string" (dataValue.str "")
+    ui.property "args" "var" (dataValue.undefined)
+    ui.property "detail" "string" (dataValue.str "")
+    ui.property "coverSeed" "string" (dataValue.str "")
+    ui.readonly "selected" "bool" (dataValue.bool false)
+    ui.live "args" fn (s:ui.Scope) -> ui.Value
+      _q_t0 = dataValue.new_obj
+      (dataValue.object _q_t0)
+    ui.text "detail" ""
+    ui.text "coverSeed" ""
+    ui.live "selected" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = (dataValue.seq (dataValue.get (ui.lookup s "Nav") "current") (ui.lookup s "page"))
+      if dataValue.truthy _q_t1
+        mut _q_t3 = (dataValue.sne (ui.lookup s "page") (dataValue.str "playlist"))
+        if dataValue.truthy _q_t3
+          _q_t3 = (dataValue.sne (ui.lookup s "page") (dataValue.str "service"))
+        mut _q_t2 = _q_t3
+        if not (dataValue.truthy _q_t2)
+          _q_t2 = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "Nav") "currentArgs") "id") (dataValue.get (ui.lookup s "args") "id"))
+        _q_t1 = _q_t2
+      _q_t1
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
+    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 36.0), (dataValue.add (dataValue.get (ui.lookup s "itemRow") "implicitHeight") (dataValue.num 12.0))])
+    ui.num "radius" 8.0
+    ui.live "color" fn (s:ui.Scope) -> ui.Value
+      mut _q_t5 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "selected")
+        _q_t5 = (dataValue.get (ui.lookup s "Theme") "surfaceRaised")
+      else
+        mut _q_t6 = dataValue.undefined
+        if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+          _q_t6 = (dataValue.get (ui.lookup s "Theme") "surface")
+        else
+          _q_t6 = (dataValue.str "transparent")
+        _q_t5 = _q_t6
+      _q_t5
+    ui.Widget "HoverHandler"
+      ui.id "hover"
+      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+    ui.Widget "TapHandler"
+      ui.action "tapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "open" [(dataValue.get (ui.lookup s "item") "page"), (dataValue.get (ui.lookup s "item") "args")]))
+    ui.Widget "RowLayout"
+      ui.id "itemRow"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "leftMargin" (dataValue.num 12.0) "anchors"
+      ui.value "rightMargin" (dataValue.num 12.0) "anchors"
+      ui.num "spacing" 12.0
+      ui.Widget "Icon"
+        ui.live "name" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "iconName")
+        ui.num "size" 18.0
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t7 = dataValue.undefined
+          if dataValue.truthy (dataValue.get (ui.lookup s "item") "selected")
+            _q_t7 = (dataValue.get (ui.lookup s "Theme") "accent")
+          else
+            mut _q_t8 = dataValue.undefined
+            if dataValue.truthy (dataValue.get (ui.lookup s "hover") "hovered")
+              _q_t8 = (dataValue.get (ui.lookup s "Theme") "text")
+            else
+              _q_t8 = (dataValue.get (ui.lookup s "Theme") "textMuted")
+            _q_t7 = _q_t8
+          _q_t7
+      ui.Widget "Text"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "label")
+        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          mut _q_t10 = (dataValue.get (ui.lookup s "item") "selected")
+          if not (dataValue.truthy _q_t10)
+            _q_t10 = (dataValue.get (ui.lookup s "hover") "hovered")
+          mut _q_t11 = dataValue.undefined
+          if dataValue.truthy _q_t10
+            _q_t11 = (dataValue.get (ui.lookup s "Theme") "text")
+          else
+            _q_t11 = (dataValue.get (ui.lookup s "Theme") "textMuted")
+          _q_t11
+        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontBody") "font"
+        ui.bind "weight" Text_font_weight "font"
+        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
+      ui.Widget "Text"
+        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "item") "detail") (dataValue.str ""))
+        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "item") "detail")
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fontSmall") "font"
 
-pub def bind_text_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "item") "detail")
+pub def buildSidebar__NavItem_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view2
 
-pub def bind_color_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textFaint")
+def view2 -> ui.Entry
+  ui.Widget "Sidebar__NavItem"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.explicit "width"
+    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
+    ui.text "iconName" "playlist"
+    ui.live "label" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
+    ui.text "page" "playlist"
+    ui.live "args" fn (s:ui.Scope) -> ui.Value
+      _q_t13 = dataValue.new_obj
+      dataValue.obj_put _q_t13 "id" (dataValue.get (ui.lookup s "modelData") "id")
+      (dataValue.object _q_t13)
+    ui.live "detail" fn (s:ui.Scope) -> ui.Value
+      mut _q_t14 = dataValue.undefined
+      if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "modelData") "count") (dataValue.num 0.0))
+        _q_t14 = (dataValue.get (ui.lookup s "modelData") "count")
+      else
+        _q_t14 = (dataValue.str "")
+      _q_t14
 
-pub def bind_font_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall")
+pub def Text_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Rectangle_1 = ui_core.create "Rectangle" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Rectangle_1
-  ui_core.set_id qmlContext "item" item_Rectangle_1
-  _ = ui_core.declare item_Rectangle_1 "iconName" "string" (ui_js.str "")
-  _ = ui_core.declare item_Rectangle_1 "label" "string" (ui_js.str "")
-  _ = ui_core.declare item_Rectangle_1 "page" "string" (ui_js.str "")
-  _ = ui_core.declare item_Rectangle_1 "args" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_Rectangle_1 "detail" "string" (ui_js.str "")
-  _ = ui_core.declare item_Rectangle_1 "coverSeed" "string" (ui_js.str "")
-  _ = ui_core.declare_readonly item_Rectangle_1 "selected" "bool" (ui_js.bool false)
-  item_HoverHandler_2 = ui_core.child "HoverHandler" qmlContext item_Rectangle_1
-  ui_core.set_id qmlContext "hover" item_HoverHandler_2
-  item_TapHandler_3 = ui_core.child "TapHandler" qmlContext item_Rectangle_1
-  item_RowLayout_4 = ui_core.child "RowLayout" qmlContext item_Rectangle_1
-  ui_core.set_id qmlContext "itemRow" item_RowLayout_4
-  item_Icon_5 = ui_core.child "Icon" qmlContext item_RowLayout_4
-  item_Text_6 = ui_core.child "Text" qmlContext item_RowLayout_4
-  item_Text_7 = ui_core.child "Text" qmlContext item_RowLayout_4
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Rectangle_1 "args" (fn () -> ui_js.Val = bind_args_1 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Rectangle_1 "detail" (ui_js.str "")
-  ui_core.set_value item_Rectangle_1 "coverSeed" (ui_js.str "")
-  ui_core.bind item_Rectangle_1 "selected" (fn () -> ui_js.Val = bind_selected_2 qmlContext item_Rectangle_1)
-  _q_t4 = ui_core.attached item_Rectangle_1 "Layout"
-  ui_core.set_value _q_t4 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Rectangle_1 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_3 qmlContext item_Rectangle_1)
-  ui_core.set_value item_Rectangle_1 "radius" (ui_js.num 8.0)
-  ui_core.bind item_Rectangle_1 "color" (fn () -> ui_js.Val = bind_color_4 qmlContext item_Rectangle_1)
-  ui_core.bind item_HoverHandler_2 "cursorShape" (fn () -> ui_js.Val = bind_cursorShape_5 qmlContext item_HoverHandler_2)
-  ui_core.on item_TapHandler_3 "tapped" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_tapped_6 qmlContext item_TapHandler_3 arguments)
-  ui_core.bind_sub item_RowLayout_4 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_7 qmlContext item_RowLayout_4)
-  ui_core.set_sub item_RowLayout_4 "anchors" "leftMargin" (ui_js.num 12.0)
-  ui_core.set_sub item_RowLayout_4 "anchors" "rightMargin" (ui_js.num 12.0)
-  ui_core.set_value item_RowLayout_4 "spacing" (ui_js.num 12.0)
-  ui_core.bind item_Icon_5 "name" (fn () -> ui_js.Val = bind_name_8 qmlContext item_Icon_5)
-  ui_core.set_value item_Icon_5 "size" (ui_js.num 18.0)
-  ui_core.bind item_Icon_5 "color" (fn () -> ui_js.Val = bind_color_9 qmlContext item_Icon_5)
-  _q_t9 = ui_core.attached item_Text_6 "Layout"
-  ui_core.set_value _q_t9 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_Text_6 "text" (fn () -> ui_js.Val = bind_text_10 qmlContext item_Text_6)
-  ui_core.bind item_Text_6 "color" (fn () -> ui_js.Val = bind_color_11 qmlContext item_Text_6)
-  ui_core.bind_sub item_Text_6 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_12 qmlContext item_Text_6)
-  ui_core.bind_sub item_Text_6 "font" "weight" (fn () -> ui_js.Val = bind_font_13 qmlContext item_Text_6)
-  ui_core.bind item_Text_6 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_14 qmlContext item_Text_6)
-  ui_core.bind item_Text_7 "visible" (fn () -> ui_js.Val = bind_visible_15 qmlContext item_Text_7)
-  ui_core.bind item_Text_7 "text" (fn () -> ui_js.Val = bind_text_16 qmlContext item_Text_7)
-  ui_core.bind item_Text_7 "color" (fn () -> ui_js.Val = bind_color_17 qmlContext item_Text_7)
-  ui_core.bind_sub item_Text_7 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_18 qmlContext item_Text_7)
-  ui_core.defer_bindings_end
-  item_Rectangle_1
+pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
-pub def bind_width_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "ListView") "view") "width")
-
-pub def bind_label_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "name")
-
-pub def bind_args_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t13 = ui_js.new_obj
-  ui_js.obj_put _q_t13 "id" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "id")
-  (ui_js.Val.Obj _q_t13)
-
-pub def bind_detail_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t14 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "count") (ui_js.num 0.0))
-    _q_t14 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "count")
-  else
-    _q_t14 = (ui_js.str "")
-  _q_t14
-
-pub def _q_comp_19 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Sidebar__NavItem_29 = ui_core.create "Sidebar__NavItem" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_Sidebar__NavItem_29
-  _ = ui_core.declare_required item_Sidebar__NavItem_29 "modelData" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_items.mark_explicit_w item_Sidebar__NavItem_29
-  ui_core.bind item_Sidebar__NavItem_29 "width" (fn () -> ui_js.Val = bind_width_20 qmlContext item_Sidebar__NavItem_29)
-  ui_core.set_value item_Sidebar__NavItem_29 "iconName" (ui_js.str "playlist")
-  ui_core.bind item_Sidebar__NavItem_29 "label" (fn () -> ui_js.Val = bind_label_21 qmlContext item_Sidebar__NavItem_29)
-  ui_core.set_value item_Sidebar__NavItem_29 "page" (ui_js.str "playlist")
-  ui_core.bind item_Sidebar__NavItem_29 "args" (fn () -> ui_js.Val = bind_args_22 qmlContext item_Sidebar__NavItem_29)
-  ui_core.bind item_Sidebar__NavItem_29 "detail" (fn () -> ui_js.Val = bind_detail_23 qmlContext item_Sidebar__NavItem_29)
-  ui_core.defer_bindings_end
-  item_Sidebar__NavItem_29
-
-pub def bind_playlists_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Backend") "libraryRevision")
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "playlists" [])
-
-pub def bind_color_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "sidebar")
-
-pub def bind_anchors_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_args_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t15 = ui_js.new_obj
-  ui_js.obj_put _q_t15 "id" (ui_js.str "youtube")
-  (ui_js.Val.Obj _q_t15)
-
-pub def bind_args_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t16 = ui_js.new_obj
-  ui_js.obj_put _q_t16 "id" (ui_js.str "soundcloud")
-  (ui_js.Val.Obj _q_t16)
-
-pub def bind_args_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t17 = ui_js.new_obj
-  ui_js.obj_put _q_t17 "id" (ui_js.str "mixcloud")
-  (ui_js.Val.Obj _q_t17)
-
-pub def bind_args_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t18 = ui_js.new_obj
-  ui_js.obj_put _q_t18 "id" (ui_js.str "archive")
-  (ui_js.Val.Obj _q_t18)
-
-pub def bind_detail_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t19 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "queue") "length") (ui_js.num 0.0))
-    mut _q_t20 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.gt (ui_js.sub (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "queue") "length") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "index")) (ui_js.num 1.0)) (ui_js.num 0.0))
-      _q_t20 = (ui_js.sub (ui_js.sub (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "queue") "length") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Player") "index")) (ui_js.num 1.0))
-    else
-      _q_t20 = (ui_js.str "")
-    _q_t19 = _q_t20
-  else
-    _q_t19 = (ui_js.str "")
-  _q_t19
-
-pub def bind_color_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textFaint")
-
-pub def bind_font_33 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_font_34 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def bind_detail_35 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Backend") "libraryRevision")
-  mut _q_t24 = (ui_js.get (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "JSON") "parse" [(ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Backend") "savedAlbums" [])]) "length")
-  if not (ui_js.truthy _q_t24)
-    _q_t24 = (ui_js.str "")
-  _q_t24
-
-pub def bind_args_36 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t25 = ui_js.new_obj
-  ui_js.obj_put _q_t25 "id" (ui_js.str "liked")
-  (ui_js.Val.Obj _q_t25)
-
-pub def bind_detail_37 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t26 = (ui_js.gt (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sidebar") "playlists") "length") (ui_js.num 0.0))
-  if ui_js.truthy _q_t26
-    _q_t26 = (ui_js.gt (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sidebar") "playlists") (ui_js.num 0.0)) "count") (ui_js.num 0.0))
-  mut _q_t27 = ui_js.Val.Undef
-  if ui_js.truthy _q_t26
-    _q_t27 = (ui_js.get (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sidebar") "playlists") (ui_js.num 0.0)) "count")
-  else
-    _q_t27 = (ui_js.str "")
-  _q_t27
-
-pub def bind_color_38 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textFaint")
-
-pub def bind_font_39 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
-
-pub def bind_font_40 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
-
-pub def handle_clicked_41 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "askImportPlaylist" [])
-  ui_js.Val.Undef
-
-pub def handle_clicked_42 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "askNewPlaylist" [(ui_js.arr [])])
-  ui_js.Val.Undef
-
-pub def _q_fn_44 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_new parentEnv
-  ui_js.obj_put locals "p" (ui_js.arg arguments 0)
-  (ui_js.lnot (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "p") "special"))
-
-pub def bind_model_43 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "sidebar") "playlists") "filter" [(ui_js.fun "" (fn (invocation:ui_js.Call) -> ui_js.Val = _q_fn_44 qmlContext scopeObject locals invocation.args))])
-
-pub def bind_boundsBehavior_45 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Flickable") "StopAtBounds")
-
-pub def bind_view_46 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "playlistList")
-
-pub def bind_visible_47 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "count") (ui_js.num 0.0))
-
-pub def bind_anchors_48 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_49 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "left")
-
-pub def bind_anchors_50 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_wrapMode_51 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
-
-pub def bind_color_52 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "textFaint")
-
-pub def bind_font_53 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fontSmall") (ui_js.num 1.0))
+pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> dataValue.Value
+  locals = dataValue.rootScope
+  (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "fontSmall") (dataValue.num 1.0))
 
 pub def build_Sidebar buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Sidebar_0 = ui_core.begin_root "Sidebar" "Rectangle" buildRequest
-  ui_core.set_ctx_root qmlContext item_Sidebar_0
-  ui_core.set_id qmlContext "sidebar" item_Sidebar_0
-  ui_core.set_extra qmlContext "NavItem" (ui_core.component "Sidebar__NavItem" qmlContext _q_comp_0)
-  _ = ui_core.declare_readonly item_Sidebar_0 "playlists" "var" (ui_js.Val.Undef)
-  item_ColumnLayout_8 = ui_core.child "ColumnLayout" qmlContext item_Sidebar_0
-  item_Sidebar__NavItem_9 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_10 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_11 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_12 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_13 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_14 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_15 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_16 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_17 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_18 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Text_19 = ui_core.child "Text" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_20 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_21 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_Sidebar__NavItem_22 = ui_core.child "Sidebar__NavItem" qmlContext item_ColumnLayout_8
-  item_RowLayout_23 = ui_core.child "RowLayout" qmlContext item_ColumnLayout_8
-  item_Text_24 = ui_core.child "Text" qmlContext item_RowLayout_23
-  item_IconButton_25 = ui_core.child "IconButton" qmlContext item_RowLayout_23
-  item_IconButton_26 = ui_core.child "IconButton" qmlContext item_RowLayout_23
-  item_ListView_27 = ui_core.child "ListView" qmlContext item_ColumnLayout_8
-  ui_core.set_id qmlContext "playlistList" item_ListView_27
-  item_EarshotScrollBar_28 = ui_core.child "EarshotScrollBar" qmlContext item_ListView_27
-  _q_o30 = ui_js.raw_ref (ui_core.component "Sidebar__NavItem" qmlContext _q_comp_19)
-  item_KineticScroll_31 = ui_core.child "KineticScroll" qmlContext item_ListView_27
-  item_Text_32 = ui_core.child "Text" qmlContext item_ListView_27
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Sidebar_0 "playlists" (fn () -> ui_js.Val = bind_playlists_24 qmlContext item_Sidebar_0)
-  ui_core.bind item_Sidebar_0 "color" (fn () -> ui_js.Val = bind_color_25 qmlContext item_Sidebar_0)
-  ui_core.set_value item_Sidebar_0 "implicitWidth" (ui_js.num 248.0)
-  ui_core.bind_sub item_ColumnLayout_8 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_26 qmlContext item_ColumnLayout_8)
-  ui_core.set_sub item_ColumnLayout_8 "anchors" "margins" (ui_js.num 14.0)
-  ui_core.set_sub item_ColumnLayout_8 "anchors" "topMargin" (ui_js.num 12.0)
-  ui_core.set_sub item_ColumnLayout_8 "anchors" "bottomMargin" (ui_js.num 10.0)
-  ui_core.set_value item_ColumnLayout_8 "spacing" (ui_js.num 2.0)
-  ui_core.set_value item_Sidebar__NavItem_9 "iconName" (ui_js.str "home")
-  ui_core.set_value item_Sidebar__NavItem_9 "label" (ui_js.str "Home")
-  ui_core.set_value item_Sidebar__NavItem_9 "page" (ui_js.str "home")
-  ui_core.set_value item_Sidebar__NavItem_10 "iconName" (ui_js.str "search")
-  ui_core.set_value item_Sidebar__NavItem_10 "label" (ui_js.str "Search")
-  ui_core.set_value item_Sidebar__NavItem_10 "page" (ui_js.str "search")
-  ui_core.set_value item_Sidebar__NavItem_11 "iconName" (ui_js.str "trending")
-  ui_core.set_value item_Sidebar__NavItem_11 "label" (ui_js.str "Trending")
-  ui_core.set_value item_Sidebar__NavItem_11 "page" (ui_js.str "trending")
-  ui_core.set_value item_Sidebar__NavItem_12 "iconName" (ui_js.str "youtube")
-  ui_core.set_value item_Sidebar__NavItem_12 "label" (ui_js.str "YouTube")
-  ui_core.set_value item_Sidebar__NavItem_12 "page" (ui_js.str "service")
-  ui_core.bind item_Sidebar__NavItem_12 "args" (fn () -> ui_js.Val = bind_args_27 qmlContext item_Sidebar__NavItem_12)
-  ui_core.set_value item_Sidebar__NavItem_13 "iconName" (ui_js.str "radio")
-  ui_core.set_value item_Sidebar__NavItem_13 "label" (ui_js.str "Reddit radio")
-  ui_core.set_value item_Sidebar__NavItem_13 "page" (ui_js.str "radio")
-  ui_core.set_value item_Sidebar__NavItem_14 "iconName" (ui_js.str "tag")
-  ui_core.set_value item_Sidebar__NavItem_14 "label" (ui_js.str "Bandcamp")
-  ui_core.set_value item_Sidebar__NavItem_14 "page" (ui_js.str "bandcamp")
-  ui_core.set_value item_Sidebar__NavItem_15 "iconName" (ui_js.str "cloud")
-  ui_core.set_value item_Sidebar__NavItem_15 "label" (ui_js.str "SoundCloud")
-  ui_core.set_value item_Sidebar__NavItem_15 "page" (ui_js.str "service")
-  ui_core.bind item_Sidebar__NavItem_15 "args" (fn () -> ui_js.Val = bind_args_28 qmlContext item_Sidebar__NavItem_15)
-  ui_core.set_value item_Sidebar__NavItem_16 "iconName" (ui_js.str "mix")
-  ui_core.set_value item_Sidebar__NavItem_16 "label" (ui_js.str "Mixcloud")
-  ui_core.set_value item_Sidebar__NavItem_16 "page" (ui_js.str "service")
-  ui_core.bind item_Sidebar__NavItem_16 "args" (fn () -> ui_js.Val = bind_args_29 qmlContext item_Sidebar__NavItem_16)
-  ui_core.set_value item_Sidebar__NavItem_17 "iconName" (ui_js.str "archive")
-  ui_core.set_value item_Sidebar__NavItem_17 "label" (ui_js.str "Internet Archive")
-  ui_core.set_value item_Sidebar__NavItem_17 "page" (ui_js.str "service")
-  ui_core.bind item_Sidebar__NavItem_17 "args" (fn () -> ui_js.Val = bind_args_30 qmlContext item_Sidebar__NavItem_17)
-  ui_core.set_value item_Sidebar__NavItem_18 "iconName" (ui_js.str "queue")
-  ui_core.set_value item_Sidebar__NavItem_18 "label" (ui_js.str "Queue")
-  ui_core.set_value item_Sidebar__NavItem_18 "page" (ui_js.str "queue")
-  ui_core.bind item_Sidebar__NavItem_18 "detail" (fn () -> ui_js.Val = bind_detail_31 qmlContext item_Sidebar__NavItem_18)
-  _q_t21 = ui_core.attached item_Text_19 "Layout"
-  ui_core.set_value _q_t21 "topMargin" (ui_js.num 16.0)
-  _q_t22 = ui_core.attached item_Text_19 "Layout"
-  ui_core.set_value _q_t22 "leftMargin" (ui_js.num 12.0)
-  _q_t23 = ui_core.attached item_Text_19 "Layout"
-  ui_core.set_value _q_t23 "bottomMargin" (ui_js.num 4.0)
-  ui_core.set_value item_Text_19 "text" (ui_js.str "YOUR LIBRARY")
-  ui_core.bind item_Text_19 "color" (fn () -> ui_js.Val = bind_color_32 qmlContext item_Text_19)
-  ui_core.bind_sub item_Text_19 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_33 qmlContext item_Text_19)
-  ui_core.bind_sub item_Text_19 "font" "weight" (fn () -> ui_js.Val = bind_font_34 qmlContext item_Text_19)
-  ui_core.set_sub item_Text_19 "font" "letterSpacing" (ui_js.num 1.2)
-  ui_core.set_value item_Sidebar__NavItem_20 "iconName" (ui_js.str "album")
-  ui_core.set_value item_Sidebar__NavItem_20 "label" (ui_js.str "Albums")
-  ui_core.set_value item_Sidebar__NavItem_20 "page" (ui_js.str "albums")
-  ui_core.bind item_Sidebar__NavItem_20 "detail" (fn () -> ui_js.Val = bind_detail_35 qmlContext item_Sidebar__NavItem_20)
-  ui_core.set_value item_Sidebar__NavItem_21 "iconName" (ui_js.str "heart")
-  ui_core.set_value item_Sidebar__NavItem_21 "label" (ui_js.str "Liked songs")
-  ui_core.set_value item_Sidebar__NavItem_21 "page" (ui_js.str "playlist")
-  ui_core.bind item_Sidebar__NavItem_21 "args" (fn () -> ui_js.Val = bind_args_36 qmlContext item_Sidebar__NavItem_21)
-  ui_core.bind item_Sidebar__NavItem_21 "detail" (fn () -> ui_js.Val = bind_detail_37 qmlContext item_Sidebar__NavItem_21)
-  ui_core.set_value item_Sidebar__NavItem_22 "iconName" (ui_js.str "history")
-  ui_core.set_value item_Sidebar__NavItem_22 "label" (ui_js.str "History")
-  ui_core.set_value item_Sidebar__NavItem_22 "page" (ui_js.str "history")
-  _q_t28 = ui_core.attached item_RowLayout_23 "Layout"
-  ui_core.set_value _q_t28 "fillWidth" (ui_js.bool true)
-  _q_t29 = ui_core.attached item_RowLayout_23 "Layout"
-  ui_core.set_value _q_t29 "topMargin" (ui_js.num 16.0)
-  _q_t30 = ui_core.attached item_RowLayout_23 "Layout"
-  ui_core.set_value _q_t30 "leftMargin" (ui_js.num 12.0)
-  _q_t31 = ui_core.attached item_RowLayout_23 "Layout"
-  ui_core.set_value _q_t31 "bottomMargin" (ui_js.num 2.0)
-  _q_t32 = ui_core.attached item_Text_24 "Layout"
-  ui_core.set_value _q_t32 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_Text_24 "text" (ui_js.str "PLAYLISTS")
-  ui_core.bind item_Text_24 "color" (fn () -> ui_js.Val = bind_color_38 qmlContext item_Text_24)
-  ui_core.bind_sub item_Text_24 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_39 qmlContext item_Text_24)
-  ui_core.bind_sub item_Text_24 "font" "weight" (fn () -> ui_js.Val = bind_font_40 qmlContext item_Text_24)
-  ui_core.set_sub item_Text_24 "font" "letterSpacing" (ui_js.num 1.2)
-  ui_core.set_value item_IconButton_25 "iconName" (ui_js.str "link")
-  ui_core.set_value item_IconButton_25 "iconSize" (ui_js.num 15.0)
-  ui_core.set_value item_IconButton_25 "tip" (ui_js.str "Import a playlist from YouTube, SoundCloud or Bandcamp")
-  ui_core.on item_IconButton_25 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_41 qmlContext item_IconButton_25 arguments)
-  ui_core.set_value item_IconButton_26 "iconName" (ui_js.str "plus")
-  ui_core.set_value item_IconButton_26 "iconSize" (ui_js.num 16.0)
-  ui_core.set_value item_IconButton_26 "tip" (ui_js.str "New playlist")
-  ui_core.on item_IconButton_26 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_42 qmlContext item_IconButton_26 arguments)
-  _q_t33 = ui_core.attached item_ListView_27 "Layout"
-  ui_core.set_value _q_t33 "fillWidth" (ui_js.bool true)
-  _q_t34 = ui_core.attached item_ListView_27 "Layout"
-  ui_core.set_value _q_t34 "fillHeight" (ui_js.bool true)
-  _q_t35 = ui_core.attached item_ListView_27 "Layout"
-  ui_core.set_value _q_t35 "minimumHeight" (ui_js.num 68.0)
-  ui_core.set_value item_ListView_27 "clip" (ui_js.bool true)
-  ui_core.set_value item_ListView_27 "spacing" (ui_js.num 2.0)
-  ui_core.bind item_ListView_27 "model" (fn () -> ui_js.Val = bind_model_43 qmlContext item_ListView_27)
-  ui_core.bind item_ListView_27 "boundsBehavior" (fn () -> ui_js.Val = bind_boundsBehavior_45 qmlContext item_ListView_27)
-  _q_t36 = ui_core.attached item_ListView_27 "ScrollBar"
-  ui_core.set_value _q_t36 "vertical" (ui_js.ref item_EarshotScrollBar_28)
-  ui_core.set_value item_ListView_27 "delegate" (ui_js.ref _q_o30)
-  ui_core.bind item_KineticScroll_31 "view" (fn () -> ui_js.Val = bind_view_46 qmlContext item_KineticScroll_31)
-  ui_core.bind item_Text_32 "visible" (fn () -> ui_js.Val = bind_visible_47 qmlContext item_Text_32)
-  ui_core.bind_sub item_Text_32 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_48 qmlContext item_Text_32)
-  ui_core.bind_sub item_Text_32 "anchors" "left" (fn () -> ui_js.Val = bind_anchors_49 qmlContext item_Text_32)
-  ui_core.bind_sub item_Text_32 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_50 qmlContext item_Text_32)
-  ui_core.set_sub item_Text_32 "anchors" "topMargin" (ui_js.num 8.0)
-  ui_core.set_sub item_Text_32 "anchors" "leftMargin" (ui_js.num 12.0)
-  ui_core.set_sub item_Text_32 "anchors" "rightMargin" (ui_js.num 12.0)
-  ui_core.set_value item_Text_32 "text" (ui_js.str "Make a playlist with +, or add songs from any list with the ··· button.")
-  ui_core.bind item_Text_32 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_51 qmlContext item_Text_32)
-  ui_core.bind item_Text_32 "color" (fn () -> ui_js.Val = bind_color_52 qmlContext item_Text_32)
-  ui_core.bind_sub item_Text_32 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_53 qmlContext item_Text_32)
-  ui_core.defer_bindings_end
-  item_Sidebar_0
+  ui.mount "Sidebar" buildRequest view3
+
+def view3 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.id "sidebar"
+    ui.component "NavItem" "Sidebar__NavItem" buildSidebar__NavItem_NavItem
+    ui.readonly "playlists" "var" (dataValue.undefined)
+    ui.live "playlists" fn (s:ui.Scope) -> ui.Value
+      _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
+      (dataValue.call_method (ui.lookup s "Api") "playlists" [])
+    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
+    ui.num "implicitWidth" 248.0
+    ui.Widget "ColumnLayout"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.value "margins" (dataValue.num 14.0) "anchors"
+      ui.value "topMargin" (dataValue.num 12.0) "anchors"
+      ui.value "bottomMargin" (dataValue.num 10.0) "anchors"
+      ui.num "spacing" 2.0
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "home"
+        ui.text "label" "Home"
+        ui.text "page" "home"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "search"
+        ui.text "label" "Search"
+        ui.text "page" "search"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "trending"
+        ui.text "label" "Trending"
+        ui.text "page" "trending"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "youtube"
+        ui.text "label" "YouTube"
+        ui.text "page" "service"
+        ui.live "args" fn (s:ui.Scope) -> ui.Value
+          _q_t15 = dataValue.new_obj
+          dataValue.obj_put _q_t15 "id" (dataValue.str "youtube")
+          (dataValue.object _q_t15)
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "radio"
+        ui.text "label" "Reddit radio"
+        ui.text "page" "radio"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "tag"
+        ui.text "label" "Bandcamp"
+        ui.text "page" "bandcamp"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "cloud"
+        ui.text "label" "SoundCloud"
+        ui.text "page" "service"
+        ui.live "args" fn (s:ui.Scope) -> ui.Value
+          _q_t16 = dataValue.new_obj
+          dataValue.obj_put _q_t16 "id" (dataValue.str "soundcloud")
+          (dataValue.object _q_t16)
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "mix"
+        ui.text "label" "Mixcloud"
+        ui.text "page" "service"
+        ui.live "args" fn (s:ui.Scope) -> ui.Value
+          _q_t17 = dataValue.new_obj
+          dataValue.obj_put _q_t17 "id" (dataValue.str "mixcloud")
+          (dataValue.object _q_t17)
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "archive"
+        ui.text "label" "Internet Archive"
+        ui.text "page" "service"
+        ui.live "args" fn (s:ui.Scope) -> ui.Value
+          _q_t18 = dataValue.new_obj
+          dataValue.obj_put _q_t18 "id" (dataValue.str "archive")
+          (dataValue.object _q_t18)
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "queue"
+        ui.text "label" "Queue"
+        ui.text "page" "queue"
+        ui.live "detail" fn (s:ui.Scope) -> ui.Value
+          mut _q_t19 = dataValue.undefined
+          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.num 0.0))
+            mut _q_t20 = dataValue.undefined
+            if dataValue.truthy (dataValue.gt (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.get (ui.lookup s "Player") "index")) (dataValue.num 1.0)) (dataValue.num 0.0))
+              _q_t20 = (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "Player") "queue") "length") (dataValue.get (ui.lookup s "Player") "index")) (dataValue.num 1.0))
+            else
+              _q_t20 = (dataValue.str "")
+            _q_t19 = _q_t20
+          else
+            _q_t19 = (dataValue.str "")
+          _q_t19
+      ui.Widget "Text"
+        ui.Attached "Layout"
+          ui.num "topMargin" 16.0
+        ui.Attached "Layout"
+          ui.num "leftMargin" 12.0
+        ui.Attached "Layout"
+          ui.num "bottomMargin" 4.0
+        ui.text "text" "YOUR LIBRARY"
+        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+        ui.bind "pixelSize" Text_font_pixelSize "font"
+        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+        ui.value "letterSpacing" (dataValue.num 1.2) "font"
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "album"
+        ui.text "label" "Albums"
+        ui.text "page" "albums"
+        ui.live "detail" fn (s:ui.Scope) -> ui.Value
+          _ = (dataValue.get (ui.lookup s "Backend") "libraryRevision")
+          mut _q_t24 = (dataValue.get (dataValue.call_method (ui.lookup s "JSON") "parse" [(dataValue.call_method (ui.lookup s "Backend") "savedAlbums" [])]) "length")
+          if not (dataValue.truthy _q_t24)
+            _q_t24 = (dataValue.str "")
+          _q_t24
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "heart"
+        ui.text "label" "Liked songs"
+        ui.text "page" "playlist"
+        ui.live "args" fn (s:ui.Scope) -> ui.Value
+          _q_t25 = dataValue.new_obj
+          dataValue.obj_put _q_t25 "id" (dataValue.str "liked")
+          (dataValue.object _q_t25)
+        ui.live "detail" fn (s:ui.Scope) -> ui.Value
+          mut _q_t26 = (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sidebar") "playlists") "length") (dataValue.num 0.0))
+          if dataValue.truthy _q_t26
+            _q_t26 = (dataValue.gt (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "sidebar") "playlists") (dataValue.num 0.0)) "count") (dataValue.num 0.0))
+          mut _q_t27 = dataValue.undefined
+          if dataValue.truthy _q_t26
+            _q_t27 = (dataValue.get (dataValue.get_idx (dataValue.get (ui.lookup s "sidebar") "playlists") (dataValue.num 0.0)) "count")
+          else
+            _q_t27 = (dataValue.str "")
+          _q_t27
+      ui.Widget "Sidebar__NavItem"
+        ui.text "iconName" "history"
+        ui.text "label" "History"
+        ui.text "page" "history"
+      ui.Widget "RowLayout"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Attached "Layout"
+          ui.num "topMargin" 16.0
+        ui.Attached "Layout"
+          ui.num "leftMargin" 12.0
+        ui.Attached "Layout"
+          ui.num "bottomMargin" 2.0
+        ui.Widget "Text"
+          ui.Attached "Layout"
+            ui.flag "fillWidth" true
+          ui.text "text" "PLAYLISTS"
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+          ui.bind "pixelSize" Text_font_pixelSize2 "font"
+          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+          ui.value "letterSpacing" (dataValue.num 1.2) "font"
+        ui.Widget "IconButton"
+          ui.text "iconName" "link"
+          ui.num "iconSize" 15.0
+          ui.text "tip" "Import a playlist from YouTube, SoundCloud or Bandcamp"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askImportPlaylist" []))
+        ui.Widget "IconButton"
+          ui.text "iconName" "plus"
+          ui.num "iconSize" 16.0
+          ui.text "tip" "New playlist"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Nav") "askNewPlaylist" [(dataValue.arr [])]))
+      ui.Widget "ListView"
+        ui.id "playlistList"
+        ui.Attached "Layout"
+          ui.flag "fillWidth" true
+        ui.Attached "Layout"
+          ui.flag "fillHeight" true
+        ui.Attached "Layout"
+          ui.num "minimumHeight" 68.0
+        ui.flag "clip" true
+        ui.num "spacing" 2.0
+        ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
+          locals = dataValue.rootScope
+          (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sidebar") "playlists") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.lnot (dataValue.get (dataValue.arg invocation.args 0) "special"))))])
+        ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
+        ui.Attached "ScrollBar"
+          ui.reference "vertical" 21
+        ui.delegate "delegate" "Sidebar__NavItem" buildSidebar__NavItem_delegate
+        ui.leaf "EarshotScrollBar"
+        ui.Widget "KineticScroll"
+          ui.live "view" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "playlistList")
+        ui.Widget "Text"
+          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "parent") "count") (dataValue.num 0.0))
+          ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+          ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
+          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+          ui.value "topMargin" (dataValue.num 8.0) "anchors"
+          ui.value "leftMargin" (dataValue.num 12.0) "anchors"
+          ui.value "rightMargin" (dataValue.num 12.0) "anchors"
+          ui.text "text" "Make a playlist with +, or add songs from any list with the ··· button."
+          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "textFaint")
+          ui.bind "pixelSize" Text_font_pixelSize3 "font"
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "Sidebar__NavItem" "Rectangle" _q_comp_0
+  ui_core.register_component "Sidebar__NavItem" "Rectangle" buildSidebar__NavItem_NavItem
   ui_core.register_component "Sidebar" "Rectangle" build_Sidebar

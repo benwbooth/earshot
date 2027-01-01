@@ -1,107 +1,75 @@
 ## Generated from ui/HorizontalShelf.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_take_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "list" (ui_js.arg arguments 0)
-  mut _q_t0 = (ui_qml.env_get qmlContext scopeObject locals "list")
-  if not (ui_js.truthy _q_t0)
-    _q_t0 = (ui_js.arr [])
-  return (ui_js.call_method _q_t0 "slice" [(ui_js.num 0.0), (ui_qml.env_get qmlContext scopeObject locals "limit")])
-  ui_js.Val.Undef
-
-pub def bind_maxRows_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.num 1.0))
-
-pub def bind_listMode_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_qml.env_get qmlContext scopeObject locals "albums")
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Api") "albumList")
-  _q_t1
-
-pub def bind_gridColumns_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "width") (ui_qml.env_get qmlContext scopeObject locals "spacing")) (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "minCardWidth") (ui_qml.env_get qmlContext scopeObject locals "spacing")))])])
-
-pub def bind_fitColumns_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t2 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    _q_t2 = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1.0), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "floor" [(ui_js.div (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "width") (ui_qml.env_get qmlContext scopeObject locals "spacing")) (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "minRowWidth") (ui_qml.env_get qmlContext scopeObject locals "spacing")))])])
-  else
-    _q_t2 = (ui_qml.env_get qmlContext scopeObject locals "gridColumns")
-  _q_t2
-
-pub def bind_cardWidth_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.div (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "width") (ui_js.mul (ui_js.sub (ui_qml.env_get qmlContext scopeObject locals "fitColumns") (ui_js.num 1.0)) (ui_qml.env_get qmlContext scopeObject locals "spacing"))) (ui_qml.env_get qmlContext scopeObject locals "fitColumns"))
-
-pub def bind_limit_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = ui_js.Val.Undef
-  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "maxRows") (ui_js.num 0.0))
-    _q_t3 = (ui_js.mul (ui_qml.env_get qmlContext scopeObject locals "gridColumns") (ui_qml.env_get qmlContext scopeObject locals "maxRows"))
-  else
-    _q_t3 = (ui_js.num 100000.0)
-  _q_t3
-
-pub def bind_columns_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "fitColumns")
-
-pub def bind_columnSpacing_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "spacing")
-
-pub def bind_rowSpacing_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t5 = ui_js.Val.Undef
-  if ui_js.truthy (ui_qml.env_get qmlContext scopeObject locals "listMode")
-    _q_t5 = (ui_js.num 8.0)
-  else
-    _q_t5 = (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "spacing") (ui_js.num 8.0))
-  _q_t5
+pub def take context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "list" (dataValue.arg arguments 0)
+  mut _q_t0 = (dataValue.lookup context scopeObject locals "list")
+  if not (dataValue.truthy _q_t0)
+    _q_t0 = (dataValue.arr [])
+  return (dataValue.call_method _q_t0 "slice" [(dataValue.num 0.0), (dataValue.lookup context scopeObject locals "limit")])
+  dataValue.undefined
 
 pub def build_HorizontalShelf buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_HorizontalShelf_0 = ui_core.begin_root "HorizontalShelf" "Grid" buildRequest
-  ui_core.set_ctx_root qmlContext item_HorizontalShelf_0
-  ui_core.set_id qmlContext "shelf" item_HorizontalShelf_0
-  _ = ui_core.declare item_HorizontalShelf_0 "minCardWidth" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_HorizontalShelf_0 "minRowWidth" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_HorizontalShelf_0 "spacing" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_HorizontalShelf_0 "maxRows" "int" (ui_js.num 0.0)
-  _ = ui_core.declare item_HorizontalShelf_0 "albums" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_HorizontalShelf_0 "listMode" "bool" (ui_js.bool false)
-  _ = ui_core.declare_readonly item_HorizontalShelf_0 "gridColumns" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_HorizontalShelf_0 "fitColumns" "int" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_HorizontalShelf_0 "cardWidth" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_HorizontalShelf_0 "limit" "int" (ui_js.num 0.0)
-  ui_core.declare_method item_HorizontalShelf_0 "take" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_take_0 qmlContext item_HorizontalShelf_0 invocation.args)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_HorizontalShelf_0 "minCardWidth" (ui_js.num 168.0)
-  ui_core.set_value item_HorizontalShelf_0 "minRowWidth" (ui_js.num 380.0)
-  ui_core.set_value item_HorizontalShelf_0 "spacing" (ui_js.num 24.0)
-  ui_core.bind item_HorizontalShelf_0 "maxRows" (fn () -> ui_js.Val = bind_maxRows_1 qmlContext item_HorizontalShelf_0)
-  ui_core.set_value item_HorizontalShelf_0 "albums" (ui_js.bool true)
-  ui_core.bind item_HorizontalShelf_0 "listMode" (fn () -> ui_js.Val = bind_listMode_2 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "gridColumns" (fn () -> ui_js.Val = bind_gridColumns_3 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "fitColumns" (fn () -> ui_js.Val = bind_fitColumns_4 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "cardWidth" (fn () -> ui_js.Val = bind_cardWidth_5 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "limit" (fn () -> ui_js.Val = bind_limit_6 qmlContext item_HorizontalShelf_0)
-  _q_t4 = ui_core.attached item_HorizontalShelf_0 "Layout"
-  ui_core.set_value _q_t4 "fillWidth" (ui_js.bool true)
-  ui_core.bind item_HorizontalShelf_0 "columns" (fn () -> ui_js.Val = bind_columns_7 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "columnSpacing" (fn () -> ui_js.Val = bind_columnSpacing_8 qmlContext item_HorizontalShelf_0)
-  ui_core.bind item_HorizontalShelf_0 "rowSpacing" (fn () -> ui_js.Val = bind_rowSpacing_9 qmlContext item_HorizontalShelf_0)
-  ui_core.defer_bindings_end
-  item_HorizontalShelf_0
+  ui.mount "HorizontalShelf" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Grid"
+    ui.id "shelf"
+    ui.property "minCardWidth" "int" (dataValue.num 0.0)
+    ui.property "minRowWidth" "int" (dataValue.num 0.0)
+    ui.property "spacing" "int" (dataValue.num 0.0)
+    ui.property "maxRows" "int" (dataValue.num 0.0)
+    ui.property "albums" "bool" (dataValue.bool false)
+    ui.readonly "listMode" "bool" (dataValue.bool false)
+    ui.readonly "gridColumns" "int" (dataValue.num 0.0)
+    ui.readonly "fitColumns" "int" (dataValue.num 0.0)
+    ui.readonly "cardWidth" "real" (dataValue.num 0.0)
+    ui.readonly "limit" "int" (dataValue.num 0.0)
+    ui.method "take" take
+    ui.num "minCardWidth" 168.0
+    ui.num "minRowWidth" 380.0
+    ui.num "spacing" 24.0
+    ui.live "maxRows" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.num 1.0))
+    ui.flag "albums" true
+    ui.live "listMode" fn (s:ui.Scope) -> ui.Value
+      mut _q_t1 = (ui.lookup s "albums")
+      if dataValue.truthy _q_t1
+        _q_t1 = (dataValue.get (ui.lookup s "Api") "albumList")
+      _q_t1
+    ui.live "gridColumns" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.add (ui.lookup s "width") (ui.lookup s "spacing")) (dataValue.add (ui.lookup s "minCardWidth") (ui.lookup s "spacing")))])])
+    ui.live "fitColumns" fn (s:ui.Scope) -> ui.Value
+      mut _q_t2 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        _q_t2 = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (dataValue.add (ui.lookup s "width") (ui.lookup s "spacing")) (dataValue.add (ui.lookup s "minRowWidth") (ui.lookup s "spacing")))])])
+      else
+        _q_t2 = (ui.lookup s "gridColumns")
+      _q_t2
+    ui.live "cardWidth" fn (s:ui.Scope) -> ui.Value
+      (dataValue.div (dataValue.sub (ui.lookup s "width") (dataValue.mul (dataValue.sub (ui.lookup s "fitColumns") (dataValue.num 1.0)) (ui.lookup s "spacing"))) (ui.lookup s "fitColumns"))
+    ui.live "limit" fn (s:ui.Scope) -> ui.Value
+      mut _q_t3 = dataValue.undefined
+      if dataValue.truthy (dataValue.gt (ui.lookup s "maxRows") (dataValue.num 0.0))
+        _q_t3 = (dataValue.mul (ui.lookup s "gridColumns") (ui.lookup s "maxRows"))
+      else
+        _q_t3 = (dataValue.num 100000.0)
+      _q_t3
+    ui.live "columns" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "fitColumns")
+    ui.live "columnSpacing" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "spacing")
+    ui.live "rowSpacing" fn (s:ui.Scope) -> ui.Value
+      mut _q_t5 = dataValue.undefined
+      if dataValue.truthy (ui.lookup s "listMode")
+        _q_t5 = (dataValue.num 8.0)
+      else
+        _q_t5 = (dataValue.add (ui.lookup s "spacing") (dataValue.num 8.0))
+      _q_t5
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
 
 pub def register -> ()
   ui_items.init

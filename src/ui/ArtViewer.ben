@@ -1,171 +1,98 @@
 ## Generated from ui/ArtViewer.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def handle_show_0 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "url" (ui_js.arg arguments 0)
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "url"))
-    return ui_js.Val.Undef
-  _ = (ui_qml.env_set qmlContext scopeObject locals "candidates" (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Api") "bigArt" [(ui_qml.env_get qmlContext scopeObject locals "url")]))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "tried" (ui_js.num 0.0))
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "art") "source" (ui_js.get_idx (ui_qml.env_get qmlContext scopeObject locals "candidates") (ui_js.num 0.0)))
-  _ = (ui_qml.env_set qmlContext scopeObject locals "opacity" (ui_js.num 1.0))
-  _ = (ui_qml.env_call qmlContext scopeObject locals "forceActiveFocus" [])
-  ui_js.Val.Undef
-
-pub def handle_close_1 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_set qmlContext scopeObject locals "opacity" (ui_js.num 0.0))
-  ui_js.Val.Undef
-
-pub def bind_candidates_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_anchors_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_color_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "rgba" [(ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.0), (ui_js.num 0.82)])
-
-pub def bind_visible_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "opacity") (ui_js.num 0.0))
-
-pub def handle_escapePressed_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_qml.env_call qmlContext scopeObject locals "close" [])
-  ui_js.Val.Undef
-
-pub def bind_anchors_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def handle_clicked_8 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "viewer") "close" [])
-  ui_js.Val.Undef
-
-pub def handle_wheel_9 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  ui_js.obj_put locals "wheel" (ui_js.arg arguments 0)
-  (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "wheel") "accepted" (ui_js.bool true))
-
-pub def bind_anchors_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_width_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 96.0)), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "height") (ui_js.num 96.0))])
-
-pub def bind_height_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "width")
-
-pub def bind_fillMode_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "PreserveAspectFit")
-
-pub def handle_statusChanged_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t1 = (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Error"))
-  if ui_js.truthy _q_t1
-    _q_t1 = (ui_js.lt (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "viewer") "tried") (ui_js.num 1.0)) (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "viewer") "candidates") "length"))
-  if ui_js.truthy _q_t1
-    _q_t3 = (ui_qml.env_get qmlContext scopeObject locals "viewer")
-    mut _q_t2 = ui_js.get _q_t3 "tried"
-    _q_t2 = ui_js.set _q_t3 "tried" (ui_js.add _q_t2 (ui_js.num 1.0))
-    _ = _q_t2
-    _ = (ui_qml.env_set qmlContext scopeObject locals "source" (ui_js.get_idx (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "viewer") "candidates") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "viewer") "tried")))
-  ui_js.Val.Undef
-
-pub def bind_anchors_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
-
-pub def bind_visible_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.seq (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "art") "status") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Image") "Loading"))
-
-pub def bind_anchors_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_color_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def handle_clicked_20 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "viewer") "close" [])
-  ui_js.Val.Undef
+pub def show context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
+  locals = dataValue.rootScope
+  dataValue.obj_put locals "url" (dataValue.arg arguments 0)
+  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "url"))
+    return dataValue.undefined
+  _ = (dataValue.assign context scopeObject locals "candidates" (dataValue.call_method (dataValue.lookup context scopeObject locals "Api") "bigArt" [(dataValue.lookup context scopeObject locals "url")]))
+  _ = (dataValue.assign context scopeObject locals "tried" (dataValue.num 0.0))
+  _ = (dataValue.set (dataValue.lookup context scopeObject locals "art") "source" (dataValue.get_idx (dataValue.lookup context scopeObject locals "candidates") (dataValue.num 0.0)))
+  _ = (dataValue.assign context scopeObject locals "opacity" (dataValue.num 1.0))
+  _ = (dataValue.invoke context scopeObject locals "forceActiveFocus" [])
+  dataValue.undefined
 
 pub def build_ArtViewer buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ArtViewer_0 = ui_core.begin_root "ArtViewer" "Rectangle" buildRequest
-  ui_core.set_ctx_root qmlContext item_ArtViewer_0
-  ui_core.set_id qmlContext "viewer" item_ArtViewer_0
-  _ = ui_core.declare item_ArtViewer_0 "candidates" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_ArtViewer_0 "tried" "int" (ui_js.num 0.0)
-  ui_core.declare_method item_ArtViewer_0 "show" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_show_0 qmlContext item_ArtViewer_0 invocation.args)
-  ui_core.declare_method item_ArtViewer_0 "close" (fn (invocation:ui_js.Call) -> ui_js.Val = handle_close_1 qmlContext item_ArtViewer_0 invocation.args)
-  item_Behavior_1 = ui_core.child "Behavior" qmlContext item_ArtViewer_0
-  item_NumberAnimation_2 = ui_core.child "NumberAnimation" qmlContext item_Behavior_1
-  item_MouseArea_3 = ui_core.child "MouseArea" qmlContext item_ArtViewer_0
-  item_Image_4 = ui_core.child "Image" qmlContext item_ArtViewer_0
-  ui_core.set_id qmlContext "art" item_Image_4
-  item_Spinner_5 = ui_core.child "Spinner" qmlContext item_ArtViewer_0
-  item_IconButton_6 = ui_core.child "IconButton" qmlContext item_ArtViewer_0
-  ui_core.defer_bindings_begin
-  ui_core.bind item_ArtViewer_0 "candidates" (fn () -> ui_js.Val = bind_candidates_2 qmlContext item_ArtViewer_0)
-  ui_core.set_value item_ArtViewer_0 "tried" (ui_js.num 0.0)
-  ui_core.bind_sub item_ArtViewer_0 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_3 qmlContext item_ArtViewer_0)
-  ui_core.bind item_ArtViewer_0 "color" (fn () -> ui_js.Val = bind_color_4 qmlContext item_ArtViewer_0)
-  ui_core.bind item_ArtViewer_0 "visible" (fn () -> ui_js.Val = bind_visible_5 qmlContext item_ArtViewer_0)
-  ui_core.set_value item_ArtViewer_0 "opacity" (ui_js.num 0.0)
-  ui_core.set_value item_ArtViewer_0 "z" (ui_js.num 100.0)
-  _q_t0 = ui_core.attached item_ArtViewer_0 "Keys"
-  ui_core.on _q_t0 "escapePressed" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_escapePressed_6 qmlContext item_ArtViewer_0 arguments)
-  ui_core.set_value item_NumberAnimation_2 "duration" (ui_js.num 150.0)
-  ui_core.set_value item_Behavior_1 "animation" (ui_js.ref item_NumberAnimation_2)
-  ui_core.set_value item_NumberAnimation_2 "target" (ui_js.ref item_ArtViewer_0)
-  ui_core.set_value item_NumberAnimation_2 "property" (ui_js.str "opacity")
-  ui_core.bind_sub item_MouseArea_3 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_7 qmlContext item_MouseArea_3)
-  ui_core.set_value item_MouseArea_3 "hoverEnabled" (ui_js.bool true)
-  ui_core.on item_MouseArea_3 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_8 qmlContext item_MouseArea_3 arguments)
-  ui_core.on item_MouseArea_3 "wheel" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_wheel_9 qmlContext item_MouseArea_3 arguments)
-  ui_core.bind_sub item_Image_4 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_10 qmlContext item_Image_4)
-  ui_items.mark_explicit_w item_Image_4
-  ui_core.bind item_Image_4 "width" (fn () -> ui_js.Val = bind_width_11 qmlContext item_Image_4)
-  ui_items.mark_explicit_h item_Image_4
-  ui_core.bind item_Image_4 "height" (fn () -> ui_js.Val = bind_height_12 qmlContext item_Image_4)
-  ui_core.bind item_Image_4 "fillMode" (fn () -> ui_js.Val = bind_fillMode_13 qmlContext item_Image_4)
-  ui_core.set_value item_Image_4 "asynchronous" (ui_js.bool true)
-  ui_core.set_value item_Image_4 "cache" (ui_js.bool true)
-  ui_core.on item_Image_4 "statusChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_statusChanged_14 qmlContext item_Image_4 arguments)
-  ui_core.bind_sub item_Spinner_5 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_15 qmlContext item_Spinner_5)
-  ui_core.bind item_Spinner_5 "visible" (fn () -> ui_js.Val = bind_visible_16 qmlContext item_Spinner_5)
-  ui_core.bind_sub item_IconButton_6 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_17 qmlContext item_IconButton_6)
-  ui_core.bind_sub item_IconButton_6 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_18 qmlContext item_IconButton_6)
-  ui_core.set_sub item_IconButton_6 "anchors" "margins" (ui_js.num 16.0)
-  ui_core.set_value item_IconButton_6 "iconName" (ui_js.str "close")
-  ui_core.set_value item_IconButton_6 "iconSize" (ui_js.num 22.0)
-  ui_core.bind item_IconButton_6 "color" (fn () -> ui_js.Val = bind_color_19 qmlContext item_IconButton_6)
-  ui_core.set_value item_IconButton_6 "tip" (ui_js.str "Close (Esc)")
-  ui_core.on item_IconButton_6 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_20 qmlContext item_IconButton_6 arguments)
-  ui_core.defer_bindings_end
-  item_ArtViewer_0
+  ui.mount "ArtViewer" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Rectangle"
+    ui.id "viewer"
+    ui.property "candidates" "var" (dataValue.undefined)
+    ui.property "tried" "int" (dataValue.num 0.0)
+    ui.method "show" show
+    ui.method "close" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.assign context scopeObject locals "opacity" (dataValue.num 0.0))
+      dataValue.undefined
+    ui.live "candidates" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.num "tried" 0.0
+    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+    ui.live "color" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.82)])
+    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "opacity") (dataValue.num 0.0))
+    ui.num "opacity" 0.0
+    ui.num "z" 100.0
+    ui.Attached "Keys"
+      ui.on "escapePressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        _ = (dataValue.invoke context scopeObject locals "close" [])
+        dataValue.undefined
+    ui.Widget "Behavior"
+      ui.reference "animation" 2
+      ui.Widget "NumberAnimation"
+        ui.num "duration" 150.0
+        ui.reference "target" 0
+        ui.text "property" "opacity"
+    ui.Widget "MouseArea"
+      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.flag "hoverEnabled" true
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "viewer") "close" []))
+      ui.on "wheel" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        dataValue.obj_put locals "wheel" (dataValue.arg arguments 0)
+        (dataValue.set (dataValue.lookup context scopeObject locals "wheel") "accepted" (dataValue.bool true))
+    ui.Widget "Image"
+      ui.id "art"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.explicit "width"
+      ui.live "width" fn (s:ui.Scope) -> ui.Value
+        (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 96.0)), (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 96.0))])
+      ui.explicit "height"
+      ui.live "height" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
+      ui.live "fillMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Image") "PreserveAspectFit")
+      ui.flag "asynchronous" true
+      ui.flag "cache" true
+      ui.on "statusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+        locals = dataValue.rootScope
+        mut _q_t1 = (dataValue.seq (dataValue.lookup context scopeObject locals "status") (dataValue.get (dataValue.lookup context scopeObject locals "Image") "Error"))
+        if dataValue.truthy _q_t1
+          _q_t1 = (dataValue.lt (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "tried") (dataValue.num 1.0)) (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "candidates") "length"))
+        if dataValue.truthy _q_t1
+          _q_t3 = (dataValue.lookup context scopeObject locals "viewer")
+          mut _q_t2 = dataValue.get _q_t3 "tried"
+          _q_t2 = dataValue.set _q_t3 "tried" (dataValue.add _q_t2 (dataValue.num 1.0))
+          _ = _q_t2
+          _ = (dataValue.assign context scopeObject locals "source" (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "candidates") (dataValue.get (dataValue.lookup context scopeObject locals "viewer") "tried")))
+        dataValue.undefined
+    ui.Widget "Spinner"
+      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        (dataValue.seq (dataValue.get (ui.lookup s "art") "status") (dataValue.get (ui.lookup s "Image") "Loading"))
+    ui.Widget "IconButton"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.value "margins" (dataValue.num 16.0) "anchors"
+      ui.text "iconName" "close"
+      ui.num "iconSize" 22.0
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      ui.text "tip" "Close (Esc)"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "viewer") "close" []))
 
 pub def register -> ()
   ui_items.init

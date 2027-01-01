@@ -1,31 +1,21 @@
 ## Generated from ui/WindowButtons.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_fg_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_bg_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "sidebar")
 
 pub def build_WindowButtons buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_WindowButtons_0 = ui_core.begin_root "WindowButtons" "ChromeButtons" buildRequest
-  ui_core.set_ctx_root qmlContext item_WindowButtons_0
-  _ = ui_core.declare item_WindowButtons_0 "style" "string" (ui_js.str "")
-  _ = ui_core.declare item_WindowButtons_0 "barHeight" "real" (ui_js.num 0.0)
-  ui_core.defer_bindings_begin
-  ui_core.set_value item_WindowButtons_0 "style" (ui_js.str "kde")
-  ui_core.set_value item_WindowButtons_0 "barHeight" (ui_js.num 56.0)
-  ui_core.bind item_WindowButtons_0 "fg" (fn () -> ui_js.Val = bind_fg_0 qmlContext item_WindowButtons_0)
-  ui_core.bind item_WindowButtons_0 "bg" (fn () -> ui_js.Val = bind_bg_1 qmlContext item_WindowButtons_0)
-  ui_core.defer_bindings_end
-  item_WindowButtons_0
+  ui.mount "WindowButtons" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "ChromeButtons"
+    ui.property "style" "string" (dataValue.str "")
+    ui.property "barHeight" "real" (dataValue.num 0.0)
+    ui.text "style" "kde"
+    ui.num "barHeight" 56.0
+    ui.live "fg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+    ui.live "bg" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
 
 pub def register -> ()
   ui_items.init

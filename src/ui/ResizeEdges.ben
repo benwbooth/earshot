@@ -1,23 +1,17 @@
 ## Generated from ui/ResizeEdges.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_anchors_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "parent")
 
 pub def build_ResizeEdges buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_ResizeEdges_0 = ui_core.begin_root "ResizeEdges" "ChromeResizeEdges" buildRequest
-  ui_core.set_ctx_root qmlContext item_ResizeEdges_0
-  ui_core.defer_bindings_begin
-  ui_core.bind_sub item_ResizeEdges_0 "anchors" "fill" (fn () -> ui_js.Val = bind_anchors_0 qmlContext item_ResizeEdges_0)
-  ui_core.set_value item_ResizeEdges_0 "z" (ui_js.num 1000.0)
-  ui_core.defer_bindings_end
-  item_ResizeEdges_0
+  ui.mount "ResizeEdges" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "ChromeResizeEdges"
+    ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+    ui.num "z" 1000.0
 
 pub def register -> ()
   ui_items.init

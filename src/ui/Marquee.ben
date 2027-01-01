@@ -1,249 +1,115 @@
 ## Generated from ui/Marquee.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
-
-pub def bind_fadeColor_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "sidebar")
-
-pub def bind_overflow_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 0.0), (ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "label") "implicitWidth") (ui_qml.env_get qmlContext scopeObject locals "width"))])
-
-pub def bind_overflowing_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "overflow") (ui_js.num 0.5))
-
-pub def bind_implicitWidth_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "label") "implicitWidth")
-
-pub def bind_implicitHeight_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "label") "implicitHeight")
-
-pub def handle_textChanged_5 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "label") "x" (ui_js.num 0.0))
-  if ui_js.truthy (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "glide") "running")
-    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "glide") "restart" [])
-  ui_js.Val.Undef
-
-pub def handle_overflowingChanged_6 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  if ui_js.truthy (ui_js.lnot (ui_qml.env_get qmlContext scopeObject locals "overflowing"))
-    _ = (ui_js.set (ui_qml.env_get qmlContext scopeObject locals "label") "x" (ui_js.num 0.0))
-  ui_js.Val.Undef
-
-pub def bind_color_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "text")
-
-pub def bind_wrapMode_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "NoWrap")
-
-pub def bind_textFormat_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "PlainText")
-
-pub def bind_running_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflowing")
-  if ui_js.truthy _q_t3
-    _q_t3 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "visible")
-  _q_t3
-
-pub def bind_loops_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Animation") "Infinite")
-
-pub def bind_target_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "label")
-
-pub def bind_to_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.neg (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflow"))
-
-pub def bind_duration_14 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 1500.0), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflow") (ui_js.num 30.0))])
-
-pub def bind_easing_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "InOutSine")
-
-pub def bind_target_16 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_qml.env_get qmlContext scopeObject locals "label")
-
-pub def bind_duration_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "max" [(ui_js.num 700.0), (ui_js.mul (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflow") (ui_js.num 8.0))])
-
-pub def bind_easing_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Easing") "InOutSine")
-
-pub def bind_visible_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.lt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "label") "x") (ui_js.neg (ui_js.num 1.0)))
-
-pub def bind_anchors_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "left")
-
-pub def bind_anchors_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_orientation_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Gradient") "Horizontal")
-
-pub def bind_color_24 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "fadeColor")
-
-pub def bind_color_25 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "alpha" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "fadeColor"), (ui_js.num 0.0)])
-
-pub def bind_visible_26 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  mut _q_t4 = (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflowing")
-  if ui_js.truthy _q_t4
-    _q_t4 = (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "label") "x") (ui_js.add (ui_js.neg (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "overflow")) (ui_js.num 1.0)))
-  _q_t4
-
-pub def bind_anchors_27 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "right")
-
-pub def bind_anchors_28 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "top")
-
-pub def bind_anchors_29 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "bottom")
-
-pub def bind_orientation_30 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Gradient") "Horizontal")
-
-pub def bind_color_31 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "alpha" [(ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "fadeColor"), (ui_js.num 0.0)])
-
-pub def bind_color_32 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "marquee") "fadeColor")
 
 pub def build_Marquee buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_Marquee_0 = ui_core.begin_root "Marquee" "Item" buildRequest
-  ui_core.set_ctx_root qmlContext item_Marquee_0
-  ui_core.set_id qmlContext "marquee" item_Marquee_0
-  _ = ui_core.declare item_Marquee_0 "fadeColor" "color" (ui_js.color 0)
-  _ = ui_core.declare_readonly item_Marquee_0 "overflow" "real" (ui_js.num 0.0)
-  _ = ui_core.declare_readonly item_Marquee_0 "overflowing" "bool" (ui_js.bool false)
-  item_Text_1 = ui_core.child "Text" qmlContext item_Marquee_0
-  ui_core.set_id qmlContext "label" item_Text_1
-  item_SequentialAnimation_2 = ui_core.child "SequentialAnimation" qmlContext item_Marquee_0
-  ui_core.set_id qmlContext "glide" item_SequentialAnimation_2
-  item_PauseAnimation_3 = ui_core.child "PauseAnimation" qmlContext item_SequentialAnimation_2
-  item_NumberAnimation_4 = ui_core.child "NumberAnimation" qmlContext item_SequentialAnimation_2
-  item_PauseAnimation_5 = ui_core.child "PauseAnimation" qmlContext item_SequentialAnimation_2
-  item_NumberAnimation_6 = ui_core.child "NumberAnimation" qmlContext item_SequentialAnimation_2
-  item_Rectangle_7 = ui_core.child "Rectangle" qmlContext item_Marquee_0
-  item_Gradient_8 = ui_core.child "Gradient" qmlContext item_Rectangle_7
-  item_GradientStop_9 = ui_core.child "GradientStop" qmlContext item_Gradient_8
-  item_GradientStop_10 = ui_core.child "GradientStop" qmlContext item_Gradient_8
-  item_Rectangle_11 = ui_core.child "Rectangle" qmlContext item_Marquee_0
-  item_Gradient_12 = ui_core.child "Gradient" qmlContext item_Rectangle_11
-  item_GradientStop_13 = ui_core.child "GradientStop" qmlContext item_Gradient_12
-  item_GradientStop_14 = ui_core.child "GradientStop" qmlContext item_Gradient_12
-  _q_t0 = ui_js.raw_ref (ui_core.id_of qmlContext "label")
-  if _q_t0 < 0
-    ui_core.alias item_Marquee_0 "text" (ui_core.peek_ref item_Marquee_0 "label") "text"
-  else
-    ui_core.alias item_Marquee_0 "text" _q_t0 "text"
-  _q_t1 = ui_js.raw_ref (ui_core.id_of qmlContext "label")
-  if _q_t1 < 0
-    ui_core.alias item_Marquee_0 "color" (ui_core.peek_ref item_Marquee_0 "label") "color"
-  else
-    ui_core.alias item_Marquee_0 "color" _q_t1 "color"
-  _q_t2 = ui_js.raw_ref (ui_core.id_of qmlContext "label")
-  if _q_t2 < 0
-    ui_core.alias item_Marquee_0 "font" (ui_core.peek_ref item_Marquee_0 "label") "font"
-  else
-    ui_core.alias item_Marquee_0 "font" _q_t2 "font"
-  ui_core.defer_bindings_begin
-  ui_core.bind item_Marquee_0 "fadeColor" (fn () -> ui_js.Val = bind_fadeColor_0 qmlContext item_Marquee_0)
-  ui_core.bind item_Marquee_0 "overflow" (fn () -> ui_js.Val = bind_overflow_1 qmlContext item_Marquee_0)
-  ui_core.bind item_Marquee_0 "overflowing" (fn () -> ui_js.Val = bind_overflowing_2 qmlContext item_Marquee_0)
-  ui_core.bind item_Marquee_0 "implicitWidth" (fn () -> ui_js.Val = bind_implicitWidth_3 qmlContext item_Marquee_0)
-  ui_core.bind item_Marquee_0 "implicitHeight" (fn () -> ui_js.Val = bind_implicitHeight_4 qmlContext item_Marquee_0)
-  ui_core.set_value item_Marquee_0 "clip" (ui_js.bool true)
-  ui_core.on item_Marquee_0 "textChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_textChanged_5 qmlContext item_Marquee_0 arguments)
-  ui_core.on item_Marquee_0 "overflowingChanged" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_overflowingChanged_6 qmlContext item_Marquee_0 arguments)
-  ui_core.set_value item_Text_1 "y" (ui_js.num 0.0)
-  ui_core.bind item_Text_1 "color" (fn () -> ui_js.Val = bind_color_7 qmlContext item_Text_1)
-  ui_core.bind item_Text_1 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_8 qmlContext item_Text_1)
-  ui_core.bind item_Text_1 "textFormat" (fn () -> ui_js.Val = bind_textFormat_9 qmlContext item_Text_1)
-  ui_core.bind item_SequentialAnimation_2 "running" (fn () -> ui_js.Val = bind_running_10 qmlContext item_SequentialAnimation_2)
-  ui_core.bind item_SequentialAnimation_2 "loops" (fn () -> ui_js.Val = bind_loops_11 qmlContext item_SequentialAnimation_2)
-  ui_core.set_value item_PauseAnimation_3 "duration" (ui_js.num 2500.0)
-  ui_core.bind item_NumberAnimation_4 "target" (fn () -> ui_js.Val = bind_target_12 qmlContext item_NumberAnimation_4)
-  ui_core.set_value item_NumberAnimation_4 "property" (ui_js.str "x")
-  ui_core.bind item_NumberAnimation_4 "to" (fn () -> ui_js.Val = bind_to_13 qmlContext item_NumberAnimation_4)
-  ui_core.bind item_NumberAnimation_4 "duration" (fn () -> ui_js.Val = bind_duration_14 qmlContext item_NumberAnimation_4)
-  ui_core.bind_sub item_NumberAnimation_4 "easing" "type" (fn () -> ui_js.Val = bind_easing_15 qmlContext item_NumberAnimation_4)
-  ui_core.set_value item_PauseAnimation_5 "duration" (ui_js.num 2000.0)
-  ui_core.bind item_NumberAnimation_6 "target" (fn () -> ui_js.Val = bind_target_16 qmlContext item_NumberAnimation_6)
-  ui_core.set_value item_NumberAnimation_6 "property" (ui_js.str "x")
-  ui_core.set_value item_NumberAnimation_6 "to" (ui_js.num 0.0)
-  ui_core.bind item_NumberAnimation_6 "duration" (fn () -> ui_js.Val = bind_duration_17 qmlContext item_NumberAnimation_6)
-  ui_core.bind_sub item_NumberAnimation_6 "easing" "type" (fn () -> ui_js.Val = bind_easing_18 qmlContext item_NumberAnimation_6)
-  ui_core.set_value item_Rectangle_7 "z" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_7 "visible" (fn () -> ui_js.Val = bind_visible_19 qmlContext item_Rectangle_7)
-  ui_core.bind_sub item_Rectangle_7 "anchors" "left" (fn () -> ui_js.Val = bind_anchors_20 qmlContext item_Rectangle_7)
-  ui_core.bind_sub item_Rectangle_7 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_21 qmlContext item_Rectangle_7)
-  ui_core.bind_sub item_Rectangle_7 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_22 qmlContext item_Rectangle_7)
-  ui_items.mark_explicit_w item_Rectangle_7
-  ui_core.set_value item_Rectangle_7 "width" (ui_js.num 16.0)
-  ui_core.set_value item_Rectangle_7 "color" (ui_js.str "transparent")
-  ui_core.set_value item_Rectangle_7 "gradient" (ui_js.ref item_Gradient_8)
-  ui_core.bind item_Gradient_8 "orientation" (fn () -> ui_js.Val = bind_orientation_23 qmlContext item_Gradient_8)
-  ui_core.set_value item_GradientStop_9 "position" (ui_js.num 0.0)
-  ui_core.bind item_GradientStop_9 "color" (fn () -> ui_js.Val = bind_color_24 qmlContext item_GradientStop_9)
-  ui_core.set_value item_GradientStop_10 "position" (ui_js.num 1.0)
-  ui_core.bind item_GradientStop_10 "color" (fn () -> ui_js.Val = bind_color_25 qmlContext item_GradientStop_10)
-  ui_core.set_value item_Rectangle_11 "z" (ui_js.num 1.0)
-  ui_core.bind item_Rectangle_11 "visible" (fn () -> ui_js.Val = bind_visible_26 qmlContext item_Rectangle_11)
-  ui_core.bind_sub item_Rectangle_11 "anchors" "right" (fn () -> ui_js.Val = bind_anchors_27 qmlContext item_Rectangle_11)
-  ui_core.bind_sub item_Rectangle_11 "anchors" "top" (fn () -> ui_js.Val = bind_anchors_28 qmlContext item_Rectangle_11)
-  ui_core.bind_sub item_Rectangle_11 "anchors" "bottom" (fn () -> ui_js.Val = bind_anchors_29 qmlContext item_Rectangle_11)
-  ui_items.mark_explicit_w item_Rectangle_11
-  ui_core.set_value item_Rectangle_11 "width" (ui_js.num 24.0)
-  ui_core.set_value item_Rectangle_11 "color" (ui_js.str "transparent")
-  ui_core.set_value item_Rectangle_11 "gradient" (ui_js.ref item_Gradient_12)
-  ui_core.bind item_Gradient_12 "orientation" (fn () -> ui_js.Val = bind_orientation_30 qmlContext item_Gradient_12)
-  ui_core.set_value item_GradientStop_13 "position" (ui_js.num 0.0)
-  ui_core.bind item_GradientStop_13 "color" (fn () -> ui_js.Val = bind_color_31 qmlContext item_GradientStop_13)
-  ui_core.set_value item_GradientStop_14 "position" (ui_js.num 1.0)
-  ui_core.bind item_GradientStop_14 "color" (fn () -> ui_js.Val = bind_color_32 qmlContext item_GradientStop_14)
-  ui_core.defer_bindings_end
-  item_Marquee_0
+  ui.mount "Marquee" buildRequest view1
+
+def view1 -> ui.Entry
+  ui.Widget "Item"
+    ui.id "marquee"
+    ui.property "fadeColor" "color" (dataValue.color 0)
+    ui.readonly "overflow" "real" (dataValue.num 0.0)
+    ui.readonly "overflowing" "bool" (dataValue.bool false)
+    ui.alias "text" "label" "text"
+    ui.alias "color" "label" "color"
+    ui.alias "font" "label" "font"
+    ui.live "fadeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "sidebar")
+    ui.live "overflow" fn (s:ui.Scope) -> ui.Value
+      (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "label") "implicitWidth") (ui.lookup s "width"))])
+    ui.live "overflowing" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "overflow") (dataValue.num 0.5))
+    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "label") "implicitWidth")
+    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "label") "implicitHeight")
+    ui.flag "clip" true
+    ui.on "textChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _ = (dataValue.set (dataValue.lookup context scopeObject locals "label") "x" (dataValue.num 0.0))
+      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "glide") "running")
+        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "glide") "restart" [])
+      dataValue.undefined
+    ui.on "overflowingChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "overflowing"))
+        _ = (dataValue.set (dataValue.lookup context scopeObject locals "label") "x" (dataValue.num 0.0))
+      dataValue.undefined
+    ui.Widget "Text"
+      ui.id "label"
+      ui.num "y" 0.0
+      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "text")
+      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NoWrap")
+      ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
+    ui.Widget "SequentialAnimation"
+      ui.id "glide"
+      ui.live "running" fn (s:ui.Scope) -> ui.Value
+        mut _q_t3 = (dataValue.get (ui.lookup s "marquee") "overflowing")
+        if dataValue.truthy _q_t3
+          _q_t3 = (dataValue.get (ui.lookup s "marquee") "visible")
+        _q_t3
+      ui.live "loops" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Animation") "Infinite")
+      ui.Widget "PauseAnimation"
+        ui.num "duration" 2500.0
+      ui.Widget "NumberAnimation"
+        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "label")
+        ui.text "property" "x"
+        ui.live "to" (fn (s:ui.Scope) -> ui.Value = dataValue.neg (dataValue.get (ui.lookup s "marquee") "overflow"))
+        ui.live "duration" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1500.0), (dataValue.mul (dataValue.get (ui.lookup s "marquee") "overflow") (dataValue.num 30.0))])
+        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
+      ui.Widget "PauseAnimation"
+        ui.num "duration" 2000.0
+      ui.Widget "NumberAnimation"
+        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "label")
+        ui.text "property" "x"
+        ui.num "to" 0.0
+        ui.live "duration" fn (s:ui.Scope) -> ui.Value
+          (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 700.0), (dataValue.mul (dataValue.get (ui.lookup s "marquee") "overflow") (dataValue.num 8.0))])
+        ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "InOutSine") "easing"
+    ui.Widget "Rectangle"
+      ui.num "z" 1.0
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        (dataValue.lt (dataValue.get (ui.lookup s "label") "x") (dataValue.neg (dataValue.num 1.0)))
+      ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+      ui.explicit "width"
+      ui.num "width" 16.0
+      ui.text "color" "transparent"
+      ui.reference "gradient" 8
+      ui.Widget "Gradient"
+        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
+        ui.Widget "GradientStop"
+          ui.num "position" 0.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "marquee") "fadeColor")
+        ui.Widget "GradientStop"
+          ui.num "position" 1.0
+          ui.live "color" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "Qt") "alpha" [(dataValue.get (ui.lookup s "marquee") "fadeColor"), (dataValue.num 0.0)])
+    ui.Widget "Rectangle"
+      ui.num "z" 1.0
+      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        mut _q_t4 = (dataValue.get (ui.lookup s "marquee") "overflowing")
+        if dataValue.truthy _q_t4
+          _q_t4 = (dataValue.gt (dataValue.get (ui.lookup s "label") "x") (dataValue.add (dataValue.neg (dataValue.get (ui.lookup s "marquee") "overflow")) (dataValue.num 1.0)))
+        _q_t4
+      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      ui.live "top" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "top") "anchors"
+      ui.live "bottom" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "bottom") "anchors"
+      ui.explicit "width"
+      ui.num "width" 24.0
+      ui.text "color" "transparent"
+      ui.reference "gradient" 12
+      ui.Widget "Gradient"
+        ui.live "orientation" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Gradient") "Horizontal")
+        ui.Widget "GradientStop"
+          ui.num "position" 0.0
+          ui.live "color" fn (s:ui.Scope) -> ui.Value
+            (dataValue.call_method (ui.lookup s "Qt") "alpha" [(dataValue.get (ui.lookup s "marquee") "fadeColor"), (dataValue.num 0.0)])
+        ui.Widget "GradientStop"
+          ui.num "position" 1.0
+          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "marquee") "fadeColor")
 
 pub def register -> ()
   ui_items.init

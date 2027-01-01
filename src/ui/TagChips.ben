@@ -1,65 +1,43 @@
 ## Generated from ui/TagChips.benui
+import ui_component as ui
 import ui_core
 import ui_items
-import ui_js
+import ui_values as dataValue
 
-import ui_qml
 
-pub def bind_text_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.add (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "chips") "prefix") (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "label"))
+pub def buildPillButton_delegate buildRequest:ui_core.BuildReq -> i64
+  ui.mount "" buildRequest view1
 
-pub def handle_clicked_2 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
-  locals = ui_qml.env_root
-  _q_t0 = ui_js.new_obj
-  ui_js.obj_put _q_t0 "tag" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "slug")
-  ui_js.obj_put _q_t0 "label" (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "modelData") "label")
-  _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Nav") "open" [(ui_js.str "bandcamp-tag"), (ui_js.Val.Obj _q_t0)])
-  ui_js.Val.Undef
-
-pub def _q_comp_0 buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_PillButton_2 = ui_core.create "PillButton" qmlContext buildRequest.parent
-  ui_core.set_ctx_root qmlContext item_PillButton_2
-  _ = ui_core.declare_required item_PillButton_2 "modelData" "var" (ui_js.Val.Undef)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_PillButton_2 "text" (fn () -> ui_js.Val = bind_text_1 qmlContext item_PillButton_2)
-  ui_core.on item_PillButton_2 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_2 qmlContext item_PillButton_2 arguments)
-  ui_core.defer_bindings_end
-  item_PillButton_2
-
-pub def bind_tags_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.arr [])
-
-pub def bind_visible_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "tags") "length") (ui_js.num 0.0))
-
-pub def bind_model_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
-  locals = ui_qml.env_root
-  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "chips") "tags")
+def view1 -> ui.Entry
+  ui.Widget "PillButton"
+    ui.required "modelData" "var" (dataValue.undefined)
+    ui.live "text" fn (s:ui.Scope) -> ui.Value
+      (dataValue.add (dataValue.get (ui.lookup s "chips") "prefix") (dataValue.get (ui.lookup s "modelData") "label"))
+    ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
+      locals = dataValue.rootScope
+      _q_t0 = dataValue.new_obj
+      dataValue.obj_put _q_t0 "tag" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "slug")
+      dataValue.obj_put _q_t0 "label" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "label")
+      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Nav") "open" [(dataValue.str "bandcamp-tag"), (dataValue.object _q_t0)])
+      dataValue.undefined
 
 pub def build_TagChips buildRequest:ui_core.BuildReq -> i64
-  qmlContext = ui_core.ctx_new buildRequest.ctx
-  item_TagChips_0 = ui_core.begin_root "TagChips" "Flow" buildRequest
-  ui_core.set_ctx_root qmlContext item_TagChips_0
-  ui_core.set_id qmlContext "chips" item_TagChips_0
-  _ = ui_core.declare item_TagChips_0 "tags" "var" (ui_js.Val.Undef)
-  _ = ui_core.declare item_TagChips_0 "prefix" "string" (ui_js.str "")
-  item_Repeater_1 = ui_core.child "Repeater" qmlContext item_TagChips_0
-  _q_o3 = ui_js.raw_ref (ui_core.component "PillButton" qmlContext _q_comp_0)
-  ui_core.defer_bindings_begin
-  ui_core.bind item_TagChips_0 "tags" (fn () -> ui_js.Val = bind_tags_3 qmlContext item_TagChips_0)
-  ui_core.set_value item_TagChips_0 "prefix" (ui_js.str "#")
-  _q_t1 = ui_core.attached item_TagChips_0 "Layout"
-  ui_core.set_value _q_t1 "fillWidth" (ui_js.bool true)
-  ui_core.set_value item_TagChips_0 "spacing" (ui_js.num 8.0)
-  ui_core.bind item_TagChips_0 "visible" (fn () -> ui_js.Val = bind_visible_4 qmlContext item_TagChips_0)
-  ui_core.bind item_Repeater_1 "model" (fn () -> ui_js.Val = bind_model_5 qmlContext item_Repeater_1)
-  ui_core.set_value item_Repeater_1 "delegate" (ui_js.ref _q_o3)
-  ui_core.defer_bindings_end
-  item_TagChips_0
+  ui.mount "TagChips" buildRequest view2
+
+def view2 -> ui.Entry
+  ui.Widget "Flow"
+    ui.id "chips"
+    ui.property "tags" "var" (dataValue.undefined)
+    ui.property "prefix" "string" (dataValue.str "")
+    ui.live "tags" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    ui.text "prefix" "#"
+    ui.num "spacing" 8.0
+    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "tags") "length") (dataValue.num 0.0))
+    ui.Widget "Repeater"
+      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "chips") "tags")
+      ui.delegate "delegate" "PillButton" buildPillButton_delegate
+    ui.Attached "Layout"
+      ui.flag "fillWidth" true
 
 pub def register -> ()
   ui_items.init
