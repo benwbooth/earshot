@@ -3,10 +3,10 @@
 import http_client
 import string
 
-def user_agent -> String = "linux:earshot:0.1.0 (desktop music player; https://github.com/benwbooth/earshot)"
-def browser_user_agent -> String = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
+pub def user_agent -> String = "linux:earshot:0.1.0 (desktop music player; https://github.com/benwbooth/earshot)"
+pub def browser_user_agent -> String = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 
-def host url:String -> String
+pub def host url:String -> String
   parts = url.split "://"
   if parts.length >= 2
     rest = parts[1]
@@ -15,32 +15,32 @@ def host url:String -> String
       return segs[0]
   url
 
-def get_text url:String timeout_sec:i64=6 -> String
+pub def get_text url:String timeout_sec:i64=6 -> String
   r = http_client.http_get url ["User-Agent: ${user_agent}"] (timeout_sec * 1000)
   if r.error.is_empty
     return r.body
   ""
 
-def get_text_as_browser url:String timeout_sec:i64=6 -> String
+pub def get_text_as_browser url:String timeout_sec:i64=6 -> String
   r = http_client.http_get url ["User-Agent: ${browser_user_agent}"] (timeout_sec * 1000)
   if r.error.is_empty
     return r.body
   ""
 
-def post_json url:String body:String timeout_sec:i64=6 -> String
+pub def post_json url:String body:String timeout_sec:i64=6 -> String
   r = http_client.http_post url body ["User-Agent: ${browser_user_agent}", "Content-Type: application/json"] (timeout_sec * 1000)
   if r.error.is_empty
     return r.body
   ""
 
-def post_json_headers url:String body:String headers:Array[String] timeout_sec:i64=6 -> String
+pub def post_json_headers url:String body:String headers:Array[String] timeout_sec:i64=6 -> String
   r = http_client.http_post url body headers (timeout_sec * 1000)
   if r.error.is_empty
     return r.body
   ""
 
 ## Percent-encodes a query string component (RFC 3986 unreserved bytes pass through).
-def encode text:String -> String
+pub def encode text:String -> String
   mut out = ""
   n = text.length
   hex = "0123456789ABCDEF"
@@ -59,11 +59,11 @@ def encode text:String -> String
     i += 1
   out
 
-def _rep s:String a:String b:String -> String
+pub def _rep s:String a:String b:String -> String
   (s.split a).join b
 
 ## Decodes the handful of HTML entities that appear in feeds (mirrors net.rs::unescape_html).
-def unescape_html text:String -> String
+pub def unescape_html text:String -> String
   mut out = _rep text "&amp;" "&"
   out = _rep out "&lt;" "<"
   out = _rep out "&gt;" ">"
@@ -75,7 +75,7 @@ def unescape_html text:String -> String
   out = _rep out "&#47;" "/"
   out
 
-def verify_net -> String
+pub def verify_net -> String
   if (encode "a b&c") != "a%20b%26c"
     return "encode failed"
   if (unescape_html "A &amp; B &#39;C&#39;") != "A & B 'C'"

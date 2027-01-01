@@ -21,7 +21,7 @@ import ui_js
 from catalog import Track, Album
 from library import LibraryStore
 
-def _write_3s_wav path:String -> bool
+pub def _write_3s_wav path:String -> bool
   ## 16-bit mono PCM WAV, 16000 Hz, 3.0 seconds (48000 samples) of 440Hz tone
   nsamp: i64 = 48000
   data_sz = nsamp * 2
@@ -60,7 +60,7 @@ def _write_3s_wav path:String -> bool
     i += 1
   (fs.write_bytes path bytes).is_ok
 
-def _concurrent_worker store:LibraryStore wid:i64 -> i64
+pub def _concurrent_worker store:LibraryStore wid:i64 -> i64
   mut errs: i64 = 0
   mut iter: i64 = 0
   while iter < 4

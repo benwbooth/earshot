@@ -1,0 +1,3 @@
+# benOS native dependency manifest for earshot
+name = "earshot"
+inputs = ["wayland", "dbus", "cairo", "librsvg", "mpv", "curl", "openssl", "sqlite", "libjpeg-turbo", "libpng"]

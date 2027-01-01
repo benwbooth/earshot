@@ -29,7 +29,7 @@ import ui_core
 import ui_js
 import waveform_tap
 
-def _write_test_wav path:String -> bool
+pub def _write_test_wav path:String -> bool
   ## 16-bit mono PCM WAV, 16000 Hz, 0.5 seconds (8000 samples) of 440Hz + 1100Hz tone
   nsamp: i64 = 8000
   data_sz = nsamp * 2
@@ -68,7 +68,7 @@ def _write_test_wav path:String -> bool
     i += 1
   (fs.write_bytes path bytes).is_ok
 
-def _bound_port fd:i64 -> i64
+pub def _bound_port fd:i64 -> i64
   unsafe
     h = ffi.dlopen ""
     fn_gsn = ffi.dlsym h "getsockname"
@@ -88,7 +88,7 @@ def _bound_port fd:i64 -> i64
     ffi.free len_p
     port
 
-def _serve_one_wav lfd:i64 wav_path:String -> i64
+pub def _serve_one_wav lfd:i64 wav_path:String -> i64
   cfd = (net.net_accept lfd) ?? -1
   if cfd >= 0
     _ = net.net_read cfd 4096
@@ -116,12 +116,12 @@ def _serve_one_wav lfd:i64 wav_path:String -> i64
   net.net_close lfd
   0
 
-def _tcp_connect port:i64 -> i64
+pub def _tcp_connect port:i64 -> i64
   if let Ok(st) = net.TcpStream.connect "127.0.0.1:${port}"
     return st.fd
   -1
 
-def _run_mini_server lfd:i64 tdir:String wdir:String -> i64
+pub def _run_mini_server lfd:i64 tdir:String wdir:String -> i64
   store = library.open_library_at tdir
   mut served: i64 = 0
   while served < 8

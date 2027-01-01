@@ -2,12 +2,12 @@
 ## Reddit radio: all 49 built-in music subreddit stations + subreddit name validator.
 import string
 
-struct StationDef
-  group_name: String
-  subreddit: String
-  about: String
+pub struct StationDef
+  pub group_name: String
+  pub subreddit: String
+  pub about: String
 
-def built_in_stations -> Array[StationDef]
+pub def built_in_stations -> Array[StationDef]
   [
     StationDef { group_name: "Discover", subreddit: "listentothis", about: "New and overlooked music" },
     StationDef { group_name: "Discover", subreddit: "Music", about: "Everything people are sharing" },
@@ -60,7 +60,7 @@ def built_in_stations -> Array[StationDef]
     StationDef { group_name: "World & more", subreddit: "80sMusic", about: "The eighties" }
   ]
 
-def built_in_case subreddit:String -> String
+pub def built_in_case subreddit:String -> String
   low = subreddit.to_lower
   for s in built_in_stations
     if s.subreddit.to_lower == low
@@ -69,7 +69,7 @@ def built_in_case subreddit:String -> String
 
 ## Extracts & validates a subreddit name from "r/name", "name", or a reddit.com URL.
 ## Returns empty string if invalid (must be 2..21 ASCII alphanumeric or underscore chars).
-def subreddit_name text:String -> String
+pub def subreddit_name text:String -> String
   mut s = text.trim
   if s.contains "/r/"
     parts = s.split "/r/"
@@ -101,7 +101,7 @@ def subreddit_name text:String -> String
     return canon
   s
 
-def verify_radio -> String
+pub def verify_radio -> String
   st = built_in_stations
   if st.length != 49
     return "built_in_stations count=${st.length}"

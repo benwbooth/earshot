@@ -2,23 +2,23 @@
 ## A little randomness (for Random radio & shuffle) without external dependencies.
 import string
 
-struct Rng
-  state: i64
+pub struct Rng
+  pub state: i64
 
-def rng_seed seed:i64 -> Rng
+pub def rng_seed seed:i64 -> Rng
   mut s = seed
   if s == 0
     s = 7125472819123456789
   Rng { state: s | 1 }
 
-def rng_new -> Rng
+pub def rng_new -> Rng
   mut s = time_unix_millis
   if s <= 0
     s = 7125472819123456789
   Rng { state: (s ^ 2654435761) | 1 }
 
 ## A number below `limit` (xorshift64; plenty for picking songs).
-def below inout rng:Rng limit:i64 -> i64
+pub def below inout rng:Rng limit:i64 -> i64
   if limit <= 0
     return 0
   mut x = rng.state
@@ -36,7 +36,7 @@ def below inout rng:Rng limit:i64 -> i64
   pos % limit
 
 ## Returns a Fisher-Yates shuffled permutation of indices 0..n.
-def shuffled_indices inout rng:Rng n:i64 -> Array[i64]
+pub def shuffled_indices inout rng:Rng n:i64 -> Array[i64]
   mut idx: Array[i64] = []
   mut i: i64 = 0
   while i < n
@@ -51,7 +51,7 @@ def shuffled_indices inout rng:Rng n:i64 -> Array[i64]
     k -= 1
   idx
 
-def verify_random -> String
+pub def verify_random -> String
   mut r = rng_seed 123456789
   if (below r 1) != 0
     return "below(1) != 0"

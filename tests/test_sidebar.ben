@@ -20,9 +20,9 @@ import ui_items
 import ui_js
 import ui_scene
 
-def approx a:f64 b:f64 tol:f64 -> bool = (math.abs (a - b)) <= tol
+pub def approx a:f64 b:f64 tol:f64 -> bool = (math.abs (a - b)) <= tol
 
-def _find_by_id root:i64 target_id:String -> i64
+pub def _find_by_id root:i64 target_id:String -> i64
   if root < 0 or not (ui_core.alive root)
     return -1
   if ui_core.OBJS[root].id_name == target_id
@@ -40,7 +40,7 @@ def _find_by_id root:i64 target_id:String -> i64
         return r
   -1
 
-def _abs_x item:i64 -> f64
+pub def _abs_x item:i64 -> f64
   mut x: f64 = 0.0
   mut cur = item
   mut guard: i64 = 0
@@ -52,7 +52,7 @@ def _abs_x item:i64 -> f64
     guard += 1
   x
 
-def _abs_y item:i64 -> f64
+pub def _abs_y item:i64 -> f64
   mut y: f64 = 0.0
   mut cur = item
   mut guard: i64 = 0
@@ -64,7 +64,7 @@ def _abs_y item:i64 -> f64
     guard += 1
   y
 
-def _count_lit_pixels cid:i64 x0:i64 y0:i64 w:i64 h:i64 -> i64
+pub def _count_lit_pixels cid:i64 x0:i64 y0:i64 w:i64 h:i64 -> i64
   px_ptr = ui_canvas.canvas_pixels_ptr cid
   px_w = ui_canvas.canvas_pixel_w cid
   px_h = ui_canvas.canvas_pixel_h cid
@@ -88,7 +88,7 @@ def _count_lit_pixels cid:i64 x0:i64 y0:i64 w:i64 h:i64 -> i64
     y += 1
   cnt
 
-def _paint_and_save win:i64 out_path:String -> i64
+pub def _paint_and_save win:i64 out_path:String -> i64
   sw = math.max_i64 1 ((ui_core.peek_num win "width" + 0.5) as i64)
   sh = math.max_i64 1 ((ui_core.peek_num win "height" + 0.5) as i64)
   cid = ui_canvas.canvas_new sw sh
@@ -98,7 +98,7 @@ def _paint_and_save win:i64 out_path:String -> i64
     _ = ui.ui_canvas_save_png cid out_path
   cid
 
-def _init_runtime cfg_dir:String db_dir:String -> ()
+pub def _init_runtime cfg_dir:String db_dir:String -> ()
   env.set_env "XDG_CONFIG_HOME" cfg_dir
   env.set_env "BEN_TEST_RESTORE" "1"
   env.set_env "BEN_NO_CRASH_UI" "1"
@@ -115,7 +115,7 @@ def _init_runtime cfg_dir:String db_dir:String -> ()
   bridge.register_backend
   ui.qml_registry.register_all
 
-def _create_main -> i64
+pub def _create_main -> i64
   win = ui_core.create "Main" ui_core.root_ctx -1
   ui_items.polish_all
   bridge.drain_async

@@ -11,17 +11,17 @@ import ui_canvas
 import vulkan
 import theme
 
-def _r64 p:i64 idx:i64 -> i64
+pub def _r64 p:i64 idx:i64 -> i64
   unsafe
     ffi.read_i64 p (idx * 8)
 
-def _w64 p:i64 idx:i64 v:i64 -> ()
+pub def _w64 p:i64 idx:i64 v:i64 -> ()
   unsafe
     ffi.write_i64 p (idx * 8) v
 
 ## 128-slot Earshot SVG path cache (ffi.global_get 53 -> 128 * 16 B: hash, loc_code)
 ## loc_code: 1 = /home/ben/src/earshot/assets/icons, 2 = assets/icons, 3 = qml/icons, -1 = missing
-def _svg_path_cache -> i64
+pub def _svg_path_cache -> i64
   mut p: i64 = 0
   unsafe
     p = ffi.global_get 53
@@ -31,7 +31,7 @@ def _svg_path_cache -> i64
       ffi.global_set 53 p
   p
 
-def _resolve_earshot_svg name:String -> String
+pub def _resolve_earshot_svg name:String -> String
   h = theme.str_hash name
   slot = ((h % 128) + 128) % 128
   tab = _svg_path_cache
@@ -66,7 +66,7 @@ def _resolve_earshot_svg name:String -> String
 
 ## Draws an Earshot SVG icon at logical coordinates (lx, ly, lsize).
 ## If `keep_color` is true (e.g., `earshot-app`), preserves original SVG colors.
-def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
+pub def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool=false -> bool
   if name.is_empty or lsize <= 0
     return false
   path = _resolve_earshot_svg name
@@ -80,19 +80,19 @@ def draw_svg c:i64 name:String lx:i64 ly:i64 lsize:i64 col:Color keep_color:bool
   ui.ui_draw_icon c path lx ly lsize col.r col.g col.b ua
 
 ## Draws a smooth horizontal 2-stop gradient rounded rectangle.
-def draw_h_gradient_rect c:i64 lx:i64 ly:i64 lw:i64 lh:i64 lrad:i64 c0:Color c1:Color -> ()
+pub def draw_h_gradient_rect c:i64 lx:i64 ly:i64 lw:i64 lh:i64 lrad:i64 c0:Color c1:Color -> ()
   if lw <= 0 or lh <= 0
     return ()
   vulkan.batch_fill_gradient c lx ly lw lh lrad c0.r c0.g c0.b 255 c1.r c1.g c1.b 255 false
 
 ## Draws a vertical soft wash gradient fading to transparent at bottom.
-def draw_v_wash c:i64 lx:i64 ly:i64 lw:i64 lh:i64 col:Color max_alpha:i64 -> ()
+pub def draw_v_wash c:i64 lx:i64 ly:i64 lw:i64 lh:i64 col:Color max_alpha:i64 -> ()
   if lw <= 0 or lh <= 0 or max_alpha <= 0
     return ()
   vulkan.batch_fill_gradient c lx ly lw lh 0 col.r col.g col.b max_alpha col.r col.g col.b 0 true
 
 ## Draws a vertical 2-stop gradient rounded cover artwork with music glyph or art motif.
-def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String icon_name:String="music" -> ()
+pub def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String icon_name:String="music" -> ()
   if lw <= 0 or lh <= 0
     return ()
   h = theme.str_hash seed
@@ -111,7 +111,7 @@ def draw_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String icon_name:S
     _ = draw_svg c icon_name (lx + (lw - isz) / 2) (ly + (lh - isz) / 2) isz (ui.rgba 255 255 255 160) false
 
 ## Draws a tilted (18 deg) cover image or gradient badge on the bottom-right corner of a genre/mix TileCard.
-def draw_tilted_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
+pub def draw_tilted_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
   if lw < 120 or lh < 64
     return ()
   sz = lh - 20
@@ -139,11 +139,11 @@ def draw_tilted_cover c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:
   else
     ui.ui_clip_clear c
 
-def draw_tilted_badge c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
+pub def draw_tilted_badge c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 seed:String cx0:i64 cy0:i64 cw:i64 ch:i64 -> ()
   draw_tilted_cover c lx ly lw lh rad "" seed cx0 cy0 cw ch
 
 ## 512-slot cover existence cache (ffi.global_get 54 -> 512 * 16 B: hash, status: 1=ppm, -1=err, 2=queued)
-def _cover_stat_cache -> i64
+pub def _cover_stat_cache -> i64
   mut p: i64 = 0
   unsafe
     p = ffi.global_get 54
@@ -153,14 +153,14 @@ def _cover_stat_cache -> i64
       ffi.global_set 54 p
   p
 
-def invalidate_cover_cache -> ()
+pub def invalidate_cover_cache -> ()
   unsafe
     p = ffi.global_get 54
     if p != 0
       ffi.memset p 0 (512 * 16)
   ()
 
-def _cover_cache_dir -> String
+pub def _cover_cache_dir -> String
   mut cached = ""
   unsafe
     cp = ffi.global_get 55
@@ -193,11 +193,11 @@ pub def cover_failed url:String -> bool
 
 ## Decodes JPEG/PNG via pure-BenLang FFI to libturbojpeg + libpng16,
 ## center-crops to square, scales to 256x256, and writes a P6 PPM file.
-def _convert_image_to_ppm_native src_path:String ppm_path:String -> bool
+pub def _convert_image_to_ppm_native src_path:String ppm_path:String -> bool
   img_decode.earshot_img_to_ppm src_path ppm_path
 
 ## Fetches a remote cover image URL into a cached P6 PPM file (256x256) and returns its path, or "" on failure.
-def ensure_cover_ppm url:String -> String
+pub def ensure_cover_ppm url:String -> String
   if url.is_empty or not ((url.starts_with "http://") or (url.starts_with "https://"))
     return ""
   h = theme.str_hash url
@@ -221,7 +221,7 @@ def ensure_cover_ppm url:String -> String
 
 ## Cover art is loaded asynchronously via ui_canvas's built-in HTTP + decode thread pool.
 ## Draws real cached cover artwork from `url` if already cached on disk; otherwise draws instant gradient.
-def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String icon_name:String="music" -> ()
+pub def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:String icon_name:String="music" -> ()
   if lw <= 0 or lh <= 0
     return ()
   if not url.is_empty and ((url.starts_with "http://") or (url.starts_with "https://"))
@@ -252,7 +252,7 @@ def draw_cover_url c:i64 lx:i64 ly:i64 lw:i64 lh:i64 rad:i64 url:String seed:Str
   draw_cover c lx ly lw lh rad seed icon_name
 
 ## Draws a modern horizontal Seek/Volume slider track + progress fill + thumb.
-def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool th:EarshotTheme show_thumb:bool=true -> ()
+pub def draw_slider c:i64 lx:i64 ly:i64 lw:i64 lh:i64 pct:i64 hovered:bool th:EarshotTheme show_thumb:bool=true -> ()
   if lw <= 10
     return ()
   mut p = pct

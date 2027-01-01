@@ -11,40 +11,40 @@ import math
 import string
 import sync
 
-def _tap_block -> i64 = 1024
-def _tap_rate -> f64 = 48000.0
-def _tap_bands -> i64 = 6
-def _two_pi -> f64 = 6.283185307179586
+pub def _tap_block -> i64 = 1024
+pub def _tap_rate -> f64 = 48000.0
+pub def _tap_bands -> i64 = 6
+pub def _two_pi -> f64 = 6.283185307179586
 
 ## Reusable 6-band Hann-windowed Goertzel analyser state (1024-sample blocks @ 48 kHz).
-struct TapAnalyser
-  hann: Array[f64]
-  coeffs: Array[f64]
-  peaks: Array[f64]
-  smoothed: Array[f64]
+pub struct TapAnalyser
+  pub hann: Array[f64]
+  pub coeffs: Array[f64]
+  pub peaks: Array[f64]
+  pub smoothed: Array[f64]
 
 ## Non-blocking libpulse.so.0 FFI function table (owned by _tap_worker thread).
-struct PaApi
-  loaded: bool
-  fn_ml_new: i64
-  fn_ml_free: i64
-  fn_ml_get_api: i64
-  fn_ml_prepare: i64
-  fn_ml_poll: i64
-  fn_ml_dispatch: i64
-  fn_ctx_new: i64
-  fn_ctx_connect: i64
-  fn_ctx_disconnect: i64
-  fn_ctx_unref: i64
-  fn_ctx_get_state: i64
-  fn_st_new: i64
-  fn_st_connect_record: i64
-  fn_st_disconnect: i64
-  fn_st_unref: i64
-  fn_st_get_state: i64
-  fn_st_readable_size: i64
-  fn_st_peek: i64
-  fn_st_drop: i64
+pub struct PaApi
+  pub loaded: bool
+  pub fn_ml_new: i64
+  pub fn_ml_free: i64
+  pub fn_ml_get_api: i64
+  pub fn_ml_prepare: i64
+  pub fn_ml_poll: i64
+  pub fn_ml_dispatch: i64
+  pub fn_ctx_new: i64
+  pub fn_ctx_connect: i64
+  pub fn_ctx_disconnect: i64
+  pub fn_ctx_unref: i64
+  pub fn_ctx_get_state: i64
+  pub fn_st_new: i64
+  pub fn_st_connect_record: i64
+  pub fn_st_disconnect: i64
+  pub fn_st_unref: i64
+  pub fn_st_get_state: i64
+  pub fn_st_readable_size: i64
+  pub fn_st_peek: i64
+  pub fn_st_drop: i64
 
 ## Shared thread-safe state block (`ffi.global_get 56`, 16 i64 slots = 128 B):
 ## 0:  started (0/1)     — background worker thread spawned
@@ -53,7 +53,7 @@ struct PaApi
 ## 88: wanted (0/1)      — effective wanted flag: app_wants != 0 (never open while paused)
 ## 96: app_wants (0/1)   — set_active(playing)
 ## 104: listeners (i64)  — /api/levels SSE listener refcount (receives zeros when paused)
-def _tap_state -> i64
+pub def _tap_state -> i64
   mut p: i64 = 0
   unsafe
     p = ffi.global_get 56
@@ -63,7 +63,7 @@ def _tap_state -> i64
       ffi.global_set 56 p
   p
 
-def _empty_pa_api -> PaApi
+pub def _empty_pa_api -> PaApi
   PaApi {
     loaded: false,
     fn_ml_new: 0,
@@ -87,7 +87,7 @@ def _empty_pa_api -> PaApi
     fn_st_drop: 0
   }
 
-def _try_load_libpulse h:i64 -> PaApi
+pub def _try_load_libpulse h:i64 -> PaApi
   if h == 0
     return _empty_pa_api
   mut api = _empty_pa_api
@@ -139,7 +139,7 @@ def _try_load_libpulse h:i64 -> PaApi
       }
   api
 
-def _find_libpulse_from_maps -> String
+pub def _find_libpulse_from_maps -> String
   raw = (fs.read_text "/proc/self/maps") ?? ""
   if raw.is_empty
     return ""
@@ -152,7 +152,7 @@ def _find_libpulse_from_maps -> String
           return full
   ""
 
-def _load_libpulse -> PaApi
+pub def _load_libpulse -> PaApi
   mut api = _empty_pa_api
   unsafe
     ## 1. Global symbol table (already linked via libmpv) or standard dynamic linker
@@ -205,7 +205,7 @@ def _load_libpulse -> PaApi
             api = _try_load_libpulse (ffi.dlopen np)
   api
 
-def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
+pub def _goertzel_mag samples:Array[f64] hann:Array[f64] coeff:f64 -> f64
   mut s1 = 0.0
   mut s2 = 0.0
   mut i: i64 = 0
@@ -332,14 +332,14 @@ pub def earshot_tap_analyze_block inout an:TapAnalyser samples:Array[f64] -> Arr
     b += 1
   out
 
-def _zero_state_bands state:i64 -> ()
+pub def _zero_state_bands state:i64 -> ()
   unsafe
     mut zb: i64 = 0
     while zb < 6
       ffi.write_i64 state (16 + zb * 8) 0
       zb += 1
 
-def _pa_step api:PaApi ml:i64 timeout_us:i64 -> bool
+pub def _pa_step api:PaApi ml:i64 timeout_us:i64 -> bool
   mut ok = false
   unsafe
     r1 = ffi.sext_i32 (ffi.call2 api.fn_ml_prepare ml timeout_us)
@@ -351,7 +351,7 @@ def _pa_step api:PaApi ml:i64 timeout_us:i64 -> bool
           ok = true
   ok
 
-def _pa_cleanup api:PaApi ml:i64 ctx:i64 stream:i64 -> ()
+pub def _pa_cleanup api:PaApi ml:i64 ctx:i64 stream:i64 -> ()
   unsafe
     if stream != 0
       _ = ffi.call1 api.fn_st_disconnect stream
@@ -366,7 +366,7 @@ def _pa_cleanup api:PaApi ml:i64 ctx:i64 stream:i64 -> ()
     if ml != 0
       _ = ffi.call1 api.fn_ml_free ml
 
-def _publish_analyzed_block state:i64 inout an:TapAnalyser samples:Array[f64] -> ()
+pub def _publish_analyzed_block state:i64 inout an:TapAnalyser samples:Array[f64] -> ()
   out_bands = earshot_tap_analyze_block an samples
   unsafe
     if (ffi.read_i64 state 88) != 0
@@ -375,7 +375,7 @@ def _publish_analyzed_block state:i64 inout an:TapAnalyser samples:Array[f64] ->
         ffi.write_i64 state (16 + b * 8) out_bands[b]
         b += 1
 
-def _tap_worker state:i64 -> ()
+pub def _tap_worker state:i64 -> ()
   api = _load_libpulse
   if not api.loaded
     unsafe
@@ -644,7 +644,7 @@ def _tap_worker state:i64 -> ()
     if read_err
       sync.sleep_ms 300
 
-def _update_tap_wanted state:i64 -> ()
+pub def _update_tap_wanted state:i64 -> ()
   if state == 0
     return ()
   ## Only open the monitor tap while playback is actively running (app_wants != 0).

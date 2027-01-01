@@ -5,7 +5,7 @@ import sync
 import img_decode
 import waveform_tap
 
-def check_ppm path:String label:String -> bool
+pub def check_ppm path:String label:String -> bool
   if not (fs.path_exists path)
     print "FAIL $label: output missing ($path)"
     return false

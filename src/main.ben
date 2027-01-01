@@ -30,7 +30,7 @@ import ui_scene
 from catalog import Track
 from library import LibraryStore
 
-def _print_help -> ()
+pub def _print_help -> ()
   print "Earshot 0.1.0 — Multi-source music player (Deezer, YouTube, Bandcamp, SoundCloud, Mixcloud, Internet Archive, Reddit radio)"
   print ""
   print "Usage: earshot [OPTIONS]"
@@ -50,7 +50,7 @@ def _print_help -> ()
   print "  EARSHOT_DATA_DIR      Directory for earshot.db and cached radio/mix data"
   print "  EARSHOT_WEB_DIR       Directory containing static Web UI assets"
 
-def _resolve_abs_path raw:String -> String
+pub def _resolve_abs_path raw:String -> String
   if raw.starts_with "/"
     return raw
   cwd = env.current_dir ?? ""
@@ -58,7 +58,7 @@ def _resolve_abs_path raw:String -> String
     return raw
   ((path.new cwd).join raw).str
 
-def _run_background_tray store:LibraryStore -> bool
+pub def _run_background_tray store:LibraryStore -> bool
   pls = library.playlists store
   if kde.has_tray
     print "earshot: running persistently in background tray mode (${pls.length} playlist(s), db=${store.db_path})"
@@ -71,7 +71,7 @@ def _run_background_tray store:LibraryStore -> bool
   process.sleep_ms 3000
   false
 
-def _run_self_tests -> i64
+pub def _run_self_tests -> i64
   mut fails: i64 = 0
   r_th = theme.verify_theme
   print "theme: $r_th"
@@ -121,7 +121,7 @@ def _run_self_tests -> i64
     return 1
   0
 
-def _collect_visible_text item:i64 inout out:Array[String] -> ()
+pub def _collect_visible_text item:i64 inout out:Array[String] -> ()
   if item < 0 or not (ui_core.alive item)
     return ()
   if not (ui_core.peek_bool item "visible")
@@ -139,7 +139,7 @@ def _collect_visible_text item:i64 inout out:Array[String] -> ()
     if k != ci
       _collect_visible_text k out
 
-def _run_interactive_ui_tests -> i64
+pub def _run_interactive_ui_tests -> i64
   tdir = "/tmp/earshot_ben_ui_test"
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"
@@ -212,7 +212,7 @@ def _run_interactive_ui_tests -> i64
   print "ui_interactive: ok (retained BenUI QML tree, Backend bridge, sidebar, and offscreen paint verified)"
   0
 
-def main_run -> i64
+pub def main_run -> i64
   args = cli_args
   mut bg_flag = false
   mut srv_flag = false

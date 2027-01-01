@@ -18,19 +18,19 @@ import string
 import sync
 import waveform_tap
 
-def _put_u16_le buf:i64 off:i64 v:i64 -> ()
+pub def _put_u16_le buf:i64 off:i64 v:i64 -> ()
   unsafe
     ffi.write_u8 buf off (v % 256)
     ffi.write_u8 buf (off + 1) ((v / 256) % 256)
 
-def _put_u32_le buf:i64 off:i64 v:i64 -> ()
+pub def _put_u32_le buf:i64 off:i64 v:i64 -> ()
   unsafe
     ffi.write_u8 buf off (v % 256)
     ffi.write_u8 buf (off + 1) ((v / 256) % 256)
     ffi.write_u8 buf (off + 2) ((v / 65536) % 256)
     ffi.write_u8 buf (off + 3) ((v / 16777216) % 256)
 
-def _write_long_wav path:String freq:f64 amp:f64 secs:i64 -> bool
+pub def _write_long_wav path:String freq:f64 amp:f64 secs:i64 -> bool
   rate: i64 = 16000
   nsamp: i64 = rate * secs
   data_sz: i64 = nsamp * 2
@@ -92,13 +92,13 @@ def _write_long_wav path:String freq:f64 amp:f64 secs:i64 -> bool
       ffi.free buf
   ok
 
-def _find_pactl -> String
+pub def _find_pactl -> String
   known = "/nix/store/0950c80dzljpyp6qx6bqslp65mnf2fgn-pulseaudio-17.0/bin/pactl"
   if fs.path_exists known
     return known
   "pactl"
 
-def _run_pactl pactl_bin:String subcmd:String -> String
+pub def _run_pactl pactl_bin:String subcmd:String -> String
   out_p = "/tmp/earshot_pactl_check.txt"
   _ = fs.remove_file out_p
   _ = process.run_sh "'${pactl_bin}' ${subcmd} > '${out_p}' 2>&1"
@@ -106,7 +106,7 @@ def _run_pactl pactl_bin:String subcmd:String -> String
   _ = fs.remove_file out_p
   txt
 
-def _count_earshot_in_pactl txt:String -> i64
+pub def _count_earshot_in_pactl txt:String -> i64
   mut cnt: i64 = 0
   for ln in txt.split "\n"
     if ln.contains "application.name = \"Earshot\""

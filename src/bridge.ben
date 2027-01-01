@@ -27,100 +27,100 @@ from library import LibraryStore
 
 ## ── Async API Worker Pool ──────────────────────────────────────────────────
 
-struct ApiReq
-  id: i64
-  method: String
-  body: String
+pub struct ApiReq
+  pub id: i64
+  pub method: String
+  pub body: String
 
-struct ApiReply
-  id: i64
-  method: String
-  ok: bool
-  body: String
+pub struct ApiReply
+  pub id: i64
+  pub method: String
+  pub ok: bool
+  pub body: String
 
 ## ── Dedicated Audio Actor ──────────────────────────────────────────────────
 
-struct AudioCmd
-  cmd: i64         # 1=Load, 2=Play, 3=Pause, 4=Stop, 5=Seek, 6=SetVolume, 7=ResolvedUrl, 99=Shutdown
-  kind: String
-  target: String
-  key: String
-  start_sec: f64
-  vol: i64
-  muted: bool
-  seq: i64
+pub struct AudioCmd
+  pub cmd: i64         # 1=Load, 2=Play, 3=Pause, 4=Stop, 5=Seek, 6=SetVolume, 7=ResolvedUrl, 99=Shutdown
+  pub kind: String
+  pub target: String
+  pub key: String
+  pub start_sec: f64
+  pub vol: i64
+  pub muted: bool
+  pub seq: i64
 
-struct AudioSnapshot
-  state: i64       # -1 idle, 0 ended, 1 playing, 2 paused, 3 buffering
-  pos_ms: i64
-  dur_ms: i64
-  ended: bool
-  err_code: i64
-  active: bool
-  seq: i64
+pub struct AudioSnapshot
+  pub state: i64       # -1 idle, 0 ended, 1 playing, 2 paused, 3 buffering
+  pub pos_ms: i64
+  pub dur_ms: i64
+  pub ended: bool
+  pub err_code: i64
+  pub active: bool
+  pub seq: i64
 
 ## ── Dedicated Background SQLite Writer ─────────────────────────────────────
 
-struct DbWrite
-  op: i64          # 1=set_liked, 2=record_history, 3=create_playlist, 4=rename_playlist, 5=delete_playlist, 6=add_tracks, 7=remove_from_playlist, 8=move_in_playlist, 9=set_album_saved, 99=flush_shutdown
-  pid: String
-  name: String
-  flag: bool
-  idx1: i64
-  idx2: i64
-  tracks: Array[Track]
-  album: Album
+pub struct DbWrite
+  pub op: i64          # 1=set_liked, 2=record_history, 3=create_playlist, 4=rename_playlist, 5=delete_playlist, 6=add_tracks, 7=remove_from_playlist, 8=move_in_playlist, 9=set_album_saved, 99=flush_shutdown
+  pub pid: String
+  pub name: String
+  pub flag: bool
+  pub idx1: i64
+  pub idx2: i64
+  pub tracks: Array[Track]
+  pub album: Album
 
 ## ── Module State ───────────────────────────────────────────────────────────
 
-static mut G_REGISTERED: bool = false
-static mut G_BACKEND_OBJ: i64 = -1
-static mut G_LIB_REV: i64 = 0
-static mut G_NEXT_REQ: i64 = 1
-static mut G_STORES: Array[LibraryStore] = []
-static mut G_SELF_EXE: String = "/home/ben/.local/bin/earshot"
-static mut G_VIDEO_CACHE: Dict[String, String] = Dict.new
-static mut G_WAVE_ACTIVE: bool = false
-static mut G_WAVE_FALLBACK_TICK: i64 = 0
+pub static mut G_REGISTERED: bool = false
+pub static mut G_BACKEND_OBJ: i64 = -1
+pub static mut G_LIB_REV: i64 = 0
+pub static mut G_NEXT_REQ: i64 = 1
+pub static mut G_STORES: Array[LibraryStore] = []
+pub static mut G_SELF_EXE: String = "/home/ben/.local/bin/earshot"
+pub static mut G_VIDEO_CACHE: Dict[String, String] = Dict.new
+pub static mut G_WAVE_ACTIVE: bool = false
+pub static mut G_WAVE_FALLBACK_TICK: i64 = 0
 
 ## API worker pool state
-static mut G_API_REQ_CH: Option[Channel[ApiReq]] = None
-static mut G_API_REP_CH: Option[Channel[ApiReply]] = None
-static mut G_API_WORKERS: Array[Task[i64]] = []
+pub static mut G_API_REQ_CH: Option[Channel[ApiReq]] = None
+pub static mut G_API_REP_CH: Option[Channel[ApiReply]] = None
+pub static mut G_API_WORKERS: Array[Task[i64]] = []
 
 ## Audio actor state
-static mut G_AUDIO_GEN: i64 = 0
-static mut G_AUDIO_VOL: i64 = 80
-static mut G_AUDIO_MUTED: bool = false
-static mut G_AUDIO_CMD_CH: Option[Channel[AudioCmd]] = None
-static mut G_AUDIO_DONE_CH: Option[Channel[i64]] = None
-static mut G_AUDIO_GEN_MTX: Option[Mutex[i64]] = None
-static mut G_AUDIO_SNAP_MTX: Option[Mutex[AudioSnapshot]] = None
-static mut G_AUDIO_ACTOR: Array[Task[i64]] = []
+pub static mut G_AUDIO_GEN: i64 = 0
+pub static mut G_AUDIO_VOL: i64 = 80
+pub static mut G_AUDIO_MUTED: bool = false
+pub static mut G_AUDIO_CMD_CH: Option[Channel[AudioCmd]] = None
+pub static mut G_AUDIO_DONE_CH: Option[Channel[i64]] = None
+pub static mut G_AUDIO_GEN_MTX: Option[Mutex[i64]] = None
+pub static mut G_AUDIO_SNAP_MTX: Option[Mutex[AudioSnapshot]] = None
+pub static mut G_AUDIO_ACTOR: Array[Task[i64]] = []
 
 ## In-memory library caches (UI-thread owned; O(1) reads, async DB persistence)
-static mut G_LIB_CACHE_LOADED: bool = false
-static mut G_LIKED_MAP: Dict[String, bool] = Dict.new
-static mut G_SAVED_ALBUMS_MAP: Dict[String, bool] = Dict.new
-static mut G_SAVED_ALBUMS_LIST: Array[Album] = []
-static mut G_SAVED_ALBUMS_JSON: String = "[]"
-static mut G_PLAYLISTS_CACHE: Array[Playlist] = []
-static mut G_PLAYLISTS_JSON: String = "[]"
-static mut G_PLAYLIST_JSON_MAP: Dict[String, String] = Dict.new
-static mut G_PL_SEQ: i64 = 0
+pub static mut G_LIB_CACHE_LOADED: bool = false
+pub static mut G_LIKED_MAP: Dict[String, bool] = Dict.new
+pub static mut G_SAVED_ALBUMS_MAP: Dict[String, bool] = Dict.new
+pub static mut G_SAVED_ALBUMS_LIST: Array[Album] = []
+pub static mut G_SAVED_ALBUMS_JSON: String = "[]"
+pub static mut G_PLAYLISTS_CACHE: Array[Playlist] = []
+pub static mut G_PLAYLISTS_JSON: String = "[]"
+pub static mut G_PLAYLIST_JSON_MAP: Dict[String, String] = Dict.new
+pub static mut G_PL_SEQ: i64 = 0
 
 ## Background DB writer state
-static mut G_DB_CH: Option[Channel[DbWrite]] = None
-static mut G_DB_DONE_CH: Option[Channel[i64]] = None
-static mut G_DB_BUMP_CH: Option[Channel[i64]] = None
-static mut G_DB_WORKER: Array[Task[i64]] = []
+pub static mut G_DB_CH: Option[Channel[DbWrite]] = None
+pub static mut G_DB_DONE_CH: Option[Channel[i64]] = None
+pub static mut G_DB_BUMP_CH: Option[Channel[i64]] = None
+pub static mut G_DB_WORKER: Array[Task[i64]] = []
 
 ## MPRIS2 D-Bus media player state (background thread, zero UI-thread blocking)
-static mut G_MAIN_WIN: i64 = -1
-static mut G_MPRIS: Option[mpris.MprisService] = None
-static mut G_MPRIS_HAS_SNAP: bool = false
-static mut G_MPRIS_LAST_SNAP: Option[mpris.MprisSnapshot] = None
-static mut G_MPRIS_IN_SEEK: bool = false
+pub static mut G_MAIN_WIN: i64 = -1
+pub static mut G_MPRIS: Option[mpris.MprisService] = None
+pub static mut G_MPRIS_HAS_SNAP: bool = false
+pub static mut G_MPRIS_LAST_SNAP: Option[mpris.MprisSnapshot] = None
+pub static mut G_MPRIS_IN_SEEK: bool = false
 
 pub def set_self_exe p:String -> ()
   if not p.is_empty
@@ -129,20 +129,20 @@ pub def set_self_exe p:String -> ()
 pub def set_main_window win:i64 -> ()
   G_MAIN_WIN = win
 
-def _empty_album -> Album
+pub def _empty_album -> Album
   Album { id: "", title: "", artist: "", artist_id: "", year: "", track_count: 0, service: "", kind: "", cover: "", cover_big: "" }
 
-def _empty_audio_snap -> AudioSnapshot
+pub def _empty_audio_snap -> AudioSnapshot
   AudioSnapshot { state: -1, pos_ms: 0, dur_ms: 0, ended: false, err_code: 0, active: false, seq: 0 }
 
-def _get_store -> LibraryStore
+pub def _get_store -> LibraryStore
   if G_STORES.is_empty
     G_STORES.push library.open_library
   G_STORES[0]
 
 ## ── Library Cache Builders (pure in-memory, zero SQLite) ───────────────────
 
-def _playlist_detail_json p:Playlist -> String
+pub def _playlist_detail_json p:Playlist -> String
   mut tr_items: Array[String] = []
   mut covers: Array[String] = []
   mut dur: i64 = 0
@@ -173,7 +173,7 @@ def _playlist_detail_json p:Playlist -> String
     "\"tracks\":${json.arr tr_items}"
   ]
 
-def _rebuild_playlists_json -> ()
+pub def _rebuild_playlists_json -> ()
   mut summaries: Array[String] = []
   mut detail_map: Dict[String, String] = Dict.new
   for p in G_PLAYLISTS_CACHE
@@ -187,13 +187,13 @@ def _rebuild_playlists_json -> ()
   G_PLAYLISTS_JSON = json.arr summaries
   G_PLAYLIST_JSON_MAP = detail_map
 
-def _rebuild_saved_albums_json -> ()
+pub def _rebuild_saved_albums_json -> ()
   mut items: Array[String] = []
   for a in G_SAVED_ALBUMS_LIST
     items.push (catalog.album_to_json a)
   G_SAVED_ALBUMS_JSON = json.arr items
 
-def _load_library_cache store:LibraryStore -> ()
+pub def _load_library_cache store:LibraryStore -> ()
   pls = library.playlists store
   G_PLAYLISTS_CACHE = pls
   mut liked_m: Dict[String, bool] = Dict.new
@@ -216,13 +216,13 @@ def _load_library_cache store:LibraryStore -> ()
   _rebuild_saved_albums_json
   G_LIB_CACHE_LOADED = true
 
-def _ensure_lib_cache -> ()
+pub def _ensure_lib_cache -> ()
   if not G_LIB_CACHE_LOADED
     _load_library_cache _get_store
 
 ## ── Dedicated Background SQLite Writer Thread ──────────────────────────────
 
-def _db_writer_loop store:LibraryStore ch:Channel[DbWrite] done_ch:Channel[i64] bump_ch:Channel[i64] -> i64
+pub def _db_writer_loop store:LibraryStore ch:Channel[DbWrite] done_ch:Channel[i64] bump_ch:Channel[i64] -> i64
   while let Some(w) = ch.recv
     if w.op == 99
       _ = done_ch.send 1
@@ -251,7 +251,7 @@ def _db_writer_loop store:LibraryStore ch:Channel[DbWrite] done_ch:Channel[i64] 
       library.set_album_saved store w.album w.flag
   0
 
-def _ensure_db_writer -> ()
+pub def _ensure_db_writer -> ()
   if G_DB_CH.is_some
     return ()
   store = _get_store
@@ -264,7 +264,7 @@ def _ensure_db_writer -> ()
   wf = fn () -> i64 = _db_writer_loop store ch done_ch bump_ch
   G_DB_WORKER.push (spawn wf)
 
-def _enqueue_db w:DbWrite -> ()
+pub def _enqueue_db w:DbWrite -> ()
   _ensure_db_writer
   if let Some(ch) = G_DB_CH
     _ = ch.send w
@@ -286,14 +286,14 @@ pub def set_store store:LibraryStore -> ()
   _load_library_cache store
   _ensure_db_writer
 
-def _bump_lib_rev -> ()
+pub def _bump_lib_rev -> ()
   G_LIB_REV += 1
   if G_BACKEND_OBJ >= 0 and (ui_core.alive G_BACKEND_OBJ)
     ui_core.write_raw G_BACKEND_OBJ "libraryRevision" (ui_js.num (G_LIB_REV as f64))
 
 ## ── Async API Worker Pool (8 threads, event-driven ui_wake_ui) ─────────────
 
-def _api_worker_loop store:LibraryStore rq:Channel[ApiReq] rp:Channel[ApiReply] -> i64
+pub def _api_worker_loop store:LibraryStore rq:Channel[ApiReq] rp:Channel[ApiReply] -> i64
   while let Some(req) = rq.recv
     if req.id <= 0
       break
@@ -309,7 +309,7 @@ def _api_worker_loop store:LibraryStore rq:Channel[ApiReq] rp:Channel[ApiReply] 
     ui.ui_wake_ui
   0
 
-def _ensure_api_pool -> ()
+pub def _ensure_api_pool -> ()
   if G_API_REQ_CH.is_some
     return ()
   http_client.init_curl
@@ -324,7 +324,7 @@ def _ensure_api_pool -> ()
     G_API_WORKERS.push (spawn wf)
     wi += 1
 
-def _enqueue method:String body:String -> ui_js.Val
+pub def _enqueue method:String body:String -> ui_js.Val
   id = G_NEXT_REQ
   G_NEXT_REQ += 1
   _ensure_api_pool
@@ -334,7 +334,7 @@ def _enqueue method:String body:String -> ui_js.Val
 
 ## ── Dedicated Audio Actor Thread + Background Stream Resolution ────────────
 
-def _audio_err_for_kind k:String -> i64
+pub def _audio_err_for_kind k:String -> i64
   if k == "audio"
     return 1001
   if k == "sc"
@@ -343,14 +343,14 @@ def _audio_err_for_kind k:String -> i64
     return 1003
   5
 
-def _publish_audio_snap snap_mtx:Mutex[AudioSnapshot] st:i64 pos_ms:i64 dur_ms:i64 ended:bool err_code:i64 active:bool seq:i64 -> ()
+pub def _publish_audio_snap snap_mtx:Mutex[AudioSnapshot] st:i64 pos_ms:i64 dur_ms:i64 ended:bool err_code:i64 active:bool seq:i64 -> ()
   cur = snap_mtx.lock
   keep_ended = if cur.seq == seq then (cur.ended or ended) else ended
   keep_err = if cur.seq == seq and cur.err_code != 0 then cur.err_code else err_code
   snap_mtx.raw_store (AudioSnapshot { state: st, pos_ms: pos_ms, dur_ms: dur_ms, ended: keep_ended, err_code: keep_err, active: active, seq: seq })
   snap_mtx.unlock
 
-def _resolve_stream_bg kind:String target:String key:String start_sec:f64 seq:i64 cmd_ch:Channel[AudioCmd] gen_mtx:Mutex[i64] -> i64
+pub def _resolve_stream_bg kind:String target:String key:String start_sec:f64 seq:i64 cmd_ch:Channel[AudioCmd] gen_mtx:Mutex[i64] -> i64
   if gen_mtx.get != seq
     return 0
   mut surl = ""
@@ -367,7 +367,7 @@ def _resolve_stream_bg kind:String target:String key:String start_sec:f64 seq:i6
   _ = cmd_ch.send (AudioCmd { cmd: 7, kind: kind, target: surl, key: key, start_sec: start_sec, vol: 0, muted: false, seq: seq })
   0
 
-def _audio_actor_loop cmd_ch:Channel[AudioCmd] done_ch:Channel[i64] gen_mtx:Mutex[i64] snap_mtx:Mutex[AudioSnapshot] -> i64
+pub def _audio_actor_loop cmd_ch:Channel[AudioCmd] done_ch:Channel[i64] gen_mtx:Mutex[i64] snap_mtx:Mutex[AudioSnapshot] -> i64
   mut ap = audio.player_new
   mut active = false
   mut resolving = false
@@ -548,7 +548,7 @@ def _audio_actor_loop cmd_ch:Channel[AudioCmd] done_ch:Channel[i64] gen_mtx:Mute
         ui.ui_wake_ui
   0
 
-def _ensure_audio_actor -> ()
+pub def _ensure_audio_actor -> ()
   if G_AUDIO_CMD_CH.is_some
     return ()
   http_client.init_curl
@@ -575,7 +575,7 @@ pub def shutdown_audio -> ()
 
 ## ── Instant Non-Blocking O(1) Audio Bridge Methods (UI Thread) ─────────────
 
-def b_audio_load r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_load r:ui_js.HostReq -> ui_js.Val
   kind = ui_js.to_str (ui_js.arg r.args 0)
   target = ui_js.to_str (ui_js.arg r.args 1)
   start_f = ui_js.to_num (ui_js.arg r.args 2)
@@ -602,7 +602,7 @@ def b_audio_load r:ui_js.HostReq -> ui_js.Val
   _sync_mpris
   ui_js.bool true
 
-def b_audio_play _r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_play _r:ui_js.HostReq -> ui_js.Val
   G_WAVE_ACTIVE = true
   audio.set_waveform_active true
   if let Some(sm) = G_AUDIO_SNAP_MTX
@@ -623,7 +623,7 @@ def b_audio_play _r:ui_js.HostReq -> ui_js.Val
   _sync_mpris
   ui_js.Val.Undef
 
-def b_audio_pause _r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_pause _r:ui_js.HostReq -> ui_js.Val
   G_WAVE_ACTIVE = false
   audio.set_waveform_active false
   if let Some(sm) = G_AUDIO_SNAP_MTX
@@ -645,7 +645,7 @@ def b_audio_pause _r:ui_js.HostReq -> ui_js.Val
   _sync_mpris
   ui_js.Val.Undef
 
-def b_audio_stop _r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_stop _r:ui_js.HostReq -> ui_js.Val
   G_WAVE_ACTIVE = false
   audio.set_waveform_active false
   G_AUDIO_GEN += 1
@@ -661,7 +661,7 @@ def b_audio_stop _r:ui_js.HostReq -> ui_js.Val
   _sync_mpris
   ui_js.Val.Undef
 
-def b_audio_seek r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_seek r:ui_js.HostReq -> ui_js.Val
   sec_f = ui_js.to_num (ui_js.arg r.args 0)
   s = if sec_f > 0.0 then sec_f else 0.0
   s_ms = ((s * 1000.0) + 0.5) as i64
@@ -684,7 +684,7 @@ def b_audio_seek r:ui_js.HostReq -> ui_js.Val
         mpris.emit_seeked svc seek_us
   ui_js.Val.Undef
 
-def b_audio_set_volume r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_set_volume r:ui_js.HostReq -> ui_js.Val
   vf = ui_js.to_num (ui_js.arg r.args 0)
   mut vi = (vf + 0.5) as i64
   if vi < 0
@@ -698,7 +698,7 @@ def b_audio_set_volume r:ui_js.HostReq -> ui_js.Val
   _sync_mpris
   ui_js.Val.Undef
 
-def _ms_to_sec_json ms:i64 -> String
+pub def _ms_to_sec_json ms:i64 -> String
   if ms <= 0
     return "0"
   s = ms / 1000
@@ -706,7 +706,7 @@ def _ms_to_sec_json ms:i64 -> String
   d1 = rem / 100
   "${s}.${d1}"
 
-def b_audio_status _r:ui_js.HostReq -> ui_js.Val
+pub def b_audio_status _r:ui_js.HostReq -> ui_js.Val
   mut snap = _empty_audio_snap
   if let Some(sm) = G_AUDIO_SNAP_MTX
     cur = sm.lock
@@ -728,7 +728,7 @@ def b_audio_status _r:ui_js.HostReq -> ui_js.Val
 
 ## ── Bundled SVG Icon Aliases (single dir check, zero redundant stats) ──────
 
-def _register_icon_aliases -> ()
+pub def _register_icon_aliases -> ()
   mut icon_dir = "/home/ben/src/earshot/assets/icons"
   if not (fs.path_exists icon_dir)
     icon_dir = "assets/icons"
@@ -753,109 +753,109 @@ def _register_icon_aliases -> ()
 
 ## ── Async API Bridge Methods (non-blocking worker pool dispatch) ───────────
 
-def b_home _r:ui_js.HostReq -> ui_js.Val
+pub def b_home _r:ui_js.HostReq -> ui_js.Val
   _enqueue "home" "{}"
 
-def b_genre r:ui_js.HostReq -> ui_js.Val
+pub def b_genre r:ui_js.HostReq -> ui_js.Val
   gid = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "genre" (json.obj [json.kv "id" gid])
 
-def b_era r:ui_js.HostReq -> ui_js.Val
+pub def b_era r:ui_js.HostReq -> ui_js.Val
   eid = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "era" (json.obj [json.kv "id" eid])
 
-def b_search r:ui_js.HostReq -> ui_js.Val
+pub def b_search r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "search" (json.obj [json.kv "query" q])
 
-def b_search_youtube_albums r:ui_js.HostReq -> ui_js.Val
+pub def b_search_youtube_albums r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   nxt = ui_js.to_str (ui_js.arg r.args 1)
   pref = ui_js.truthy (ui_js.arg r.args 2)
   _enqueue "searchYoutubeAlbums" (json.obj [json.kv "query" q, json.kv "next" nxt, json.kv_bool "preferMusic" pref])
 
-def b_search_bandcamp r:ui_js.HostReq -> ui_js.Val
+pub def b_search_bandcamp r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "searchBandcamp" (json.obj [json.kv "query" q])
 
-def b_search_soundcloud r:ui_js.HostReq -> ui_js.Val
+pub def b_search_soundcloud r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "searchSoundcloud" (json.obj [json.kv "query" q])
 
-def b_search_mixcloud r:ui_js.HostReq -> ui_js.Val
+pub def b_search_mixcloud r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "searchMixcloud" (json.obj [json.kv "query" q])
 
-def b_search_archive r:ui_js.HostReq -> ui_js.Val
+pub def b_search_archive r:ui_js.HostReq -> ui_js.Val
   q = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "searchArchive" (json.obj [json.kv "query" q])
 
-def b_browse r:ui_js.HostReq -> ui_js.Val
+pub def b_browse r:ui_js.HostReq -> ui_js.Val
   svc = ui_js.to_str (ui_js.arg r.args 0)
   tg = ui_js.to_str (ui_js.arg r.args 1)
   _enqueue "browse" (json.obj [json.kv "service" svc, json.kv "tag" tg])
 
-def b_bandcamp_tags _r:ui_js.HostReq -> ui_js.Val
+pub def b_bandcamp_tags _r:ui_js.HostReq -> ui_js.Val
   _enqueue "bandcampTags" "{}"
 
-def b_bandcamp_tag r:ui_js.HostReq -> ui_js.Val
+pub def b_bandcamp_tag r:ui_js.HostReq -> ui_js.Val
   tg = ui_js.to_str (ui_js.arg r.args 0)
   sl = ui_js.to_str (ui_js.arg r.args 1)
   nxt = ui_js.to_str (ui_js.arg r.args 2)
   _enqueue "bandcampTag" (json.obj [json.kv "tag" tg, json.kv "slice" sl, json.kv "next" nxt])
 
-def b_stream r:ui_js.HostReq -> ui_js.Val
+pub def b_stream r:ui_js.HostReq -> ui_js.Val
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "stream" tr_json
 
-def b_radio_more r:ui_js.HostReq -> ui_js.Val
+pub def b_radio_more r:ui_js.HostReq -> ui_js.Val
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
   vid = ui_js.to_str (ui_js.arg r.args 1)
   body = if tr_json.trim.starts_with "{" then "{\"track\":${tr_json},\"video\":${json.quote vid}}" else (json.obj [json.kv "video" vid])
   _enqueue "radioMore" body
 
-def b_for_you r:ui_js.HostReq -> ui_js.Val
+pub def b_for_you r:ui_js.HostReq -> ui_js.Val
   ref = ui_js.truthy (ui_js.arg r.args 0)
   _enqueue "forYou" (json.obj [json.kv_bool "refresh" ref])
 
-def b_album r:ui_js.HostReq -> ui_js.Val
+pub def b_album r:ui_js.HostReq -> ui_js.Val
   aid = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "album" (json.obj [json.kv "id" aid])
 
-def b_artist r:ui_js.HostReq -> ui_js.Val
+pub def b_artist r:ui_js.HostReq -> ui_js.Val
   aid = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "artist" (json.obj [json.kv "id" aid])
 
-def b_radio r:ui_js.HostReq -> ui_js.Val
+pub def b_radio r:ui_js.HostReq -> ui_js.Val
   sub = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "radio" (json.obj [json.kv "subreddit" sub])
 
-def b_resolve r:ui_js.HostReq -> ui_js.Val
+pub def b_resolve r:ui_js.HostReq -> ui_js.Val
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "resolve" tr_json
 
-def b_import_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_import_playlist r:ui_js.HostReq -> ui_js.Val
   u = ui_js.to_str (ui_js.arg r.args 0)
   _enqueue "importPlaylist" (json.obj [json.kv "url" u])
 
-def b_call r:ui_js.HostReq -> ui_js.Val
+pub def b_call r:ui_js.HostReq -> ui_js.Val
   m = ui_js.to_str (ui_js.arg r.args 0)
   a = ui_js.to_str (ui_js.arg r.args 1)
   _enqueue m a
 
-def b_open_web_ui _r:ui_js.HostReq -> ui_js.Val
+pub def b_open_web_ui _r:ui_js.HostReq -> ui_js.Val
   _enqueue "openWebUi" "{}"
 
 ## ── Instant In-Memory Library & Desktop Methods (Zero UI-Thread SQLite) ────
 
-def b_record_play r:ui_js.HostReq -> ui_js.Val
+pub def b_record_play r:ui_js.HostReq -> ui_js.Val
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
   t = catalog.track_from_json tr_json
   if not t.key.is_empty
     _enqueue_db (DbWrite { op: 2, pid: "", name: "", flag: false, idx1: 0, idx2: 0, tracks: [t], album: _empty_album })
   ui_js.Val.Undef
 
-def _radio_stations_grouped_json -> String
+pub def _radio_stations_grouped_json -> String
   all = catalog.all_radio_stations
   mut groups: Array[String] = []
   for st in all
@@ -879,17 +879,17 @@ def _radio_stations_grouped_json -> String
     gj.push (json.obj [json.kv "name" g, "\"stations\":${json.arr sj}"])
   json.arr gj
 
-def b_radio_stations _r:ui_js.HostReq -> ui_js.Val
+pub def b_radio_stations _r:ui_js.HostReq -> ui_js.Val
   ui_js.str _radio_stations_grouped_json
 
-def b_remember_video r:ui_js.HostReq -> ui_js.Val
+pub def b_remember_video r:ui_js.HostReq -> ui_js.Val
   k = ui_js.to_str (ui_js.arg r.args 0)
   v = ui_js.to_str (ui_js.arg r.args 1)
   if not k.is_empty and not v.is_empty
     G_VIDEO_CACHE[k] = v
   ui_js.Val.Undef
 
-def b_desktop _r:ui_js.HostReq -> ui_js.Val
+pub def b_desktop _r:ui_js.HostReq -> ui_js.Val
   forced = env.get_env_or "EARSHOT_WINDOW_BUTTONS" ""
   if not forced.is_empty
     return ui_js.str forced
@@ -900,10 +900,10 @@ def b_desktop _r:ui_js.HostReq -> ui_js.Val
     return ui_js.str "gnome"
   ui_js.str "other"
 
-def b_remember_window_with_kde _r:ui_js.HostReq -> ui_js.Val
+pub def b_remember_window_with_kde _r:ui_js.HostReq -> ui_js.Val
   ui_js.bool kde.remember_window_with_kde
 
-def b_allow_state_persistence _r:ui_js.HostReq -> ui_js.Val
+pub def b_allow_state_persistence _r:ui_js.HostReq -> ui_js.Val
   if (env.get_env_or "BEN_TEST_RESTORE" "") == "1"
     return ui_js.bool true
   shot = env.get_env_or "BENUI_SCREENSHOT" ""
@@ -912,13 +912,13 @@ def b_allow_state_persistence _r:ui_js.HostReq -> ui_js.Val
     return ui_js.bool false
   ui_js.bool true
 
-def b_set_waveform_active r:ui_js.HostReq -> ui_js.Val
+pub def b_set_waveform_active r:ui_js.HostReq -> ui_js.Val
   active = ui_js.truthy (ui_js.arg r.args 0)
   G_WAVE_ACTIVE = active
   audio.set_waveform_active active
   ui_js.Val.Undef
 
-def b_waveform_levels _r:ui_js.HostReq -> ui_js.Val
+pub def b_waveform_levels _r:ui_js.HostReq -> ui_js.Val
   if not G_WAVE_ACTIVE
     return ui_js.str "0.000,0.000,0.000,0.000,0.000,0.000"
   ## Primary: read live PipeWire/PulseAudio monitor bands directly in-memory at 30 Hz (zero disk I/O)
@@ -958,18 +958,18 @@ def b_waveform_levels _r:ui_js.HostReq -> ui_js.Val
       return ui_js.str (audio.format_levels_csv synth)
   ui_js.str "0.000,0.000,0.000,0.000,0.000,0.000"
 
-def b_playlists _r:ui_js.HostReq -> ui_js.Val
+pub def b_playlists _r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   ui_js.str G_PLAYLISTS_JSON
 
-def b_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   if G_PLAYLIST_JSON_MAP.contains pid
     return ui_js.str G_PLAYLIST_JSON_MAP[pid]
   ui_js.str (json.obj [json.kv "id" pid, json.kv "name" pid, json.kv_bool "special" false, json.kv_int "count" 0, json.kv_int "duration" 0, "\"covers\":[]", "\"tracks\":[]"])
 
-def b_create_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_create_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   name = ui_js.to_str (ui_js.arg r.args 0)
   tracks_raw = ui_js.to_str (ui_js.arg r.args 1)
@@ -987,7 +987,7 @@ def b_create_playlist r:ui_js.HostReq -> ui_js.Val
   _enqueue_db (DbWrite { op: 3, pid: pid, name: name, flag: false, idx1: 0, idx2: 0, tracks: trs, album: _empty_album })
   ui_js.str pid
 
-def b_rename_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_rename_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   name = (ui_js.to_str (ui_js.arg r.args 1)).trim
@@ -1005,7 +1005,7 @@ def b_rename_playlist r:ui_js.HostReq -> ui_js.Val
   _enqueue_db (DbWrite { op: 4, pid: pid, name: name, flag: false, idx1: 0, idx2: 0, tracks: [], album: _empty_album })
   ui_js.Val.Undef
 
-def b_delete_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_delete_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   if pid.is_empty or pid == "liked"
@@ -1020,7 +1020,7 @@ def b_delete_playlist r:ui_js.HostReq -> ui_js.Val
   _enqueue_db (DbWrite { op: 5, pid: pid, name: "", flag: false, idx1: 0, idx2: 0, tracks: [], album: _empty_album })
   ui_js.Val.Undef
 
-def b_add_to_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_add_to_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   tracks_raw = ui_js.to_str (ui_js.arg r.args 1)
@@ -1054,7 +1054,7 @@ def b_add_to_playlist r:ui_js.HostReq -> ui_js.Val
     _enqueue_db (DbWrite { op: 6, pid: pid, name: "", flag: false, idx1: 0, idx2: 0, tracks: added_trs, album: _empty_album })
   ui_js.num (added_trs.length as f64)
 
-def b_remove_from_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_remove_from_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   idx = (ui_js.to_num (ui_js.arg r.args 1)) as i64
@@ -1087,7 +1087,7 @@ def b_remove_from_playlist r:ui_js.HostReq -> ui_js.Val
     _enqueue_db (DbWrite { op: 7, pid: pid, name: "", flag: false, idx1: idx, idx2: 0, tracks: [], album: _empty_album })
   ui_js.Val.Undef
 
-def b_move_in_playlist r:ui_js.HostReq -> ui_js.Val
+pub def b_move_in_playlist r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   pid = ui_js.to_str (ui_js.arg r.args 0)
   from_i = (ui_js.to_num (ui_js.arg r.args 1)) as i64
@@ -1115,14 +1115,14 @@ def b_move_in_playlist r:ui_js.HostReq -> ui_js.Val
     _enqueue_db (DbWrite { op: 8, pid: pid, name: "", flag: false, idx1: from_i, idx2: to_i, tracks: [], album: _empty_album })
   ui_js.Val.Undef
 
-def b_is_liked r:ui_js.HostReq -> ui_js.Val
+pub def b_is_liked r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   k = ui_js.to_str (ui_js.arg r.args 0)
   if k.is_empty
     return ui_js.bool false
   ui_js.bool (G_LIKED_MAP.contains k)
 
-def b_set_liked r:ui_js.HostReq -> ui_js.Val
+pub def b_set_liked r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   tr_json = ui_js.to_str (ui_js.arg r.args 0)
   liked = ui_js.truthy (ui_js.arg r.args 1)
@@ -1157,18 +1157,18 @@ def b_set_liked r:ui_js.HostReq -> ui_js.Val
   _enqueue_db (DbWrite { op: 1, pid: "liked", name: "", flag: liked, idx1: 0, idx2: 0, tracks: [t], album: _empty_album })
   ui_js.Val.Undef
 
-def b_saved_albums _r:ui_js.HostReq -> ui_js.Val
+pub def b_saved_albums _r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   ui_js.str G_SAVED_ALBUMS_JSON
 
-def b_is_album_saved r:ui_js.HostReq -> ui_js.Val
+pub def b_is_album_saved r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   aid = ui_js.to_str (ui_js.arg r.args 0)
   if aid.is_empty
     return ui_js.bool false
   ui_js.bool (G_SAVED_ALBUMS_MAP.contains aid)
 
-def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
+pub def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
   _ensure_lib_cache
   alb_json = ui_js.to_str (ui_js.arg r.args 0)
   saved = ui_js.truthy (ui_js.arg r.args 1)
@@ -1199,19 +1199,19 @@ def b_set_album_saved r:ui_js.HostReq -> ui_js.Val
 
 ## ── MPRIS2 Media Player Integration (Zero UI-Thread Blocking) ──────────────
 
-def _player_handle -> i64
+pub def _player_handle -> i64
   pl_s = ui_core.lookup ui_core.root_ctx -1 "Player"
   pl_h = ui_core.resolve_target_obj (ui_js.raw_ref pl_s)
   if pl_h >= 0 and (ui_core.alive pl_h)
     return pl_h
   -1
 
-def _js_str v:ui_js.Val -> String
+pub def _js_str v:ui_js.Val -> String
   if ui_js.is_nullish v
     return ""
   ui_js.to_str v
 
-def _js_num v:ui_js.Val -> f64
+pub def _js_num v:ui_js.Val -> f64
   if ui_js.is_nullish v
     return 0.0
   n = ui_js.to_num v
@@ -1219,12 +1219,12 @@ def _js_num v:ui_js.Val -> f64
     return 0.0
   n
 
-def _sec_to_us sec:f64 -> i64
+pub def _sec_to_us sec:f64 -> i64
   if (math.is_nan sec) or (math.is_infinite sec) or sec <= 0.0
     return 0
   ((sec * 1000000.0) + 0.5) as i64
 
-def _build_mpris_snapshot -> mpris.MprisSnapshot
+pub def _build_mpris_snapshot -> mpris.MprisSnapshot
   pl_h = _player_handle
   if pl_h < 0
     return mpris.default_snapshot
@@ -1318,7 +1318,7 @@ def _build_mpris_snapshot -> mpris.MprisSnapshot
     can_seek: has_cur and len_us > 0
     can_control: true
 
-def _sync_mpris -> ()
+pub def _sync_mpris -> ()
   if let Some(svc) = G_MPRIS
     if not (mpris.is_active svc)
       return ()
@@ -1369,7 +1369,7 @@ pub def shutdown_mpris -> ()
   G_MPRIS_HAS_SNAP = false
   G_MPRIS_LAST_SNAP = None
 
-def _handle_mpris_cmd svc:mpris.MprisService cmd:mpris.MprisCommand -> ()
+pub def _handle_mpris_cmd svc:mpris.MprisService cmd:mpris.MprisCommand -> ()
   match cmd
     mpris.MprisCommand.Raise ->
       if G_MAIN_WIN >= 0 and (ui_core.alive G_MAIN_WIN)
@@ -1480,7 +1480,7 @@ def _handle_mpris_cmd svc:mpris.MprisService cmd:mpris.MprisCommand -> ()
         _ = ui_core.assign pl_h "muted" (ui_js.bool false)
         _ = ui_core.assign pl_h "volume" (ui_js.num v)
 
-def _drain_mpris -> ()
+pub def _drain_mpris -> ()
   if let Some(svc) = G_MPRIS
     if not (mpris.is_active svc)
       return ()

@@ -9,20 +9,20 @@ import random
 from catalog import Track, Album, Mix, ForYouData
 from library import LibraryStore
 
-def _track_key_set tracks:Array[Track] -> Array[String]
+pub def _track_key_set tracks:Array[Track] -> Array[String]
   mut keys: Array[String] = []
   for t in tracks
     if not t.key.is_empty
       keys.push t.key
   keys
 
-def _contains_str arr:Array[String] target:String -> bool
+pub def _contains_str arr:Array[String] target:String -> bool
   for x in arr
     if x == target
       return true
   false
 
-def _unique_artists history:Array[Track] liked:Array[Track] -> Array[Track]
+pub def _unique_artists history:Array[Track] liked:Array[Track] -> Array[Track]
   mut seen: Array[String] = []
   mut out: Array[Track] = []
   mut all: Array[Track] = []
@@ -37,7 +37,7 @@ def _unique_artists history:Array[Track] liked:Array[Track] -> Array[Track]
       out.push t
   out
 
-def _fetch_related_deezer_artists artist_id:String -> Array[String]
+pub def _fetch_related_deezer_artists artist_id:String -> Array[String]
   if artist_id.is_empty
     return []
   raw = catalog.curl_get "https://api.deezer.com/artist/${artist_id}/related?limit=10" 4
@@ -51,7 +51,7 @@ def _fetch_related_deezer_artists artist_id:String -> Array[String]
       out.push rid
   out
 
-def _musicbrainz_artist_id name:String -> String
+pub def _musicbrainz_artist_id name:String -> String
   if name.trim.is_empty
     return ""
   q = catalog.url_encode "artist:\"${name.trim}\""
@@ -65,9 +65,9 @@ def _musicbrainz_artist_id name:String -> String
       return mbid
   ""
 
-static mut G_FORYOU_SAVE_MTX: Mutex[i64] = Mutex.new 0
+pub static mut G_FORYOU_SAVE_MTX: Mutex[i64] = Mutex.new 0
 
-def _atomic_write_foryou path:String content:String -> ()
+pub def _atomic_write_foryou path:String content:String -> ()
   mut seq = G_FORYOU_SAVE_MTX.raw_lock
   seq += 1
   tmp = "${path}.${time_unix_millis}_${seq}.tmp"
@@ -76,7 +76,7 @@ def _atomic_write_foryou path:String content:String -> ()
   G_FORYOU_SAVE_MTX.raw_store seq
   G_FORYOU_SAVE_MTX.unlock
 
-def _save_foryou_json fy:ForYouData -> ()
+pub def _save_foryou_json fy:ForYouData -> ()
   ddir = catalog.data_dir
   _ = fs.mkdir_p ddir
   fy_path = "${ddir}/for-you.json"
@@ -136,7 +136,7 @@ def _save_foryou_json fy:ForYouData -> ()
   ]
   _atomic_write_foryou fy_path doc
 
-def build_or_load store:LibraryStore force_refresh:bool=false -> ForYouData
+pub def build_or_load store:LibraryStore force_refresh:bool=false -> ForYouData
   cached = catalog.load_cached_foryou_data
   today = catalog.today_local_day
   if not force_refresh and not cached.need_more and not cached.mixes.is_empty
@@ -266,7 +266,7 @@ def build_or_load store:LibraryStore force_refresh:bool=false -> ForYouData
   _save_foryou_json out
   out
 
-def verify_foryou -> String
+pub def verify_foryou -> String
   if (_contains_str ["a", "b"] "b") != true
     return "contains failed"
   if (_contains_str ["a", "b"] "c") != false

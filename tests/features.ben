@@ -26,55 +26,55 @@ import path
 import process
 import string
 
-def REPO_DIR -> String = "/home/ben/src/earshot"
+pub def REPO_DIR -> String = "/home/ben/src/earshot"
 
-struct CmdResult
-  rc: i64
-  stdout: String
-  stderr: String
+pub struct CmdResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
 
-struct ProbeResult
-  rc: i64
-  stdout: String
-  stderr: String
-  out_dir: String
-  crashes: Array[String]
-  js_errors: Array[String]
+pub struct ProbeResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
+  pub out_dir: String
+  pub crashes: Array[String]
+  pub js_errors: Array[String]
 
-struct TreeNode
-  path: String
-  node: json.Json
+pub struct TreeNode
+  pub path: String
+  pub node: json.Json
 
-struct Point
-  found: bool
-  x: i64
-  y: i64
+pub struct Point
+  pub found: bool
+  pub x: i64
+  pub y: i64
 
-struct FyState
-  has_cy: bool
-  cy: f64
-  has_era_y: bool
-  era_y: f64
-  has_era: bool
-  has_genre: bool
+pub struct FyState
+  pub has_cy: bool
+  pub cy: f64
+  pub has_era_y: bool
+  pub era_y: f64
+  pub has_era: bool
+  pub has_genre: bool
 
-struct TestRunner
-  passed: i64
-  failed: i64
-  total: i64
+pub struct TestRunner
+  pub passed: i64
+  pub failed: i64
+  pub total: i64
 
-def round_f64 v:f64 -> i64
+pub def round_f64 v:f64 -> i64
   if v >= 0.0
     return (v + 0.5) as i64
   (v - 0.5) as i64
 
-def str_in_array xs:Array[String] needle:String -> bool
+pub def str_in_array xs:Array[String] needle:String -> bool
   for x in xs
     if x == needle
       return true
   false
 
-def expand_home raw:String -> String
+pub def expand_home raw:String -> String
   if raw == "~"
     return env.get_env_or "HOME" "/tmp"
   if raw.starts_with "~/"
@@ -82,7 +82,7 @@ def expand_home raw:String -> String
     return "$home/${raw[2:]}"
   raw
 
-def resolve_binary -> String
+pub def resolve_binary -> String
   ov = env.get_env_or "EARSHOT_BIN" ""
   if (not ov.is_empty) and (path.new ov).is_file
     return ov
@@ -106,13 +106,13 @@ def resolve_binary -> String
       return cand
   ""
 
-def is_word_byte b:i64 -> bool
+pub def is_word_byte b:i64 -> bool
   (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 95
 
-def is_ws_byte b:i64 -> bool
+pub def is_ws_byte b:i64 -> bool
   b == 32 or b == 9 or b == 10 or b == 13
 
-def normalize_ws_lower s:String -> String
+pub def normalize_ws_lower s:String -> String
   lo = s.to_lower
   n = lo.length
   mut parts: Array[String] = []
@@ -130,7 +130,7 @@ def normalize_ws_lower s:String -> String
     i += 1
   parts.join ""
 
-def has_word_token text:String tok:String -> bool
+pub def has_word_token text:String tok:String -> bool
   n = text.length
   m = tok.length
   if m == 0 or m > n
@@ -145,14 +145,14 @@ def has_word_token text:String tok:String -> bool
     i += 1
   false
 
-def line_has_js_error line:String -> bool
+pub def line_has_js_error line:String -> bool
   norm = normalize_ws_lower line
   for tok in ["typeerror", "referenceerror", "syntaxerror", "rangeerror", "uncaught error", "unhandled js"]
     if has_word_token norm tok
       return true
   false
 
-def extract_js_errors stdout:String stderr:String -> Array[String]
+pub def extract_js_errors stdout:String stderr:String -> Array[String]
   mut out: Array[String] = []
   combined = "$stderr\n$stdout"
   for line in (combined.split "\n")
@@ -164,14 +164,14 @@ def extract_js_errors stdout:String stderr:String -> Array[String]
         out.push t
   out
 
-def filter_new_js js_list:Array[String] baseline:Array[String] -> Array[String]
+pub def filter_new_js js_list:Array[String] baseline:Array[String] -> Array[String]
   mut out: Array[String] = []
   for e in js_list
     if not (str_in_array baseline e)
       out.push e
   out
 
-def list_crash_files crash_dir:String -> Array[String]
+pub def list_crash_files crash_dir:String -> Array[String]
   mut out: Array[String] = []
   if not (fs.path_exists crash_dir)
     return out
@@ -181,7 +181,7 @@ def list_crash_files crash_dir:String -> Array[String]
       out.push name
   out
 
-def build_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String -> process.Command
+pub def build_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i64 script_path:String out_dir:String -> process.Command
   for sub in ["cfg", "data", "cache", "state", "crashes"]
     _ = fs.mkdir_p "$td/$sub"
   mut c = process.Command.new "timeout"
@@ -205,7 +205,7 @@ def build_isolated_cmd binary:String args:Array[String] td:String timeout_sec:i6
     _ = c.env "UIPROBE_OUT" out_dir
   c
 
-def exec_cmd c:process.Command -> CmdResult
+pub def exec_cmd c:process.Command -> CmdResult
   res = c.output
   match res
     Ok(o) ->
@@ -214,13 +214,13 @@ def exec_cmd c:process.Command -> CmdResult
     Err(e) ->
       CmdResult { rc: -1, stdout: "", stderr: e }
 
-def run_cli binary:String args:Array[String] td:String timeout_sec:i64 -> (CmdResult, Array[String])
+pub def run_cli binary:String args:Array[String] td:String timeout_sec:i64 -> (CmdResult, Array[String])
   c = build_isolated_cmd binary args td timeout_sec "" ""
   r = exec_cmd c
   crashes = list_crash_files "$td/crashes"
   (r, crashes)
 
-def run_probe binary:String script_lines:Array[String] td:String pass_name:String timeout_sec:i64 -> ProbeResult
+pub def run_probe binary:String script_lines:Array[String] td:String pass_name:String timeout_sec:i64 -> ProbeResult
   pdir = "$td/$pass_name"
   _ = fs.mkdir_p pdir
   spath = "$pdir/probe.txt"
@@ -237,7 +237,7 @@ def run_probe binary:String script_lines:Array[String] td:String pass_name:Strin
     crashes: crashes
     js_errors: js_errs
 
-def load_dump file_path:String -> Option[json.Json]
+pub def load_dump file_path:String -> Option[json.Json]
   if not (path.new file_path).is_file
     return None
   raw = (fs.read_text file_path) ?? ""
@@ -251,7 +251,7 @@ def load_dump file_path:String -> Option[json.Json]
     return None
   Some first
 
-def walk_tree_rec node:json.Json parent_path:String inout out:Array[TreeNode] -> ()
+pub def walk_tree_rec node:json.Json parent_path:String inout out:Array[TreeNode] -> ()
   if not node.is_object
     return ()
   tname_raw = node.s "t"
@@ -263,12 +263,12 @@ def walk_tree_rec node:json.Json parent_path:String inout out:Array[TreeNode] ->
   for child in (node.arr "c")
     walk_tree_rec child cur out
 
-def walk_tree root:json.Json parent_path:String = "" -> Array[TreeNode]
+pub def walk_tree root:json.Json parent_path:String = "" -> Array[TreeNode]
   mut out: Array[TreeNode] = []
   walk_tree_rec root parent_path out
   out
 
-def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
+pub def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
   if out.length >= limit or not node.is_object
     return ()
   t = (node.s "text").trim
@@ -279,27 +279,27 @@ def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
       break
     node_texts_rec child limit out
 
-def node_texts node:json.Json limit:i64 = 8 -> Array[String]
+pub def node_texts node:json.Json limit:i64 = 8 -> Array[String]
   mut out: Array[String] = []
   node_texts_rec node limit out
   out
 
-def node_op node:json.Json -> f64
+pub def node_op node:json.Json -> f64
   if node.has "op"
     return node.f "op"
   1.0
 
-def node_en node:json.Json -> bool
+pub def node_en node:json.Json -> bool
   if node.has "en"
     return ((node.g "en").as_bool) ?? true
   true
 
-def center_of node:json.Json -> Point
+pub def center_of node:json.Json -> Point
   cx = round_f64 ((node.f "x") + (node.f "w") * 0.5)
   cy = round_f64 ((node.f "y") + (node.f "h") * 0.5)
   Point { found: true, x: cx, y: cy }
 
-def active_stack_page root:json.Json -> String
+pub def active_stack_page root:json.Json -> String
   nodes = walk_tree root
   for tn in nodes
     if (tn.node.s "t") == "StackView"
@@ -313,7 +313,7 @@ def active_stack_page root:json.Json -> String
       return "NONE"
   "NONE"
 
-def fy_state_from_win win_opt:Option[json.Json] -> FyState
+pub def fy_state_from_win win_opt:Option[json.Json] -> FyState
   if win_opt.is_none
     return FyState { has_cy: false, cy: 0.0, has_era_y: false, era_y: 0.0, has_era: false, has_genre: false }
   win = win_opt.unwrap
@@ -345,7 +345,7 @@ def fy_state_from_win win_opt:Option[json.Json] -> FyState
     has_era: has_era
     has_genre: has_genre
 
-def count_menu_items win_opt:Option[json.Json] -> Array[String]
+pub def count_menu_items win_opt:Option[json.Json] -> Array[String]
   mut items: Array[String] = []
   if win_opt.is_none
     return items
@@ -365,7 +365,7 @@ def count_menu_items win_opt:Option[json.Json] -> Array[String]
           items.push t
   items
 
-def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+pub def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tr.total += 1
   if ok
     tr.passed += 1
@@ -377,7 +377,7 @@ def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   else
     print "  [$tag] $name — $detail"
 
-def print_summary tr:TestRunner start_secs:i64 -> i64
+pub def print_summary tr:TestRunner start_secs:i64 -> i64
   elapsed = time_unix_secs - start_secs
   print "Elapsed: ${elapsed}s"
   print ""
@@ -386,7 +386,7 @@ def print_summary tr:TestRunner start_secs:i64 -> i64
     return 0
   1
 
-def check_cli_claim inout tr:TestRunner binary:String name:String args:Array[String] must_have:Array[String] must_not:Array[String] -> ()
+pub def check_cli_claim inout tr:TestRunner binary:String name:String args:Array[String] must_have:Array[String] must_not:Array[String] -> ()
   td_res = fs.mkdtemp "earshot_cli_"
   mut td = ""
   match td_res
@@ -411,7 +411,7 @@ def check_cli_claim inout tr:TestRunner binary:String name:String args:Array[Str
   record tr name ok detail
   _ = fs.remove_tree td
 
-def is_valid_png file_path:String -> (bool, i64, String)
+pub def is_valid_png file_path:String -> (bool, i64, String)
   if not (path.new file_path).is_file
     return (false, 0, "file missing")
   raw = (fs.read_bytes file_path).value_or []
@@ -424,7 +424,7 @@ def is_valid_png file_path:String -> (bool, i64, String)
     return (false, sz, "invalid PNG magic bytes")
   (true, sz, "valid PNG")
 
-def main_run -> i64
+pub def main_run -> i64
   t0 = time_unix_secs
   binary = resolve_binary
   if binary.is_empty

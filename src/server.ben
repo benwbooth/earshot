@@ -18,20 +18,20 @@ import radio
 from catalog import Track, Album, Playlist, Artist, Genre
 from library import LibraryStore
 
-struct SrvHttpRequest
-  method: String
-  path: String
-  query: String
-  user_agent: String
-  body: String
+pub struct SrvHttpRequest
+  pub method: String
+  pub path: String
+  pub query: String
+  pub user_agent: String
+  pub body: String
 
-struct SrvHttpResponse
-  status: i64
-  content_type: String
-  extra_headers: String
-  body: String
+pub struct SrvHttpResponse
+  pub status: i64
+  pub content_type: String
+  pub extra_headers: String
+  pub body: String
 
-def _srv_reason status:i64 -> String
+pub def _srv_reason status:i64 -> String
   if status == 200
     return "OK"
   if status == 201
@@ -56,12 +56,12 @@ def _srv_reason status:i64 -> String
     return "Service Unavailable"
   "OK"
 
-def _srv_format_response resp:SrvHttpResponse -> String
+pub def _srv_format_response resp:SrvHttpResponse -> String
   reason = _srv_reason resp.status
   blen = resp.body.length
   "HTTP/1.1 ${resp.status} $reason\r\nContent-Type: ${resp.content_type}\r\nContent-Length: $blen\r\n${resp.extra_headers}Connection: close\r\n\r\n${resp.body}"
 
-def _srv_parse_request raw:String -> SrvHttpRequest
+pub def _srv_parse_request raw:String -> SrvHttpRequest
   parts = raw.split "\r\n\r\n"
   head = parts[0]
   mut body = ""
@@ -95,7 +95,7 @@ def _srv_parse_request raw:String -> SrvHttpRequest
     li += 1
   SrvHttpRequest { method, path, query, user_agent, body }
 
-def _hex_val ch:i64 -> i64
+pub def _hex_val ch:i64 -> i64
   if ch >= 48 and ch <= 57
     return ch - 48
   if ch >= 65 and ch <= 70
@@ -104,7 +104,7 @@ def _hex_val ch:i64 -> i64
     return 10 + (ch - 97)
   -1
 
-def _url_decode s:String -> String
+pub def _url_decode s:String -> String
   mut out = ""
   n = s.length
   mut i: i64 = 0
@@ -127,7 +127,7 @@ def _url_decode s:String -> String
       i += 1
   out
 
-def _query_param query:String key:String -> String
+pub def _query_param query:String key:String -> String
   if query.is_empty or key.is_empty
     return ""
   for pair in query.split "&"
@@ -138,7 +138,7 @@ def _query_param query:String key:String -> String
         return _url_decode pair[(eq + 1):]
   ""
 
-def _bound_port fd:i64 -> i64
+pub def _bound_port fd:i64 -> i64
   unsafe
     h = ffi.dlopen ""
     fn_gsn = ffi.dlsym h "getsockname"
@@ -158,7 +158,7 @@ def _bound_port fd:i64 -> i64
     ffi.free len_p
     port
 
-def find_web_dir -> String
+pub def find_web_dir -> String
   ew = env.get "EARSHOT_WEB_DIR" ?? ""
   if not ew.is_empty
     return ew
@@ -174,7 +174,7 @@ def find_web_dir -> String
       return c
   "/home/ben/src/earshot/out/web"
 
-def _parse_listen addr:String -> Array[String]
+pub def _parse_listen addr:String -> Array[String]
   mut host = "127.0.0.1"
   mut port_s = "8790"
   parts = addr.trim.split ":"
@@ -185,7 +185,7 @@ def _parse_listen addr:String -> Array[String]
       port_s = parts[1]
   [host, port_s]
 
-def _mime_for_path p:String -> String
+pub def _mime_for_path p:String -> String
   lp = p.to_lower
   if lp.ends_with ".html"
     return "text/html; charset=utf-8"
@@ -209,7 +209,7 @@ def _mime_for_path p:String -> String
     return "application/json; charset=utf-8"
   "application/octet-stream"
 
-def _write_fd_buf fd:i64 buf:i64 len:i64 -> bool
+pub def _write_fd_buf fd:i64 buf:i64 len:i64 -> bool
   unsafe
     h = ffi.dlopen ""
     fn_write = ffi.dlsym h "write"
@@ -223,7 +223,7 @@ def _write_fd_buf fd:i64 buf:i64 len:i64 -> bool
       sent += n
   true
 
-def _serve_static_file cfd:i64 file_path:String mime:String -> bool
+pub def _serve_static_file cfd:i64 file_path:String mime:String -> bool
   sz = fs.file_size file_path
   if sz < 0
     return false
@@ -252,19 +252,19 @@ def _serve_static_file cfd:i64 file_path:String mime:String -> bool
     _ = ffi.call1 fn_close f_fd
   true
 
-def _tracks_json tracks:Array[Track] -> String
+pub def _tracks_json tracks:Array[Track] -> String
   mut items: Array[String] = []
   for t in tracks
     items.push (catalog.track_to_json t)
   json.arr items
 
-def _albums_json albums:Array[Album] -> String
+pub def _albums_json albums:Array[Album] -> String
   mut items: Array[String] = []
   for a in albums
     items.push (catalog.album_to_json a)
   json.arr items
 
-def _artists_json artists:Array[catalog.Artist] -> String
+pub def _artists_json artists:Array[catalog.Artist] -> String
   mut items: Array[String] = []
   for ar in artists
     pic_big = if not ar.picture_big.is_empty then ar.picture_big else ar.cover
@@ -278,7 +278,7 @@ def _artists_json artists:Array[catalog.Artist] -> String
     ])
   json.arr items
 
-def _mix_to_json m:catalog.Mix -> String
+pub def _mix_to_json m:catalog.Mix -> String
   json.obj [
     json.kv "id" m.id,
     json.kv "title" m.title,
@@ -286,7 +286,7 @@ def _mix_to_json m:catalog.Mix -> String
     "\"tracks\":${_tracks_json m.tracks}"
   ]
 
-def _hex2 v:i64 -> String
+pub def _hex2 v:i64 -> String
   hex = "0123456789abcdef"
   mut c = v
   if c < 0
@@ -297,26 +297,26 @@ def _hex2 v:i64 -> String
   lo = c % 16
   "${hex[hi:hi + 1]}${hex[lo:lo + 1]}"
 
-def _era_color_hex e:catalog.Era -> String
+pub def _era_color_hex e:catalog.Era -> String
   "#${_hex2 e.r}${_hex2 e.g}${_hex2 e.b}"
 
 ## ── Thread-safe Library Revision, Reports Ring Buffer & SSE Helpers ─────────
 
-struct EnvCache
-  keys: Array[String]
-  b64: Array[String]
-  frames: Array[i64]
-  source: Array[String]
+pub struct EnvCache
+  pub keys: Array[String]
+  pub b64: Array[String]
+  pub frames: Array[i64]
+  pub source: Array[String]
 
-struct HomeCache
-  ts_secs: i64
-  data: String
+pub struct HomeCache
+  pub ts_secs: i64
+  pub data: String
 
-static mut G_LIB_REV_MTX: Mutex[i64] = Mutex.new 0
-static mut G_CLIENT_REPORTS_MTX: Mutex[Array[String]] = Mutex.new []
-static mut G_ENV_CACHE_MTX: Mutex[EnvCache] = Mutex.new (EnvCache { keys: [], b64: [], frames: [], source: [] })
-static mut G_ENV_TMP_SEQ: Mutex[i64] = Mutex.new 0
-static mut G_HOME_CACHE_MTX: Mutex[HomeCache] = Mutex.new (HomeCache { ts_secs: 0, data: "" })
+pub static mut G_LIB_REV_MTX: Mutex[i64] = Mutex.new 0
+pub static mut G_CLIENT_REPORTS_MTX: Mutex[Array[String]] = Mutex.new []
+pub static mut G_ENV_CACHE_MTX: Mutex[EnvCache] = Mutex.new (EnvCache { keys: [], b64: [], frames: [], source: [] })
+pub static mut G_ENV_TMP_SEQ: Mutex[i64] = Mutex.new 0
+pub static mut G_HOME_CACHE_MTX: Mutex[HomeCache] = Mutex.new (HomeCache { ts_secs: 0, data: "" })
 
 pub def library_rev -> i64
   G_LIB_REV_MTX.get
@@ -330,7 +330,7 @@ pub def bump_library_rev -> ()
 pub def recent_reports -> Array[String]
   G_CLIENT_REPORTS_MTX.get
 
-def _record_report user_agent:String body:String -> String
+pub def _record_report user_agent:String body:String -> String
   ua_words = user_agent.trim.split " "
   mut tail_parts: Array[String] = []
   mut wi = ua_words.length - 1
@@ -358,7 +358,7 @@ def _record_report user_agent:String body:String -> String
   G_CLIENT_REPORTS_MTX.unlock
   entry
 
-def _ignore_sigpipe -> ()
+pub def _ignore_sigpipe -> ()
   unsafe
     h = ffi.dlopen ""
     fn_sig = ffi.dlsym h "signal"
@@ -367,7 +367,7 @@ def _ignore_sigpipe -> ()
       _ = ffi.call2 fn_sig 13 1
 
 ## Writes text to a client socket with MSG_NOSIGNAL (0x4000) so closed peers never kill the server.
-def _sse_send fd:i64 text:String -> bool
+pub def _sse_send fd:i64 text:String -> bool
   if fd < 0
     return false
   if text.is_empty
@@ -392,7 +392,7 @@ def _sse_send fd:i64 text:String -> bool
   ok
 
 ## Waits up to timeout_ms for socket events; returns true if the remote peer disconnected.
-def _sse_peer_closed fd:i64 timeout_ms:i64 -> bool
+pub def _sse_peer_closed fd:i64 timeout_ms:i64 -> bool
   if fd < 0
     return true
   ev_mask = (libc.POLLIN) | (libc.POLLHUP) | (libc.POLLERR)
@@ -415,12 +415,12 @@ def _sse_peer_closed fd:i64 timeout_ms:i64 -> bool
     return closed
   false
 
-def _file_sig path:String -> i64
+pub def _file_sig path:String -> i64
   if let Ok(m) = fs.metadata path
     return m.mtime * 1000003 + m.mtime_nsec * 31 + m.size
   0
 
-def _sse_events_worker cfd:i64 db_path:String start_rev:i64 -> i64
+pub def _sse_events_worker cfd:i64 db_path:String start_rev:i64 -> i64
   hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
   if not (_sse_send cfd hdr)
     net.net_close cfd
@@ -448,7 +448,7 @@ def _sse_events_worker cfd:i64 db_path:String start_rev:i64 -> i64
   net.net_close cfd
   0
 
-def _sse_levels_worker cfd:i64 -> i64
+pub def _sse_levels_worker cfd:i64 -> i64
   hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
   if not (_sse_send cfd hdr)
     net.net_close cfd
@@ -468,7 +468,7 @@ def _sse_levels_worker cfd:i64 -> i64
   net.net_close cfd
   0
 
-def _envelope_file_allowed url:String -> bool
+pub def _envelope_file_allowed url:String -> bool
   if url.starts_with "http://127.0.0.1:" or url.starts_with "http://localhost:"
     return true
   if not (url.starts_with "https://")
@@ -482,7 +482,7 @@ def _envelope_file_allowed url:String -> bool
   host = rest[0:cut].to_lower
   (host.ends_with ".bcbits.com") or host == "archive.org" or (host.ends_with ".archive.org") or host == "v.redd.it"
 
-def _is_youtube_video_id id:String -> bool
+pub def _is_youtube_video_id id:String -> bool
   if id.length != 11
     return false
   mut i: i64 = 0
@@ -494,7 +494,7 @@ def _is_youtube_video_id id:String -> bool
     i += 1
   true
 
-def _pack_envelope_frames frames:Array[Array[i64]] -> String
+pub def _pack_envelope_frames frames:Array[Array[i64]] -> String
   mut bytes: Array[u8] = []
   for fr in frames
     mut bi: i64 = 0
@@ -510,7 +510,7 @@ def _pack_envelope_frames frames:Array[Array[i64]] -> String
       bi += 1
   encoding.base64_encode_bytes bytes
 
-def _env_cache_get id:String -> (bool, String, i64, String)
+pub def _env_cache_get id:String -> (bool, String, i64, String)
   c = G_ENV_CACHE_MTX.raw_lock
   mut found = false
   mut b64 = ""
@@ -528,7 +528,7 @@ def _env_cache_get id:String -> (bool, String, i64, String)
   G_ENV_CACHE_MTX.unlock
   (found, b64, nframes, src)
 
-def _env_cache_put id:String b64:String nframes:i64 src:String -> ()
+pub def _env_cache_put id:String b64:String nframes:i64 src:String -> ()
   mut c = G_ENV_CACHE_MTX.raw_lock
   mut idx: i64 = -1
   mut i: i64 = 0
@@ -554,7 +554,7 @@ def _env_cache_put id:String b64:String nframes:i64 src:String -> ()
   G_ENV_CACHE_MTX.raw_store c
   G_ENV_CACHE_MTX.unlock
 
-def _next_env_seq -> i64
+pub def _next_env_seq -> i64
   mut n = G_ENV_TMP_SEQ.raw_lock
   n += 1
   G_ENV_TMP_SEQ.raw_store n
@@ -651,7 +651,7 @@ pub def compute_envelope_sse id:String title:String artist:String dur_str:String
   out += "event: done\ndata: ${frames.length}\n\n"
   out
 
-def _sse_envelope_worker cfd:i64 id:String title:String artist:String dur_str:String -> i64
+pub def _sse_envelope_worker cfd:i64 id:String title:String artist:String dur_str:String -> i64
   hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
   if not (_sse_send cfd hdr)
     net.net_close cfd
@@ -661,13 +661,13 @@ def _sse_envelope_worker cfd:i64 id:String title:String artist:String dur_str:St
   net.net_close cfd
   0
 
-def _extract_track_from_body body:String -> Track
+pub def _extract_track_from_body body:String -> Track
   sub = catalog.extract_json_block body "track" 123 125
   if not sub.is_empty
     return catalog.track_from_json sub
   catalog.track_from_json body
 
-def _extract_tracks_from_body body:String -> Array[Track]
+pub def _extract_tracks_from_body body:String -> Array[Track]
   mut out: Array[Track] = []
   arr_s = catalog.extract_json_block body "tracks" 91 93
   if not arr_s.is_empty
@@ -681,13 +681,13 @@ def _extract_tracks_from_body body:String -> Array[Track]
     out.push single
   out
 
-def _extract_album_from_body body:String -> Album
+pub def _extract_album_from_body body:String -> Album
   sub = catalog.extract_json_block body "album" 123 125
   if not sub.is_empty
     return catalog.album_from_json sub
   catalog.album_from_json body
 
-def _playlist_summary_json p:Playlist include_tracks:bool -> String
+pub def _playlist_summary_json p:Playlist include_tracks:bool -> String
   mut dur: i64 = 0
   mut covs: Array[String] = []
   for t in p.tracks
@@ -716,7 +716,7 @@ def _playlist_summary_json p:Playlist include_tracks:bool -> String
     fields.push "\"tracks\":${_tracks_json p.tracks}"
   json.obj fields
 
-def _req_content_length raw:String -> i64
+pub def _req_content_length raw:String -> i64
   sep = raw.index_of "\r\n\r\n"
   head = if sep >= 0 then raw[0:sep] else raw
   for ln in head.split "\r\n"
@@ -726,7 +726,7 @@ def _req_content_length raw:String -> i64
         return (ln[(col + 1):].trim.to_i64 ?? 0)
   0
 
-def _filter_seed_and_unplayable store:LibraryStore tracks:Array[Track] seed_key:String -> Array[Track]
+pub def _filter_seed_and_unplayable store:LibraryStore tracks:Array[Track] seed_key:String -> Array[Track]
   unp = library.filter_unplayable store tracks
   if seed_key.is_empty
     return unp
@@ -736,7 +736,7 @@ def _filter_seed_and_unplayable store:LibraryStore tracks:Array[Track] seed_key:
       out.push t
   out
 
-def _radio_more_tracks store:LibraryStore body:String -> Array[Track]
+pub def _radio_more_tracks store:LibraryStore body:String -> Array[Track]
   t = _extract_track_from_body body
   video = ((json.get body "video") ?? "").trim
   mut found: Array[Track] = []
@@ -787,7 +787,7 @@ def _radio_more_tracks store:LibraryStore body:String -> Array[Track]
 
 ## Browser callers allocate a UUID before sending an asynchronous creation, so
 ## the native QML can immediately navigate to the same persistent playlist id.
-def valid_client_playlist_id value:String -> bool
+pub def valid_client_playlist_id value:String -> bool
   if value.length != 43 or not (value.starts_with "pl-web-")
     return false
   mut i:i64 = 7
@@ -1272,7 +1272,7 @@ pub def handle_api_status store:LibraryStore method:String body:String -> (i64, 
 pub def handle_api store:LibraryStore method:String body:String -> String
   (handle_api_status store method body).1
 
-def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
+pub def _handle_conn store:LibraryStore web_dir:String cfd:i64 -> ()
   mut raw = net.net_read cfd 16384
   if raw.is_empty
     net.net_close cfd
@@ -1384,11 +1384,11 @@ pub def handle_conn_for_test store:LibraryStore web_dir:String cfd:i64 -> ()
   _ignore_sigpipe
   _handle_conn store web_dir cfd
 
-def _handle_conn_worker store:LibraryStore web_dir:String cfd:i64 -> i64
+pub def _handle_conn_worker store:LibraryStore web_dir:String cfd:i64 -> i64
   _handle_conn store web_dir cfd
   0
 
-def run_server listen_addr:String -> i64
+pub def run_server listen_addr:String -> i64
   _ignore_sigpipe
   http_client.init_curl
   store = library.open_library
@@ -1424,7 +1424,7 @@ def run_server listen_addr:String -> i64
   net.net_close lfd
   0
 
-def verify_server -> String
+pub def verify_server -> String
   wdir = find_web_dir
   if not (fs.path_exists "${wdir}/index.html")
     return "missing index.html in $wdir"

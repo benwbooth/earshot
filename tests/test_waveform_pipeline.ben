@@ -19,7 +19,7 @@ import ui_core
 import ui_js
 import waveform_tap
 
-def _make_sine freq:f64 amp:f64 phase_block:i64 -> Array[f64]
+pub def _make_sine freq:f64 amp:f64 phase_block:i64 -> Array[f64]
   two_pi = 6.283185307179586
   rate = 48000.0
   mut out: Array[f64] = []
@@ -31,7 +31,7 @@ def _make_sine freq:f64 amp:f64 phase_block:i64 -> Array[f64]
     i += 1
   out
 
-def _make_silence -> Array[f64]
+pub def _make_silence -> Array[f64]
   mut out: Array[f64] = []
   mut i: i64 = 0
   while i < 1024
@@ -41,7 +41,7 @@ def _make_silence -> Array[f64]
 
 ## Generates realistic 6-band music-like signal with 1/f roll-off across all 6 centre frequencies
 ## (70, 180, 450, 1100, 2800, 7000 Hz) scaled to target RMS.
-def _make_music_6band target_rms:f64 phase_block:i64 -> Array[f64]
+pub def _make_music_6band target_rms:f64 phase_block:i64 -> Array[f64]
   two_pi = 6.283185307179586
   rate = 48000.0
   ## Weights [1.0, 0.55, 0.30, 0.18, 0.10, 0.06] -> unit-scale RMS = sqrt(1.4385 / 2) = 0.848086
@@ -62,13 +62,13 @@ def _make_music_6band target_rms:f64 phase_block:i64 -> Array[f64]
     i += 1
   out
 
-def _fmt_arr a:Array[i64] -> String
+pub def _fmt_arr a:Array[i64] -> String
   mut parts: Array[String] = []
   for v in a
     parts.push "$v"
   parts.join ","
 
-def _check_all_in_range a:Array[i64] -> bool
+pub def _check_all_in_range a:Array[i64] -> bool
   if a.length != 6
     return false
   for v in a

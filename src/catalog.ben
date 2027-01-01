@@ -12,115 +12,115 @@ import string
 import sync
 import theme
 
-struct Track
-  key: String
-  title: String
-  artist: String
-  artist_id: String
-  album: String
-  album_id: String
-  duration: i64
-  explicit: bool
-  service: String
-  page_url: String
-  cover: String
-  cover_big: String
-  stream_url: String
-  track_number: i64
-  start_sec: i64
-  end_sec: i64
+pub struct Track
+  pub key: String
+  pub title: String
+  pub artist: String
+  pub artist_id: String
+  pub album: String
+  pub album_id: String
+  pub duration: i64
+  pub explicit: bool
+  pub service: String
+  pub page_url: String
+  pub cover: String
+  pub cover_big: String
+  pub stream_url: String
+  pub track_number: i64
+  pub start_sec: i64
+  pub end_sec: i64
 
-struct Album
-  id: String
-  title: String
-  artist: String
-  artist_id: String
-  year: String
-  track_count: i64
-  service: String
-  kind: String
-  cover: String
-  cover_big: String
+pub struct Album
+  pub id: String
+  pub title: String
+  pub artist: String
+  pub artist_id: String
+  pub year: String
+  pub track_count: i64
+  pub service: String
+  pub kind: String
+  pub cover: String
+  pub cover_big: String
 
-struct AlbumDetail
-  id: String
-  title: String
-  artist: String
-  artist_id: String
-  cover: String
-  cover_big: String
-  year: String
-  kind: String
-  source: String
-  track_count: i64
-  duration: i64
-  label: String
-  release_date: String
-  genres: Array[String]
-  page_url: String
-  tracks: Array[Track]
-  tags: Array[String] = []
+pub struct AlbumDetail
+  pub id: String
+  pub title: String
+  pub artist: String
+  pub artist_id: String
+  pub cover: String
+  pub cover_big: String
+  pub year: String
+  pub kind: String
+  pub source: String
+  pub track_count: i64
+  pub duration: i64
+  pub label: String
+  pub release_date: String
+  pub genres: Array[String]
+  pub page_url: String
+  pub tracks: Array[Track]
+  pub tags: Array[String] = []
 
-struct Artist
-  id: String
-  name: String
-  fans: i64
-  album_count: i64
-  cover: String
-  picture_big: String
+pub struct Artist
+  pub id: String
+  pub name: String
+  pub fans: i64
+  pub album_count: i64
+  pub cover: String
+  pub picture_big: String
 
-struct Genre
-  id: String
-  name: String
-  tint_idx: i64
-  picture: String
+pub struct Genre
+  pub id: String
+  pub name: String
+  pub tint_idx: i64
+  pub picture: String
 
-struct FeaturedSection
-  id: String
-  title: String
-  subtitle: String
-  albums: Array[Album]
-  tracks: Array[Track]
+pub struct FeaturedSection
+  pub id: String
+  pub title: String
+  pub subtitle: String
+  pub albums: Array[Album]
+  pub tracks: Array[Track]
 
-struct ForYouData
-  need_more: bool
-  mixes: Array[Mix]
-  radar: Array[Album]
-  radar_subtitle: String
-  rec_albums: Array[Album]
-  rec_albums_subtitle: String
-  generated_day: i64
+pub struct ForYouData
+  pub need_more: bool
+  pub mixes: Array[Mix]
+  pub radar: Array[Album]
+  pub radar_subtitle: String
+  pub rec_albums: Array[Album]
+  pub rec_albums_subtitle: String
+  pub generated_day: i64
 
-struct Era
-  id: String
-  name: String
-  r: i64
-  g: i64
-  b: i64
+pub struct Era
+  pub id: String
+  pub name: String
+  pub r: i64
+  pub g: i64
+  pub b: i64
 
-struct RadioStation
-  id: String
-  name: String
-  group_name: String
-  about: String
+pub struct RadioStation
+  pub id: String
+  pub name: String
+  pub group_name: String
+  pub about: String
 
-struct Mix
-  id: String
-  title: String
-  subtitle: String
-  tint_idx: i64
-  tracks: Array[Track]
+pub struct Mix
+  pub id: String
+  pub title: String
+  pub subtitle: String
+  pub tint_idx: i64
+  pub tracks: Array[Track]
 
-struct Playlist
-  id: String
-  name: String
-  special: bool
-  count: i64
-  tracks: Array[Track]
+pub struct Playlist
+  pub id: String
+  pub name: String
+  pub special: bool
+  pub count: i64
+  pub tracks: Array[Track]
 
 ## ── Balanced JSON Object / Array Extractor ──────────────────────────────────
 
-def _skip_ws s:String pos:i64 n:i64 -> i64
+pub def _skip_ws s:String pos:i64 n:i64 -> i64
   mut i = pos
   while i < n
     b = str_byte_at s i
@@ -129,7 +129,7 @@ def _skip_ws s:String pos:i64 n:i64 -> i64
     i += 1
   i
 
-def _skip_json_str s:String pos:i64 n:i64 -> i64
+pub def _skip_json_str s:String pos:i64 n:i64 -> i64
   mut i = pos + 1
   while i < n
     b = str_byte_at s i
@@ -141,7 +141,7 @@ def _skip_json_str s:String pos:i64 n:i64 -> i64
     i += 1
   n
 
-def _find_matching s:String pos:i64 n:i64 open_b:i64 close_b:i64 -> i64
+pub def _find_matching s:String pos:i64 n:i64 open_b:i64 close_b:i64 -> i64
   mut i = pos
   mut depth: i64 = 0
   while i < n
@@ -158,7 +158,7 @@ def _find_matching s:String pos:i64 n:i64 open_b:i64 close_b:i64 -> i64
     i += 1
   n
 
-def extract_json_block raw:String key:String open_b:i64 close_b:i64 -> String
+pub def extract_json_block raw:String key:String open_b:i64 close_b:i64 -> String
   needle = "\"$key\""
   n = raw.length
   nl = needle.length
@@ -188,7 +188,7 @@ def extract_json_block raw:String key:String open_b:i64 close_b:i64 -> String
     i += 1
   ""
 
-def split_json_array arr_raw:String -> Array[String]
+pub def split_json_array arr_raw:String -> Array[String]
   mut out: Array[String] = []
   n = arr_raw.length
   mut i = _skip_ws arr_raw 0 n
@@ -228,18 +228,18 @@ def split_json_array arr_raw:String -> Array[String]
       i = j
   out
 
-def jstr raw:String key:String -> String
+pub def jstr raw:String key:String -> String
   (json.get raw key) ?? ""
 
-def jint raw:String key:String -> i64
+pub def jint raw:String key:String -> i64
   v = (json.get raw key) ?? "0"
   v.trim.to_i64 ?? 0
 
-def jbool raw:String key:String -> bool
+pub def jbool raw:String key:String -> bool
   v = ((json.get raw key) ?? "").trim
   v == "true"
 
-def _parse_dur_text s:String -> i64
+pub def _parse_dur_text s:String -> i64
   parts = s.trim.split ":"
   if parts.length == 2
     m = parts[0].trim.to_i64 ?? 0
@@ -252,13 +252,13 @@ def _parse_dur_text s:String -> i64
     return h * 3600 + m * 60 + sec
   0
 
-def _pad10 n:i64 -> String
+pub def _pad10 n:i64 -> String
   mut s = "$n"
   while s.length < 10
     s = "0$s"
   s
 
-def _upgrade_cover_big cover:String -> String
+pub def _upgrade_cover_big cover:String -> String
   if cover.is_empty
     return ""
   if cover.contains "/250x250-"
@@ -269,7 +269,7 @@ def _upgrade_cover_big cover:String -> String
     return cover.replace "/300x300/" "/600x600/"
   cover
 
-def track_from_json raw:String -> Track
+pub def track_from_json raw:String -> Track
   mut key = jstr raw "key"
   mc_key = jstr raw "mixcloudKey"
   sc_id = jstr raw "soundcloudId"
@@ -317,7 +317,7 @@ def track_from_json raw:String -> Track
   end_sec = jint raw "end"
   Track { key, title, artist, artist_id, album, album_id, duration, explicit, service, page_url, cover, cover_big, stream_url, track_number, start_sec, end_sec }
 
-def track_to_json t:Track -> String
+pub def track_to_json t:Track -> String
   cov_big = if not t.cover_big.is_empty then t.cover_big else (_upgrade_cover_big t.cover)
   mut fields: Array[String] = [
     json.kv "key" t.key,
@@ -356,7 +356,7 @@ def track_to_json t:Track -> String
     fields.push (json.kv_int "end" t.end_sec)
   json.obj fields
 
-def album_from_json raw:String -> Album
+pub def album_from_json raw:String -> Album
   id = jstr raw "id"
   title = jstr raw "title"
   artist = jstr raw "artist"
@@ -390,7 +390,7 @@ def album_from_json raw:String -> Album
     cover_big = _upgrade_cover_big cover
   Album { id, title, artist, artist_id, year, track_count, service, kind, cover, cover_big }
 
-def album_to_json a:Album -> String
+pub def album_to_json a:Album -> String
   cov_big = if not a.cover_big.is_empty then a.cover_big else (_upgrade_cover_big a.cover)
   src = if a.service == "deezer" then "" else a.service
   knd = if a.kind.is_empty then "album" else a.kind
@@ -408,7 +408,7 @@ def album_to_json a:Album -> String
     json.kv "coverBig" cov_big
   ]
 
-def album_detail_to_json d:AlbumDetail -> String
+pub def album_detail_to_json d:AlbumDetail -> String
   cov_big = if not d.cover_big.is_empty then d.cover_big else (_upgrade_cover_big d.cover)
   mut tr_items: Array[String] = []
   for t in d.tracks
@@ -443,7 +443,7 @@ def album_detail_to_json d:AlbumDetail -> String
     "\"tracks\":${json.arr tr_items}"
   ]
 
-def deezer_track_from_json raw:String -> Track
+pub def deezer_track_from_json raw:String -> Track
   id = jstr raw "id"
   title = jstr raw "title"
   art_obj = extract_json_block raw "artist" 123 125
@@ -485,7 +485,7 @@ def deezer_track_from_json raw:String -> Track
     end_sec: 0
   }
 
-def deezer_album_from_json raw:String -> Album
+pub def deezer_album_from_json raw:String -> Album
   id = jstr raw "id"
   title = jstr raw "title"
   art_obj = extract_json_block raw "artist" 123 125
@@ -511,7 +511,7 @@ def deezer_album_from_json raw:String -> Album
 
 ## ── Static Curated Eras, Genres & 49 Reddit Stations ─────────────────────────
 
-def all_eras -> Array[Era]
+pub def all_eras -> Array[Era]
   [
     Era { id: "2020s", name: "2020s", r: 255, g: 79, b: 109 },
     Era { id: "2010s", name: "2010s", r: 255, g: 138, b: 61 },
@@ -523,7 +523,7 @@ def all_eras -> Array[Era]
     Era { id: "50s", name: "50s", r: 255, g: 108, b: 181 },
   ]
 
-def all_genres -> Array[Genre]
+pub def all_genres -> Array[Genre]
   [
     Genre { id: "132", name: "Pop", tint_idx: 0, picture: "" },
     Genre { id: "116", name: "Rap/Hip Hop", tint_idx: 1, picture: "" },
@@ -554,16 +554,16 @@ def all_genres -> Array[Genre]
     Genre { id: "197", name: "Latin Music", tint_idx: 5, picture: "" },
   ]
 
-def all_radio_stations -> Array[RadioStation]
+pub def all_radio_stations -> Array[RadioStation]
   mut out: Array[RadioStation] = []
   for s in radio.built_in_stations
     out.push (RadioStation { id: s.subreddit, name: "r/${s.subreddit}", group_name: s.group_name, about: s.about })
   out
 
-def bandcamp_tags -> Array[String]
+pub def bandcamp_tags -> Array[String]
   ["electronic", "ambient", "indie", "hip-hop", "rock", "jazz", "metal", "folk", "experimental", "synthwave", "house", "techno"]
 
-def service_tags svc:String -> Array[String]
+pub def service_tags svc:String -> Array[String]
   if svc == "youtube"
     return ["Trending", "Electronic", "Ambient", "Indie", "Hip-Hop", "Jazz", "Synthwave", "Live Sessions"]
   elif svc == "soundcloud"
@@ -574,7 +574,7 @@ def service_tags svc:String -> Array[String]
     return ["Live Concerts", "Grateful Dead", "78rpm & Swing", "Jazz", "Electronic", "Field Recordings", "Blues"]
   bandcamp_tags
 
-def default_tracks -> Array[Track]
+pub def default_tracks -> Array[Track]
   [
     Track { key: "dz:281140021", title: "Rapid Transport Links", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", album: "Your Community Hub", album_id: "6188201", duration: 374, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/281140021", cover: "", cover_big: "", stream_url: "", track_number: 1, start_sec: 0, end_sec: 0 },
     Track { key: "dz:13791930", title: "Midnight City", artist: "M83", artist_id: "1694", album: "Hurry Up, We're Dreaming", album_id: "1262014", duration: 243, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/13791930", cover: "", cover_big: "", stream_url: "", track_number: 2, start_sec: 0, end_sec: 0 },
@@ -586,7 +586,7 @@ def default_tracks -> Array[Track]
     Track { key: "dz:8293104", title: "Roygbiv", artist: "Boards of Canada", artist_id: "548", album: "Music Has the Right to Children", album_id: "821445", duration: 151, explicit: false, service: "deezer", page_url: "https://www.deezer.com/track/8293104", cover: "", cover_big: "", stream_url: "", track_number: 6, start_sec: 0, end_sec: 0 },
   ]
 
-def default_albums -> Array[Album]
+pub def default_albums -> Array[Album]
   [
     Album { id: "6188201", title: "Your Community Hub", artist: "Warrington-Runcorn New Town Development Plan", artist_id: "14552", year: "2024", track_count: 8, service: "deezer", kind: "album", cover: "", cover_big: "" },
     Album { id: "1262014", title: "Hurry Up, We're Dreaming", artist: "M83", artist_id: "1694", year: "2011", track_count: 22, service: "deezer", kind: "album", cover: "", cover_big: "" },
@@ -596,7 +596,7 @@ def default_albums -> Array[Album]
     Album { id: "103248", title: "Mezzanine", artist: "Massive Attack", artist_id: "741", year: "1998", track_count: 11, service: "deezer", kind: "album", cover: "", cover_big: "" },
   ]
 
-def default_artists -> Array[Artist]
+pub def default_artists -> Array[Artist]
   [
     Artist { id: "27", name: "Daft Punk", fans: 4820000, album_count: 14, cover: "", picture_big: "" },
     Artist { id: "1694", name: "M83", fans: 1290000, album_count: 12, cover: "", picture_big: "" },
@@ -607,7 +607,7 @@ def default_artists -> Array[Artist]
     Artist { id: "14552", name: "Warrington-Runcorn New Town Development Plan", fans: 42000, album_count: 6, cover: "", picture_big: "" },
   ]
 
-def default_mixes -> Array[Mix]
+pub def default_mixes -> Array[Mix]
   tr = default_tracks
   [
     Mix { id: "discover-weekly", title: "Discover Weekly", subtitle: "New songs selected from your listening history and liked artists.", tint_idx: 1, tracks: tr },
@@ -616,7 +616,7 @@ def default_mixes -> Array[Mix]
     Mix { id: "daily-3", title: "Daily Mix 3", subtitle: "Analog synthesizers, public infrastructure & late-night krautrock.", tint_idx: 3, tracks: [tr[0], tr[7], tr[6], tr[5], tr[4]] },
   ]
 
-def filter_explicit tracks:Array[Track] hide_explicit:bool -> Array[Track]
+pub def filter_explicit tracks:Array[Track] hide_explicit:bool -> Array[Track]
   if not hide_explicit
     return tracks
   mut out: Array[Track] = []
@@ -625,7 +625,7 @@ def filter_explicit tracks:Array[Track] hide_explicit:bool -> Array[Track]
       out.push t
   out
 
-def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
+pub def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
   n = tracks.length
   if n <= 1
     return tracks
@@ -636,7 +636,7 @@ def shuffle_tracks tracks:Array[Track] seed:i64 -> Array[Track]
     out.push tracks[idx]
   out
 
-def greeting_for_now -> String
+pub def greeting_for_now -> String
   mut h: i64 = 14
   unsafe
     libc = ffi.dlopen ""
@@ -667,7 +667,7 @@ def greeting_for_now -> String
 
 ## ── Live HTTP JSON / RSS Fetchers via native libcurl FFI ─────────────────────
 
-def data_dir -> String
+pub def data_dir -> String
   ed = env.get "EARSHOT_DATA_DIR" ?? ""
   if not ed.is_empty
     return ed
@@ -678,18 +678,18 @@ def data_dir -> String
     base = "${home}/.local/share"
   "${base}/earshot"
 
-def curl_get url:String timeout_sec:i64=5 -> String
+pub def curl_get url:String timeout_sec:i64=5 -> String
   http_net.get_text_as_browser url timeout_sec
 
-def curl_post_json url:String body:String timeout_sec:i64=5 -> String
+pub def curl_post_json url:String body:String timeout_sec:i64=5 -> String
   http_net.post_json url body timeout_sec
 
-def url_encode s:String -> String
+pub def url_encode s:String -> String
   http_net.encode s
 
 ## ── Live Multi-Source Service Fetchers (YouTube, Bandcamp, SoundCloud, Mixcloud, Archive) ──
 
-def _yt_runs_text obj:String -> String
+pub def _yt_runs_text obj:String -> String
   if obj.is_empty
     return ""
   s = jstr obj "simpleText"
@@ -704,7 +704,7 @@ def _yt_runs_text obj:String -> String
         return t
   jstr obj "text"
 
-def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
+pub def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
   mut q = query.trim
   if q.is_empty
     q = "electronic music"
@@ -758,7 +758,7 @@ def fetch_youtube_tracks query:String prefer_music:bool=true -> Array[Track]
     ci += 1
   out
 
-def fetch_bandcamp_tracks query:String -> Array[Track]
+pub def fetch_bandcamp_tracks query:String -> Array[Track]
   mut q = query.trim
   if q.is_empty
     q = "electronic"
@@ -813,9 +813,9 @@ def fetch_bandcamp_tracks query:String -> Array[Track]
         })
   out
 
-static mut G_SC_CID_MTX: Mutex[String] = Mutex.new ""
+pub static mut G_SC_CID_MTX: Mutex[String] = Mutex.new ""
 
-def _soundcloud_client_id -> String
+pub def _soundcloud_client_id -> String
   cached_mem = G_SC_CID_MTX.get
   if cached_mem.length >= 20
     return cached_mem
@@ -859,7 +859,7 @@ def _soundcloud_client_id -> String
     tries += 1
   ""
 
-def fetch_soundcloud_tracks query:String -> Array[Track]
+pub def fetch_soundcloud_tracks query:String -> Array[Track]
   mut q = query.trim
   if q.is_empty
     q = "electronic"
@@ -906,7 +906,7 @@ def fetch_soundcloud_tracks query:String -> Array[Track]
       })
   out
 
-def fetch_mixcloud_tracks query:String -> Array[Track]
+pub def fetch_mixcloud_tracks query:String -> Array[Track]
   mut q = query.trim
   if q.is_empty
     q = "ambient"
@@ -955,7 +955,7 @@ def fetch_mixcloud_tracks query:String -> Array[Track]
       })
   out
 
-def fetch_archive_tracks query:String -> Array[Track]
+pub def fetch_archive_tracks query:String -> Array[Track]
   mut q = query.trim
   if q.is_empty
     q = "live concert"
@@ -997,13 +997,13 @@ def fetch_archive_tracks query:String -> Array[Track]
       })
   out
 
-def service_cache_path svc:String tag:String -> String
+pub def service_cache_path svc:String tag:String -> String
   home = env.get "HOME" ?? "/tmp"
   cdir = "${home}/.cache/earshot"
   _ = fs.mkdir_p cdir
   "${cdir}/svc_${svc}_${theme.str_hash tag}.json"
 
-def save_tracks_cache path:String tracks:Array[Track] -> ()
+pub def save_tracks_cache path:String tracks:Array[Track] -> ()
   mut objs: Array[String] = []
   for t in tracks
     objs.push (json.obj [
@@ -1021,7 +1021,7 @@ def save_tracks_cache path:String tracks:Array[Track] -> ()
   _ = fs.rename tmp path
   ()
 
-def load_tracks_cache path:String -> Array[Track]
+pub def load_tracks_cache path:String -> Array[Track]
   mut out: Array[Track] = []
   raw = (fs.read_text path) ?? ""
   if raw.trim.is_empty
@@ -1051,7 +1051,7 @@ def load_tracks_cache path:String -> Array[Track]
       })
   out
 
-def save_albums_cache path:String albums:Array[Album] -> ()
+pub def save_albums_cache path:String albums:Array[Album] -> ()
   mut objs: Array[String] = []
   for a in albums
     objs.push (json.obj [
@@ -1069,7 +1069,7 @@ def save_albums_cache path:String albums:Array[Album] -> ()
   _ = fs.rename tmp path
   ()
 
-def load_albums_cache path:String -> Array[Album]
+pub def load_albums_cache path:String -> Array[Album]
   mut out: Array[Album] = []
   raw = (fs.read_text path) ?? ""
   if raw.trim.is_empty
@@ -1093,7 +1093,7 @@ def load_albums_cache path:String -> Array[Album]
       })
   out
 
-def fetch_service_tracks svc:String query:String prefer_music:bool=true -> Array[Track]
+pub def fetch_service_tracks svc:String query:String prefer_music:bool=true -> Array[Track]
   if svc == "youtube"
     return fetch_youtube_tracks query prefer_music
   elif svc == "bandcamp"
@@ -1108,7 +1108,7 @@ def fetch_service_tracks svc:String query:String prefer_music:bool=true -> Array
 
 ## ── Real Stream URL Resolution & Real Playlist URL Import ────────────────────
 
-def today_local_day -> i64
+pub def today_local_day -> i64
   mut gmtoff: i64 = -28800
   unsafe
     libc = ffi.dlopen ""
@@ -1132,11 +1132,11 @@ def today_local_day -> i64
   secs = time_unix_secs + gmtoff
   secs / 86400
 
-static mut G_YT_VISITOR_DATA: Mutex[String] = Mutex.new ""
+pub static mut G_YT_VISITOR_DATA: Mutex[String] = Mutex.new ""
 
-def _yt_visionos_ua -> String = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+pub def _yt_visionos_ua -> String = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 
-def _yt_get_visitor_data -> String
+pub def _yt_get_visitor_data -> String
   cached = G_YT_VISITOR_DATA.get
   if not cached.is_empty
     return cached
@@ -1149,7 +1149,7 @@ def _yt_get_visitor_data -> String
         return vd
   ""
 
-def _pick_hls_audio_uri master_m3u8:String -> String
+pub def _pick_hls_audio_uri master_m3u8:String -> String
   mut best = ""
   for ln in master_m3u8.split "\n"
     if (ln.contains "TYPE=AUDIO") and (ln.contains "URI=\"")
@@ -1160,7 +1160,7 @@ def _pick_hls_audio_uri master_m3u8:String -> String
           best = u
   best
 
-def youtube_audio_url video_id:String -> String
+pub def youtube_audio_url video_id:String -> String
   if video_id.length != 11
     return ""
   ## 100% native YouTube Innertube HLS audio resolution (zero Python / zero yt-dlp / zero PO token):
@@ -1214,7 +1214,7 @@ def youtube_audio_url video_id:String -> String
           return chosen
   ""
 
-def _b64_val b:i64 -> i64
+pub def _b64_val b:i64 -> i64
   if b >= 65 and b <= 90
     return b - 65
   if b >= 97 and b <= 122
@@ -1227,7 +1227,7 @@ def _b64_val b:i64 -> i64
     return 63
   -1
 
-def _b64_decode_bytes s:String -> Array[i64]
+pub def _b64_decode_bytes s:String -> Array[i64]
   mut out: Array[i64] = []
   mut acc: i64 = 0
   mut bits: i64 = 0
@@ -1246,7 +1246,7 @@ def _b64_decode_bytes s:String -> Array[i64]
     i += 1
   out
 
-def _mixcloud_xor_decode enc_b64:String -> String
+pub def _mixcloud_xor_decode enc_b64:String -> String
   if enc_b64.is_empty
     return ""
   raw = _b64_decode_bytes enc_b64
@@ -1262,7 +1262,7 @@ def _mixcloud_xor_decode enc_b64:String -> String
     i += 1
   parts.join ""
 
-def mixcloud_stream_url raw_key:String -> String
+pub def mixcloud_stream_url raw_key:String -> String
   mut k = raw_key.trim
   if k.starts_with "mc:"
     k = k[3:]
@@ -1291,7 +1291,7 @@ def mixcloud_stream_url raw_key:String -> String
       return dec_h
   ""
 
-def soundcloud_only_encrypted_json raw:String -> bool
+pub def soundcloud_only_encrypted_json raw:String -> bool
   if raw.is_empty
     return false
   if let Ok(root) = json.try_parse raw
@@ -1307,7 +1307,7 @@ def soundcloud_only_encrypted_json raw:String -> bool
     return count > 0 and all_enc
   false
 
-def soundcloud_encrypted track_id:String -> bool
+pub def soundcloud_encrypted track_id:String -> bool
   mut tid = track_id.trim
   if tid.starts_with "sc:"
     tid = tid[3:]
@@ -1319,7 +1319,7 @@ def soundcloud_encrypted track_id:String -> bool
   raw = curl_get "https://api-v2.soundcloud.com/tracks/${tid}?client_id=${cid}" 5
   soundcloud_only_encrypted_json raw
 
-def fetch_soundcloud_related track_id:String -> Array[Track]
+pub def fetch_soundcloud_related track_id:String -> Array[Track]
   mut tid = track_id.trim
   if tid.starts_with "sc:"
     tid = tid[3:]
@@ -1367,7 +1367,7 @@ def fetch_soundcloud_related track_id:String -> Array[Track]
       })
   out
 
-def fetch_youtube_mix seed_video:String -> Array[Track]
+pub def fetch_youtube_mix seed_video:String -> Array[Track]
   mut out: Array[Track] = []
   sv = seed_video.trim
   if sv.is_empty
@@ -1429,7 +1429,7 @@ def fetch_youtube_mix seed_video:String -> Array[Track]
   out
 
 ## Lower-case alphanumeric words only, for cross-service song matching (matches Rust `api::plain`).
-def plain_words text:String -> String
+pub def plain_words text:String -> String
   low = text.to_lower
   mut words: Array[String] = []
   mut cur = ""
@@ -1450,7 +1450,7 @@ def plain_words text:String -> String
   words.join " "
 
 ## First artist before ',' or '&' normalized via plain_words.
-def _first_artist_plain artist:String -> String
+pub def _first_artist_plain artist:String -> String
   mut cut = artist.length
   c1 = artist.index_of ","
   c2 = artist.index_of "&"
@@ -1461,7 +1461,7 @@ def _first_artist_plain artist:String -> String
   plain_words artist[0:cut]
 
 ## Whether `other` (from SoundCloud or Bandcamp) is the same recording as `track` (matches Rust `api::same_song`).
-def same_song track:Track other:Track -> bool
+pub def same_song track:Track other:Track -> bool
   title = plain_words track.title
   found = plain_words other.title
   if title.is_empty
@@ -1483,13 +1483,13 @@ def same_song track:Track other:Track -> bool
   tol = if pct3 > 8 then pct3 else 8
   diff <= tol
 
-struct ElsewhereMatch
-  track: Track
-  soundcloud_id: String
+pub struct ElsewhereMatch
+  pub track: Track
+  pub soundcloud_id: String
 
 ## Searches SoundCloud then Bandcamp for the same song as `track`.
 ## Preserves original track metadata while returning playable alternate-service match(es).
-def find_elsewhere_matches track:Track first_only:bool -> Array[ElsewhereMatch]
+pub def find_elsewhere_matches track:Track first_only:bool -> Array[ElsewhereMatch]
   q = "${track.artist} ${track.title}".trim
   mut out: Array[ElsewhereMatch] = []
   if q.is_empty
@@ -1565,7 +1565,7 @@ def find_elsewhere_matches track:Track first_only:bool -> Array[ElsewhereMatch]
   out
 
 ## Serializes an elsewhere match (ensuring soundcloudId carries the matched SoundCloud track id, not original key).
-def elsewhere_match_to_json m:ElsewhereMatch -> String
+pub def elsewhere_match_to_json m:ElsewhereMatch -> String
   t = m.track
   cov_big = if not t.cover_big.is_empty then t.cover_big else (_upgrade_cover_big t.cover)
   mut fields: Array[String] = [
@@ -1594,7 +1594,7 @@ def elsewhere_match_to_json m:ElsewhereMatch -> String
     fields.push (json.kv_int "trackNumber" t.track_number)
   json.obj fields
 
-def soundcloud_stream_url track_id:String -> String
+pub def soundcloud_stream_url track_id:String -> String
   mut tid = track_id.trim
   if tid.starts_with "sc:"
     tid = tid[3:]
@@ -1629,7 +1629,7 @@ def soundcloud_stream_url track_id:String -> String
           return su
   ""
 
-def resolve_stream_url t:Track -> String
+pub def resolve_stream_url t:Track -> String
   if not t.stream_url.is_empty
     return ((t.stream_url.replace "\\u0026" "&").replace "\\/" "/").replace "&amp;" "&"
   if t.key.starts_with "yt:"
@@ -1685,7 +1685,7 @@ def resolve_stream_url t:Track -> String
     return t.page_url
   ""
 
-def import_playlist_url url:String -> Mix
+pub def import_playlist_url url:String -> Mix
   u = url.trim
   if u.contains "bandcamp.com"
     det = _fetch_bandcamp_album_detail "bc:${u}"
@@ -1914,7 +1914,7 @@ def import_playlist_url url:String -> Mix
 
 ## ── For You, Deezer & Reddit Fetchers ────────────────────────────────────────
 
-def _parse_album_array arr_raw:String -> Array[Album]
+pub def _parse_album_array arr_raw:String -> Array[Album]
   mut out: Array[Album] = []
   for item in split_json_array arr_raw
     a = album_from_json item
@@ -1922,7 +1922,7 @@ def _parse_album_array arr_raw:String -> Array[Album]
       out.push a
   out
 
-def load_cached_foryou_data -> ForYouData
+pub def load_cached_foryou_data -> ForYouData
   fy_path = "${data_dir}/for-you.json"
   if not (fs.path_exists fy_path)
     return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: 0 }
@@ -1979,10 +1979,10 @@ def load_cached_foryou_data -> ForYouData
     return ForYouData { need_more: true, mixes: [], radar: [], radar_subtitle: "", rec_albums: [], rec_albums_subtitle: "", generated_day: gen_day }
   ForYouData { need_more: false, mixes, radar: radar_albs, radar_subtitle: radar_sub, rec_albums: rec_albs, rec_albums_subtitle: rec_sub, generated_day: gen_day }
 
-def load_cached_foryou -> Array[Mix]
+pub def load_cached_foryou -> Array[Mix]
   load_cached_foryou_data.mixes
 
-def fetch_deezer_genres -> Array[Genre]
+pub def fetch_deezer_genres -> Array[Genre]
   raw = curl_get "https://api.deezer.com/genre" 4
   if raw.is_empty
     return all_genres
@@ -2004,24 +2004,24 @@ def fetch_deezer_genres -> Array[Genre]
 
 ## ── Real Bandcamp Discover, Tags, Tag-Browse, Album & Stream Support ────────
 
-struct BcCacheEntry
-  ts_secs: i64
-  data: String
+pub struct BcCacheEntry
+  pub ts_secs: i64
+  pub data: String
 
-static mut G_BC_TAGS_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
-static mut G_BC_FEATURED_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
+pub static mut G_BC_TAGS_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
+pub static mut G_BC_FEATURED_CACHE: Mutex[BcCacheEntry] = Mutex.new (BcCacheEntry { ts_secs: 0, data: "" })
 
-def _bc_art art_id:i64 size:i64 -> String
+pub def _bc_art art_id:i64 size:i64 -> String
   if art_id <= 0
     return ""
   "https://f4.bcbits.com/img/a${_pad10 art_id}_${size}.jpg"
 
-def _bc_picture image_id:i64 size:i64 -> String
+pub def _bc_picture image_id:i64 size:i64 -> String
   if image_id <= 0
     return ""
   "https://f4.bcbits.com/img/${_pad10 image_id}_${size}.jpg"
 
-def _bc_page_root url:String -> String
+pub def _bc_page_root url:String -> String
   scheme = url.index_of "://"
   start = if scheme >= 0 then (scheme + 3) else 0
   if start >= url.length
@@ -2032,7 +2032,7 @@ def _bc_page_root url:String -> String
     return url[0:(start + slash)]
   url
 
-def _bc_encode_utf8 cp:i64 -> String
+pub def _bc_encode_utf8 cp:i64 -> String
   if cp <= 0
     return ""
   if cp <= 127
@@ -2052,7 +2052,7 @@ def _bc_encode_utf8 cp:i64 -> String
   b3 = 128 | (cp & 63)
   (str_from_byte b0) + (str_from_byte b1) + (str_from_byte b2) + (str_from_byte b3)
 
-def _bc_hex_digit b:i64 -> i64
+pub def _bc_hex_digit b:i64 -> i64
   if b >= 48 and b <= 57
     return b - 48
   if b >= 65 and b <= 70
@@ -2061,7 +2061,7 @@ def _bc_hex_digit b:i64 -> i64
     return b - 87
   -1
 
-def _bc_parse_entity ent:String -> String
+pub def _bc_parse_entity ent:String -> String
   if ent == "quot"
     return "\""
   if ent == "amp"
@@ -2117,7 +2117,7 @@ def _bc_parse_entity ent:String -> String
   ""
 
 ## Single-pass O(N) HTML entity decoder (named + numeric &#DEC; / &#xHEX;).
-def _bc_unescape_html s:String -> String
+pub def _bc_unescape_html s:String -> String
   n = s.length
   if n == 0
     return ""
@@ -2153,7 +2153,7 @@ def _bc_unescape_html s:String -> String
   parts.join ""
 
 ## Bandcamp's tag slug for some words: "Dragon Quest" -> "dragon-quest".
-def bandcamp_tag_slug words:String -> String
+pub def bandcamp_tag_slug words:String -> String
   low = words.trim.to_lower
   mut parts: Array[String] = []
   mut last_dash = false
@@ -2173,11 +2173,11 @@ def bandcamp_tag_slug words:String -> String
     parts.truncate (parts.length - 1)
   parts.join ""
 
-def _bc_tag_label slug:String -> String
+pub def _bc_tag_label slug:String -> String
   slug.replace "-" " "
 
 ## "06 Nov 2026 14:20:15 GMT" -> "06 Nov 2026".
-def _bc_short_date date:String -> String
+pub def _bc_short_date date:String -> String
   mut words: Array[String] = []
   for w in date.trim.split " "
     wt = w.trim
@@ -2188,7 +2188,7 @@ def _bc_short_date date:String -> String
   words.join " "
 
 ## Extracts and parses JSON from an HTML attribute like data-blob="{&quot;..." or data-tralbum="...".
-def _bc_attribute_json page:String attribute:String -> Result[json.Json, String]
+pub def _bc_attribute_json page:String attribute:String -> Result[json.Json, String]
   marker = "${attribute}=\""
   idx = page.index_of marker
   if idx < 0
@@ -2206,7 +2206,7 @@ def _bc_attribute_json page:String attribute:String -> Result[json.Json, String]
   json.try_parse raw_json
 
 ## Extracts tags from a Bandcamp album/track HTML page ("class=\"tag\" href=\"https://bandcamp.com/discover/...").
-def _bc_page_tags page:String -> Array[String]
+pub def _bc_page_tags page:String -> Array[String]
   marker = "class=\"tag\" href=\"https://bandcamp.com/discover/"
   parts = page.split marker
   mut seen: Array[String] = []
@@ -2235,7 +2235,7 @@ def _bc_page_tags page:String -> Array[String]
   out
 
 ## Text inside the first `<tag>...</tag>` in `xml` (CDATA unwrapped).
-def _bc_xml_text xml:String tag:String -> String
+pub def _bc_xml_text xml:String tag:String -> String
   open = "<${tag}>"
   close = "</${tag}>"
   si = xml.index_of open
@@ -2252,7 +2252,7 @@ def _bc_xml_text xml:String tag:String -> String
   text
 
 ## Strips HTML tags, decodes HTML entities, and collapses whitespace runs.
-def _bc_plain_text html:String -> String
+pub def _bc_plain_text html:String -> String
   n = html.length
   mut raw_parts: Array[String] = []
   mut inside = false
@@ -2290,7 +2290,7 @@ def _bc_plain_text html:String -> String
   words.join " "
 
 ## Parses genres and subgenres from `https://bandcamp.com/tags` (`data-blob` -> `signup_params`).
-def _bc_tags_from_tags_page page:String -> Result[String, String]
+pub def _bc_tags_from_tags_page page:String -> Result[String, String]
   blob = (_bc_attribute_json page "data-blob")?
   lists = blob.get "signup_params"
   if not lists.found or not lists.is_object
@@ -2314,7 +2314,7 @@ def _bc_tags_from_tags_page page:String -> Result[String, String]
   Ok (json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":${json.arr subgenres_j}"])
 
 ## Fallback parser for `https://bandcamp.com/discover` (`data-blob` -> `appData.initialState`).
-def _bc_tags_from_discover_page page:String -> Result[String, String]
+pub def _bc_tags_from_discover_page page:String -> Result[String, String]
   blob = (_bc_attribute_json page "data-blob")?
   state = (blob.get "appData").get "initialState"
   if not state.found or not state.is_object
@@ -2337,7 +2337,7 @@ def _bc_tags_from_discover_page page:String -> Result[String, String]
   Ok (json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":${json.arr subgenres_j}"])
 
 ## Clean fallback genre list if live Bandcamp tags fetch fails (uses "label", never "name").
-def _bc_tags_fallback_json -> String
+pub def _bc_tags_fallback_json -> String
   pairs = [
     ("electronic", "Electronic"),
     ("rock", "Rock"),
@@ -2367,7 +2367,7 @@ def _bc_tags_fallback_json -> String
   json.obj ["\"genres\":${json.arr genres_j}", "\"subgenres\":[]"]
 
 ## Live Bandcamp genres and subgenres (cached 1 hour behind a Mutex, with clean fallback).
-def fetch_bandcamp_tags_json -> String
+pub def fetch_bandcamp_tags_json -> String
   now = time_unix_secs
   cached = G_BC_TAGS_CACHE.get
   if not cached.data.is_empty and (now - cached.ts_secs) < 3600
@@ -2393,7 +2393,7 @@ def fetch_bandcamp_tags_json -> String
   _bc_tags_fallback_json
 
 ## Tags matching a search query (matches `bandcamp.rs::matching_tags`).
-def bandcamp_matching_tags_json query:String -> String
+pub def bandcamp_matching_tags_json query:String -> String
   wanted = bandcamp_tag_slug query
   if wanted.is_empty
     return "[]"
@@ -2419,7 +2419,7 @@ def bandcamp_matching_tags_json query:String -> String
             found.push (json.obj [json.kv "slug" slug, json.kv "label" label])
   json.arr found
 
-def _bc_discover_raw tags:Array[String] slice:String cursor:String size:i64 -> String
+pub def _bc_discover_raw tags:Array[String] slice:String cursor:String size:i64 -> String
   mut tag_items: Array[String] = []
   for tg in tags
     if not tg.is_empty
@@ -2439,7 +2439,7 @@ def _bc_discover_raw tags:Array[String] slice:String cursor:String size:i64 -> S
   curl_post_json "https://bandcamp.com/api/discover/1/discover_web" body 8
 
 ## One album from Bandcamp's discover API (handles both snake_case and camelCase).
-def _bc_album_from_discover_json item:json.Json -> String
+pub def _bc_album_from_discover_json item:json.Json -> String
   mut raw_url = item.s "item_url"
   if raw_url.is_empty
     raw_url = item.s "itemUrl"
@@ -2475,7 +2475,7 @@ def _bc_album_from_discover_json item:json.Json -> String
     json.kv "location" loc
   ]
 
-def _bc_parse_discover_albums raw:String -> (Array[String], String)
+pub def _bc_parse_discover_albums raw:String -> (Array[String], String)
   mut albums_j: Array[String] = []
   mut next_cur = ""
   if raw.is_empty
@@ -2490,7 +2490,7 @@ def _bc_parse_discover_albums raw:String -> (Array[String], String)
   (albums_j, next_cur)
 
 ## Real Bandcamp tag browse via `discover_web` (slices: "top", "new", "rand").
-def fetch_bandcamp_tag_json tag:String slice:String next_cursor:String -> Result[String, String]
+pub def fetch_bandcamp_tag_json tag:String slice:String next_cursor:String -> Result[String, String]
   slug = bandcamp_tag_slug tag
   if slug.is_empty
     return Err "No Bandcamp tag given."
@@ -2506,7 +2506,7 @@ def fetch_bandcamp_tag_json tag:String slice:String next_cursor:String -> Result
     json.kv "next" parsed.1
   ])
 
-def _bc_pick_from_json item:json.Json -> (String, String, String)
+pub def _bc_pick_from_json item:json.Json -> (String, String, String)
   player = item.get "playerData"
   release = player.get "album"
   mut raw_url = release.s "url"
@@ -2576,7 +2576,7 @@ def _bc_pick_from_json item:json.Json -> (String, String, String)
     ]
   (album_j, song_key, song_j)
 
-def _bc_parse_picks raw:String -> (Array[String], Array[String], Array[String])
+pub def _bc_parse_picks raw:String -> (Array[String], Array[String], Array[String])
   mut albums_j: Array[String] = []
   mut song_keys: Array[String] = []
   mut songs_j: Array[String] = []
@@ -2591,7 +2591,7 @@ def _bc_parse_picks raw:String -> (Array[String], Array[String], Array[String])
         songs_j.push pk.2
   (albums_j, song_keys, songs_j)
 
-def _bc_parse_selling raw:String count:i64 -> Array[String]
+pub def _bc_parse_selling raw:String count:i64 -> Array[String]
   mut albums_j: Array[String] = []
   mut seen_ids: Array[String] = []
   if raw.is_empty
@@ -2645,7 +2645,7 @@ def _bc_parse_selling raw:String count:i64 -> Array[String]
       ei -= 1
   albums_j
 
-def _bc_parse_daily_stories feed:String count:i64 -> Array[String]
+pub def _bc_parse_daily_stories feed:String count:i64 -> Array[String]
   mut stories: Array[String] = []
   if feed.is_empty
     return stories
@@ -2688,7 +2688,7 @@ def _bc_parse_daily_stories feed:String count:i64 -> Array[String]
     ii += 1
   stories
 
-def _bc_parse_weekly_show raw:String -> String
+pub def _bc_parse_weekly_show raw:String -> String
   if raw.is_empty
     return ""
   if let Ok(root) = json.try_parse raw
@@ -2706,7 +2706,7 @@ def _bc_parse_weekly_show raw:String -> String
       ]
   ""
 
-def _bc_section_json id:String title:String about:String link:String rows:i64 albums_j:Array[String] tracks_j:Array[String] articles_j:Array[String] -> String
+pub def _bc_section_json id:String title:String about:String link:String rows:i64 albums_j:Array[String] tracks_j:Array[String] articles_j:Array[String] -> String
   json.obj [
     json.kv "id" id,
     json.kv "title" title,
@@ -2719,7 +2719,7 @@ def _bc_section_json id:String title:String about:String link:String rows:i64 al
   ]
 
 ## Real Bandcamp Discover front page (all 7 live endpoints fetched in parallel, cached 30 min behind a Mutex).
-def fetch_bandcamp_featured_json -> Result[String, String]
+pub def fetch_bandcamp_featured_json -> Result[String, String]
   now = time_unix_secs
   cached = G_BC_FEATURED_CACHE.get
   if not cached.data.is_empty and (now - cached.ts_secs) < 1800
@@ -2836,7 +2836,7 @@ def fetch_bandcamp_featured_json -> Result[String, String]
   Ok out
 
 ## Resolves a fresh Bandcamp mp3-128 stream URL from a track/album page (matching bandcampTrackId when given).
-def resolve_bandcamp_stream t:Track wanted_track_id:i64 -> String
+pub def resolve_bandcamp_stream t:Track wanted_track_id:i64 -> String
   mut url = t.page_url
   if url.is_empty and t.key.starts_with "bc:"
     url = t.key[3:]
@@ -2869,7 +2869,7 @@ def resolve_bandcamp_stream t:Track wanted_track_id:i64 -> String
       return (s.replace "&amp;" "&").replace "\\/" "/"
   ""
 
-def fetch_bandcamp_tag_albums tag:String -> Array[Album]
+pub def fetch_bandcamp_tag_albums tag:String -> Array[Album]
   slug = bandcamp_tag_slug tag
   if not slug.is_empty
     raw = _bc_discover_raw [slug] "top" "*" 24
@@ -2908,10 +2908,10 @@ def fetch_bandcamp_tag_albums tag:String -> Array[Album]
       out.push (Album { id: "bc:$url_p", title: name, artist, artist_id: "", year: "", track_count: 0, service: "bandcamp", kind: "bandcamp", cover: cov, cover_big: cov_big })
   out
 
-def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
+pub def fetch_bandcamp_tag_tracks tag:String -> Array[Track]
   fetch_bandcamp_tracks (tag.trim.replace "-" " ")
 
-def fetch_service_featured svc:String -> Array[FeaturedSection]
+pub def fetch_service_featured svc:String -> Array[FeaturedSection]
   if svc == "bandcamp"
     mut secs: Array[FeaturedSection] = []
     if let Ok(feat_raw) = fetch_bandcamp_featured_json
@@ -2971,7 +2971,7 @@ def fetch_service_featured svc:String -> Array[FeaturedSection]
     return secs
   []
 
-def fetch_deezer_chart genre_id:String -> Array[Track]
+pub def fetch_deezer_chart genre_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=25" 4
   if raw.is_empty
     return []
@@ -2984,7 +2984,7 @@ def fetch_deezer_chart genre_id:String -> Array[Track]
       out.push t
   out
 
-def fetch_deezer_chart_albums genre_id:String -> Array[Album]
+pub def fetch_deezer_chart_albums genre_id:String -> Array[Album]
   raw = curl_get "https://api.deezer.com/chart/${genre_id}?limit=16" 4
   if raw.is_empty
     return []
@@ -2997,7 +2997,7 @@ def fetch_deezer_chart_albums genre_id:String -> Array[Album]
       out.push a
   out
 
-def fetch_deezer_search query:String -> Array[Track]
+pub def fetch_deezer_search query:String -> Array[Track]
   if query.trim.is_empty
     return []
   q = url_encode query.trim
@@ -3012,7 +3012,7 @@ def fetch_deezer_search query:String -> Array[Track]
       out.push t
   out
 
-def fetch_deezer_search_albums query:String -> Array[Album]
+pub def fetch_deezer_search_albums query:String -> Array[Album]
   if query.trim.is_empty
     return []
   q = url_encode query.trim
@@ -3027,7 +3027,7 @@ def fetch_deezer_search_albums query:String -> Array[Album]
       out.push a
   out
 
-def fetch_deezer_search_artists query:String -> Array[Artist]
+pub def fetch_deezer_search_artists query:String -> Array[Artist]
   if query.trim.is_empty
     return []
   q = url_encode query.trim
@@ -3053,7 +3053,7 @@ def fetch_deezer_search_artists query:String -> Array[Artist]
       out.push (Artist { id: aid, name: aname, fans: fans, album_count: albs, cover: cov, picture_big: pic_big })
   out
 
-def fetch_deezer_artist artist_id:String -> Artist
+pub def fetch_deezer_artist artist_id:String -> Artist
   raw = curl_get "https://api.deezer.com/artist/${artist_id}" 4
   if not raw.is_empty
     aname = jstr raw "name"
@@ -3069,7 +3069,7 @@ def fetch_deezer_artist artist_id:String -> Artist
       return Artist { id: artist_id, name: aname, fans: jint raw "nb_fan", album_count: jint raw "nb_album", cover: cov, picture_big: pic_big }
   Artist { id: artist_id, name: "Artist #${artist_id}", fans: 0, album_count: 0, cover: "", picture_big: "" }
 
-def fetch_deezer_artist_top artist_id:String -> Array[Track]
+pub def fetch_deezer_artist_top artist_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/artist/${artist_id}/top?limit=25" 4
   if raw.is_empty
     return []
@@ -3081,7 +3081,7 @@ def fetch_deezer_artist_top artist_id:String -> Array[Track]
       out.push t
   out
 
-def fetch_deezer_artist_albums artist_id:String -> Array[Album]
+pub def fetch_deezer_artist_albums artist_id:String -> Array[Album]
   raw = curl_get "https://api.deezer.com/artist/${artist_id}/albums?limit=20" 4
   if raw.is_empty
     return []
@@ -3093,7 +3093,7 @@ def fetch_deezer_artist_albums artist_id:String -> Array[Album]
       out.push a
   out
 
-def fetch_era_tracks era_id:String -> Array[Track]
+pub def fetch_era_tracks era_id:String -> Array[Track]
   q = url_encode "${era_id} hits"
   raw = curl_get "https://api.deezer.com/search/track?q=${q}&limit=25" 4
   if raw.is_empty
@@ -3106,7 +3106,7 @@ def fetch_era_tracks era_id:String -> Array[Track]
       out.push t
   out
 
-def fetch_deezer_album_tracks album_id:String -> Array[Track]
+pub def fetch_deezer_album_tracks album_id:String -> Array[Track]
   raw = curl_get "https://api.deezer.com/album/${album_id}/tracks?limit=300" 5
   if raw.is_empty
     return []
@@ -3122,7 +3122,7 @@ def fetch_deezer_album_tracks album_id:String -> Array[Track]
       idx += 1
   out
 
-def _is_all_digits s:String -> bool
+pub def _is_all_digits s:String -> bool
   if s.is_empty
     return false
   mut i: i64 = 0
@@ -3133,7 +3133,7 @@ def _is_all_digits s:String -> bool
     i += 1
   true
 
-def _trim_sep_chars s:String -> String
+pub def _trim_sep_chars s:String -> String
   mut st: i64 = 0
   mut en = s.length
   while st < en
@@ -3150,7 +3150,7 @@ def _trim_sep_chars s:String -> String
       break
   s[st:en]
 
-def _strip_track_num name:String -> String
+pub def _strip_track_num name:String -> String
   mut i: i64 = 0
   n = name.length
   while i < n
@@ -3171,7 +3171,7 @@ def _strip_track_num name:String -> String
       return name[j:n].trim
   name.trim
 
-def _parse_timestamp_word word:String -> i64
+pub def _parse_timestamp_word word:String -> i64
   mut st: i64 = 0
   mut en = word.length
   while st < en
@@ -3203,7 +3203,7 @@ def _parse_timestamp_word word:String -> i64
     total = total * 60 + (p.to_i64 ?? 0)
   total
 
-def parse_description_chapters desc:String total_len:i64 -> Array[String]
+pub def parse_description_chapters desc:String total_len:i64 -> Array[String]
   ## Returns parallel "start|name" strings when >= 3 strictly increasing timestamped lines exist.
   mut starts: Array[i64] = []
   mut names: Array[String] = []
@@ -3264,7 +3264,7 @@ def parse_description_chapters desc:String total_len:i64 -> Array[String]
     oi += 1
   out
 
-def _fetch_deezer_album_detail album_id:String -> AlbumDetail
+pub def _fetch_deezer_album_detail album_id:String -> AlbumDetail
   info_raw = curl_get "https://api.deezer.com/album/${album_id}" 5
   mut title = ""
   mut artist = ""
@@ -3384,7 +3384,7 @@ def _fetch_deezer_album_detail album_id:String -> AlbumDetail
     tracks: filled
   }
 
-def _fetch_youtube_playlist_detail album_id:String list_id:String -> AlbumDetail
+pub def _fetch_youtube_playlist_detail album_id:String list_id:String -> AlbumDetail
   body = json.obj [
     "\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}",
     json.kv "browseId" "VL${list_id}"
@@ -3539,7 +3539,7 @@ def _fetch_youtube_playlist_detail album_id:String list_id:String -> AlbumDetail
     tracks: trs
   }
 
-def _fetch_youtube_video_detail album_id:String vid:String -> AlbumDetail
+pub def _fetch_youtube_video_detail album_id:String vid:String -> AlbumDetail
   body = json.obj [
     "\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.20250101.00.00\",\"hl\":\"en\",\"gl\":\"US\"}}",
     json.kv "videoId" vid
@@ -3639,7 +3639,7 @@ def _fetch_youtube_video_detail album_id:String vid:String -> AlbumDetail
     tracks: trs
   }
 
-def _fetch_bandcamp_album_detail album_id:String -> AlbumDetail
+pub def _fetch_bandcamp_album_detail album_id:String -> AlbumDetail
   url = album_id[3:]
   html = if not url.is_empty then (curl_get url 6) else ""
   mut title = ""
@@ -3758,7 +3758,7 @@ def _fetch_bandcamp_album_detail album_id:String -> AlbumDetail
     tags: tags
   }
 
-def _fetch_archive_album_detail album_id:String -> AlbumDetail
+pub def _fetch_archive_album_detail album_id:String -> AlbumDetail
   ident = album_id[3:]
   imp = import_playlist_url "https://archive.org/details/${ident}"
   cov = "https://archive.org/services/img/${ident}"
@@ -3787,7 +3787,7 @@ def _fetch_archive_album_detail album_id:String -> AlbumDetail
     tracks: imp.tracks
   }
 
-def _fetch_mixcloud_album_detail album_id:String -> AlbumDetail
+pub def _fetch_mixcloud_album_detail album_id:String -> AlbumDetail
   rest = album_id[3:]
   mut url = "https://www.mixcloud.com${rest}"
   if rest.starts_with "user:"
@@ -3824,7 +3824,7 @@ def _fetch_mixcloud_album_detail album_id:String -> AlbumDetail
     tracks: imp.tracks
   }
 
-def fetch_album_detail album_id:String -> AlbumDetail
+pub def fetch_album_detail album_id:String -> AlbumDetail
   if album_id.starts_with "yt:pl:"
     return _fetch_youtube_playlist_detail album_id album_id[6:]
   if album_id.starts_with "yt:v:"
@@ -3839,7 +3839,7 @@ def fetch_album_detail album_id:String -> AlbumDetail
     return _fetch_mixcloud_album_detail album_id
   _fetch_deezer_album_detail album_id
 
-def fetch_reddit_station sub:String -> Array[Track]
+pub def fetch_reddit_station sub:String -> Array[Track]
   rpath = "${data_dir}/radio/${sub.to_lower}.json"
   if fs.path_exists rpath
     raw = (fs.read_text rpath) ?? ""
@@ -3890,7 +3890,7 @@ def fetch_reddit_station sub:String -> Array[Track]
       idx += 1
   out
 
-def verify_catalog -> String
+pub def verify_catalog -> String
   if all_eras.length != 8
     return "eras len"
   if all_genres.length != 27

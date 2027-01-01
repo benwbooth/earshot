@@ -12,25 +12,25 @@ import loudness
 import speakers
 import waveform_tap
 
-def target_lufs -> f64 = loudness.target_lufs
-def youtube_ceiling -> f64 = loudness.youtube_ceiling
-def ln10 -> f64 = loudness.ln10
-def two_pi -> f64 = speakers.two_pi
+pub def target_lufs -> f64 = loudness.target_lufs
+pub def youtube_ceiling -> f64 = loudness.youtube_ceiling
+pub def ln10 -> f64 = loudness.ln10
+pub def two_pi -> f64 = speakers.two_pi
 
-def round_tenths x:f64 -> f64 = loudness.round_tenths x
-def log10 x:f64 -> f64 = loudness.log10 x
-def is_youtube_id id:String -> bool = loudness.is_youtube_id id
-def compute_gain_db youtube:bool lufs:f64 has_lufs:bool -> f64 = loudness.compute_gain_db youtube lufs has_lufs
-def measure_lufs_samples samples:Array[f64] sample_rate:i64 -> f64 = loudness.measure_lufs_samples samples sample_rate
+pub def round_tenths x:f64 -> f64 = loudness.round_tenths x
+pub def log10 x:f64 -> f64 = loudness.log10 x
+pub def is_youtube_id id:String -> bool = loudness.is_youtube_id id
+pub def compute_gain_db youtube:bool lufs:f64 has_lufs:bool -> f64 = loudness.compute_gain_db youtube lufs has_lufs
+pub def measure_lufs_samples samples:Array[f64] sample_rate:i64 -> f64 = loudness.measure_lufs_samples samples sample_rate
 
-def level_json id:String has_lufs:bool=false lufs:f64=-14.0 -> String
+pub def level_json id:String has_lufs:bool=false lufs:f64=-14.0 -> String
   loudness.level_json id has_lufs lufs
 
-def goertzel_mag samples:Array[f64] freq:f64 sample_rate:i64 -> f64
+pub def goertzel_mag samples:Array[f64] freq:f64 sample_rate:i64 -> f64
   speakers.goertzel_magnitude samples freq (sample_rate as f64)
 
 ## Computes 6-band spectrum levels (70, 180, 450, 1100, 2800, 7000 Hz) in 0..255 via speakers.ben.
-def goertzel_6bands samples:Array[f64] sample_rate:i64 -> Array[i64]
+pub def goertzel_6bands samples:Array[f64] sample_rate:i64 -> Array[i64]
   pcts = speakers.goertzel_6bands samples sample_rate
   mut out: Array[i64] = []
   for p in pcts
@@ -40,7 +40,7 @@ def goertzel_6bands samples:Array[f64] sample_rate:i64 -> Array[i64]
     out.push v
   out
 
-def format_bands_csv bands:Array[i64] -> String
+pub def format_bands_csv bands:Array[i64] -> String
   mut parts: Array[String] = []
   for b in bands
     parts.push "$b"
@@ -48,7 +48,7 @@ def format_bands_csv bands:Array[i64] -> String
 
 ## Formats 0..255 integer band levels as 3-decimal normalized floats ("0.000".."1.000")
 ## matching upstream Rust `format!("{level:.3}")` for Player.qml & /api/levels.
-def format_levels_csv bands:Array[i64] -> String
+pub def format_levels_csv bands:Array[i64] -> String
   if bands.is_empty
     return "0.000,0.000,0.000,0.000,0.000,0.000"
   mut parts: Array[String] = []
@@ -69,64 +69,64 @@ def format_levels_csv bands:Array[i64] -> String
       parts.push "${whole}.${frac}"
   parts.join ","
 
-static mut G_LIVE_BANDS: Array[i64] = [0, 0, 0, 0, 0, 0]
-static mut G_LIVE_BANDS_SET: bool = false
+pub static mut G_LIVE_BANDS: Array[i64] = [0, 0, 0, 0, 0, 0]
+pub static mut G_LIVE_BANDS_SET: bool = false
 
 ## ── Native FFI Audio Playback (libmpv.so.2 / libvlc.so.5) & PCM Decode (libavformat/libavcodec) ──
 
-struct WavAnalysis
-  frames: Array[Array[i64]]
-  lufs: f64
-  has_lufs: bool
+pub struct WavAnalysis
+  pub frames: Array[Array[i64]]
+  pub lufs: f64
+  pub has_lufs: bool
 
-struct AudioPlayer
-  started: bool
-  is_dummy: bool
-  ao_released: bool
-  backend: i64
-  lib_handle: i64
-  ctx: i64
-  vlc_player: i64
-  current_url: String
-  current_track_key: String
-  pending_analysis_url: String
-  gain_db: f64
-  bands: Array[i64]
-  band_frames: Array[Array[i64]]
-  measured_lufs: f64
-  has_measured: bool
-  last_vol_pct: i64
-  last_muted: bool
-  last_leveling: bool
-  fn_mpv_set_prop: i64
-  fn_mpv_get_prop: i64
-  fn_mpv_free: i64
-  fn_mpv_cmd: i64
-  fn_mpv_cmd_str: i64
-  fn_mpv_destroy: i64
-  fn_vlc_set_mute: i64
-  fn_vlc_set_vol: i64
-  fn_vlc_mnew_loc: i64
-  fn_vlc_mnew_path: i64
-  fn_vlc_set_media: i64
-  fn_vlc_mrel: i64
-  fn_vlc_play: i64
-  fn_vlc_set_pause: i64
-  fn_vlc_stop: i64
-  fn_vlc_set_time: i64
-  fn_vlc_is_playing: i64
-  fn_vlc_get_time: i64
-  fn_vlc_get_len: i64
-  fn_vlc_mp_rel: i64
-  fn_vlc_rel: i64
+pub struct AudioPlayer
+  pub started: bool
+  pub is_dummy: bool
+  pub ao_released: bool
+  pub backend: i64
+  pub lib_handle: i64
+  pub ctx: i64
+  pub vlc_player: i64
+  pub current_url: String
+  pub current_track_key: String
+  pub pending_analysis_url: String
+  pub gain_db: f64
+  pub bands: Array[i64]
+  pub band_frames: Array[Array[i64]]
+  pub measured_lufs: f64
+  pub has_measured: bool
+  pub last_vol_pct: i64
+  pub last_muted: bool
+  pub last_leveling: bool
+  pub fn_mpv_set_prop: i64
+  pub fn_mpv_get_prop: i64
+  pub fn_mpv_free: i64
+  pub fn_mpv_cmd: i64
+  pub fn_mpv_cmd_str: i64
+  pub fn_mpv_destroy: i64
+  pub fn_vlc_set_mute: i64
+  pub fn_vlc_set_vol: i64
+  pub fn_vlc_mnew_loc: i64
+  pub fn_vlc_mnew_path: i64
+  pub fn_vlc_set_media: i64
+  pub fn_vlc_mrel: i64
+  pub fn_vlc_play: i64
+  pub fn_vlc_set_pause: i64
+  pub fn_vlc_stop: i64
+  pub fn_vlc_set_time: i64
+  pub fn_vlc_is_playing: i64
+  pub fn_vlc_get_time: i64
+  pub fn_vlc_get_len: i64
+  pub fn_vlc_mp_rel: i64
+  pub fn_vlc_rel: i64
 
-def _audio_sext32 v:i64 -> i64
+pub def _audio_sext32 v:i64 -> i64
   u = v & 4294967295
   if u >= 2147483648
     return u - 4294967296
   u
 
-def _audio_alloc_cstr s:String -> i64
+pub def _audio_alloc_cstr s:String -> i64
   mut ptr: i64 = 0
   unsafe
     ptr = ffi.alloc (s.length + 1)
@@ -138,7 +138,7 @@ def _audio_alloc_cstr s:String -> i64
       ffi.write_u8 ptr s.length 0
   ptr
 
-def _open_any_lib names:Array[String] -> i64
+pub def _open_any_lib names:Array[String] -> i64
   unsafe
     ## 1. Check already-linked DT_NEEDED symbols in global symbol table (zero search!)
     self_h = ffi.dlopen ""
@@ -173,7 +173,7 @@ def _open_any_lib names:Array[String] -> i64
             return h
   0
 
-def _parse_sec_str s:String -> i64
+pub def _parse_sec_str s:String -> i64
   t = s.trim
   if t.is_empty
     return -1
@@ -182,7 +182,7 @@ def _parse_sec_str s:String -> i64
     return -1
   parts[0].trim.to_i64 ?? -1
 
-def _parse_ms_str s:String -> i64
+pub def _parse_ms_str s:String -> i64
   t = s.trim
   if t.is_empty
     return -1
@@ -202,7 +202,7 @@ def _parse_ms_str s:String -> i64
     frac_ms = f.to_i64 ?? 0
   sec * 1000 + frac_ms
 
-def _db_to_linear_pct gain_db:f64 -> i64
+pub def _db_to_linear_pct gain_db:f64 -> i64
   ## Approximate 10^(gain_db / 20) * 100 using math.exp(gain_db * ln(10) / 20)
   lin = math.exp ((gain_db * ln10) / 20.0)
   mut pct: i64 = 0
@@ -214,7 +214,7 @@ def _db_to_linear_pct gain_db:f64 -> i64
     pct = 15
   pct
 
-def _effective_volume_pct vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
+pub def _effective_volume_pct vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i64
   if muted or vol_pct <= 0
     return 0
   mut eff = vol_pct
@@ -227,22 +227,22 @@ def _effective_volume_pct vol_pct:i64 muted:bool leveling:bool gain_db:f64 -> i6
     eff = 150
   eff
 
-def set_waveform_active active:bool -> ()
+pub def set_waveform_active active:bool -> ()
   waveform_tap.earshot_tap_set_active active
   if not active
     G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
     G_LIVE_BANDS_SET = false
 
-def add_waveform_listener -> ()
+pub def add_waveform_listener -> ()
   waveform_tap.earshot_tap_add_listener
 
-def remove_waveform_listener -> ()
+pub def remove_waveform_listener -> ()
   waveform_tap.earshot_tap_remove_listener
   if waveform_tap.earshot_tap_wanted == 0
     G_LIVE_BANDS = [0, 0, 0, 0, 0, 0]
     G_LIVE_BANDS_SET = false
 
-def _store_live_bands bands:Array[i64] -> ()
+pub def _store_live_bands bands:Array[i64] -> ()
   if bands.length != 6
     return ()
   mut out: Array[i64] = []
@@ -260,7 +260,7 @@ def _store_live_bands bands:Array[i64] -> ()
 ## 1) Live PipeWire/PulseAudio monitor tap when active,
 ## 2) In-memory player fallback bands (e.g. EARSHOT_AUDIO_DUMMY=1 or headless),
 ## 3) Zeros when silent/inactive.
-def read_live_bands -> Array[i64]
+pub def read_live_bands -> Array[i64]
   if waveform_tap.earshot_tap_active != 0
     mut live: Array[i64] = []
     mut bi: i64 = 0
@@ -279,7 +279,7 @@ def read_live_bands -> Array[i64]
 
 ## Reads 16-bit signed LE PCM samples from a WAV file (locating the "data" chunk)
 ## and computes integrated BS.1770 LUFS + multi-frame 6-band Goertzel spectrum envelopes.
-def analyze_wav_full wav_path:String -> WavAnalysis
+pub def analyze_wav_full wav_path:String -> WavAnalysis
   mut frames: Array[Array[i64]] = []
   mut buf: i64 = 0
   mut nbytes: i64 = 0
@@ -373,12 +373,12 @@ def analyze_wav_full wav_path:String -> WavAnalysis
       has_lufs = true
   WavAnalysis { frames: frames, lufs: lufs, has_lufs: has_lufs }
 
-def analyze_wav_file wav_path:String -> Array[Array[i64]]
+pub def analyze_wav_file wav_path:String -> Array[Array[i64]]
   (analyze_wav_full wav_path).frames
 
 ## Native PCM decoder via `libavformat.so.62` + `libavcodec.so.62` + `libavutil.so.60` FFI.
 ## Decodes MP3/AAC/M4A/OGG/Opus/FLAC/WAV/WebM to mono float samples for Goertzel 6-band + BS.1770 LUFS.
-def decode_audio_ffmpeg path:String -> WavAnalysis
+pub def decode_audio_ffmpeg path:String -> WavAnalysis
   mut frames: Array[Array[i64]] = []
   mut all_samples: Array[f64] = []
   mut sample_rate: i64 = 44100
@@ -544,13 +544,13 @@ def decode_audio_ffmpeg path:String -> WavAnalysis
     has_lufs = true
   WavAnalysis { frames: frames, lufs: lufs, has_lufs: has_lufs }
 
-def analyze_audio_file path:String -> WavAnalysis
+pub def analyze_audio_file path:String -> WavAnalysis
   wa = decode_audio_ffmpeg path
   if not wa.frames.is_empty
     return wa
   analyze_wav_full path
 
-def player_new -> AudioPlayer
+pub def player_new -> AudioPlayer
   AudioPlayer {
     started: false,
     is_dummy: false,
@@ -593,7 +593,7 @@ def player_new -> AudioPlayer
     fn_vlc_rel: 0
   }
 
-def _fmt_sec_1dp sec:f64 -> String
+pub def _fmt_sec_1dp sec:f64 -> String
   if sec <= 0.0
     return "0.0"
   tenths = ((sec * 10.0) + 0.5) as i64
@@ -601,13 +601,13 @@ def _fmt_sec_1dp sec:f64 -> String
   frac = tenths % 10
   "${whole}.${frac}"
 
-def _mpv_set_prop_p p:AudioPlayer name:String val:String -> ()
+pub def _mpv_set_prop_p p:AudioPlayer name:String val:String -> ()
   if p.ctx == 0 or p.fn_mpv_set_prop == 0
     return ()
   unsafe
     _ = ffi.call3 p.fn_mpv_set_prop p.ctx (ffi.cstr name) (ffi.cstr val)
 
-def _mpv_get_prop_p p:AudioPlayer name:String -> String
+pub def _mpv_get_prop_p p:AudioPlayer name:String -> String
   if p.ctx == 0 or p.fn_mpv_get_prop == 0
     return ""
   mut out = ""
@@ -619,7 +619,7 @@ def _mpv_get_prop_p p:AudioPlayer name:String -> String
         _ = ffi.call1 p.fn_mpv_free ptr
   out
 
-def _mpv_cmd_str p:AudioPlayer cmd:String -> i64
+pub def _mpv_cmd_str p:AudioPlayer cmd:String -> i64
   if p.ctx == 0 or p.fn_mpv_cmd_str == 0
     return -1
   mut rc: i64 = -1
@@ -627,7 +627,7 @@ def _mpv_cmd_str p:AudioPlayer cmd:String -> i64
     rc = _audio_sext32 (ffi.call2 p.fn_mpv_cmd_str p.ctx (ffi.cstr cmd))
   rc
 
-def player_ensure_started inout p:AudioPlayer -> bool
+pub def player_ensure_started inout p:AudioPlayer -> bool
   if p.started
     return true
   dummy = not (env.get "EARSHOT_AUDIO_DUMMY" ?? "").is_empty
@@ -732,7 +732,7 @@ def player_ensure_started inout p:AudioPlayer -> bool
               _ = ffi.call1 fn_vrel inst
   false
 
-def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -> ()
+pub def player_set_volume inout p:AudioPlayer vol_pct:i64 muted:bool leveling:bool -> ()
   p.last_vol_pct = vol_pct
   p.last_muted = muted
   p.last_leveling = leveling
@@ -822,10 +822,10 @@ pub def player_play_at inout p:AudioPlayer url:String vol_pct:i64 muted:bool lev
   player_set_volume p vol_pct muted leveling
   ok
 
-def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
+pub def player_play inout p:AudioPlayer url:String vol_pct:i64 muted:bool leveling:bool track_key:String -> bool
   player_play_at p url vol_pct muted leveling track_key 0.0
 
-def player_pause inout p:AudioPlayer -> ()
+pub def player_pause inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
@@ -839,7 +839,7 @@ def player_pause inout p:AudioPlayer -> ()
       if p.fn_vlc_set_pause != 0
         _ = ffi.call2 p.fn_vlc_set_pause p.vlc_player 1
 
-def player_resume inout p:AudioPlayer -> ()
+pub def player_resume inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
@@ -854,7 +854,7 @@ def player_resume inout p:AudioPlayer -> ()
       if p.fn_vlc_set_pause != 0
         _ = ffi.call2 p.fn_vlc_set_pause p.vlc_player 0
 
-def player_stop inout p:AudioPlayer -> ()
+pub def player_stop inout p:AudioPlayer -> ()
   if not p.started
     return ()
   if p.backend == 1
@@ -900,11 +900,11 @@ pub def player_seek_f inout p:AudioPlayer sec:f64 -> ()
       if p.fn_vlc_set_time != 0
         _ = ffi.call2 p.fn_vlc_set_time p.vlc_player (((s * 1000.0) + 0.5) as i64)
 
-def player_seek inout p:AudioPlayer sec:i64 -> ()
+pub def player_seek inout p:AudioPlayer sec:i64 -> ()
   player_seek_f p (sec as f64)
 
 ## Pure in-memory band step (zero disk/file I/O — safe to call at 30 Hz on UI thread).
-def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
+pub def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
   ## 1. Live PipeWire/PulseAudio speaker-monitor 6-band Goertzel spectrum (1:1 with Rust crates/speakers)
   tap_on = waveform_tap.earshot_tap_active
   if tap_on != 0
@@ -992,7 +992,7 @@ def player_step_fallback_bands inout p:AudioPlayer tick:i64 -> ()
   p.bands = smoothed
   _store_live_bands smoothed
 
-def player_step_bands inout p:AudioPlayer tick:i64 -> ()
+pub def player_step_bands inout p:AudioPlayer tick:i64 -> ()
   if not p.started
     return ()
   ## Decode local WAV/file PCM if pending (never block UI thread on remote HTTP download!)
@@ -1011,7 +1011,7 @@ def player_step_bands inout p:AudioPlayer tick:i64 -> ()
         player_set_volume p p.last_vol_pct p.last_muted p.last_leveling
   player_step_fallback_bands p tick
 
-def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
+pub def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [state_code(-1 idle, 0 ended/eof, 1 playing, 2 paused, 3 buffering), pos_ms, dur_ms]
   if not p.started
     return [-1, -1, -1]
@@ -1053,7 +1053,7 @@ def player_poll_detailed inout p:AudioPlayer tick:i64 -> Array[i64]
     G_LIVE_BANDS_SET = false
   [st, t_ms, l_ms]
 
-def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
+pub def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
   ## Returns [is_playing(0/1), time_sec, length_sec]
   if not p.started
     return [0, -1, -1]
@@ -1087,7 +1087,7 @@ def player_poll inout p:AudioPlayer tick:i64 -> Array[i64]
     return [is_pl, t_sec, l_sec]
   [0, -1, -1]
 
-def player_shutdown inout p:AudioPlayer -> ()
+pub def player_shutdown inout p:AudioPlayer -> ()
   if p.backend == 1 and p.ctx != 0
     unsafe
       if p.fn_mpv_destroy != 0
@@ -1109,19 +1109,19 @@ def player_shutdown inout p:AudioPlayer -> ()
   p.ao_released = false
   p.pending_analysis_url = ""
 
-def _put_u16_le buf:i64 off:i64 v:i64 -> ()
+pub def _put_u16_le buf:i64 off:i64 v:i64 -> ()
   unsafe
     ffi.write_u8 buf off (v % 256)
     ffi.write_u8 buf (off + 1) ((v / 256) % 256)
 
-def _put_u32_le buf:i64 off:i64 v:i64 -> ()
+pub def _put_u32_le buf:i64 off:i64 v:i64 -> ()
   unsafe
     ffi.write_u8 buf off (v % 256)
     ffi.write_u8 buf (off + 1) ((v / 256) % 256)
     ffi.write_u8 buf (off + 2) ((v / 65536) % 256)
     ffi.write_u8 buf (off + 3) ((v / 16777216) % 256)
 
-def _write_test_wav path:String freq:f64 amp:f64 -> bool
+pub def _write_test_wav path:String freq:f64 amp:f64 -> bool
   nsamp: i64 = 16000
   data_sz: i64 = nsamp * 2
   total_sz: i64 = 44 + data_sz
@@ -1188,7 +1188,7 @@ def _write_test_wav path:String freq:f64 amp:f64 -> bool
       ffi.free buf
   ok
 
-def verify_audio -> String
+pub def verify_audio -> String
   if not (is_youtube_id "jfKfPfyJRdk")
     return "is_youtube_id valid failed"
   if is_youtube_id "dz:123"

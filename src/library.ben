@@ -9,12 +9,12 @@ import catalog
 from catalog import Track, Album, Playlist
 from sqlite import Db
 
-struct LibraryStore
-  db_path: String
-  db: Db
-  lock: Mutex[i64]
+pub struct LibraryStore
+  pub db_path: String
+  pub db: Db
+  pub lock: Mutex[i64]
 
-def _ensure_schema db:Db -> ()
+pub def _ensure_schema db:Db -> ()
   _ = sqlite.exec db "PRAGMA journal_mode = WAL;"
   _ = sqlite.exec db "PRAGMA synchronous = NORMAL;"
   _ = sqlite.exec db "PRAGMA busy_timeout = 5000;"
@@ -33,7 +33,7 @@ def _ensure_schema db:Db -> ()
     now = time_unix_millis
     _ = sqlite.exec db "INSERT OR IGNORE INTO playlists (id, name, created, position) VALUES ('liked', 'Liked songs', ${now}, 0);"
 
-def open_library_at ddir:String -> LibraryStore
+pub def open_library_at ddir:String -> LibraryStore
   _ = fs.mkdir_p ddir
   db_path = "${ddir}/earshot.db"
   db = sqlite.open db_path
@@ -41,18 +41,18 @@ def open_library_at ddir:String -> LibraryStore
     _ensure_schema db
   LibraryStore { db_path, db, lock: Mutex.new 0 }
 
-def open_library -> LibraryStore
+pub def open_library -> LibraryStore
   open_library_at catalog.data_dir
 
 ## ── Unlocked internal helpers (caller MUST hold store.lock) ────────────────
 
-def _is_liked_unlocked store:LibraryStore key:String -> bool
+pub def _is_liked_unlocked store:LibraryStore key:String -> bool
   if not (sqlite.is_open store.db) or key.is_empty
     return false
   rows = sqlite.query store.db "SELECT 1 FROM playlist_tracks WHERE playlist = 'liked' AND key = ${sqlite.sql_quote key} LIMIT 1;"
   not rows.is_empty
 
-def _playlists_unlocked store:LibraryStore -> Array[Playlist]
+pub def _playlists_unlocked store:LibraryStore -> Array[Playlist]
   mut out: Array[Playlist] = []
   if not (sqlite.is_open store.db)
     out.push (Playlist { id: "liked", name: "Liked songs", special: true, count: 0, tracks: [] })
@@ -74,7 +74,7 @@ def _playlists_unlocked store:LibraryStore -> Array[Playlist]
     out.push (Playlist { id: "liked", name: "Liked songs", special: true, count: 0, tracks: [] })
   out
 
-def _rewrite_playlist_tracks_unlocked store:LibraryStore pid:String trs:Array[Track] -> ()
+pub def _rewrite_playlist_tracks_unlocked store:LibraryStore pid:String trs:Array[Track] -> ()
   _ = sqlite.exec store.db "BEGIN IMMEDIATE;"
   _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = ${sqlite.sql_quote pid};"
   mut i: i64 = 0
@@ -83,13 +83,13 @@ def _rewrite_playlist_tracks_unlocked store:LibraryStore pid:String trs:Array[Tr
     i += 1
   _ = sqlite.exec store.db "COMMIT;"
 
-def _is_album_saved_unlocked store:LibraryStore aid:String -> bool
+pub def _is_album_saved_unlocked store:LibraryStore aid:String -> bool
   if not (sqlite.is_open store.db) or aid.is_empty
     return false
   rows = sqlite.query store.db "SELECT 1 FROM albums WHERE id = ${sqlite.sql_quote aid} LIMIT 1;"
   not rows.is_empty
 
-def _unplayable_keys_unlocked store:LibraryStore -> Array[String]
+pub def _unplayable_keys_unlocked store:LibraryStore -> Array[String]
   mut out: Array[String] = []
   if not (sqlite.is_open store.db)
     return out
@@ -101,7 +101,7 @@ def _unplayable_keys_unlocked store:LibraryStore -> Array[String]
 
 ## ── Thread-safe public API ─────────────────────────────────────────────────
 
-def is_liked store:LibraryStore key:String -> bool
+pub def is_liked store:LibraryStore key:String -> bool
   if key.is_empty
     return false
   _ = store.lock.lock
@@ -109,7 +109,7 @@ def is_liked store:LibraryStore key:String -> bool
   store.lock.unlock
   res
 
-def liked_keys store:LibraryStore -> Array[String]
+pub def liked_keys store:LibraryStore -> Array[String]
   mut out: Array[String] = []
   _ = store.lock.lock
   if sqlite.is_open store.db
@@ -120,7 +120,7 @@ def liked_keys store:LibraryStore -> Array[String]
   store.lock.unlock
   out
 
-def set_liked store:LibraryStore t:Track liked:bool -> ()
+pub def set_liked store:LibraryStore t:Track liked:bool -> ()
   if t.key.is_empty
     return ()
   _ = store.lock.lock
@@ -140,13 +140,13 @@ def set_liked store:LibraryStore t:Track liked:bool -> ()
       _ = sqlite.exec store.db "DELETE FROM playlist_tracks WHERE playlist = 'liked' AND key = ${qkey};"
   store.lock.unlock
 
-def playlists store:LibraryStore -> Array[Playlist]
+pub def playlists store:LibraryStore -> Array[Playlist]
   _ = store.lock.lock
   out = _playlists_unlocked store
   store.lock.unlock
   out
 
-def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Array[Track] overwrite:bool=true -> String
+pub def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Array[Track] overwrite:bool=true -> String
   if pid.is_empty
     return ""
   _ = store.lock.lock
@@ -174,12 +174,12 @@ def create_playlist_with_id store:LibraryStore pid:String name:String tracks:Arr
   store.lock.unlock
   out_pid
 
-def create_playlist store:LibraryStore name:String tracks:Array[Track] -> String
+pub def create_playlist store:LibraryStore name:String tracks:Array[Track] -> String
   now = time_unix_millis
   pid = "pl-${now}"
   create_playlist_with_id store pid name tracks
 
-def add_tracks_to_playlist store:LibraryStore pid:String tracks:Array[Track] -> ()
+pub def add_tracks_to_playlist store:LibraryStore pid:String tracks:Array[Track] -> ()
   if pid.is_empty or tracks.is_empty
     return ()
   _ = store.lock.lock
@@ -196,12 +196,12 @@ def add_tracks_to_playlist store:LibraryStore pid:String tracks:Array[Track] -> 
     _ = sqlite.exec store.db "COMMIT;"
   store.lock.unlock
 
-def add_to_playlist store:LibraryStore pid:String t:Track -> ()
+pub def add_to_playlist store:LibraryStore pid:String t:Track -> ()
   if pid.is_empty or t.key.is_empty
     return ()
   add_tracks_to_playlist store pid [t]
 
-def rename_playlist store:LibraryStore pid:String new_name:String -> ()
+pub def rename_playlist store:LibraryStore pid:String new_name:String -> ()
   if pid.is_empty or pid == "liked" or new_name.trim.is_empty
     return ()
   _ = store.lock.lock
@@ -209,7 +209,7 @@ def rename_playlist store:LibraryStore pid:String new_name:String -> ()
     _ = sqlite.exec store.db "UPDATE playlists SET name = ${sqlite.sql_quote new_name.trim} WHERE id = ${sqlite.sql_quote pid};"
   store.lock.unlock
 
-def delete_playlist store:LibraryStore pid:String -> ()
+pub def delete_playlist store:LibraryStore pid:String -> ()
   if pid.is_empty or pid == "liked"
     return ()
   _ = store.lock.lock
@@ -220,7 +220,7 @@ def delete_playlist store:LibraryStore pid:String -> ()
     _ = sqlite.exec store.db "COMMIT;"
   store.lock.unlock
 
-def remove_from_playlist store:LibraryStore pid:String idx:i64 -> ()
+pub def remove_from_playlist store:LibraryStore pid:String idx:i64 -> ()
   if pid.is_empty or idx < 0
     return ()
   _ = store.lock.lock
@@ -239,7 +239,7 @@ def remove_from_playlist store:LibraryStore pid:String idx:i64 -> ()
         break
   store.lock.unlock
 
-def move_in_playlist store:LibraryStore pid:String from_idx:i64 to_idx:i64 -> ()
+pub def move_in_playlist store:LibraryStore pid:String from_idx:i64 to_idx:i64 -> ()
   if pid.is_empty or from_idx == to_idx
     return ()
   _ = store.lock.lock
@@ -259,7 +259,7 @@ def move_in_playlist store:LibraryStore pid:String from_idx:i64 to_idx:i64 -> ()
         break
   store.lock.unlock
 
-def saved_albums store:LibraryStore -> Array[Album]
+pub def saved_albums store:LibraryStore -> Array[Album]
   mut out: Array[Album] = []
   _ = store.lock.lock
   if sqlite.is_open store.db
@@ -272,7 +272,7 @@ def saved_albums store:LibraryStore -> Array[Album]
   store.lock.unlock
   out
 
-def is_album_saved store:LibraryStore aid:String -> bool
+pub def is_album_saved store:LibraryStore aid:String -> bool
   if aid.is_empty
     return false
   _ = store.lock.lock
@@ -280,7 +280,7 @@ def is_album_saved store:LibraryStore aid:String -> bool
   store.lock.unlock
   res
 
-def set_album_saved store:LibraryStore a:Album saved:bool -> ()
+pub def set_album_saved store:LibraryStore a:Album saved:bool -> ()
   if a.id.is_empty
     return ()
   _ = store.lock.lock
@@ -292,7 +292,7 @@ def set_album_saved store:LibraryStore a:Album saved:bool -> ()
       _ = sqlite.exec store.db "DELETE FROM albums WHERE id = ${sqlite.sql_quote a.id};"
   store.lock.unlock
 
-def toggle_save_album store:LibraryStore a:Album -> bool
+pub def toggle_save_album store:LibraryStore a:Album -> bool
   if a.id.is_empty
     return false
   _ = store.lock.lock
@@ -308,7 +308,7 @@ def toggle_save_album store:LibraryStore a:Album -> bool
   store.lock.unlock
   now_saved
 
-def record_history store:LibraryStore t:Track -> ()
+pub def record_history store:LibraryStore t:Track -> ()
   if t.key.is_empty
     return ()
   _ = store.lock.lock
@@ -317,7 +317,7 @@ def record_history store:LibraryStore t:Track -> ()
     _ = sqlite.exec store.db "INSERT INTO history (key, played_at, entry) VALUES (${sqlite.sql_quote t.key}, ${now}, ${sqlite.sql_quote (catalog.track_to_json t)});"
   store.lock.unlock
 
-def history_tracks store:LibraryStore limit:i64=50 -> Array[Track]
+pub def history_tracks store:LibraryStore limit:i64=50 -> Array[Track]
   mut out: Array[Track] = []
   _ = store.lock.lock
   if sqlite.is_open store.db
@@ -330,13 +330,13 @@ def history_tracks store:LibraryStore limit:i64=50 -> Array[Track]
   store.lock.unlock
   out
 
-def clear_history store:LibraryStore -> ()
+pub def clear_history store:LibraryStore -> ()
   _ = store.lock.lock
   if sqlite.is_open store.db
     _ = sqlite.exec store.db "DELETE FROM history;"
   store.lock.unlock
 
-def forget_play store:LibraryStore key:String -> ()
+pub def forget_play store:LibraryStore key:String -> ()
   if key.is_empty
     return ()
   _ = store.lock.lock
@@ -344,7 +344,7 @@ def forget_play store:LibraryStore key:String -> ()
     _ = sqlite.exec store.db "DELETE FROM history WHERE key = ${sqlite.sql_quote key};"
   store.lock.unlock
 
-def custom_stations store:LibraryStore -> Array[String]
+pub def custom_stations store:LibraryStore -> Array[String]
   mut out: Array[String] = []
   _ = store.lock.lock
   if sqlite.is_open store.db
@@ -355,7 +355,7 @@ def custom_stations store:LibraryStore -> Array[String]
   store.lock.unlock
   out
 
-def add_custom_station store:LibraryStore sub:String -> ()
+pub def add_custom_station store:LibraryStore sub:String -> ()
   if sub.trim.is_empty
     return ()
   _ = store.lock.lock
@@ -364,7 +364,7 @@ def add_custom_station store:LibraryStore sub:String -> ()
     _ = sqlite.exec store.db "INSERT OR IGNORE INTO stations (subreddit, added) VALUES (${sqlite.sql_quote sub.trim}, ${now});"
   store.lock.unlock
 
-def remove_custom_station store:LibraryStore sub:String -> ()
+pub def remove_custom_station store:LibraryStore sub:String -> ()
   if sub.trim.is_empty
     return ()
   _ = store.lock.lock
@@ -372,7 +372,7 @@ def remove_custom_station store:LibraryStore sub:String -> ()
     _ = sqlite.exec store.db "DELETE FROM stations WHERE subreddit = ${sqlite.sql_quote sub.trim} COLLATE NOCASE;"
   store.lock.unlock
 
-def recent_searches store:LibraryStore -> Array[String]
+pub def recent_searches store:LibraryStore -> Array[String]
   mut out: Array[String] = []
   _ = store.lock.lock
   if sqlite.is_open store.db
@@ -383,7 +383,7 @@ def recent_searches store:LibraryStore -> Array[String]
   store.lock.unlock
   out
 
-def add_recent_search store:LibraryStore q:String -> ()
+pub def add_recent_search store:LibraryStore q:String -> ()
   if q.trim.length < 2
     return ()
   _ = store.lock.lock
@@ -392,7 +392,7 @@ def add_recent_search store:LibraryStore q:String -> ()
     _ = sqlite.exec store.db "INSERT OR REPLACE INTO recent_searches (query, used_at) VALUES (${sqlite.sql_quote q.trim}, ${now});"
   store.lock.unlock
 
-def remove_recent_search store:LibraryStore q:String -> ()
+pub def remove_recent_search store:LibraryStore q:String -> ()
   if q.trim.is_empty
     return ()
   _ = store.lock.lock
@@ -400,13 +400,13 @@ def remove_recent_search store:LibraryStore q:String -> ()
     _ = sqlite.exec store.db "DELETE FROM recent_searches WHERE query = ${sqlite.sql_quote q.trim} COLLATE NOCASE;"
   store.lock.unlock
 
-def clear_recent_searches store:LibraryStore -> ()
+pub def clear_recent_searches store:LibraryStore -> ()
   _ = store.lock.lock
   if sqlite.is_open store.db
     _ = sqlite.exec store.db "DELETE FROM recent_searches;"
   store.lock.unlock
 
-def set_unplayable store:LibraryStore key:String unplayable:bool -> ()
+pub def set_unplayable store:LibraryStore key:String unplayable:bool -> ()
   if key.trim.is_empty
     return ()
   _ = store.lock.lock
@@ -419,7 +419,7 @@ def set_unplayable store:LibraryStore key:String unplayable:bool -> ()
       _ = sqlite.exec store.db "DELETE FROM unplayable WHERE key = ${qkey};"
   store.lock.unlock
 
-def is_unplayable store:LibraryStore key:String -> bool
+pub def is_unplayable store:LibraryStore key:String -> bool
   if key.trim.is_empty
     return false
   _ = store.lock.lock
@@ -430,13 +430,13 @@ def is_unplayable store:LibraryStore key:String -> bool
   store.lock.unlock
   res
 
-def unplayable_keys store:LibraryStore -> Array[String]
+pub def unplayable_keys store:LibraryStore -> Array[String]
   _ = store.lock.lock
   out = _unplayable_keys_unlocked store
   store.lock.unlock
   out
 
-def filter_unplayable store:LibraryStore tracks:Array[Track] -> Array[Track]
+pub def filter_unplayable store:LibraryStore tracks:Array[Track] -> Array[Track]
   bad = unplayable_keys store
   if bad.is_empty
     return tracks
@@ -451,7 +451,7 @@ def filter_unplayable store:LibraryStore tracks:Array[Track] -> Array[Track]
       out.push t
   out
 
-def verify_library_sqlite -> String
+pub def verify_library_sqlite -> String
   tdir = "/tmp/earshot_ben_unit_lib"
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"

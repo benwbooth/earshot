@@ -7,7 +7,7 @@ import math
 ## 0:tjInitDecompress 1:tjDecompressHeader3 2:tjDecompress2 3:tjDestroy
 ## 4:png_image_begin_read_from_memory 5:png_image_finish_read 6:png_image_free
 ## 7:open 8:lseek 9:read 10:close
-def _img_sym_table -> i64
+pub def _img_sym_table -> i64
   mut p: i64 = 0
   unsafe
     p = ffi.global_get 57
@@ -52,13 +52,13 @@ def _img_sym_table -> i64
       ffi.global_set 57 p
   p
 
-def _sym idx:i64 -> i64
+pub def _sym idx:i64 -> i64
   t = _img_sym_table
   unsafe
     ffi.read_i64 t (idx * 8)
 
 ## Center-crops an RGB24 buffer to a square, bilinear-scales to 256x256, and writes binary P6 PPM.
-def _write_square_ppm_256 rgb:i64 w:i64 h:i64 ppm_path:String -> bool
+pub def _write_square_ppm_256 rgb:i64 w:i64 h:i64 ppm_path:String -> bool
   if rgb == 0 or w <= 0 or h <= 0 or ppm_path.is_empty
     return false
   side = if w < h then w else h
@@ -134,7 +134,7 @@ def _write_square_ppm_256 rgb:i64 w:i64 h:i64 ppm_path:String -> bool
       ffi.free out
   ok
 
-def _decode_jpeg_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
+pub def _decode_jpeg_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
   fn_init = _sym 0
   fn_hdr = _sym 1
   fn_dec = _sym 2
@@ -163,7 +163,7 @@ def _decode_jpeg_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
       _ = ffi.call1 fn_destroy tj
   ok
 
-def _decode_png_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
+pub def _decode_png_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
   fn_beg = _sym 4
   fn_fin = _sym 5
   fn_free = _sym 6
@@ -195,7 +195,7 @@ def _decode_png_to_ppm buf:i64 sz:i64 ppm_path:String -> bool
 
 ## Decodes a JPEG or PNG file at `src_path`, center-crops to square, scales to 256x256,
 ## and writes a binary P6 PPM file at `ppm_path`. Returns true on success.
-def earshot_img_to_ppm src_path:String ppm_path:String -> bool
+pub def earshot_img_to_ppm src_path:String ppm_path:String -> bool
   if src_path.is_empty or ppm_path.is_empty
     return false
   fn_open = _sym 7

@@ -6,9 +6,9 @@ import env
 import fs
 import string
 
-def rule_id -> String = "earshot-remember-window"
+pub def rule_id -> String = "earshot-remember-window"
 
-def rules_file -> String
+pub def rules_file -> String
   xdg = env.get "XDG_CONFIG_HOME" ?? ""
   if not xdg.is_empty
     return "${xdg}/kwinrulesrc"
@@ -17,17 +17,17 @@ def rules_file -> String
     return "${home}/.config/kwinrulesrc"
   ""
 
-def rule_group app_id:String -> String
+pub def rule_group app_id:String -> String
   "[${rule_id}]\nDescription=Earshot: remember where its window was\nEnabled=true\nmaximizehorizrule=4\nmaximizevertrule=4\npositionrule=4\ntitle=^(.+ — )?Earshot$\ntitlematch=3\ntypes=1\nwmclass=${app_id}\nwmclasscomplete=false\nwmclassmatch=1\n"
 
-def _strip_prefix s:String pfx:String -> String
+pub def _strip_prefix s:String pfx:String -> String
   if s.starts_with pfx
     return s[pfx.length:s.length]
   ""
 
 ## Updates an older Earshot KWin rule (dropping size/sizerule, adding maximize rules).
 ## Returns empty string if no update is needed.
-def updated_rule text:String -> String
+pub def updated_rule text:String -> String
   mut out = ""
   mut in_rule = false
   mut changed = false
@@ -66,7 +66,7 @@ def updated_rule text:String -> String
   out
 
 ## Returns kwinrulesrc text with Earshot's rule added/updated, or empty string if already up to date.
-def with_rule text:String app_id:String -> String
+pub def with_rule text:String app_id:String -> String
   for line in text.split "\n"
     if line.trim == "[${rule_id}]"
       return updated_rule text
@@ -143,7 +143,7 @@ def with_rule text:String app_id:String -> String
   out
 
 ## Native D-Bus StatusNotifierWatcher tray check via libdbus-1.so.3 FFI.
-def has_tray -> bool
+pub def has_tray -> bool
   dbus.dbus_ping_session "org.kde.StatusNotifierWatcher" "/StatusNotifierWatcher"
 
 ## Adds Earshot's rule to KWin's kwinrulesrc; returns true if added or updated, false if already up to date.
@@ -184,7 +184,7 @@ pub def remember_window_with_kde -> bool
     return true
   false
 
-def verify_kde -> String
+pub def verify_kde -> String
   t1 = with_rule "" "earshot"
   if not (t1.starts_with "[General]\ncount=1\nrules=earshot-remember-window\n")
     return "with_rule empty failed"
