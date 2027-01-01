@@ -147,7 +147,7 @@ export function installLayout(runtime, measure = defaultMeasure) {
         if (layout) {
           const alignment = size(c,'Layout.alignment');
           const crossExtent = size(n,cross)-crossBefore-crossAfter-crossMargins(c);
-          const center = horizontal ? alignment&128 : alignment&4;
+          const center = horizontal ? !(alignment & (32|64|256)) : alignment&4;
           const end = horizontal ? alignment&64 : alignment&2;
           set(c,horizontal ? 'y' : 'x',crossBefore+margin(c,horizontal?'top':'left')+(center ? (crossExtent-size(c,cross))/2 : end ? crossExtent-size(c,cross) : 0));
         }

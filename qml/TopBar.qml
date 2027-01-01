@@ -101,7 +101,7 @@ Rectangle {
         spacing: 10
 
         WindowButtons {
-            visible: bar.buttonStyle === "mac"
+            visible: Qt.platform.os !== "web" && bar.buttonStyle === "mac"
             window: bar.window
             style: "mac"
             Layout.rightMargin: 8
@@ -364,7 +364,7 @@ Rectangle {
 
         // Window buttons in the desktop's own style (macOS puts them on the left).
         WindowButtons {
-            visible: bar.buttonStyle !== "mac"
+            visible: Qt.platform.os !== "web" && bar.buttonStyle !== "mac"
             window: bar.window
             style: bar.buttonStyle
             barHeight: bar.height

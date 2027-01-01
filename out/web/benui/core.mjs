@@ -471,6 +471,14 @@ export class Runtime {
           const value = this.template(file,idx,scope); return () => value;
         }
         const value = this.construct(file,obj,node.aliases.get(key)?.target?.() ?? node,scope,names).proxy;
+        if(['contentItem','background','handle','indicator'].includes(key)){
+          // Derived QML can replace a visual part before its base binding
+          // has run. Exclude that superseded subtree from layout and paint.
+          node.parts??=new Map();
+          const previous=node.parts.get(key);
+          if(previous)previous.visual=false;
+          node.parts.set(key,value.$node);
+        }
         return () => value;
       }
       if (kind === 'obj_list') {
@@ -729,7 +737,20 @@ export class Runtime {
     node.set('count',values.length,true);
   }
   mapPoint(from,to,x,y) {
-    const absolute = node => { let x=0,y=0; while (node) { x+=node.get('x') || 0; y+=node.get('y') || 0; node=node.parent; } return {x,y}; };
+    const absolute = node => {
+      let x=0,y=0;
+      while(node){
+        x+=node.get('x')||0;
+        y+=node.get('y')||0;
+        const parent=node.parent;
+        if(parent?.flickContent===node){
+          x-=parent.get('contentX');
+          y-=parent.get('contentY');
+        }
+        node=parent;
+      }
+      return {x,y};
+    };
     const a = absolute(from), b = absolute(to); return {x:x+a.x-b.x,y:y+a.y-b.y};
   }
   dispose() { for (const node of [...this.nodes]) node.destroy(); }

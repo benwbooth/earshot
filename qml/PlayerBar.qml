@@ -41,6 +41,7 @@ Rectangle {
 
         // Song
         RowLayout {
+            id: songPane
             Layout.fillWidth: false
             Layout.minimumWidth: 160
             Layout.preferredWidth: Math.min(380, Math.max(252, (bar.width - barCover.width - 56) * 0.337))
@@ -127,6 +128,10 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 268
+            // Balance the artwork and metadata against the narrower volume
+            // controls when there is space to center the transport.
+            Layout.rightMargin: Math.max(0, Math.min(barCover.width + songPane.width - volumePane.width - 4,
+                                                     bar.width - barCover.width - songPane.width - volumePane.width - 336))
             Layout.alignment: Qt.AlignVCenter
             spacing: 6
 
@@ -255,6 +260,7 @@ Rectangle {
 
         // Volume and queue
         RowLayout {
+            id: volumePane
             Layout.fillWidth: false
             Layout.minimumWidth: 212
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter

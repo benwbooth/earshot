@@ -351,7 +351,10 @@ def _q_bind_43 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_44 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "mac"))
+  mut _q_t16 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "platform") "os") (ui_js.str "web"))
+  if ui_js.truthy _q_t16
+    _q_t16 = (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "mac"))
+  _q_t16
 
 def _q_bind_45 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -359,12 +362,12 @@ def _q_bind_45 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_46 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t17 = ui_js.Val.Undef
+  mut _q_t18 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "sidebarShown")
-    _q_t17 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
+    _q_t18 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
   else
-    _q_t17 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textMuted")
-  _q_t17
+    _q_t18 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textMuted")
+  _q_t18
 
 def _q_hdl_47 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
@@ -377,12 +380,12 @@ def _q_bind_48 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_49 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t18 = ui_js.Val.Undef
+  mut _q_t19 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "mac"))
-    _q_t18 = (ui_js.num 68.0)
+    _q_t19 = (ui_js.num 68.0)
   else
-    _q_t18 = (ui_js.num 0.0)
-  (ui_js.add (ui_js.add (ui_js.add (ui_js.num 12.0) _q_t18) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sidebarToggleButton") "implicitWidth")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "topRow") "spacing"))
+    _q_t19 = (ui_js.num 0.0)
+  (ui_js.add (ui_js.add (ui_js.add (ui_js.num 12.0) _q_t19) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "sidebarToggleButton") "implicitWidth")) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "topRow") "spacing"))
 
 def _q_bind_50 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -456,35 +459,35 @@ def _q_bind_66 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_67 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t29 = ui_js.Val.Undef
+  mut _q_t30 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "search") "activeFocus")
-    _q_t29 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "surfaceRaised")
+    _q_t30 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "surfaceRaised")
   else
-    _q_t29 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "surface")
-  _q_t29
+    _q_t30 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "surface")
+  _q_t30
 
 def _q_bind_68 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t30 = ui_js.Val.Undef
+  mut _q_t31 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "search") "activeFocus")
-    _q_t30 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
+    _q_t31 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
   else
-    mut _q_t31 = ui_js.Val.Undef
+    mut _q_t32 = ui_js.Val.Undef
     if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "searchHover") "hovered")
-      _q_t31 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textFaint")
+      _q_t32 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textFaint")
     else
-      _q_t31 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "border")
-    _q_t30 = _q_t31
-  _q_t30
+      _q_t32 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "border")
+    _q_t31 = _q_t32
+  _q_t31
 
 def _q_bind_69 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t32 = ui_js.Val.Undef
+  mut _q_t33 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "search") "activeFocus")
-    _q_t32 = (ui_js.num 2.0)
+    _q_t33 = (ui_js.num 2.0)
   else
-    _q_t32 = (ui_js.num 1.0)
-  _q_t32
+    _q_t33 = (ui_js.num 1.0)
+  _q_t33
 
 def _q_hdl_70 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
@@ -525,16 +528,16 @@ def _q_hdl_75 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_bind_76 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t37 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "search") "activeFocus")
-  if not (ui_js.truthy _q_t37)
-    _q_t37 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "historyList") "activeFocus")
+  mut _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "search") "activeFocus")
+  if not (ui_js.truthy _q_t38)
+    _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "historyList") "activeFocus")
+  mut _q_t37 = _q_t38
+  if ui_js.truthy _q_t37
+    _q_t37 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "dismissed"))
   mut _q_t36 = _q_t37
   if ui_js.truthy _q_t36
-    _q_t36 = (ui_js.lnot (_q_env_get _q_ctx _q_scope _q_env "dismissed"))
-  mut _q_t35 = _q_t36
-  if ui_js.truthy _q_t35
-    _q_t35 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "matchingHistory") "length") (ui_js.num 0.0))
-  _q_t35
+    _q_t36 = (ui_js.gt (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "matchingHistory") "length") (ui_js.num 0.0))
+  _q_t36
 
 def _q_bind_77 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -590,12 +593,12 @@ def _q_bind_89 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_90 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t38 = ui_js.Val.Undef
+  mut _q_t39 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "clearMouse") "containsMouse")
-    _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
+    _q_t39 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "text")
   else
-    _q_t38 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textMuted")
-  _q_t38
+    _q_t39 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "textMuted")
+  _q_t39
 
 def _q_bind_91 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -645,12 +648,12 @@ def _q_hdl_101 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_hdl_102 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t41 = ui_js.Val.Undef
+  mut _q_t42 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "currentIndex") (ui_js.num 0.0))
-    _q_t41 = (_q_env_call _q_ctx _q_scope _q_env "decrementCurrentIndex" [])
+    _q_t42 = (_q_env_call _q_ctx _q_scope _q_env "decrementCurrentIndex" [])
   else
-    _q_t41 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "search") "forceActiveFocus" [])
-  _ = _q_t41
+    _q_t42 = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "search") "forceActiveFocus" [])
+  _ = _q_t42
   ui_js.Val.Undef
 
 def _q_hdl_103 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -664,12 +667,12 @@ def _q_bind_104 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_hdl_105 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t44 = ui_js.Val.Undef
+  mut _q_t45 = ui_js.Val.Undef
   if ui_js.truthy (_q_env_get _q_ctx _q_scope _q_env "wanted")
-    _q_t44 = (_q_env_call _q_ctx _q_scope _q_env "open" [])
+    _q_t45 = (_q_env_call _q_ctx _q_scope _q_env "open" [])
   else
-    _q_t44 = (_q_env_call _q_ctx _q_scope _q_env "close" [])
-  _ = _q_t44
+    _q_t45 = (_q_env_call _q_ctx _q_scope _q_env "close" [])
+  _ = _q_t45
   ui_js.Val.Undef
 
 def _q_hdl_106 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -710,21 +713,21 @@ def _q_hdl_113 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_bind_114 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t46 = ui_js.Val.Undef
+  mut _q_t47 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Api") "albumList")
-    _q_t46 = (ui_js.str "grid")
+    _q_t47 = (ui_js.str "grid")
   else
-    _q_t46 = (ui_js.str "list")
-  _q_t46
+    _q_t47 = (ui_js.str "list")
+  _q_t47
 
 def _q_bind_115 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t47 = ui_js.Val.Undef
+  mut _q_t48 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Api") "albumList")
-    _q_t47 = (ui_js.str "Show albums as a grid")
+    _q_t48 = (ui_js.str "Show albums as a grid")
   else
-    _q_t47 = (ui_js.str "Show albums as a list")
-  _q_t47
+    _q_t48 = (ui_js.str "Show albums as a list")
+  _q_t48
 
 def _q_hdl_116 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
@@ -741,10 +744,10 @@ def _q_bind_118 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_hdl_119 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t49 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "menuShown")
-  if not (ui_js.truthy _q_t49)
-    _q_t49 = (ui_js.lt (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" []) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "menuClosedAt")) (ui_js.num 400.0))
-  _ = (_q_env_set _q_ctx _q_scope _q_env "wasOpen" _q_t49)
+  mut _q_t50 = (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "menuShown")
+  if not (ui_js.truthy _q_t50)
+    _q_t50 = (ui_js.lt (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" []) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "menuClosedAt")) (ui_js.num 400.0))
+  _ = (_q_env_set _q_ctx _q_scope _q_env "wasOpen" _q_t50)
   ui_js.Val.Undef
 
 def _q_hdl_120 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
@@ -756,7 +759,10 @@ def _q_hdl_120 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
 
 def _q_bind_121 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "mac"))
+  mut _q_t51 = (ui_js.sne (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Qt") "platform") "os") (ui_js.str "web"))
+  if ui_js.truthy _q_t51
+    _q_t51 = (ui_js.sne (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "mac"))
+  _q_t51
 
 def _q_bind_122 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
@@ -772,12 +778,12 @@ def _q_bind_124 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
 
 def _q_bind_125 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   _q_env = _q_env_root
-  mut _q_t51 = ui_js.Val.Undef
+  mut _q_t53 = ui_js.Val.Undef
   if ui_js.truthy (ui_js.seq (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "bar") "buttonStyle") (ui_js.str "windows"))
-    _q_t51 = (ui_js.neg (ui_js.num 8.0))
+    _q_t53 = (ui_js.neg (ui_js.num 8.0))
   else
-    _q_t51 = (ui_js.num 0.0)
-  _q_t51
+    _q_t53 = (ui_js.num 0.0)
+  _q_t53
 
 def build_TopBar _q_req:ui_core.BuildReq -> i64
   _q_ctx = ui_core.ctx_new _q_req.ctx
@@ -847,7 +853,6 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.set_id _q_ctx "historyList" _q_o24
   _q_o25 = ui_core.child "EarshotScrollBar" _q_ctx _q_o24
   _q_o32 = ui_js.raw_ref (ui_core.component "Rectangle" _q_ctx _q_comp_8)
-  ui_core.set_id _q_ctx "entry" _q_o32
   _q_o33 = ui_core.child "KineticScroll" _q_ctx _q_o24
   _q_o34 = ui_core.child "Icon" _q_ctx _q_o13
   _q_o35 = ui_core.child "IconButton" _q_ctx _q_o13
@@ -906,8 +911,8 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o5 "visible" (fn () -> ui_js.Val = _q_bind_44 _q_ctx _q_o5)
   ui_core.bind _q_o5 "window" (fn () -> ui_js.Val = _q_bind_45 _q_ctx _q_o5)
   ui_core.set_value _q_o5 "style" (ui_js.str "mac")
-  _q_t16 = ui_core.attached _q_o5 "Layout"
-  ui_core.set_value _q_t16 "rightMargin" (ui_js.num 8.0)
+  _q_t17 = ui_core.attached _q_o5 "Layout"
+  ui_core.set_value _q_t17 "rightMargin" (ui_js.num 8.0)
   ui_core.set_value _q_o6 "iconName" (ui_js.str "sidebar-show-symbolic")
   ui_core.set_value _q_o6 "iconSize" (ui_js.num 18.0)
   ui_core.bind _q_o6 "color" (fn () -> ui_js.Val = _q_bind_46 _q_ctx _q_o6)
@@ -916,26 +921,26 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o7 "minBrandW" (fn () -> ui_js.Val = _q_bind_48 _q_ctx _q_o7)
   ui_core.bind _q_o7 "leftUsed" (fn () -> ui_js.Val = _q_bind_49 _q_ctx _q_o7)
   ui_core.bind _q_o7 "targetEdge" (fn () -> ui_js.Val = _q_bind_50 _q_ctx _q_o7)
-  _q_t19 = ui_core.attached _q_o7 "Layout"
-  ui_core.bind _q_t19 "preferredWidth" (fn () -> ui_js.Val = _q_bind_51 _q_ctx _q_o7)
   _q_t20 = ui_core.attached _q_o7 "Layout"
-  ui_core.bind _q_t20 "minimumWidth" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o7)
+  ui_core.bind _q_t20 "preferredWidth" (fn () -> ui_js.Val = _q_bind_51 _q_ctx _q_o7)
   _q_t21 = ui_core.attached _q_o7 "Layout"
-  ui_core.set_value _q_t21 "fillWidth" (ui_js.bool false)
+  ui_core.bind _q_t21 "minimumWidth" (fn () -> ui_js.Val = _q_bind_52 _q_ctx _q_o7)
+  _q_t22 = ui_core.attached _q_o7 "Layout"
+  ui_core.set_value _q_t22 "fillWidth" (ui_js.bool false)
   ui_core.set_value _q_o7 "spacing" (ui_js.num 10.0)
   ui_core.bind _q_o8 "source" (fn () -> ui_js.Val = _q_bind_53 _q_ctx _q_o8)
   ui_core.bind _q_o8 "sourceSize" (fn () -> ui_js.Val = _q_bind_54 _q_ctx _q_o8)
-  _q_t22 = ui_core.attached _q_o8 "Layout"
-  ui_core.set_value _q_t22 "preferredWidth" (ui_js.num 28.0)
   _q_t23 = ui_core.attached _q_o8 "Layout"
-  ui_core.set_value _q_t23 "preferredHeight" (ui_js.num 28.0)
+  ui_core.set_value _q_t23 "preferredWidth" (ui_js.num 28.0)
+  _q_t24 = ui_core.attached _q_o8 "Layout"
+  ui_core.set_value _q_t24 "preferredHeight" (ui_js.num 28.0)
   ui_core.set_value _q_o9 "text" (ui_js.str "Earshot")
   ui_core.bind _q_o9 "color" (fn () -> ui_js.Val = _q_bind_55 _q_ctx _q_o9)
   ui_core.set_sub _q_o9 "font" "pixelSize" (ui_js.num 18.0)
   ui_core.bind_sub _q_o9 "font" "weight" (fn () -> ui_js.Val = _q_bind_56 _q_ctx _q_o9)
   ui_core.bind_sub _q_o9 "font" "letterSpacing" (fn () -> ui_js.Val = _q_bind_57 _q_ctx _q_o9)
-  _q_t24 = ui_core.attached _q_o10 "Layout"
-  ui_core.set_value _q_t24 "fillWidth" (ui_js.bool true)
+  _q_t25 = ui_core.attached _q_o10 "Layout"
+  ui_core.set_value _q_t25 "fillWidth" (ui_js.bool true)
   ui_core.set_value _q_o11 "iconName" (ui_js.str "back")
   ui_core.set_value _q_o11 "iconSize" (ui_js.num 18.0)
   ui_core.bind _q_o11 "enabled" (fn () -> ui_js.Val = _q_bind_58 _q_ctx _q_o11)
@@ -947,14 +952,14 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.bind _q_o12 "active" (fn () -> ui_js.Val = _q_bind_61 _q_ctx _q_o12)
   ui_core.set_value _q_o12 "tip" (ui_js.str "Home")
   ui_core.on _q_o12 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_62 _q_ctx _q_o12 _q_args)
-  _q_t25 = ui_core.attached _q_o13 "Layout"
-  ui_core.set_value _q_t25 "fillWidth" (ui_js.bool true)
   _q_t26 = ui_core.attached _q_o13 "Layout"
-  ui_core.set_value _q_t26 "minimumWidth" (ui_js.num 220.0)
+  ui_core.set_value _q_t26 "fillWidth" (ui_js.bool true)
   _q_t27 = ui_core.attached _q_o13 "Layout"
-  ui_core.set_value _q_t27 "preferredWidth" (ui_js.num 420.0)
+  ui_core.set_value _q_t27 "minimumWidth" (ui_js.num 220.0)
   _q_t28 = ui_core.attached _q_o13 "Layout"
-  ui_core.set_value _q_t28 "maximumWidth" (ui_js.num 480.0)
+  ui_core.set_value _q_t28 "preferredWidth" (ui_js.num 420.0)
+  _q_t29 = ui_core.attached _q_o13 "Layout"
+  ui_core.set_value _q_t29 "maximumWidth" (ui_js.num 480.0)
   ui_core.set_value _q_o13 "implicitHeight" (ui_js.num 38.0)
   ui_core.set_value _q_o13 "leftPadding" (ui_js.num 40.0)
   ui_core.set_value _q_o13 "rightPadding" (ui_js.num 34.0)
@@ -971,10 +976,10 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.on _q_o13 "textEdited" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_70 _q_ctx _q_o13 _q_args)
   ui_core.on _q_o13 "accepted" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_71 _q_ctx _q_o13 _q_args)
   ui_core.on _q_o13 "activeFocusChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_72 _q_ctx _q_o13 _q_args)
-  _q_t33 = ui_core.attached _q_o13 "Keys"
-  ui_core.on _q_t33 "escapePressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_73 _q_ctx _q_o13 _q_args)
   _q_t34 = ui_core.attached _q_o13 "Keys"
-  ui_core.on _q_t34 "downPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_74 _q_ctx _q_o13 _q_args)
+  ui_core.on _q_t34 "escapePressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_73 _q_ctx _q_o13 _q_args)
+  _q_t35 = ui_core.attached _q_o13 "Keys"
+  ui_core.on _q_t35 "downPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_74 _q_ctx _q_o13 _q_args)
   ui_core.set_value _q_o16 "interval" (ui_js.num 2000.0)
   ui_core.on _q_o16 "triggered" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_75 _q_ctx _q_o16 _q_args)
   ui_core.set_value _q_o17 "dismissed" (ui_js.bool false)
@@ -1022,16 +1027,16 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o24 "clip" (ui_js.bool true)
   ui_core.bind _q_o24 "model" (fn () -> ui_js.Val = _q_bind_99 _q_ctx _q_o24)
   ui_core.bind _q_o24 "boundsBehavior" (fn () -> ui_js.Val = _q_bind_100 _q_ctx _q_o24)
-  _q_t39 = ui_core.attached _q_o24 "ScrollBar"
-  ui_core.set_value _q_t39 "vertical" (ui_js.ref _q_o25)
+  _q_t40 = ui_core.attached _q_o24 "ScrollBar"
+  ui_core.set_value _q_t40 "vertical" (ui_js.ref _q_o25)
   ui_core.set_value _q_o24 "keyNavigationEnabled" (ui_js.bool true)
   ui_core.set_value _q_o24 "delegate" (ui_js.ref _q_o32)
-  _q_t40 = ui_core.attached _q_o24 "Keys"
-  ui_core.on _q_t40 "returnPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_101 _q_ctx _q_o24 _q_args)
-  _q_t42 = ui_core.attached _q_o24 "Keys"
-  ui_core.on _q_t42 "upPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_102 _q_ctx _q_o24 _q_args)
+  _q_t41 = ui_core.attached _q_o24 "Keys"
+  ui_core.on _q_t41 "returnPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_101 _q_ctx _q_o24 _q_args)
   _q_t43 = ui_core.attached _q_o24 "Keys"
-  ui_core.on _q_t43 "escapePressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_103 _q_ctx _q_o24 _q_args)
+  ui_core.on _q_t43 "upPressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_102 _q_ctx _q_o24 _q_args)
+  _q_t44 = ui_core.attached _q_o24 "Keys"
+  ui_core.on _q_t44 "escapePressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_103 _q_ctx _q_o24 _q_args)
   ui_core.bind _q_o33 "view" (fn () -> ui_js.Val = _q_bind_104 _q_ctx _q_o33)
   ui_core.on _q_o17 "wantedChanged" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_105 _q_ctx _q_o17 _q_args)
   ui_core.on _q_o17 "closed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_106 _q_ctx _q_o17 _q_args)
@@ -1048,8 +1053,8 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o35 "iconName" (ui_js.str "close")
   ui_core.set_value _q_o35 "iconSize" (ui_js.num 14.0)
   ui_core.on _q_o35 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_113 _q_ctx _q_o35 _q_args)
-  _q_t45 = ui_core.attached _q_o36 "Layout"
-  ui_core.set_value _q_t45 "fillWidth" (ui_js.bool true)
+  _q_t46 = ui_core.attached _q_o36 "Layout"
+  ui_core.set_value _q_t46 "fillWidth" (ui_js.bool true)
   ui_core.bind _q_o37 "iconName" (fn () -> ui_js.Val = _q_bind_114 _q_ctx _q_o37)
   ui_core.set_value _q_o37 "iconSize" (ui_js.num 18.0)
   ui_core.bind _q_o37 "tip" (fn () -> ui_js.Val = _q_bind_115 _q_ctx _q_o37)
@@ -1058,16 +1063,16 @@ def build_TopBar _q_req:ui_core.BuildReq -> i64
   ui_core.set_value _q_o38 "dark" (ui_js.bool true)
   ui_core.bind _q_o38 "fg" (fn () -> ui_js.Val = _q_bind_117 _q_ctx _q_o38)
   ui_core.bind _q_o38 "menuOpen" (fn () -> ui_js.Val = _q_bind_118 _q_ctx _q_o38)
-  _q_t48 = ui_core.attached _q_o38 "Layout"
-  ui_core.set_value _q_t48 "rightMargin" (ui_js.num 8.0)
+  _q_t49 = ui_core.attached _q_o38 "Layout"
+  ui_core.set_value _q_t49 "rightMargin" (ui_js.num 8.0)
   ui_core.on _q_o38 "pressed" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_119 _q_ctx _q_o38 _q_args)
   ui_core.on _q_o38 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_120 _q_ctx _q_o38 _q_args)
   ui_core.bind _q_o39 "visible" (fn () -> ui_js.Val = _q_bind_121 _q_ctx _q_o39)
   ui_core.bind _q_o39 "window" (fn () -> ui_js.Val = _q_bind_122 _q_ctx _q_o39)
   ui_core.bind _q_o39 "style" (fn () -> ui_js.Val = _q_bind_123 _q_ctx _q_o39)
   ui_core.bind _q_o39 "barHeight" (fn () -> ui_js.Val = _q_bind_124 _q_ctx _q_o39)
-  _q_t50 = ui_core.attached _q_o39 "Layout"
-  ui_core.bind _q_t50 "rightMargin" (fn () -> ui_js.Val = _q_bind_125 _q_ctx _q_o39)
+  _q_t52 = ui_core.attached _q_o39 "Layout"
+  ui_core.bind _q_t52 "rightMargin" (fn () -> ui_js.Val = _q_bind_125 _q_ctx _q_o39)
   ui_core.defer_bindings_end
   _q_o0
 

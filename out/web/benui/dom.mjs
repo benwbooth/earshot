@@ -261,8 +261,11 @@ export class DOMRenderer {
       } else if(el.textContent!==text)el.textContent=text;
       s.color=String(g('color')||'inherit');s.whiteSpace=g('wrapMode')?'pre-wrap':'pre';
       s.lineHeight=px((g('font.pixelSize')||14)*1.25);
+      const space=Math.max(0,g('height')-g('implicitHeight'));
+      const shift=g('verticalAlignment')===128?space/2:g('verticalAlignment')===64?space:0;
+      s.textAlign=g('horizontalAlignment')===4?'center':g('horizontalAlignment')===2?'right':'left';
       s.paddingLeft=px(g('leftPadding'));s.paddingRight=px(g('rightPadding'));
-      s.paddingTop=px(g('topPadding'));s.paddingBottom=px(g('bottomPadding'));
+      s.paddingTop=px((g('topPadding')||0)+shift);s.paddingBottom=px(g('bottomPadding'));
       s.overflowWrap=g('wrapMode')===3?'anywhere':'normal';
       s.overflow='hidden';s.textOverflow=g('elide')===1?'ellipsis':'clip';
       s.textAlign=g('horizontalAlignment')===4?'center':g('horizontalAlignment')===2?'right':'left';
