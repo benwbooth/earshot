@@ -4,7 +4,7 @@
 ## Exercises:
 ##   - CLI claims: --version, --help, --self-test (all 11 native modules),
 ##     --test-ui, --test-server, --screenshot (valid PNG)
-##   - Web UI static bundle (out/web/index.html, earshot_web.js, styles.css, pages.css)
+##   - Shared desktop QML, browser runtime and native services
 ##   - UI initial launch & retained scene tree discovery
 ##   - ForYouPage scrolling (Browse by era / Browse by genre) via wheel events
 ##   - Sidebar tab switching across all 10 primary tabs (Search, Trending, YouTube,
@@ -462,7 +462,7 @@ def main_run -> i64
     "server_test: ok",
     "/api/home",
     "/api/forYou",
-    "/styles.css"
+    "/entry.mjs"
   ] ["FAIL", "panic"]
 
   ## ── 1b. CLI --screenshot & Web UI Static Bundle (preserved from legacy features.ben) ──
@@ -483,10 +483,11 @@ def main_run -> i64
 
   web_dir = "${REPO_DIR}/out/web"
   idx_html = (fs.read_text "$web_dir/index.html") ?? ""
-  web_js = (fs.read_text "$web_dir/earshot_web.js") ?? ""
-  has_styles = (path.new "$web_dir/styles.css").is_file and (path.new "$web_dir/pages.css").is_file
-  ok_web = (idx_html.contains "Earshot") and (idx_html.contains "earshot_web.js") and (web_js.length > 1000) and has_styles
-  record tr "Web UI static bundle (out/web)" ok_web "index.html=${idx_html.length}B, earshot_web.js=${web_js.length}B, css=$has_styles"
+  web_js = (fs.read_text "$web_dir/entry.mjs") ?? ""
+  components = (fs.read_text "$web_dir/components.json") ?? ""
+  has_runtime = (path.new "$web_dir/benui/core.mjs").is_file and (path.new "$web_dir/native.mjs").is_file
+  ok_web = (idx_html.contains "Earshot") and (idx_html.contains "entry.mjs") and (web_js.length > 1000) and has_runtime and (components.contains "Main.qml") and (components.contains "Player.qml")
+  record tr "Web UI static bundle (out/web)" ok_web "index.html=${idx_html.length}B, entry.mjs=${web_js.length}B, runtime=$has_runtime"
 
   ## ── 2. Interactive UI Discovery ──────────────────────────────────────────
   ui_td_res = fs.mkdtemp "earshot_ui_"

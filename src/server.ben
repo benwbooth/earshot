@@ -1428,10 +1428,9 @@ def verify_server -> String
   wdir = find_web_dir
   if not (fs.path_exists "${wdir}/index.html")
     return "missing index.html in $wdir"
-  if not (fs.path_exists "${wdir}/styles.css")
-    return "missing styles.css in $wdir"
-  if not (fs.path_exists "${wdir}/pages.css")
-    return "missing pages.css in $wdir"
+  for asset in ["entry.mjs", "native.mjs", "components.json", "benui/core.mjs", "benui/viewport.mjs"]
+    if not (fs.path_exists "${wdir}/${asset}")
+      return "missing $asset in $wdir"
   lfd = (net.net_listen "127.0.0.1" 0) ?? -1
   if lfd < 0
     return "failed to bind 127.0.0.1:0"
@@ -1467,4 +1466,4 @@ def verify_server -> String
   _ = fs.remove_file "${tdir}/earshot.db"
   _ = fs.remove_file "${tdir}/earshot.db-wal"
   _ = fs.remove_file "${tdir}/earshot.db-shm"
-  "server_test: ok port=${port} web_dir=${wdir} routes=[/, /styles.css, /pages.css, /api/home, /api/forYou, /api/radioStations]"
+  "server_test: ok port=${port} web_dir=${wdir} routes=[/, /entry.mjs, /components.json, /api/home, /api/forYou, /api/radioStations]"

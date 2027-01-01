@@ -10,7 +10,7 @@ const {randomUUID}=require('node:crypto');
 
 test('shared QML Backend preserves request ids, playlist ids, rollback and reopen',async()=>{
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
-  const root=process.env.EARSHOT_SHARED_WEB||'/tmp/earshot-shared-ui';
+  const root=process.env.EARSHOT_SHARED_WEB||path.resolve(__dirname,'../out/web');
   const track={key:'local:silent',title:'Local silent test',artist:'Test artist',duration:2,cover:''};
   const database={playlists:[{id:'liked',name:'Liked songs',special:true,tracks:[]}],albums:[]};
   let failLike=false,browser,server;
@@ -116,7 +116,7 @@ test('shared QML Backend preserves request ids, playlist ids, rollback and reope
 
 test('rebuilt native server serves shared modules and preserves browser library mutations',async()=>{
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
-  const root=process.env.EARSHOT_SHARED_WEB||'/tmp/earshot-shared-ui';
+  const root=process.env.EARSHOT_SHARED_WEB||path.resolve(__dirname,'../out/web');
   const binary=process.env.EARSHOT_SERVER_BIN||path.join(os.homedir(),'.local/state/ben-dev/earshot-web/bin/earshot-server');
   const data=fs.mkdtempSync(path.join(os.tmpdir(),'earshot-shared-http-'));
   let child,browser;
@@ -157,5 +157,14 @@ test('rebuilt native server serves shared modules and preserves browser library 
     await page.evaluate(()=>r.dispose());await browser.close();browser=null;
     await stop();base=await start();
     assert.equal((await call('playlist',{id:created})).data.name,'Renamed by shared boundary');
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM,headless:true,args:['--no-sandbox']});
+    const restored=await browser.newPage();
+    const failures=[];
+    restored.on('pageerror',error=>failures.push(error.message));
+    restored.on('console',message=>{if(message.type()==='error'&&message.text().startsWith('BenUI '))failures.push(message.text());});
+    await restored.goto(base+'/');
+    await restored.locator('[data-qml-id="Sidebar.item"]').filter({hasText:'Renamed by shared boundary'}).waitFor({timeout:10000});
+    assert.deepEqual(await restored.evaluate(async()=> (await import('/entry.mjs')).runtime.diagnostics.map(d=>d.message)),[]);
+    assert.deepEqual(failures,[]);
   }finally{await browser?.close();await stop();fs.rmSync(data,{recursive:true,force:true});}
 });
