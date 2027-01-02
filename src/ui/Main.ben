@@ -200,16 +200,7 @@ pub def saveView context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return undefined
   obj_put locals "pages" (arr [])
   obj_put locals "i" (num 0.0)
-  mut value41 = true
-  while true
-    if not value41
-      value42 = num (to_num (lookup context scopeObject locals "i"))
-      value43 = add value42 (num 1.0)
-      assign context scopeObject locals "i" value43
-      value43
-    value41 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "stack") "depth")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "stack") "depth"))
     obj_put locals "item" (call_method (lookup context scopeObject locals "stack") "get" [(lookup context scopeObject locals "i"), (get (lookup context scopeObject locals "StackView") "DontLoad")])
     value44 = if truthy (lookup context scopeObject locals "item")
       (invoke context scopeObject locals "pageState" [(lookup context scopeObject locals "item")])
@@ -217,6 +208,10 @@ pub def saveView context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       value45 = orDefault (get_idx (lookup context scopeObject locals "pendingViews") (lookup context scopeObject locals "i")) nullValue
       value45
     call_method (lookup context scopeObject locals "pages") "push" [value44]
+    value42 = num (to_num (lookup context scopeObject locals "i"))
+    value43 = add value42 (num 1.0)
+    assign context scopeObject locals "i" value43
+    value43
   onResult2 = fn (inputs2:Call) -> Value
     callbackScope2 = childScope locals
     obj_put callbackScope2 "p" (arg inputs2.args 0)
@@ -1305,16 +1300,7 @@ pub def window_completed context:i64 scopeObject:i64 arguments:Array[Value] -> V
     call_method (lookup context scopeObject locals "stack") "push" [(lookup context scopeObject locals "forYouPage"), (object value176)]
   assign context scopeObject locals "ready" (bool true)
   obj_put locals "i" (num 0.0)
-  mut value178 = true
-  while true
-    if not value178
-      value179 = num (to_num (lookup context scopeObject locals "i"))
-      value180 = add value179 (num 1.0)
-      assign context scopeObject locals "i" value180
-      value180
-    value178 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "args") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "args") "length"))
     obj_put locals "arg" (get_idx (lookup context scopeObject locals "args") (lookup context scopeObject locals "i"))
     if truthy (call_method (lookup context scopeObject locals "arg") "startsWith" [(str "--page=")])
       obj_put locals "spec" (call_method (call_method (lookup context scopeObject locals "arg") "substring" [(num 7.0)]) "split" [(str ":")])
@@ -1404,6 +1390,10 @@ pub def window_completed context:i64 scopeObject:i64 arguments:Array[Value] -> V
                         if truthy (call_method (lookup context scopeObject locals "arg") "startsWith" [(str "--screenshot=")])
                           set (lookup context scopeObject locals "screenshot") "path" (call_method (lookup context scopeObject locals "arg") "substring" [(num 13.0)])
                           call_method (lookup context scopeObject locals "screenshot") "start" []
+    value179 = num (to_num (lookup context scopeObject locals "i"))
+    value180 = add value179 (num 1.0)
+    assign context scopeObject locals "i" value180
+    value180
   undefined
 
 pub def Behavior_value_enabled context:i64 scopeObject:i64 -> Value

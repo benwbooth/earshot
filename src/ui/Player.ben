@@ -379,20 +379,15 @@ pub def shuffled context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "list" (arg arguments 0)
   obj_put locals "out" (call_method (lookup context scopeObject locals "list") "slice" [])
   obj_put locals "i" (sub (get (lookup context scopeObject locals "out") "length") (num 1.0))
-  mut value68 = true
-  while true
-    if not value68
-      value69 = num (to_num (lookup context scopeObject locals "i"))
-      value70 = add value69 (num -1.0)
-      assign context scopeObject locals "i" value70
-      value70
-    value68 = false
-    if not (truthy (gt (lookup context scopeObject locals "i") (num 0.0)))
-      break
+  while truthy (gt (lookup context scopeObject locals "i") (num 0.0))
     obj_put locals "j" (call_method (lookup context scopeObject locals "Math") "floor" [(mul (call_method (lookup context scopeObject locals "Math") "random" []) (add (lookup context scopeObject locals "i") (num 1.0)))])
     obj_put locals "tmp" (get_idx (lookup context scopeObject locals "out") (lookup context scopeObject locals "i"))
     set_idx (lookup context scopeObject locals "out") (lookup context scopeObject locals "i") (get_idx (lookup context scopeObject locals "out") (lookup context scopeObject locals "j"))
     set_idx (lookup context scopeObject locals "out") (lookup context scopeObject locals "j") (lookup context scopeObject locals "tmp")
+    value69 = num (to_num (lookup context scopeObject locals "i"))
+    value70 = add value69 (num -1.0)
+    assign context scopeObject locals "i" value70
+    value70
   return (lookup context scopeObject locals "out")
   undefined
 

@@ -17,17 +17,12 @@ pub def root_colorsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] ar
   value0 = orDefault value1 (str "")
   obj_put locals "text" value0
   obj_put locals "i" (num 0.0)
-  mut value2 = true
-  while true
-    if not value2
-      value3 = num (to_num (lookup context scopeObject locals "i"))
-      value4 = add value3 (num 1.0)
-      assign context scopeObject locals "i" value4
-      value4
-    value2 = false
-    if not (truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length")))
-      break
+  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "text") "length"))
     assign context scopeObject locals "h" (ushr (add (mul (lookup context scopeObject locals "h") (num 31.0)) (call_method (lookup context scopeObject locals "text") "charCodeAt" [(lookup context scopeObject locals "i")])) (num 0.0))
+    value3 = num (to_num (lookup context scopeObject locals "i"))
+    value4 = add value3 (num 1.0)
+    assign context scopeObject locals "i" value4
+    value4
   return (get_idx (lookup context scopeObject locals "swatches") (mod (lookup context scopeObject locals "h") (get (lookup context scopeObject locals "swatches") "length")))
   undefined
 
