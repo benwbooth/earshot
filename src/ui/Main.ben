@@ -343,287 +343,103 @@ pub def menuAction context:i64 scopeObject:i64 arguments:Array[Value] -> Value
         call_method (lookup context scopeObject locals "Nav") "open" [(lookup context scopeObject locals "page")]
     return undefined
   value72 = (lookup context scopeObject locals "id")
-  mut value73: i64 = -1
-  if value73 < 0
-    if strict_eq value72 (str "about")
-      value73 = 0
-  if value73 < 0
-    if strict_eq value72 (str "settings")
-      value73 = 1
-  if value73 < 0
-    if strict_eq value72 (str "card-always")
-      value73 = 2
-  if value73 < 0
-    if strict_eq value72 (str "card-background")
-      value73 = 3
-  if value73 < 0
-    if strict_eq value72 (str "card-never")
-      value73 = 4
-  if value73 < 0
-    if strict_eq value72 (str "desktop-notices")
-      value73 = 5
-  if value73 < 0
-    if strict_eq value72 (str "leveling")
-      value73 = 6
-  if value73 < 0
-    if strict_eq value72 (str "hide-explicit")
-      value73 = 7
-  if value73 < 0
-    if strict_eq value72 (str "prefer-music")
-      value73 = 8
-  if value73 < 0
-    if strict_eq value72 (str "web-version")
-      value73 = 9
-  if value73 < 0
-    if strict_eq value72 (str "hide")
-      value73 = 10
-  if value73 < 0
-    if strict_eq value72 (str "quit")
-      value73 = 11
-  if value73 < 0
-    if strict_eq value72 (str "new-playlist")
-      value73 = 12
-  if value73 < 0
-    if strict_eq value72 (str "import-playlist")
-      value73 = 13
-  if value73 < 0
-    if strict_eq value72 (str "close")
-      value73 = 14
-  if value73 < 0
-    if strict_eq value72 (str "find")
-      value73 = 15
-  if value73 < 0
-    if strict_eq value72 (str "clear-search")
-      value73 = 16
-  if value73 < 0
-    if strict_eq value72 (str "clear-history")
-      value73 = 17
-  if value73 < 0
-    if strict_eq value72 (str "back")
-      value73 = 18
-  if value73 < 0
-    if strict_eq value72 (str "toggle-sidebar")
-      value73 = 19
-  if value73 < 0
-    if strict_eq value72 (str "album-list")
-      value73 = 20
-  if value73 < 0
-    if strict_eq value72 (str "play")
-      value73 = 21
-  if value73 < 0
-    if strict_eq value72 (str "next")
-      value73 = 22
-  if value73 < 0
-    if strict_eq value72 (str "previous")
-      value73 = 23
-  if value73 < 0
-    if strict_eq value72 (str "shuffle")
-      value73 = 24
-  if value73 < 0
-    if strict_eq value72 (str "next-repeat")
-      value73 = 25
-  if value73 < 0
-    if strict_eq value72 (str "radio")
-      value73 = 26
-  if value73 < 0
-    if strict_eq value72 (str "mute")
-      value73 = 27
-  if value73 < 0
-    if strict_eq value72 (str "like")
-      value73 = 28
-  if value73 < 0
-    if strict_eq value72 (str "source")
-      value73 = 29
-  if value73 < 0
-    if strict_eq value72 (str "artist")
-      value73 = 30
-  if value73 < 0
-    if strict_eq value72 (str "open-on")
-      value73 = 31
-  if value73 < 0
-    if strict_eq value72 (str "minimize")
-      value73 = 32
-  if value73 < 0
-    if strict_eq value72 (str "zoom")
-      value73 = 33
-  if value73 < 0
-    if strict_eq value72 (str "mini")
-      value73 = 34
-  if value73 < 0
-    if strict_eq value72 (str "website")
-      value73 = 35
-  mut value74 = false
-  while true
-    if value74 or value73 == 0
-      value74 = true
+  if strict_eq value72 (str "about")
+    invoke context scopeObject locals "front" []
+    call_method (lookup context scopeObject locals "aboutDialog") "open" []
+  else if strict_eq value72 (str "settings")
+    invoke context scopeObject locals "openSettings" []
+  else if strict_eq value72 (str "card-always")
+    set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "always")
+  else if strict_eq value72 (str "card-background")
+    set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "background")
+  else if strict_eq value72 (str "card-never")
+    set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "never")
+  else if strict_eq value72 (str "desktop-notices")
+    set (lookup context scopeObject locals "Api") "desktopNotices" (lnot (get (lookup context scopeObject locals "Api") "desktopNotices"))
+  else if strict_eq value72 (str "leveling")
+    set (lookup context scopeObject locals "Player") "leveling" (lnot (get (lookup context scopeObject locals "Player") "leveling"))
+  else if strict_eq value72 (str "hide-explicit")
+    set (lookup context scopeObject locals "Api") "hideExplicit" (lnot (get (lookup context scopeObject locals "Api") "hideExplicit"))
+  else if strict_eq value72 (str "prefer-music")
+    set (lookup context scopeObject locals "Api") "preferMusic" (lnot (get (lookup context scopeObject locals "Api") "preferMusic"))
+  else if strict_eq value72 (str "web-version")
+    onResult4 = fn (inputs4:Call) -> Value
+      callbackScope4 = childScope locals
+      obj_put callbackScope4 "result" (arg inputs4.args 0)
+      call_method (lookup context scopeObject callbackScope4 "Api") "openWeb" [(get (lookup context scopeObject callbackScope4 "result") "url")]
+      call_method (lookup context scopeObject callbackScope4 "Nav") "notify" [(add (str "The web version is open in your browser at ") (get (lookup context scopeObject callbackScope4 "result") "url"))]
+      undefined
+    onResult5 = fn (inputs5:Call) -> Value
+      callbackScope5 = childScope locals
+      obj_put callbackScope5 "message" (arg inputs5.args 0)
+      call_method (lookup context scopeObject callbackScope5 "Nav") "notify" [(lookup context scopeObject callbackScope5 "message")]
+      undefined
+    call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "openWebUi" []), (fun "" onResult4), (fun "" onResult5)]
+  else if strict_eq value72 (str "hide")
+    call_method (lookup context scopeObject locals "window") "hide" []
+  else if strict_eq value72 (str "quit")
+    call_method (lookup context scopeObject locals "window") "quitApp" []
+  else if strict_eq value72 (str "new-playlist")
+    invoke context scopeObject locals "front" []
+    call_method (lookup context scopeObject locals "Nav") "askNewPlaylist" [(arr [])]
+  else if strict_eq value72 (str "import-playlist")
+    invoke context scopeObject locals "front" []
+    call_method (lookup context scopeObject locals "Nav") "askImportPlaylist" []
+  else if strict_eq value72 (str "close")
+    call_method (lookup context scopeObject locals "window") "close" []
+  else if strict_eq value72 (str "find")
+    invoke context scopeObject locals "front" []
+    call_method (get (lookup context scopeObject locals "topBar") "searchField") "forceActiveFocus" []
+  else if strict_eq value72 (str "clear-search")
+    set (get (lookup context scopeObject locals "topBar") "searchField") "text" (str "")
+    call_method (lookup context scopeObject locals "Nav") "search" [(str "")]
+  else if strict_eq value72 (str "clear-history")
+    call_method (lookup context scopeObject locals "topBar") "clearHistory" []
+  else if strict_eq value72 (str "back")
+    invoke context scopeObject locals "front" []
+    if truthy (gt (get (lookup context scopeObject locals "stack") "depth") (num 1.0))
+      call_method (lookup context scopeObject locals "stack") "pop" []
+  else if strict_eq value72 (str "toggle-sidebar")
+    invoke context scopeObject locals "front" []
+    call_method (lookup context scopeObject locals "window") "toggleSidebar" []
+  else if strict_eq value72 (str "album-list")
+    set (lookup context scopeObject locals "Api") "albumList" (lnot (get (lookup context scopeObject locals "Api") "albumList"))
+  else if strict_eq value72 (str "play")
+    call_method (lookup context scopeObject locals "Player") "toggle" []
+  else if strict_eq value72 (str "next")
+    call_method (lookup context scopeObject locals "Player") "next" [(bool false)]
+  else if strict_eq value72 (str "previous")
+    call_method (lookup context scopeObject locals "Player") "previous" []
+  else if strict_eq value72 (str "shuffle")
+    call_method (lookup context scopeObject locals "Player") "setShuffle" [(lnot (get (lookup context scopeObject locals "Player") "shuffle"))]
+  else if strict_eq value72 (str "next-repeat")
+    call_method (lookup context scopeObject locals "Player") "cycleRepeat" []
+  else if strict_eq value72 (str "radio")
+    set (lookup context scopeObject locals "Player") "radio" (lnot (get (lookup context scopeObject locals "Player") "radio"))
+  else if strict_eq value72 (str "mute")
+    set (lookup context scopeObject locals "Player") "muted" (lnot (get (lookup context scopeObject locals "Player") "muted"))
+  else if strict_eq value72 (str "like")
+    if truthy (get (lookup context scopeObject locals "Player") "current")
+      call_method (lookup context scopeObject locals "Backend") "setLiked" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "Player") "current")]), (lnot (get (lookup context scopeObject locals "window") "liked"))]
+  else if strict_eq value72 (str "source")
+    invoke context scopeObject locals "front" []
+    call_method (lookup context scopeObject locals "Player") "openSource" []
+  else if strict_eq value72 (str "artist")
+    value75 = andThen (get (lookup context scopeObject locals "Player") "current") (fn () -> Value = (get (get (lookup context scopeObject locals "Player") "current") "artistId"))
+    if truthy value75
       invoke context scopeObject locals "front" []
-      call_method (lookup context scopeObject locals "aboutDialog") "open" []
-      break
-    if value74 or value73 == 1
-      value74 = true
-      invoke context scopeObject locals "openSettings" []
-      break
-    if value74 or value73 == 2
-      value74 = true
-      set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "always")
-      break
-    if value74 or value73 == 3
-      value74 = true
-      set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "background")
-      break
-    if value74 or value73 == 4
-      value74 = true
-      set (lookup context scopeObject locals "Api") "nowPlayingCard" (str "never")
-      break
-    if value74 or value73 == 5
-      value74 = true
-      set (lookup context scopeObject locals "Api") "desktopNotices" (lnot (get (lookup context scopeObject locals "Api") "desktopNotices"))
-      break
-    if value74 or value73 == 6
-      value74 = true
-      set (lookup context scopeObject locals "Player") "leveling" (lnot (get (lookup context scopeObject locals "Player") "leveling"))
-      break
-    if value74 or value73 == 7
-      value74 = true
-      set (lookup context scopeObject locals "Api") "hideExplicit" (lnot (get (lookup context scopeObject locals "Api") "hideExplicit"))
-      break
-    if value74 or value73 == 8
-      value74 = true
-      set (lookup context scopeObject locals "Api") "preferMusic" (lnot (get (lookup context scopeObject locals "Api") "preferMusic"))
-      break
-    if value74 or value73 == 9
-      value74 = true
-      onResult4 = fn (inputs4:Call) -> Value
-        callbackScope4 = childScope locals
-        obj_put callbackScope4 "result" (arg inputs4.args 0)
-        call_method (lookup context scopeObject callbackScope4 "Api") "openWeb" [(get (lookup context scopeObject callbackScope4 "result") "url")]
-        call_method (lookup context scopeObject callbackScope4 "Nav") "notify" [(add (str "The web version is open in your browser at ") (get (lookup context scopeObject callbackScope4 "result") "url"))]
-        undefined
-      onResult5 = fn (inputs5:Call) -> Value
-        callbackScope5 = childScope locals
-        obj_put callbackScope5 "message" (arg inputs5.args 0)
-        call_method (lookup context scopeObject callbackScope5 "Nav") "notify" [(lookup context scopeObject callbackScope5 "message")]
-        undefined
-      call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "openWebUi" []), (fun "" onResult4), (fun "" onResult5)]
-      break
-    if value74 or value73 == 10
-      value74 = true
-      call_method (lookup context scopeObject locals "window") "hide" []
-      break
-    if value74 or value73 == 11
-      value74 = true
-      call_method (lookup context scopeObject locals "window") "quitApp" []
-      break
-    if value74 or value73 == 12
-      value74 = true
-      invoke context scopeObject locals "front" []
-      call_method (lookup context scopeObject locals "Nav") "askNewPlaylist" [(arr [])]
-      break
-    if value74 or value73 == 13
-      value74 = true
-      invoke context scopeObject locals "front" []
-      call_method (lookup context scopeObject locals "Nav") "askImportPlaylist" []
-      break
-    if value74 or value73 == 14
-      value74 = true
-      call_method (lookup context scopeObject locals "window") "close" []
-      break
-    if value74 or value73 == 15
-      value74 = true
-      invoke context scopeObject locals "front" []
-      call_method (get (lookup context scopeObject locals "topBar") "searchField") "forceActiveFocus" []
-      break
-    if value74 or value73 == 16
-      value74 = true
-      set (get (lookup context scopeObject locals "topBar") "searchField") "text" (str "")
-      call_method (lookup context scopeObject locals "Nav") "search" [(str "")]
-      break
-    if value74 or value73 == 17
-      value74 = true
-      call_method (lookup context scopeObject locals "topBar") "clearHistory" []
-      break
-    if value74 or value73 == 18
-      value74 = true
-      invoke context scopeObject locals "front" []
-      if truthy (gt (get (lookup context scopeObject locals "stack") "depth") (num 1.0))
-        call_method (lookup context scopeObject locals "stack") "pop" []
-      break
-    if value74 or value73 == 19
-      value74 = true
-      invoke context scopeObject locals "front" []
-      call_method (lookup context scopeObject locals "window") "toggleSidebar" []
-      break
-    if value74 or value73 == 20
-      value74 = true
-      set (lookup context scopeObject locals "Api") "albumList" (lnot (get (lookup context scopeObject locals "Api") "albumList"))
-      break
-    if value74 or value73 == 21
-      value74 = true
-      call_method (lookup context scopeObject locals "Player") "toggle" []
-      break
-    if value74 or value73 == 22
-      value74 = true
-      call_method (lookup context scopeObject locals "Player") "next" [(bool false)]
-      break
-    if value74 or value73 == 23
-      value74 = true
-      call_method (lookup context scopeObject locals "Player") "previous" []
-      break
-    if value74 or value73 == 24
-      value74 = true
-      call_method (lookup context scopeObject locals "Player") "setShuffle" [(lnot (get (lookup context scopeObject locals "Player") "shuffle"))]
-      break
-    if value74 or value73 == 25
-      value74 = true
-      call_method (lookup context scopeObject locals "Player") "cycleRepeat" []
-      break
-    if value74 or value73 == 26
-      value74 = true
-      set (lookup context scopeObject locals "Player") "radio" (lnot (get (lookup context scopeObject locals "Player") "radio"))
-      break
-    if value74 or value73 == 27
-      value74 = true
-      set (lookup context scopeObject locals "Player") "muted" (lnot (get (lookup context scopeObject locals "Player") "muted"))
-      break
-    if value74 or value73 == 28
-      value74 = true
-      if truthy (get (lookup context scopeObject locals "Player") "current")
-        call_method (lookup context scopeObject locals "Backend") "setLiked" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "Player") "current")]), (lnot (get (lookup context scopeObject locals "window") "liked"))]
-      break
-    if value74 or value73 == 29
-      value74 = true
-      invoke context scopeObject locals "front" []
-      call_method (lookup context scopeObject locals "Player") "openSource" []
-      break
-    if value74 or value73 == 30
-      value74 = true
-      value75 = andThen (get (lookup context scopeObject locals "Player") "current") (fn () -> Value = (get (get (lookup context scopeObject locals "Player") "current") "artistId"))
-      if truthy value75
-        invoke context scopeObject locals "front" []
-        call_method (lookup context scopeObject locals "Nav") "artist" [(get (get (lookup context scopeObject locals "Player") "current") "artistId")]
-      break
-    if value74 or value73 == 31
-      value74 = true
-      if truthy (sne (get (lookup context scopeObject locals "window") "songPage") (str ""))
-        call_method (lookup context scopeObject locals "Api") "openWeb" [(get (lookup context scopeObject locals "window") "songPage")]
-      break
-    if value74 or value73 == 32
-      value74 = true
-      call_method (lookup context scopeObject locals "window") "showMinimized" []
-      break
-    if value74 or value73 == 33
-      value74 = true
-      call_method (lookup context scopeObject locals "topBar") "toggleMaximized" []
-      break
-    if value74 or value73 == 34
-      value74 = true
-      call_method (lookup context scopeObject locals "Nav") "toggleMini" []
-      break
-    if value74 or value73 == 35
-      value74 = true
-      call_method (lookup context scopeObject locals "Qt") "openUrlExternally" [(str "https://github.com/benwbooth/earshot")]
-      break
-    break
+      call_method (lookup context scopeObject locals "Nav") "artist" [(get (get (lookup context scopeObject locals "Player") "current") "artistId")]
+  else if strict_eq value72 (str "open-on")
+    if truthy (sne (get (lookup context scopeObject locals "window") "songPage") (str ""))
+      call_method (lookup context scopeObject locals "Api") "openWeb" [(get (lookup context scopeObject locals "window") "songPage")]
+  else if strict_eq value72 (str "minimize")
+    call_method (lookup context scopeObject locals "window") "showMinimized" []
+  else if strict_eq value72 (str "zoom")
+    call_method (lookup context scopeObject locals "topBar") "toggleMaximized" []
+  else if strict_eq value72 (str "mini")
+    call_method (lookup context scopeObject locals "Nav") "toggleMini" []
+  else if strict_eq value72 (str "website")
+    call_method (lookup context scopeObject locals "Qt") "openUrlExternally" [(str "https://github.com/benwbooth/earshot")]
   undefined
 
 pub def begin context:i64 scopeObject:i64 arguments:Array[Value] -> Value
