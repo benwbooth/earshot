@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/TopBar.benui
 import ui_component as ui
@@ -28,9 +29,7 @@ pub def addHistory context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     (lnot (call_method (call_method (lookup context scopeObject callbackScope2 "query") "toLowerCase" []) "startsWith" [(call_method (lookup context scopeObject callbackScope2 "item") "toLowerCase" [])]))
   obj_put locals "kept" (call_method (lookup context scopeObject locals "items") "filter" [(fun "" onResult2)])
   set (lookup context scopeObject locals "history") "recent" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (call_method (arr [(lookup context scopeObject locals "query")]) "concat" [(lookup context scopeObject locals "kept")]) "slice" [(num 0.0), (num 30.0)])])
-  mut value1 = (lookup context scopeObject locals "ready")
-  if truthy value1
-    value1 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+  value1 = andThen (lookup context scopeObject locals "ready") (fn () -> Value = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" []))
   if truthy value1
     call_method (lookup context scopeObject locals "history") "sync" []
   undefined
@@ -58,12 +57,7 @@ def view1 -> ui.Entry
     height: 36.0
     radius: 8.0
     color:
-      mut value4 = (get (ui.lookup s "entryHover") "hovered")
-      if not (truthy value4)
-        mut value5 = (get (ui.lookup s "historyList") "activeFocus")
-        if truthy value5
-          value5 = (seq (get (ui.lookup s "historyList") "currentIndex") (ui.lookup s "index"))
-        value4 = value5
+      value4 = orElse (get (ui.lookup s "entryHover") "hovered") (fn () -> Value = andThen (get (ui.lookup s "historyList") "activeFocus") (fn () -> Value = (seq (get (ui.lookup s "historyList") "currentIndex") (ui.lookup s "index"))))
       value6 = if truthy value4 then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
       value6
     HoverHandler
@@ -130,13 +124,8 @@ pub def bar_matchingHistoryCallback context:i64 scopeObject:i64 parentEnv:Arc[Ob
   onResult3 = fn (inputs3:Call) -> Value
     callbackScope3 = childScope locals
     obj_put callbackScope3 "item" (arg inputs3.args 0)
-    mut value14 = (seq (lookup context scopeObject callbackScope3 "typed") (str ""))
-    if not (truthy value14)
-      mut value15 = (ge (call_method (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "typed")]) (num 0.0))
-      if truthy value15
-        value15 = (sne (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) (lookup context scopeObject callbackScope3 "typed"))
-      value14 = value15
-    value14
+    value14 = orElse (seq (lookup context scopeObject callbackScope3 "typed") (str "")) (fn () -> Value = andThen (ge (call_method (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "typed")]) (num 0.0)) (fn () -> Value = (sne (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) (lookup context scopeObject callbackScope3 "typed"))))
+    orElse (seq (lookup context scopeObject callbackScope3 "typed") (str "")) (fn () -> Value = andThen (ge (call_method (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "typed")]) (num 0.0)) (fn () -> Value = (sne (call_method (lookup context scopeObject callbackScope3 "item") "toLowerCase" []) (lookup context scopeObject callbackScope3 "typed"))))
   return (call_method (call_method (lookup context scopeObject locals "historyItems") "filter" [(fun "" onResult3)]) "slice" [(num 0.0), (num 12.0)])
   undefined
 
@@ -146,13 +135,11 @@ pub def search_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value31 = undefined
   if truthy (get (lookup context scopeObject locals "search") "activeFocus")
-    value31 = (get (lookup context scopeObject locals "Theme") "text")
+    (get (lookup context scopeObject locals "Theme") "text")
   else
     value32 = if truthy (get (lookup context scopeObject locals "searchHover") "hovered") then (get (lookup context scopeObject locals "Theme") "textFaint") else (get (lookup context scopeObject locals "Theme") "border")
-    value31 = value32
-  value31
+    value32
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -193,18 +180,14 @@ def view2 -> ui.Entry
       locals = rootScope
       obj_put locals "query" (arg arguments 0)
       set (lookup context scopeObject locals "history") "recent" (call_method (lookup context scopeObject locals "JSON") "stringify" [(call_method (lookup context scopeObject locals "historyItems") "filter" [(fun "" (fn (invocation:Call) -> Value = (sne (arg invocation.args 0) (lookup context scopeObject locals "query"))))])])
-      mut value2 = (lookup context scopeObject locals "ready")
-      if truthy value2
-        value2 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      value2 = andThen (lookup context scopeObject locals "ready") (fn () -> Value = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" []))
       if truthy value2
         call_method (lookup context scopeObject locals "history") "sync" []
       undefined
     ui.method "clearHistory" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       set (lookup context scopeObject locals "history") "recent" (str "[]")
-      mut value3 = (lookup context scopeObject locals "ready")
-      if truthy value3
-        value3 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      value3 = andThen (lookup context scopeObject locals "ready") (fn () -> Value = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" []))
       if truthy value3
         call_method (lookup context scopeObject locals "history") "sync" []
       undefined
@@ -266,10 +249,8 @@ def view2 -> ui.Entry
       spacing: 10.0
       WindowButtons
         visible:
-          mut value16 = (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web"))
-          if truthy value16
-            value16 = (seq (get (ui.lookup s "bar") "buttonStyle") (str "mac"))
-          value16
+          value16 = andThen (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web")) (fn () -> Value = (seq (get (ui.lookup s "bar") "buttonStyle") (str "mac")))
+          andThen (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web")) (fn () -> Value = (seq (get (ui.lookup s "bar") "buttonStyle") (str "mac")))
         window: get (ui.lookup s "bar") "window"
         style: "mac"
         @attached Layout
@@ -403,16 +384,10 @@ def view2 -> ui.Entry
           @readonly wanted: bool = (bool false)
           dismissed: false
           wanted:
-            mut value38 = (get (ui.lookup s "search") "activeFocus")
-            if not (truthy value38)
-              value38 = (get (ui.lookup s "historyList") "activeFocus")
-            mut value37 = value38
-            if truthy value37
-              value37 = (lnot (ui.lookup s "dismissed"))
-            mut value36 = value37
-            if truthy value36
-              value36 = (gt (get (get (ui.lookup s "bar") "matchingHistory") "length") (num 0.0))
-            value36
+            value38 = orElse (get (ui.lookup s "search") "activeFocus") (fn () -> Value = (get (ui.lookup s "historyList") "activeFocus"))
+            value37 = andThen (value38) (fn () -> Value = (lnot (ui.lookup s "dismissed")))
+            value36 = andThen (value37) (fn () -> Value = (gt (get (get (ui.lookup s "bar") "matchingHistory") "length") (num 0.0)))
+            andThen (value37) (fn () -> Value = (gt (get (get (ui.lookup s "bar") "matchingHistory") "length") (num 0.0)))
           y:
             (add (get (ui.lookup s "search") "height") (num 6.0))
           width: get (ui.lookup s "search") "width"
@@ -534,9 +509,7 @@ def view2 -> ui.Entry
           rightMargin: 8.0
         ui.on "pressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
-          mut value50 = (get (lookup context scopeObject locals "bar") "menuShown")
-          if not (truthy value50)
-            value50 = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (get (lookup context scopeObject locals "bar") "menuClosedAt")) (num 400.0))
+          value50 = orElse (get (lookup context scopeObject locals "bar") "menuShown") (fn () -> Value = (lt (sub (call_method (lookup context scopeObject locals "Date") "now" []) (get (lookup context scopeObject locals "bar") "menuClosedAt")) (num 400.0)))
           assign context scopeObject locals "wasOpen" value50
           undefined
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -547,10 +520,8 @@ def view2 -> ui.Entry
           undefined
       WindowButtons
         visible:
-          mut value51 = (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web"))
-          if truthy value51
-            value51 = (sne (get (ui.lookup s "bar") "buttonStyle") (str "mac"))
-          value51
+          value51 = andThen (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web")) (fn () -> Value = (sne (get (ui.lookup s "bar") "buttonStyle") (str "mac")))
+          andThen (sne (get (get (ui.lookup s "Qt") "platform") "os") (str "web")) (fn () -> Value = (sne (get (ui.lookup s "bar") "buttonStyle") (str "mac")))
         window: get (ui.lookup s "bar") "window"
         style: get (ui.lookup s "bar") "buttonStyle"
         barHeight: get (ui.lookup s "bar") "height"

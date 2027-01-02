@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/HomePage.benui
 import ui_component as ui
 import ui_core
@@ -57,10 +58,8 @@ def view1 -> ui.Entry
     @required index: int = (num 0.0)
     @readonly isCurrent: bool = (bool false)
     isCurrent:
-      mut value1 = (sne (get (ui.lookup s "Player") "current") nullValue)
-      if truthy value1
-        value1 = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "modelData") "key"))
-      value1
+      value1 = andThen (sne (get (ui.lookup s "Player") "current") nullValue) (fn () -> Value = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "modelData") "key")))
+      andThen (sne (get (ui.lookup s "Player") "current") nullValue) (fn () -> Value = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "modelData") "key")))
     @attached Layout
       fillWidth: true
     implicitHeight:
@@ -116,21 +115,15 @@ def view1 -> ui.Entry
         filled: true
         iconSize: 16.0
         iconName:
-          mut value12 = (get (ui.lookup s "quick") "isCurrent")
-          if truthy value12
-            value12 = (get (ui.lookup s "Player") "busy")
+          value12 = andThen (get (ui.lookup s "quick") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           value13 = if truthy value12 then (str "pause") else (str "play")
           value13
         tip:
-          mut value14 = (get (ui.lookup s "quick") "isCurrent")
-          if truthy value14
-            value14 = (get (ui.lookup s "Player") "busy")
+          value14 = andThen (get (ui.lookup s "quick") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           value15 = if truthy value14 then (str "Pause") else (str "Play")
           value15
         opacity:
-          mut value16 = (get (ui.lookup s "quickHover") "hovered")
-          if not (truthy value16)
-            value16 = (get (ui.lookup s "quick") "isCurrent")
+          value16 = orElse (get (ui.lookup s "quickHover") "hovered") (fn () -> Value = (get (ui.lookup s "quick") "isCurrent"))
           value17 = if truthy value16 then (num 1.0) else (num 0.0)
           value17
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -148,10 +141,8 @@ def view2 -> ui.Entry
     title: get (ui.lookup s "modelData") "title"
     subtitle: get (ui.lookup s "modelData") "artist"
     image:
-      mut value19 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value19)
-        value19 = (get (ui.lookup s "modelData") "cover")
-      value19
+      value19 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     albumId: get (ui.lookup s "modelData") "id"
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
@@ -241,10 +232,8 @@ def view3 -> ui.Entry
         wrapMode: get (ui.lookup s "Text") "WordWrap"
       StatusView
         loading:
-          mut value24 = (get (ui.lookup s "page") "loading")
-          if truthy value24
-            value24 = (lnot (get (ui.lookup s "page") "data_"))
-          value24
+          value24 = andThen (get (ui.lookup s "page") "loading") (fn () -> Value = (lnot (get (ui.lookup s "page") "data_")))
+          andThen (get (ui.lookup s "page") "loading") (fn () -> Value = (lnot (get (ui.lookup s "page") "data_")))
         error:
           value25 = if truthy (get (ui.lookup s "page") "data_") then (str "") else (get (ui.lookup s "page") "error")
           value25

@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/ArtViewer.benui
 import ui_component as ui
 import ui_core
@@ -70,9 +71,7 @@ def view1 -> ui.Entry
       cache: true
       ui.on "statusChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
-        mut value1 = (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Error"))
-        if truthy value1
-          value1 = (lt (add (get (lookup context scopeObject locals "viewer") "tried") (num 1.0)) (get (get (lookup context scopeObject locals "viewer") "candidates") "length"))
+        value1 = andThen (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Error")) (fn () -> Value = (lt (add (get (lookup context scopeObject locals "viewer") "tried") (num 1.0)) (get (get (lookup context scopeObject locals "viewer") "candidates") "length")))
         if truthy value1
           value3 = (lookup context scopeObject locals "viewer")
           mut value2 = get value3 "tried"

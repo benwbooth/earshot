@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/AlbumPage.benui
 import ui_component as ui
@@ -57,9 +58,7 @@ pub def page_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arg
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value30 = (get (lookup context scopeObject locals "page") "album")
-  if truthy value30
-    value30 = (gt (get (get (get (lookup context scopeObject locals "page") "album") "title") "length") (num 22.0))
+  value30 = andThen (get (lookup context scopeObject locals "page") "album") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "album") "title") "length") (num 22.0)))
   value31 = if truthy value30 then (num 40.0) else (num 56.0)
   value31
 
@@ -71,19 +70,15 @@ pub def Text_textCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] argu
   locals = childScope parentEnv
   if truthy (lnot (get (lookup context scopeObject locals "page") "album"))
     return (str "")
-  mut value36 = (get (get (lookup context scopeObject locals "page") "album") "trackCount")
-  if not (truthy value36)
-    value37 = if truthy (get (get (lookup context scopeObject locals "page") "album") "tracks") then (get (get (get (lookup context scopeObject locals "page") "album") "tracks") "length") else (num 0.0)
-    value36 = value37
+  value36 = orElse (get (get (lookup context scopeObject locals "page") "album") "trackCount") (fn () -> Value = (if truthy (get (get (lookup context scopeObject locals "page") "album") "tracks") then (get (get (get (lookup context scopeObject locals "page") "album") "tracks") "length") else (num 0.0)))
   obj_put locals "count" value36
   value38 = orDefault (get (get (lookup context scopeObject locals "page") "album") "duration") (num 0.0)
   obj_put locals "dur" value38
-  mut value39 = undefined
-  if truthy (gt (lookup context scopeObject locals "count") (num 0.0))
+  value39 = if truthy (gt (lookup context scopeObject locals "count") (num 0.0))
     value40 = if truthy (seq (lookup context scopeObject locals "count") (num 1.0)) then (str " song") else (str " songs")
-    value39 = (add (lookup context scopeObject locals "count") value40)
+    (add (lookup context scopeObject locals "count") value40)
   else
-    value39 = (str "")
+    (str "")
   value41 = if truthy (gt (lookup context scopeObject locals "dur") (num 0.0)) then (call_method (lookup context scopeObject locals "Theme") "longDuration" [(lookup context scopeObject locals "dur")]) else (str "")
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
@@ -134,12 +129,8 @@ def view1 -> ui.Entry
     error: ""
     saved:
       get (ui.lookup s "Backend") "libraryRevision"
-      mut value8 = (ui.lookup s "album")
-      if truthy value8
-        value8 = (get (ui.lookup s "album") "id")
-      mut value7 = value8
-      if not (truthy value7)
-        value7 = (get (ui.lookup s "args") "id")
+      value8 = andThen (ui.lookup s "album") (fn () -> Value = (get (ui.lookup s "album") "id"))
+      value7 = orElse (value8) (fn () -> Value = (get (ui.lookup s "args") "id"))
       value6 = orDefault value7 (str "")
       (call_method (ui.lookup s "Backend") "isAlbumSaved" [value6])
     ui.bind "playingThis" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -147,15 +138,9 @@ def view1 -> ui.Entry
       value10 = orDefault (get (lookup context scopeObject locals "args") "id") (str "")
       mut value9 = (call_method (lookup context scopeObject locals "Player") "playingAlbum" [value10])
       if not (truthy value9)
-        mut value13 = (sne (get (lookup context scopeObject locals "Player") "current") nullValue)
-        if truthy value13
-          value13 = (sne (lookup context scopeObject locals "album") nullValue)
-        mut value12 = value13
-        if truthy value12
-          value12 = (seq (get (get (lookup context scopeObject locals "Player") "current") "albumId") (get (lookup context scopeObject locals "album") "id"))
-        mut value11 = value12
-        if truthy value11
-          value11 = (seq (get (lookup context scopeObject locals "Player") "context") (get (lookup context scopeObject locals "album") "title"))
+        value13 = andThen (sne (get (lookup context scopeObject locals "Player") "current") nullValue) (fn () -> Value = (sne (lookup context scopeObject locals "album") nullValue))
+        value12 = andThen (value13) (fn () -> Value = (seq (get (get (lookup context scopeObject locals "Player") "current") "albumId") (get (lookup context scopeObject locals "album") "id")))
+        value11 = andThen (value12) (fn () -> Value = (seq (get (lookup context scopeObject locals "Player") "context") (get (lookup context scopeObject locals "album") "title")))
         value9 = value11
       value9
     contentWidth: ui.lookup s "width"
@@ -229,15 +214,11 @@ def view1 -> ui.Entry
             alignment: get (ui.lookup s "Qt") "AlignBottom"
           radius: get (ui.lookup s "Theme") "radius"
           source:
-            mut value21 = undefined
             if truthy (get (ui.lookup s "page") "album")
-              mut value22 = (get (get (ui.lookup s "page") "album") "coverBig")
-              if not (truthy value22)
-                value22 = (get (get (ui.lookup s "page") "album") "cover")
-              value21 = value22
+              value22 = orElse (get (get (ui.lookup s "page") "album") "coverBig") (fn () -> Value = (get (get (ui.lookup s "page") "album") "cover"))
+              value22
             else
-              value21 = (str "")
-            value21
+              (str "")
           seed:
             value23 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
             value23
@@ -247,14 +228,11 @@ def view1 -> ui.Entry
             cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
-              mut value24 = undefined
-              if truthy (get (lookup context scopeObject locals "page") "album")
-                mut value25 = (get (get (lookup context scopeObject locals "page") "album") "coverBig")
-                if not (truthy value25)
-                  value25 = (get (get (lookup context scopeObject locals "page") "album") "cover")
-                value24 = value25
+              value24 = if truthy (get (lookup context scopeObject locals "page") "album")
+                value25 = orElse (get (get (lookup context scopeObject locals "page") "album") "coverBig") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "album") "cover"))
+                value25
               else
-                value24 = (str "")
+                (str "")
               call_method (lookup context scopeObject locals "Nav") "showArt" [value24]
               undefined
         ColumnLayout
@@ -300,10 +278,8 @@ def view1 -> ui.Entry
                 hoverEnabled: true
                 cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
                 enabled:
-                  mut value35 = (lnot (lnot (get (ui.lookup s "page") "album")))
-                  if truthy value35
-                    value35 = (lnot (lnot (get (get (ui.lookup s "page") "album") "artistId")))
-                  value35
+                  value35 = andThen (lnot (lnot (get (ui.lookup s "page") "album"))) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "page") "album") "artistId"))))
+                  andThen (lnot (lnot (get (ui.lookup s "page") "album"))) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "page") "album") "artistId"))))
                 ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "artist" [(get (get (ui.lookup s "page") "album") "artistId")]))
             Text
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -318,16 +294,12 @@ def view1 -> ui.Entry
         IconButton
           filled: true
           iconName:
-            mut value42 = (get (ui.lookup s "page") "playingThis")
-            if truthy value42
-              value42 = (get (ui.lookup s "Player") "busy")
+            value42 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
             value43 = if truthy value42 then (str "pause") else (str "play")
             value43
           iconSize: 24.0
           tip:
-            mut value44 = (get (ui.lookup s "page") "playingThis")
-            if truthy value44
-              value44 = (get (ui.lookup s "Player") "busy")
+            value44 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
             value45 = if truthy value44 then (str "Pause") else (str "Play album")
             value45
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -387,9 +359,7 @@ def view1 -> ui.Entry
         ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "page") "load" []))
       TagChips
         tags:
-          mut value52 = (get (ui.lookup s "page") "album")
-          if truthy value52
-            value52 = (get (get (ui.lookup s "page") "album") "tags")
+          value52 = andThen (get (ui.lookup s "page") "album") (fn () -> Value = (get (get (ui.lookup s "page") "album") "tags"))
           value53 = if truthy value52 then (get (get (ui.lookup s "page") "album") "tags") else (arr [])
           value53
       TrackList
@@ -415,9 +385,7 @@ def view1 -> ui.Entry
           @attached Layout
             fillWidth: true
           text:
-            mut value60 = (get (ui.lookup s "page") "album")
-            if truthy value60
-              value60 = (get (get (ui.lookup s "page") "album") "releaseDate")
+            value60 = andThen (get (ui.lookup s "page") "album") (fn () -> Value = (get (get (ui.lookup s "page") "album") "releaseDate"))
             value61 = if truthy value60 then (call_method (construct (ui.lookup s "Date") [(add (get (get (ui.lookup s "page") "album") "releaseDate") (str "T00:00:00"))]) "toLocaleDateString" [(call_method (ui.lookup s "Qt") "locale" []), (str "MMMM d, yyyy")]) else (str "")
             value61
           color: get (ui.lookup s "Theme") "textMuted"
@@ -428,15 +396,11 @@ def view1 -> ui.Entry
             fillWidth: true
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            mut value63 = undefined
             if truthy (get (lookup context scopeObject locals "page") "album")
-              mut value64 = (get (get (lookup context scopeObject locals "page") "album") "genres")
-              if not (truthy value64)
-                value64 = (arr [])
-              value63 = (call_method (call_method (arr [(get (get (lookup context scopeObject locals "page") "album") "label"), (call_method value64 "join" [(str ", ")])]) "filter" [(fun "" (fn (invocation:Call) -> Value = (arg invocation.args 0)))]) "join" [(str " · ")])
+              value64 = orElse (get (get (lookup context scopeObject locals "page") "album") "genres") (fn () -> Value = (arr []))
+              (call_method (call_method (arr [(get (get (lookup context scopeObject locals "page") "album") "label"), (call_method value64 "join" [(str ", ")])]) "filter" [(fun "" (fn (invocation:Call) -> Value = (arg invocation.args 0)))]) "join" [(str " · ")])
             else
-              value63 = (str "")
-            value63
+              (str "")
           color: get (ui.lookup s "Theme") "textFaint"
           ui.bind "pixelSize" Text_font_pixelSize4 "font"
           wrapMode: get (ui.lookup s "Text") "Wrap"

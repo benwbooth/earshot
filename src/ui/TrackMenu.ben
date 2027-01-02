@@ -1,3 +1,4 @@
+from ui_values import andThen
 ## Generated from ui/TrackMenu.benui
 import ui_component as ui
 import ui_core
@@ -18,12 +19,11 @@ def view1 -> ui.Entry
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       obj_put locals "added" (call_method (lookup context scopeObject locals "Backend") "addToPlaylist" [(get (lookup context scopeObject locals "modelData") "id"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "menu") "tracks")])])
-      mut value0 = undefined
-      if truthy (gt (lookup context scopeObject locals "added") (num 0.0))
+      value0 = if truthy (gt (lookup context scopeObject locals "added") (num 0.0))
         value1 = if truthy (seq (lookup context scopeObject locals "added") (num 1.0)) then (str "1 song") else (add (lookup context scopeObject locals "added") (str " songs"))
-        value0 = (add (add (add (str "Added ") value1) (str " to ")) (get (lookup context scopeObject locals "modelData") "name"))
+        (add (add (add (str "Added ") value1) (str " to ")) (get (lookup context scopeObject locals "modelData") "name"))
       else
-        value0 = (add (str "Already in ") (get (lookup context scopeObject locals "modelData") "name"))
+        (add (str "Already in ") (get (lookup context scopeObject locals "modelData") "name"))
       call_method (lookup context scopeObject locals "Nav") "notify" [value0]
       undefined
 
@@ -76,13 +76,11 @@ def view2 -> ui.Entry
       value2 = if truthy (seq (get (ui.lookup s "tracks") "length") (num 1.0)) then (get_idx (ui.lookup s "tracks") (num 0.0)) else nullValue
       value2
     liked:
-      mut value3 = undefined
       if truthy (ui.lookup s "track")
         get (ui.lookup s "Backend") "libraryRevision"
-        value3 = (call_method (ui.lookup s "Backend") "isLiked" [(get (ui.lookup s "track") "key")])
+        (call_method (ui.lookup s "Backend") "isLiked" [(get (ui.lookup s "track") "key")])
       else
-        value3 = (bool false)
-      value3
+        (bool false)
     webPage: call_method (ui.lookup s "Api") "songPage" [(ui.lookup s "track")]
     dark: true
     accent: get (ui.lookup s "Theme") "accent"
@@ -142,14 +140,10 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Go to album"
       enabled:
-        mut value8 = (sne (get (ui.lookup s "menu") "track") nullValue)
-        if truthy value8
-          value8 = (lnot (lnot (get (get (ui.lookup s "menu") "track") "albumId")))
-        value8
+        value8 = andThen (sne (get (ui.lookup s "menu") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "menu") "track") "albumId"))))
+        andThen (sne (get (ui.lookup s "menu") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "menu") "track") "albumId"))))
       height:
-        mut value9 = (get (ui.lookup s "menu") "track")
-        if truthy value9
-          value9 = (get (get (ui.lookup s "menu") "track") "albumId")
+        value9 = andThen (get (ui.lookup s "menu") "track") (fn () -> Value = (get (get (ui.lookup s "menu") "track") "albumId"))
         value10 = if truthy value9 then (ui.lookup s "implicitHeight") else (num 0.0)
         value10
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -157,14 +151,10 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Go to artist"
       enabled:
-        mut value11 = (sne (get (ui.lookup s "menu") "track") nullValue)
-        if truthy value11
-          value11 = (lnot (lnot (get (get (ui.lookup s "menu") "track") "artistId")))
-        value11
+        value11 = andThen (sne (get (ui.lookup s "menu") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "menu") "track") "artistId"))))
+        andThen (sne (get (ui.lookup s "menu") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "menu") "track") "artistId"))))
       height:
-        mut value12 = (get (ui.lookup s "menu") "track")
-        if truthy value12
-          value12 = (get (get (ui.lookup s "menu") "track") "artistId")
+        value12 = andThen (get (ui.lookup s "menu") "track") (fn () -> Value = (get (get (ui.lookup s "menu") "track") "artistId"))
         value13 = if truthy value12 then (ui.lookup s "implicitHeight") else (num 0.0)
         value13
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -172,9 +162,7 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Open on Reddit"
       height:
-        mut value14 = (get (ui.lookup s "menu") "track")
-        if truthy value14
-          value14 = (get (get (ui.lookup s "menu") "track") "link")
+        value14 = andThen (get (ui.lookup s "menu") "track") (fn () -> Value = (get (get (ui.lookup s "menu") "track") "link"))
         value15 = if truthy value14 then (ui.lookup s "implicitHeight") else (num 0.0)
         value15
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -182,9 +170,7 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Move up"
       height:
-        mut value16 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
-        if truthy value16
-          value16 = (gt (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
+        value16 = andThen (sne (get (ui.lookup s "menu") "playlistId") (str "")) (fn () -> Value = (gt (get (ui.lookup s "menu") "playlistIndex") (num 0.0)))
         value17 = if truthy value16 then (ui.lookup s "implicitHeight") else (num 0.0)
         value17
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -195,12 +181,8 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Move down"
       height:
-        mut value19 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
-        if truthy value19
-          value19 = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
-        mut value18 = value19
-        if truthy value18
-          value18 = (lt (get (ui.lookup s "menu") "playlistIndex") (sub (get (ui.lookup s "menu") "playlistLength") (num 1.0)))
+        value19 = andThen (sne (get (ui.lookup s "menu") "playlistId") (str "")) (fn () -> Value = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0)))
+        value18 = andThen (value19) (fn () -> Value = (lt (get (ui.lookup s "menu") "playlistIndex") (sub (get (ui.lookup s "menu") "playlistLength") (num 1.0))))
         value20 = if truthy value18 then (ui.lookup s "implicitHeight") else (num 0.0)
         value20
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -211,9 +193,7 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Remove from this playlist"
       height:
-        mut value21 = (sne (get (ui.lookup s "menu") "playlistId") (str ""))
-        if truthy value21
-          value21 = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0))
+        value21 = andThen (sne (get (ui.lookup s "menu") "playlistId") (str "")) (fn () -> Value = (ge (get (ui.lookup s "menu") "playlistIndex") (num 0.0)))
         value22 = if truthy value21 then (ui.lookup s "implicitHeight") else (num 0.0)
         value22
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -225,9 +205,7 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Remove from queue"
       height:
-        mut value23 = (ge (get (ui.lookup s "menu") "queueIndex") (num 0.0))
-        if truthy value23
-          value23 = (sne (get (ui.lookup s "menu") "queueIndex") (get (ui.lookup s "Player") "index"))
+        value23 = andThen (ge (get (ui.lookup s "menu") "queueIndex") (num 0.0)) (fn () -> Value = (sne (get (ui.lookup s "menu") "queueIndex") (get (ui.lookup s "Player") "index")))
         value24 = if truthy value23 then (ui.lookup s "implicitHeight") else (num 0.0)
         value24
       visible: gt (ui.lookup s "height") (num 0.0)
@@ -235,9 +213,7 @@ def view2 -> ui.Entry
     MacMenuItem
       text: "Remove from History"
       height:
-        mut value25 = (get (ui.lookup s "menu") "historyMode")
-        if truthy value25
-          value25 = (sne (get (ui.lookup s "menu") "track") nullValue)
+        value25 = andThen (get (ui.lookup s "menu") "historyMode") (fn () -> Value = (sne (get (ui.lookup s "menu") "track") nullValue))
         value26 = if truthy value25 then (ui.lookup s "implicitHeight") else (num 0.0)
         value26
       visible: gt (ui.lookup s "height") (num 0.0)

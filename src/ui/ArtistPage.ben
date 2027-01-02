@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/ArtistPage.benui
 import ui_component as ui
@@ -38,21 +39,16 @@ def view1 -> ui.Entry
     width: get (ui.lookup s "shelf") "cardWidth"
     title: get (ui.lookup s "modelData") "title"
     subtitle:
-      mut value1 = (get (ui.lookup s "modelData") "kind")
-      if truthy value1
-        value1 = (sne (get (ui.lookup s "modelData") "kind") (str "album"))
-      mut value2 = undefined
-      if truthy value1
+      value1 = andThen (get (ui.lookup s "modelData") "kind") (fn () -> Value = (sne (get (ui.lookup s "modelData") "kind") (str "album")))
+      value2 = if truthy value1
         value3 = if truthy (seq (get (ui.lookup s "modelData") "kind") (str "ep")) then (str "EP") else (add (call_method (call_method (get (ui.lookup s "modelData") "kind") "charAt" [(num 0.0)]) "toUpperCase" []) (call_method (get (ui.lookup s "modelData") "kind") "slice" [(num 1.0)]))
-        value2 = (add (str " · ") value3)
+        (add (str " · ") value3)
       else
-        value2 = (str "")
+        (str "")
       (add (get (ui.lookup s "modelData") "year") value2)
     image:
-      mut value4 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value4)
-        value4 = (get (ui.lookup s "modelData") "cover")
-      value4
+      value4 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     albumId: get (ui.lookup s "modelData") "id"
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
@@ -117,16 +113,12 @@ def view2 -> ui.Entry
         anchors.fill: ui.lookup s "parent"
         radius: 0.0
         source:
-          mut value7 = undefined
           if truthy (get (ui.lookup s "page") "artist")
-            mut value9 = (get (get (ui.lookup s "page") "artist") "pictureBig")
-            if not (truthy value9)
-              value9 = (get (get (ui.lookup s "page") "artist") "picture")
+            value9 = orElse (get (get (ui.lookup s "page") "artist") "pictureBig") (fn () -> Value = (get (get (ui.lookup s "page") "artist") "picture"))
             value8 = orDefault value9 (str "")
-            value7 = value8
+            value8
           else
-            value7 = (str "")
-          value7
+            (str "")
         seed:
           value10 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
           value10
@@ -195,13 +187,9 @@ def view2 -> ui.Entry
         IconButton
           @readonly pause: bool = (bool false)
           pause:
-            mut value16 = (lnot (lnot (get (ui.lookup s "page") "artist")))
-            if truthy value16
-              value16 = (call_method (ui.lookup s "Player") "playingFrom" [(get (get (ui.lookup s "page") "artist") "name"), (get (get (ui.lookup s "page") "artist") "topTracks")])
-            mut value15 = value16
-            if truthy value15
-              value15 = (get (ui.lookup s "Player") "busy")
-            value15
+            value16 = andThen (lnot (lnot (get (ui.lookup s "page") "artist"))) (fn () -> Value = (call_method (ui.lookup s "Player") "playingFrom" [(get (get (ui.lookup s "page") "artist") "name"), (get (get (ui.lookup s "page") "artist") "topTracks")]))
+            value15 = andThen (value16) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
+            andThen (value16) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
             value17 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
@@ -240,10 +228,8 @@ def view2 -> ui.Entry
           value22
       Text
         visible:
-          mut value23 = (lnot (lnot (get (ui.lookup s "page") "artist")))
-          if truthy value23
-            value23 = (gt (get (get (get (ui.lookup s "page") "artist") "topTracks") "length") (num 5.0))
-          value23
+          value23 = andThen (lnot (lnot (get (ui.lookup s "page") "artist"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "artist") "topTracks") "length") (num 5.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "artist"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "artist") "topTracks") "length") (num 5.0)))
         text:
           value24 = if truthy (get (ui.lookup s "page") "showAllTop") then (str "Show less") else (str "See more")
           value24
@@ -281,39 +267,28 @@ def view2 -> ui.Entry
         visible: lnot (lnot (get (ui.lookup s "page") "artist"))
         Repeater
           model:
-            mut value27 = undefined
             if truthy (get (ui.lookup s "page") "artist")
               mut value28 = undefined
               if truthy (seq (get (ui.lookup s "page") "discography") (str "albums"))
-                mut value29 = (get (get (ui.lookup s "page") "artist") "albums")
-                if not (truthy value29)
-                  value29 = (arr [])
+                value29 = orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
                 value28 = value29
               else
-                mut value30 = (get (get (ui.lookup s "page") "artist") "singles")
-                if not (truthy value30)
-                  value30 = (arr [])
+                value30 = orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
                 value28 = value30
-              value27 = value28
+              value28
             else
-              value27 = (arr [])
-            value27
+              (arr [])
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate
       Text
         visible:
           mut value31 = (lnot (lnot (get (ui.lookup s "page") "artist")))
           if truthy value31
-            mut value32 = undefined
-            if truthy (seq (get (ui.lookup s "page") "discography") (str "albums"))
-              mut value33 = (get (get (ui.lookup s "page") "artist") "albums")
-              if not (truthy value33)
-                value33 = (arr [])
-              value32 = value33
+            value32 = if truthy (seq (get (ui.lookup s "page") "discography") (str "albums"))
+              value33 = orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
+              value33
             else
-              mut value34 = (get (get (ui.lookup s "page") "artist") "singles")
-              if not (truthy value34)
-                value34 = (arr [])
-              value32 = value34
+              value34 = orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
+              value34
             value31 = (seq (get value32 "length") (num 0.0))
           value31
         text: "Nothing here."

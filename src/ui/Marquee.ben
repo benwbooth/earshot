@@ -1,3 +1,4 @@
+from ui_values import Value, andThen
 ## Generated from ui/Marquee.benui
 import ui_component as ui
 import ui_core
@@ -46,10 +47,8 @@ def view1 -> ui.Entry
     SequentialAnimation
       @id glide
       running:
-        mut value3 = (get (ui.lookup s "marquee") "overflowing")
-        if truthy value3
-          value3 = (get (ui.lookup s "marquee") "visible")
-        value3
+        value3 = andThen (get (ui.lookup s "marquee") "overflowing") (fn () -> Value = (get (ui.lookup s "marquee") "visible"))
+        andThen (get (ui.lookup s "marquee") "overflowing") (fn () -> Value = (get (ui.lookup s "marquee") "visible"))
       loops: get (ui.lookup s "Animation") "Infinite"
       PauseAnimation
         duration: 2500.0
@@ -91,10 +90,8 @@ def view1 -> ui.Entry
     Rectangle
       z: 1.0
       visible:
-        mut value4 = (get (ui.lookup s "marquee") "overflowing")
-        if truthy value4
-          value4 = (gt (get (ui.lookup s "label") "x") (add (neg (get (ui.lookup s "marquee") "overflow")) (num 1.0)))
-        value4
+        value4 = andThen (get (ui.lookup s "marquee") "overflowing") (fn () -> Value = (gt (get (ui.lookup s "label") "x") (add (neg (get (ui.lookup s "marquee") "overflow")) (num 1.0))))
+        andThen (get (ui.lookup s "marquee") "overflowing") (fn () -> Value = (gt (get (ui.lookup s "label") "x") (add (neg (get (ui.lookup s "marquee") "overflow")) (num 1.0))))
       anchors.right: get (ui.lookup s "parent") "right"
       anchors.top: get (ui.lookup s "parent") "top"
       anchors.bottom: get (ui.lookup s "parent") "bottom"

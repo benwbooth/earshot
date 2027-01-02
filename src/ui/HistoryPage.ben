@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/HistoryPage.benui
 import ui_component as ui
@@ -19,9 +20,7 @@ pub def reload context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
     obj_put callbackScope1 "list" (arg inputs1.args 0)
-    mut value0 = (lookup context scopeObject callbackScope1 "list")
-    if not (truthy value0)
-      value0 = (arr [])
+    value0 = orElse (lookup context scopeObject callbackScope1 "list") (fn () -> Value = (arr []))
     set (lookup context scopeObject callbackScope1 "page") "plays" value0
     set (lookup context scopeObject callbackScope1 "page") "loaded" (bool true)
     undefined
@@ -115,17 +114,13 @@ pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value13 = (get (lookup context scopeObject locals "page") "playingThis")
-  if truthy value13
-    value13 = (get (lookup context scopeObject locals "Player") "busy")
+  value13 = andThen (get (lookup context scopeObject locals "page") "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
   value14 = if truthy value13 then (str "pause") else (str "play")
   value14
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value15 = (get (lookup context scopeObject locals "page") "playingThis")
-  if truthy value15
-    value15 = (get (lookup context scopeObject locals "Player") "busy")
+  value15 = andThen (get (lookup context scopeObject locals "page") "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
   value16 = if truthy value15 then (str "Pause") else (str "Play")
   value16
 
@@ -151,10 +146,8 @@ pub def Text_value_text context:i64 scopeObject:i64 -> Value
 
 pub def StatusView_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value22 = (get (lookup context scopeObject locals "page") "loaded")
-  if truthy value22
-    value22 = (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 0.0))
-  value22
+  value22 = andThen (get (lookup context scopeObject locals "page") "loaded") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 0.0)))
+  andThen (get (lookup context scopeObject locals "page") "loaded") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 0.0)))
 
 pub def TrackList_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope

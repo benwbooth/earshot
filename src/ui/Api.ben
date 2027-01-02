@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/Api.benui
 import ui_component as ui
@@ -17,17 +18,13 @@ pub def dropFromMixes context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     obj_clear locals
   obj_put locals "key" (arg arguments 0)
   obj_put locals "made" (lookup context scopeObject locals "forYouCache")
-  mut value0 = (lnot (lookup context scopeObject locals "made"))
-  if not (truthy value0)
-    value0 = (lnot (lookup context scopeObject locals "key"))
+  value0 = orElse (lnot (lookup context scopeObject locals "made")) (fn () -> Value = (lnot (lookup context scopeObject locals "key")))
   if truthy value0
     return undefined
   onResultStage11 = fn (replyStage11:Call) -> Value
     replyScopeStage11 = childScope locals
     obj_put replyScopeStage11 "mix" (arg replyStage11.args 0)
-    mut value2 = (lookup context scopeObject replyScopeStage11 "mix")
-    if truthy value2
-      value2 = (get (lookup context scopeObject replyScopeStage11 "mix") "tracks")
+    value2 = andThen (lookup context scopeObject replyScopeStage11 "mix") (fn () -> Value = (get (lookup context scopeObject replyScopeStage11 "mix") "tracks"))
     mut value1 = value2
     if truthy value1
       onResult1 = fn (inputs1:Call) -> Value
@@ -35,7 +32,6 @@ pub def dropFromMixes context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
         obj_put callbackScope1 "t" (arg inputs1.args 0)
         (seq (get (lookup context scopeObject callbackScope1 "t") "key") (lookup context scopeObject callbackScope1 "key"))
       value1 = (call_method (get (lookup context scopeObject replyScopeStage11 "mix") "tracks") "some" [(fun "" onResult1)])
-    mut value3 = undefined
     if truthy value1
       value4 = new_obj
       value5 = new_obj
@@ -44,17 +40,14 @@ pub def dropFromMixes context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
         obj_put callbackScope2 "t" (arg inputs2.args 0)
         (sne (get (lookup context scopeObject callbackScope2 "t") "key") (lookup context scopeObject callbackScope2 "key"))
       obj_put value5 "tracks" (call_method (get (lookup context scopeObject replyScopeStage11 "mix") "tracks") "filter" [(fun "" onResult2)])
-      value3 = (call_method (lookup context scopeObject replyScopeStage11 "Object") "assign" [(object value4), (lookup context scopeObject replyScopeStage11 "mix"), (object value5)])
+      (call_method (lookup context scopeObject replyScopeStage11 "Object") "assign" [(object value4), (lookup context scopeObject replyScopeStage11 "mix"), (object value5)])
     else
-      value3 = (lookup context scopeObject replyScopeStage11 "mix")
-    value3
+      (lookup context scopeObject replyScopeStage11 "mix")
   obj_put locals "without" (fun "" onResultStage11)
   value6 = new_obj
   value7 = new_obj
   obj_put value7 "weekly" (invoke context scopeObject locals "without" [(get (lookup context scopeObject locals "made") "weekly")])
-  mut value8 = (get (lookup context scopeObject locals "made") "daily")
-  if not (truthy value8)
-    value8 = (arr [])
+  value8 = orElse (get (lookup context scopeObject locals "made") "daily") (fn () -> Value = (arr []))
   obj_put value7 "daily" (call_method value8 "map" [(lookup context scopeObject locals "without")])
   assign context scopeObject locals "forYouCache" (call_method (lookup context scopeObject locals "Object") "assign" [(object value6), (lookup context scopeObject locals "made"), (object value7)])
   undefined
@@ -94,19 +87,12 @@ pub def songPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return (str "")
   if truthy (get (lookup context scopeObject locals "track") "pageUrl")
     return (get (lookup context scopeObject locals "track") "pageUrl")
-  mut value14 = (get (lookup context scopeObject locals "track") "youtubeId")
-  if not (truthy value14)
-    mut value15 = (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key"))
-    if truthy value15
-      value15 = (get_idx (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key")) (num 0.0))
-    value14 = value15
+  value14 = orElse (get (lookup context scopeObject locals "track") "youtubeId") (fn () -> Value = andThen (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key")) (fn () -> Value = (get_idx (get_idx (get (lookup context scopeObject locals "Player") "found") (get (lookup context scopeObject locals "track") "key")) (num 0.0))))
   obj_put locals "video" value14
   if truthy (lookup context scopeObject locals "video")
     value16 = if truthy (gt (get (lookup context scopeObject locals "track") "start") (num 0.0)) then (add (add (str "&t=") (call_method (lookup context scopeObject locals "Math") "floor" [(get (lookup context scopeObject locals "track") "start")])) (str "s")) else (str "")
     return (add (add (str "https://www.youtube.com/watch?v=") (lookup context scopeObject locals "video")) value16)
-  mut value17 = (get (lookup context scopeObject locals "track") "key")
-  if truthy value17
-    value17 = (seq (call_method (get (lookup context scopeObject locals "track") "key") "indexOf" [(str "dz:")]) (num 0.0))
+  value17 = andThen (get (lookup context scopeObject locals "track") "key") (fn () -> Value = (seq (call_method (get (lookup context scopeObject locals "track") "key") "indexOf" [(str "dz:")]) (num 0.0)))
   if truthy value17
     return (add (str "https://www.deezer.com/track/") (call_method (get (lookup context scopeObject locals "track") "key") "substring" [(num 3.0)]))
   return (str "")
@@ -155,9 +141,7 @@ pub def source context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put value24 "logo" (str "source-reddit")
   obj_put value19 "reddit" (object value24)
   obj_put locals "services" (object value19)
-  mut value26 = (lookup context scopeObject locals "track")
-  if truthy value26
-    value26 = (get_idx (lookup context scopeObject locals "services") (get (lookup context scopeObject locals "track") "service"))
+  value26 = andThen (lookup context scopeObject locals "track") (fn () -> Value = (get_idx (lookup context scopeObject locals "services") (get (lookup context scopeObject locals "track") "service")))
   mut value25 = value26
   if not (truthy value25)
     value27 = new_obj
@@ -186,12 +170,7 @@ pub def openSongPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   if truthy (lnot (lookup context scopeObject locals "track"))
     return undefined
   obj_put locals "page" (invoke context scopeObject locals "songPage" [(lookup context scopeObject locals "track")])
-  mut value30 = (lookup context scopeObject locals "page")
-  if truthy value30
-    mut value31 = (sne (get (invoke context scopeObject locals "source" [(lookup context scopeObject locals "track")]) "name") (str "YouTube"))
-    if not (truthy value31)
-      value31 = (ge (call_method (lookup context scopeObject locals "page") "indexOf" [(str "youtube.com")]) (num 0.0))
-    value30 = value31
+  value30 = andThen (lookup context scopeObject locals "page") (fn () -> Value = orElse (sne (get (invoke context scopeObject locals "source" [(lookup context scopeObject locals "track")]) "name") (str "YouTube")) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "page") "indexOf" [(str "youtube.com")]) (num 0.0))))
   if truthy value30
     invoke context scopeObject locals "openWeb" [(lookup context scopeObject locals "page")]
     return undefined
@@ -209,9 +188,7 @@ pub def openSongPage context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     callbackScope4 = childScope locals
     obj_put callbackScope4 "result" (arg inputs4.args 0)
     call_method (lookup context scopeObject callbackScope4 "Player") "remember" [(lookup context scopeObject callbackScope4 "result")]
-    mut value35 = (get (lookup context scopeObject callbackScope4 "result") "videos")
-    if truthy value35
-      value35 = (gt (get (get (lookup context scopeObject callbackScope4 "result") "videos") "length") (num 0.0))
+    value35 = andThen (get (lookup context scopeObject callbackScope4 "result") "videos") (fn () -> Value = (gt (get (get (lookup context scopeObject callbackScope4 "result") "videos") "length") (num 0.0)))
     if truthy value35
       invoke context scopeObject callbackScope4 "openWeb" [(invoke context scopeObject callbackScope4 "songPage" [(lookup context scopeObject callbackScope4 "track")])]
     else
@@ -313,18 +290,14 @@ def view1 -> ui.Entry
       for value10 in for_of_values (lookup context scopeObject locals "seenBandcampTags")
         obj_put locals "tag" value10
         set_idx (lookup context scopeObject locals "known") (get (lookup context scopeObject locals "tag") "slug") (bool true)
-      mut value11 = (lookup context scopeObject locals "list")
-      if not (truthy value11)
-        value11 = (arr [])
+      value11 = orElse (lookup context scopeObject locals "list") (fn () -> Value = (arr []))
       obj_put locals "added" (call_method value11 "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (get_idx (lookup context scopeObject locals "known") (get (arg invocation.args 0) "slug")))))])
       if truthy (gt (get (lookup context scopeObject locals "added") "length") (num 0.0))
         assign context scopeObject locals "seenBandcampTags" (call_method (lookup context scopeObject locals "seenBandcampTags") "concat" [(lookup context scopeObject locals "added")])
       undefined
     ui.method "syncViewSettings" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value12 = (lookup context scopeObject locals "ready")
-      if truthy value12
-        value12 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      value12 = andThen (lookup context scopeObject locals "ready") (fn () -> Value = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" []))
       if truthy value12
         call_method (lookup context scopeObject locals "view") "sync" []
       undefined

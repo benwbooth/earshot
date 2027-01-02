@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/KineticScroll.benui
 import ui_component as ui
 import ui_core
@@ -98,9 +99,7 @@ pub def touchpadMove context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     return undefined
   value1 = if truthy (gt (lookup context scopeObject locals "lastPixelTime") (num 0.0)) then (div (sub (lookup context scopeObject locals "now") (lookup context scopeObject locals "lastPixelTime")) (num 1000.0)) else (num 0.0)
   obj_put locals "dt" value1
-  mut value2 = (ge (lookup context scopeObject locals "dt") (num 0.004))
-  if truthy value2
-    value2 = (le (lookup context scopeObject locals "dt") (num 0.08))
+  value2 = andThen (ge (lookup context scopeObject locals "dt") (num 0.004)) (fn () -> Value = (le (lookup context scopeObject locals "dt") (num 0.08)))
   if truthy value2
     obj_put locals "inst" (div (lookup context scopeObject locals "pixels") (lookup context scopeObject locals "dt"))
     value3 = if truthy (seq (lookup context scopeObject locals "pixelVelocity") (num 0.0)) then (lookup context scopeObject locals "inst") else (add (mul (lookup context scopeObject locals "pixelVelocity") (num 0.65)) (mul (lookup context scopeObject locals "inst") (num 0.35)))
@@ -117,15 +116,9 @@ pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Va
   obj_put locals "bar" (get (lookup context scopeObject locals "kinetic") "bar")
   if truthy (lnot (lookup context scopeObject locals "bar"))
     return undefined
-  mut value7 = (get (get (lookup context scopeObject locals "kinetic") "glide") "running")
-  if not (truthy value7)
-    value7 = (get (lookup context scopeObject locals "bar") "pressed")
-  mut value6 = value7
-  if not (truthy value6)
-    value6 = (get (lookup context scopeObject locals "bar") "hovered")
-  mut value5 = value6
-  if not (truthy value5)
-    value5 = (get (get (lookup context scopeObject locals "kinetic") "view") "moving")
+  value7 = orElse (get (get (lookup context scopeObject locals "kinetic") "glide") "running") (fn () -> Value = (get (lookup context scopeObject locals "bar") "pressed"))
+  value6 = orElse (value7) (fn () -> Value = (get (lookup context scopeObject locals "bar") "hovered"))
+  value5 = orElse (value6) (fn () -> Value = (get (get (lookup context scopeObject locals "kinetic") "view") "moving"))
   if truthy value5
     invoke context scopeObject locals "restart" []
   else
@@ -162,22 +155,14 @@ pub def kinetic_wheel context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     call_method (lookup context scopeObject locals "view") "cancelFlick" []
   obj_put locals "ang" (get (get (lookup context scopeObject locals "event") "angleDelta") "y")
   obj_put locals "pix" (get (get (lookup context scopeObject locals "event") "pixelDelta") "y")
-  mut value10 = (get (lookup context scopeObject locals "event") "device")
-  if truthy value10
-    value10 = (seq (get (get (lookup context scopeObject locals "event") "device") "type") (get (lookup context scopeObject locals "PointerDevice") "TouchPad"))
+  value10 = andThen (get (lookup context scopeObject locals "event") "device") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "event") "device") "type") (get (lookup context scopeObject locals "PointerDevice") "TouchPad")))
   obj_put locals "isDeviceTouchpad" (lnot (lnot value10))
-  mut value11 = (lookup context scopeObject locals "isDeviceTouchpad")
-  if not (truthy value11)
-    value11 = (sne (lookup context scopeObject locals "pix") (num 0.0))
+  value11 = orElse (lookup context scopeObject locals "isDeviceTouchpad") (fn () -> Value = (sne (lookup context scopeObject locals "pix") (num 0.0)))
   obj_put locals "isTouchpad" value11
-  mut value12 = (seq (get (lookup context scopeObject locals "event") "isEndEvent") (bool true))
-  if not (truthy value12)
-    value12 = (seq (get (lookup context scopeObject locals "event") "phase") (get (lookup context scopeObject locals "Qt") "ScrollEnd"))
+  value12 = orElse (seq (get (lookup context scopeObject locals "event") "isEndEvent") (bool true)) (fn () -> Value = (seq (get (lookup context scopeObject locals "event") "phase") (get (lookup context scopeObject locals "Qt") "ScrollEnd")))
   obj_put locals "isEnd" value12
   if truthy (lookup context scopeObject locals "isTouchpad")
-    mut value13 = (seq (lookup context scopeObject locals "pix") (num 0.0))
-    if truthy value13
-      value13 = (seq (lookup context scopeObject locals "ang") (num 0.0))
+    value13 = andThen (seq (lookup context scopeObject locals "pix") (num 0.0)) (fn () -> Value = (seq (lookup context scopeObject locals "ang") (num 0.0)))
     if truthy value13
       if truthy (lookup context scopeObject locals "isEnd")
         call_method (lookup context scopeObject locals "coastTimer") "stop" []

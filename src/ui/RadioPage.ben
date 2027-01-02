@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/RadioPage.benui
 import ui_component as ui
@@ -12,10 +13,7 @@ from ui_values import mul, construct, ge, lt, div
 
 pub def firstTracks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value0 = (lookup context scopeObject locals "tracks")
-  if not (truthy value0)
-    value0 = (arr [])
-  return value0
+  return (orElse (lookup context scopeObject locals "tracks") (fn () -> Value = (arr [])))
   undefined
 
 pub def loadSaved context:i64 scopeObject:i64 arguments:Array[Value] -> Value
@@ -23,9 +21,7 @@ pub def loadSaved context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   onResult1 = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
     obj_put callbackScope1 "result" (arg inputs1.args 0)
-    mut value1 = (lookup context scopeObject callbackScope1 "result")
-    if not (truthy value1)
-      value1 = (arr [])
+    value1 = orElse (lookup context scopeObject callbackScope1 "result") (fn () -> Value = (arr []))
     set (lookup context scopeObject callbackScope1 "page") "saved" value1
     undefined
   call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "call" [(str "savedStations"), (str "{}")]), (fun "" onResult1)]
@@ -77,9 +73,7 @@ pub def keepIfTyped context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "name" (arg arguments 0)
   obj_put locals "subreddit" (arg arguments 1)
-  mut value4 = (seq (lookup context scopeObject locals "adding") (str ""))
-  if not (truthy value4)
-    value4 = (lnot (invoke context scopeObject locals "same" [(lookup context scopeObject locals "adding"), (lookup context scopeObject locals "name")]))
+  value4 = orElse (seq (lookup context scopeObject locals "adding") (str "")) (fn () -> Value = (lnot (invoke context scopeObject locals "same" [(lookup context scopeObject locals "adding"), (lookup context scopeObject locals "name")])))
   if truthy value4
     return undefined
   assign context scopeObject locals "adding" (str "")
@@ -105,14 +99,10 @@ pub def load context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "waitSeconds" (num 0.0)
   assign context scopeObject locals "savedMinutesAgo" (neg (num 1.0))
   call_method (lookup context scopeObject locals "countdown") "stop" []
-  mut value6 = (sne (lookup context scopeObject locals "adding") (str ""))
-  if truthy value6
-    value6 = (lnot (invoke context scopeObject locals "same" [(lookup context scopeObject locals "adding"), (lookup context scopeObject locals "name")]))
+  value6 = andThen (sne (lookup context scopeObject locals "adding") (str "")) (fn () -> Value = (lnot (invoke context scopeObject locals "same" [(lookup context scopeObject locals "adding"), (lookup context scopeObject locals "name")])))
   if truthy value6
     assign context scopeObject locals "adding" (str "")
-  mut value7 = (get_idx (get (lookup context scopeObject locals "Api") "radioCache") (lookup context scopeObject locals "name"))
-  if truthy value7
-    value7 = (lnot (lookup context scopeObject locals "force"))
+  value7 = andThen (get_idx (get (lookup context scopeObject locals "Api") "radioCache") (lookup context scopeObject locals "name")) (fn () -> Value = (lnot (lookup context scopeObject locals "force")))
   if truthy value7
     assign context scopeObject locals "tracks" (get_idx (get (lookup context scopeObject locals "Api") "radioCache") (lookup context scopeObject locals "name"))
     invoke context scopeObject locals "keepIfTyped" [(lookup context scopeObject locals "name"), (lookup context scopeObject locals "name")]
@@ -138,9 +128,7 @@ pub def load context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     set_idx (lookup context scopeObject callbackScope6 "cache") (lookup context scopeObject callbackScope6 "name") (get (lookup context scopeObject callbackScope6 "result") "tracks")
     set (lookup context scopeObject callbackScope6 "Api") "radioCache" (lookup context scopeObject callbackScope6 "cache")
     set (lookup context scopeObject callbackScope6 "page") "tracks" (get (lookup context scopeObject callbackScope6 "result") "tracks")
-    mut value11 = (get (lookup context scopeObject callbackScope6 "result") "subreddit")
-    if not (truthy value11)
-      value11 = (lookup context scopeObject callbackScope6 "name")
+    value11 = orElse (get (lookup context scopeObject callbackScope6 "result") "subreddit") (fn () -> Value = (lookup context scopeObject callbackScope6 "name"))
     call_method (lookup context scopeObject callbackScope6 "page") "keepIfTyped" [(lookup context scopeObject callbackScope6 "name"), value11]
     undefined
   onResult7 = fn (inputs7:Call) -> Value
@@ -155,9 +143,7 @@ pub def load context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def tuneIn context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value12 = (lookup context scopeObject locals "tracks")
-  if truthy value12
-    value12 = (gt (get (lookup context scopeObject locals "tracks") "length") (num 0.0))
+  value12 = andThen (lookup context scopeObject locals "tracks") (fn () -> Value = (gt (get (lookup context scopeObject locals "tracks") "length") (num 0.0)))
   if truthy value12
     call_method (lookup context scopeObject locals "Player") "playTracks" [(lookup context scopeObject locals "tracks"), (num 0.0), (add (str "r/") (lookup context scopeObject locals "station"))]
   undefined
@@ -168,10 +154,8 @@ pub def savedPill_value_current context:i64 scopeObject:i64 -> Value
 
 pub def savedPill_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value14 = (lookup context scopeObject locals "hovered")
-  if truthy value14
-    value14 = (lnot (get (lookup context scopeObject locals "removeButton") "hovered"))
-  value14
+  value14 = andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lnot (get (lookup context scopeObject locals "removeButton") "hovered")))
+  andThen (lookup context scopeObject locals "hovered") (fn () -> Value = (lnot (get (lookup context scopeObject locals "removeButton") "hovered")))
 
 pub def removeButton_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -282,10 +266,8 @@ pub def page_value_groups context:i64 scopeObject:i64 -> Value
 
 pub def page_value_station context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value25 = (get (lookup context scopeObject locals "args") "station")
-  if not (truthy value25)
-    value25 = (get (lookup context scopeObject locals "Api") "lastStation")
-  value25
+  value25 = orElse (get (lookup context scopeObject locals "args") "station") (fn () -> Value = (get (lookup context scopeObject locals "Api") "lastStation"))
+  orElse (get (lookup context scopeObject locals "args") "station") (fn () -> Value = (get (lookup context scopeObject locals "Api") "lastStation"))
 
 pub def page_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -298,9 +280,7 @@ pub def page_value_contentHeight context:i64 scopeObject:i64 -> Value
 
 pub def page_stationChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value28 = (sne (lookup context scopeObject locals "station") (str ""))
-  if truthy value28
-    value28 = (sne (lookup context scopeObject locals "station") (lookup context scopeObject locals "_loadedStation"))
+  value28 = andThen (sne (lookup context scopeObject locals "station") (str "")) (fn () -> Value = (sne (lookup context scopeObject locals "station") (lookup context scopeObject locals "_loadedStation")))
   if truthy value28
     invoke context scopeObject locals "load" [(lookup context scopeObject locals "station"), (bool false)]
   undefined
@@ -366,13 +346,9 @@ pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
 
 pub def IconButton_value_pause context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value49 = (seq (get (lookup context scopeObject locals "Player") "context") (add (str "r/") (get (lookup context scopeObject locals "page") "station")))
-  if truthy value49
-    value49 = (sne (get (lookup context scopeObject locals "Player") "current") nullValue)
-  mut value48 = value49
-  if truthy value48
-    value48 = (get (lookup context scopeObject locals "Player") "busy")
-  value48
+  value49 = andThen (seq (get (lookup context scopeObject locals "Player") "context") (add (str "r/") (get (lookup context scopeObject locals "page") "station"))) (fn () -> Value = (sne (get (lookup context scopeObject locals "Player") "current") nullValue))
+  value48 = andThen (value49) (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
+  andThen (value49) (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -386,16 +362,12 @@ pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
 
 pub def IconButton_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value52 = (lnot (lnot (get (lookup context scopeObject locals "page") "tracks")))
-  if truthy value52
-    value52 = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0))
-  value52
+  value52 = andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
+  andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
 
 pub def IconButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value53 = (seq (get (lookup context scopeObject locals "Player") "context") (add (str "r/") (get (lookup context scopeObject locals "page") "station")))
-  if truthy value53
-    value53 = (get (lookup context scopeObject locals "Player") "current")
+  value53 = andThen (seq (get (lookup context scopeObject locals "Player") "context") (add (str "r/") (get (lookup context scopeObject locals "page") "station"))) (fn () -> Value = (get (lookup context scopeObject locals "Player") "current"))
   value54 = if truthy value53 then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "page") "tuneIn" [])
   undefined
 
@@ -405,26 +377,18 @@ pub def Text_value_text2 context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value55 = (get (lookup context scopeObject locals "page") "tracks")
+  value55 = andThen (get (lookup context scopeObject locals "page") "tracks") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
   if truthy value55
-    value55 = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0))
-  mut value56 = undefined
-  if truthy value55
-    value56 = (add (get (get (lookup context scopeObject locals "page") "tracks") "length") (str " songs in the hot list"))
+    (add (get (get (lookup context scopeObject locals "page") "tracks") "length") (str " songs in the hot list"))
   else
-    mut value57 = (get (lookup context scopeObject locals "page") "loading")
-    if not (truthy value57)
-      value57 = (gt (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0))
+    value57 = orElse (get (lookup context scopeObject locals "page") "loading") (fn () -> Value = (gt (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
     value58 = if truthy value57 then (str "Tuning in…") else (str "")
-    value56 = value58
-  value56
+    value58
 
 pub def PillButton_value_enabled2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value60 = (lnot (lnot (get (lookup context scopeObject locals "page") "tracks")))
-  if truthy value60
-    value60 = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0))
-  value60
+  value60 = andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
+  andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
 
 pub def PillButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -433,10 +397,8 @@ pub def PillButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] ->
 
 pub def PillButton_value_enabled3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value61 = (lnot (lnot (get (lookup context scopeObject locals "page") "tracks")))
-  if truthy value61
-    value61 = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0))
-  value61
+  value61 = andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
+  andThen (lnot (lnot (get (lookup context scopeObject locals "page") "tracks"))) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
 
 pub def PillButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -454,38 +416,29 @@ pub def Rectangle_value_implicitHeight context:i64 scopeObject:i64 -> Value
 
 pub def waitText_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value63 = undefined
-  if truthy (ge (get (lookup context scopeObject locals "page") "savedMinutesAgo") (num 0.0))
+  value63 = if truthy (ge (get (lookup context scopeObject locals "page") "savedMinutesAgo") (num 0.0))
     value64 = if truthy (lt (get (lookup context scopeObject locals "page") "savedMinutesAgo") (num 60.0)) then (add (get (lookup context scopeObject locals "page") "savedMinutesAgo") (str " min")) else (add (call_method (lookup context scopeObject locals "Math") "round" [(div (get (lookup context scopeObject locals "page") "savedMinutesAgo") (num 60.0))]) (str " h"))
-    value63 = (add (add (str " Until then, here's the list from ") value64) (str " ago."))
+    (add (add (str " Until then, here's the list from ") value64) (str " ago."))
   else
-    value63 = (str "")
+    (str "")
   (add (add (add (add (add (str "Reddit lets apps load about one station a minute, so r/") (get (lookup context scopeObject locals "page") "station")) (str " will load in ")) (get (lookup context scopeObject locals "page") "waitSeconds")) (str " s.")) value63)
 
 pub def StatusView_value_loading context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value65 = (get (lookup context scopeObject locals "page") "loading")
-  if truthy value65
-    value65 = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0))
-  value65
+  value65 = andThen (get (lookup context scopeObject locals "page") "loading") (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
+  andThen (get (lookup context scopeObject locals "page") "loading") (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
 
 pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value67 = (get (lookup context scopeObject locals "page") "tracks")
-  if truthy value67
-    value67 = (seq (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0))
-  mut value66 = value67
-  if truthy value66
-    value66 = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0))
+  value67 = andThen (get (lookup context scopeObject locals "page") "tracks") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
+  value66 = andThen (value67) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
   value68 = if truthy value66 then (str "No songs in this station right now.") else (str "")
   value68
 
 pub def TrackList_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value70 = (get (lookup context scopeObject locals "page") "tracks")
-  if not (truthy value70)
-    value70 = (arr [])
-  value70
+  value70 = orElse (get (lookup context scopeObject locals "page") "tracks") (fn () -> Value = (arr []))
+  orElse (get (lookup context scopeObject locals "page") "tracks") (fn () -> Value = (arr []))
 
 pub def TrackList_value_context context:i64 scopeObject:i64 -> Value
   locals = rootScope

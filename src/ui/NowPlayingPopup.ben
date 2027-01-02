@@ -1,3 +1,4 @@
+from ui_values import andThen
 from ui_values import orDefault
 ## Generated from ui/NowPlayingPopup.benui
 import ui_component as ui
@@ -139,13 +140,11 @@ def view1 -> ui.Entry
           anchors.fill: ui.lookup s "parent"
           radius: 16.0
           source:
-            mut value2 = undefined
             if truthy (get (ui.lookup s "popup") "track")
               value3 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
-              value2 = value3
+              value3
             else
-              value2 = (str "")
-            value2
+              (str "")
           seed:
             value4 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
             value4
@@ -177,13 +176,11 @@ def view1 -> ui.Entry
               alignment: get (ui.lookup s "Qt") "AlignTop"
             radius: 10.0
             source:
-              mut value11 = undefined
               if truthy (get (ui.lookup s "popup") "track")
                 value12 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
-                value11 = value12
+                value12
               else
-                value11 = (str "")
-              value11
+                (str "")
             seed:
               value13 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
               value13
@@ -197,10 +194,8 @@ def view1 -> ui.Entry
               spacing: 8.0
               Waveform
                 shown:
-                  mut value16 = (seq (get (ui.lookup s "popup") "message") (str ""))
-                  if truthy value16
-                    value16 = (get (ui.lookup s "Player") "playing")
-                  value16
+                  value16 = andThen (seq (get (ui.lookup s "popup") "message") (str "")) (fn () -> Value = (get (ui.lookup s "Player") "playing"))
+                  andThen (seq (get (ui.lookup s "popup") "message") (str "")) (fn () -> Value = (get (ui.lookup s "Player") "playing"))
                 @attached Layout
                   preferredHeight: 12.0
                 barWidth: 2.5
@@ -217,13 +212,11 @@ def view1 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                mut value20 = undefined
                 if truthy (sne (get (ui.lookup s "popup") "message") (str ""))
-                  value20 = (get (ui.lookup s "popup") "message")
+                  (get (ui.lookup s "popup") "message")
                 else
                   value21 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "title") else (str "")
-                  value20 = value21
-                value20
+                  value21
               color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Text_font_pixelSize2 "font"
               font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -232,13 +225,11 @@ def view1 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                mut value23 = undefined
                 if truthy (get (ui.lookup s "popup") "track")
                   value24 = if truthy (get (get (ui.lookup s "popup") "track") "album") then (add (str " · ") (get (get (ui.lookup s "popup") "track") "album")) else (str "")
-                  value23 = (add (get (get (ui.lookup s "popup") "track") "artist") value24)
+                  (add (get (get (ui.lookup s "popup") "track") "artist") value24)
                 else
-                  value23 = (str "")
-                value23
+                  (str "")
               color: get (ui.lookup s "Theme") "textMuted"
               ui.bind "pixelSize" Text_font_pixelSize3 "font"
               wrapMode: get (ui.lookup s "Text") "Wrap"

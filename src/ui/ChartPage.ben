@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/ChartPage.benui
 import ui_component as ui
@@ -39,10 +40,8 @@ def view1 -> ui.Entry
     title: get (ui.lookup s "modelData") "title"
     subtitle: get (ui.lookup s "modelData") "artist"
     image:
-      mut value2 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value2)
-        value2 = (get (ui.lookup s "modelData") "cover")
-      value2
+      value2 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     albumId: get (ui.lookup s "modelData") "id"
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
@@ -104,9 +103,7 @@ def view2 -> ui.Entry
         GradientStop
           position: 0.0
           color:
-            mut value5 = (get (ui.lookup s "page") "data_")
-            if truthy value5
-              value5 = (get (get (ui.lookup s "page") "data_") "color")
+            value5 = andThen (get (ui.lookup s "page") "data_") (fn () -> Value = (get (get (ui.lookup s "page") "data_") "color"))
             value6 = if truthy value5 then (get (get (ui.lookup s "page") "data_") "color") else (get (ui.lookup s "Theme") "accent2")
             (call_method (ui.lookup s "Qt") "alpha" [value6, (num 0.45)])
         GradientStop
@@ -130,19 +127,13 @@ def view2 -> ui.Entry
             preferredHeight: 200.0
           radius: get (ui.lookup s "Theme") "radius"
           source:
-            mut value10 = (get (ui.lookup s "page") "data_")
+            value10 = andThen (get (ui.lookup s "page") "data_") (fn () -> Value = (get (get (ui.lookup s "page") "data_") "picture"))
             if truthy value10
-              value10 = (get (get (ui.lookup s "page") "data_") "picture")
-            mut value11 = undefined
-            if truthy value10
-              value11 = (get (get (ui.lookup s "page") "data_") "picture")
+              (get (get (ui.lookup s "page") "data_") "picture")
             else
-              mut value12 = (get (ui.lookup s "page") "data_")
-              if truthy value12
-                value12 = (gt (get (get (get (ui.lookup s "page") "data_") "tracks") "length") (num 0.0))
+              value12 = andThen (get (ui.lookup s "page") "data_") (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "tracks") "length") (num 0.0)))
               value13 = if truthy value12 then (get (get_idx (get (get (ui.lookup s "page") "data_") "tracks") (num 0.0)) "coverBig") else (str "")
-              value11 = value13
-            value11
+              value13
           seed:
             value14 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
             value14
@@ -163,7 +154,6 @@ def view2 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              mut value18 = undefined
               if truthy (get (ui.lookup s "page") "data_")
                 mut value19 = undefined
                 if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era"))
@@ -171,10 +161,9 @@ def view2 -> ui.Entry
                 else
                   value20 = if truthy (seq (get (get (ui.lookup s "page") "data_") "title") (str "All")) then (str "Top songs") else (add (str "Top ") (get (get (ui.lookup s "page") "data_") "title"))
                   value19 = value20
-                value18 = value19
+                value19
               else
-                value18 = (str " ")
-              value18
+                (str " ")
             color: get (ui.lookup s "Theme") "text"
             ui.value "pixelSize" (num 56.0) "font"
             font.weight: get (ui.lookup s "Font") "Black"
@@ -199,10 +188,8 @@ def view2 -> ui.Entry
             if truthy value24
               value25 = orDefault (get (get (ui.lookup s "page") "data_") "title") (str "Chart")
               value24 = (call_method (ui.lookup s "Player") "playingFrom" [value25, (get (get (ui.lookup s "page") "data_") "tracks")])
-            mut value23 = value24
-            if truthy value23
-              value23 = (get (ui.lookup s "Player") "busy")
-            value23
+            value23 = andThen (value24) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
+            andThen (value24) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
             value26 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
@@ -247,18 +234,14 @@ def view2 -> ui.Entry
           value32
       SectionHeader
         visible:
-          mut value33 = (lnot (lnot (get (ui.lookup s "page") "data_")))
-          if truthy value33
-            value33 = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0))
-          value33
+          value33 = andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
         title: "Popular albums"
       HorizontalShelf
         @id albumShelf
         visible:
-          mut value34 = (lnot (lnot (get (ui.lookup s "page") "data_")))
-          if truthy value34
-            value34 = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0))
-          value34
+          value34 = andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
         Repeater
           model:
             value35 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "albums") else (arr [])

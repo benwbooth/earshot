@@ -20,13 +20,11 @@ def view1 -> ui.Entry
     @required index: int = (num 0.0)
     @readonly level: real = (num 0.0)
     level:
-      mut value0 = undefined
       if truthy (get (ui.lookup s "wave") "active")
         value1 = orDefault (get_idx (get (ui.lookup s "Player") "levels") (ui.lookup s "index")) (num 0.0)
-        value0 = value1
+        value1
       else
-        value0 = (num 0.0)
-      value0
+        (num 0.0)
     ui.bind "verticalCenter" Rectangle_anchors_verticalCenter "anchors"
     width: get (ui.lookup s "wave") "barWidth"
     height:

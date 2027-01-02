@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/Sidebar.benui
 import ui_component as ui
@@ -34,12 +35,8 @@ def view1 -> ui.Entry
     selected:
       mut value1 = (seq (get (ui.lookup s "Nav") "current") (ui.lookup s "page"))
       if truthy value1
-        mut value3 = (sne (ui.lookup s "page") (str "playlist"))
-        if truthy value3
-          value3 = (sne (ui.lookup s "page") (str "service"))
-        mut value2 = value3
-        if not (truthy value2)
-          value2 = (seq (get (get (ui.lookup s "Nav") "currentArgs") "id") (get (ui.lookup s "args") "id"))
+        value3 = andThen (sne (ui.lookup s "page") (str "playlist")) (fn () -> Value = (sne (ui.lookup s "page") (str "service")))
+        value2 = orElse (value3) (fn () -> Value = (seq (get (get (ui.lookup s "Nav") "currentArgs") "id") (get (ui.lookup s "args") "id")))
         value1 = value2
       value1
     @attached Layout
@@ -48,13 +45,11 @@ def view1 -> ui.Entry
       (call_method (ui.lookup s "Math") "max" [(num 36.0), (add (get (ui.lookup s "itemRow") "implicitHeight") (num 12.0))])
     radius: 8.0
     color:
-      mut value5 = undefined
       if truthy (ui.lookup s "selected")
-        value5 = (get (ui.lookup s "Theme") "surfaceRaised")
+        (get (ui.lookup s "Theme") "surfaceRaised")
       else
         value6 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surface") else (str "transparent")
-        value5 = value6
-      value5
+        value6
     HoverHandler
       @id hover
       cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -70,21 +65,17 @@ def view1 -> ui.Entry
         name: get (ui.lookup s "item") "iconName"
         size: 18.0
         color:
-          mut value7 = undefined
           if truthy (get (ui.lookup s "item") "selected")
-            value7 = (get (ui.lookup s "Theme") "accent")
+            (get (ui.lookup s "Theme") "accent")
           else
             value8 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-            value7 = value8
-          value7
+            value8
       Text
         @attached Layout
           fillWidth: true
         text: get (ui.lookup s "item") "label"
         color:
-          mut value10 = (get (ui.lookup s "item") "selected")
-          if not (truthy value10)
-            value10 = (get (ui.lookup s "hover") "hovered")
+          value10 = orElse (get (ui.lookup s "item") "selected") (fn () -> Value = (get (ui.lookup s "hover") "hovered"))
           value11 = if truthy value10 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
           value11
         font.pixelSize: get (ui.lookup s "Theme") "fontBody"
@@ -202,13 +193,11 @@ def view3 -> ui.Entry
         label: "Queue"
         page: "queue"
         detail:
-          mut value19 = undefined
           if truthy (gt (get (get (ui.lookup s "Player") "queue") "length") (num 0.0))
             value20 = if truthy (gt (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) (num 0.0)) then (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) else (str "")
-            value19 = value20
+            value20
           else
-            value19 = (str "")
-          value19
+            (str "")
       Text
         @attached Layout
           topMargin: 16.0
@@ -238,9 +227,7 @@ def view3 -> ui.Entry
           obj_put value25 "id" (str "liked")
           (object value25)
         detail:
-          mut value26 = (gt (get (get (ui.lookup s "sidebar") "playlists") "length") (num 0.0))
-          if truthy value26
-            value26 = (gt (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") (num 0.0))
+          value26 = andThen (gt (get (get (ui.lookup s "sidebar") "playlists") "length") (num 0.0)) (fn () -> Value = (gt (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") (num 0.0)))
           value27 = if truthy value26 then (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") else (str "")
           value27
       Sidebar.NavItem

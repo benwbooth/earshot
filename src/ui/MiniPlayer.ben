@@ -1,3 +1,4 @@
+from ui_values import andThen
 from ui_values import orDefault
 ## Generated from ui/MiniPlayer.benui
 import ui_component as ui
@@ -55,9 +56,7 @@ def view1 -> ui.Entry
     ui.method "syncPlace" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       invoke context scopeObject locals "clampSize" []
-      mut value1 = (lookup context scopeObject locals "ready")
-      if truthy value1
-        value1 = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" [])
+      value1 = andThen (lookup context scopeObject locals "ready") (fn () -> Value = (call_method (lookup context scopeObject locals "Backend") "allowStatePersistence" []))
       if truthy value1
         call_method (lookup context scopeObject locals "miniSettings") "sync" []
       undefined
@@ -152,13 +151,11 @@ def view1 -> ui.Entry
           anchors.fill: ui.lookup s "parent"
           radius: 14.0
           source:
-            mut value7 = undefined
             if truthy (get (ui.lookup s "mini") "track")
               value8 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
-              value7 = value8
+              value8
             else
-              value7 = (str "")
-            value7
+              (str "")
           seed:
             value9 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
             value9
@@ -175,13 +172,11 @@ def view1 -> ui.Entry
               preferredHeight: 84.0
             radius: 10.0
             source:
-              mut value12 = undefined
               if truthy (get (ui.lookup s "mini") "track")
                 value13 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
-                value12 = value13
+                value13
               else
-                value12 = (str "")
-              value12
+                (str "")
             seed:
               value14 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
               value14
@@ -303,10 +298,8 @@ def view1 -> ui.Entry
           to:
             (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (ui.lookup s "Player") "length")])
           enabled:
-            mut value28 = (sne (get (ui.lookup s "mini") "track") nullValue)
-            if truthy value28
-              value28 = (gt (get (ui.lookup s "Player") "length") (num 0.0))
-            value28
+            value28 = andThen (sne (get (ui.lookup s "mini") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
+            andThen (sne (get (ui.lookup s "mini") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
           value:
             value29 = if truthy (get (ui.lookup s "miniSeek") "pressed") then (get (ui.lookup s "miniSeek") "dragValue") else (get (ui.lookup s "Player") "position")
             value29

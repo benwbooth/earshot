@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/TrackList.benui
 import ui_component as ui
 import ui_core
@@ -32,9 +33,7 @@ def view1 -> ui.Entry
       fillWidth: true
     track: ui.lookup s "modelData"
     number:
-      mut value1 = (get (ui.lookup s "modelData") "trackNumber")
-      if truthy value1
-        value1 = (lnot (get (ui.lookup s "list") "showCover"))
+      value1 = andThen (get (ui.lookup s "modelData") "trackNumber") (fn () -> Value = (lnot (get (ui.lookup s "list") "showCover")))
       value2 = if truthy value1 then (get (ui.lookup s "modelData") "trackNumber") else (add (ui.lookup s "index") (num 1.0))
       value2
     showCover: get (ui.lookup s "list") "showCover"
@@ -62,9 +61,7 @@ pub def list_shownAtCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] a
       assign context scopeObject locals "i" value7
       value7
     value5 = false
-    mut value8 = (lookup context scopeObject locals "tracks")
-    if not (truthy value8)
-      value8 = (arr [])
+    value8 = orElse (lookup context scopeObject locals "tracks") (fn () -> Value = (arr []))
     if not (truthy (lt (lookup context scopeObject locals "i") (get value8 "length")))
       break
     if truthy (call_method (lookup context scopeObject locals "Player") "allowed" [(get_idx (lookup context scopeObject locals "tracks") (lookup context scopeObject locals "i"))])
@@ -132,10 +129,8 @@ def view2 -> ui.Entry
     spacing: 2.0
     RowLayout
       visible:
-        mut value9 = (get (ui.lookup s "list") "showHeader")
-        if truthy value9
-          value9 = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0))
-        value9
+        value9 = andThen (get (ui.lookup s "list") "showHeader") (fn () -> Value = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0)))
+        andThen (get (ui.lookup s "list") "showHeader") (fn () -> Value = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0)))
       @attached Layout
         fillWidth: true
       @attached Layout
@@ -168,10 +163,8 @@ def view2 -> ui.Entry
         ui.value "letterSpacing" (num 1.0) "font"
       Text
         visible:
-          mut value18 = (get (ui.lookup s "list") "showAlbum")
-          if truthy value18
-            value18 = (gt (get (ui.lookup s "list") "width") (num 640.0))
-          value18
+          value18 = andThen (get (ui.lookup s "list") "showAlbum") (fn () -> Value = (gt (get (ui.lookup s "list") "width") (num 640.0)))
+          andThen (get (ui.lookup s "list") "showAlbum") (fn () -> Value = (gt (get (ui.lookup s "list") "width") (num 640.0)))
         @attached Layout
           fillWidth: true
         @attached Layout
@@ -222,10 +215,8 @@ def view2 -> ui.Entry
           preferredWidth: 32.0
     Rectangle
       visible:
-        mut value31 = (get (ui.lookup s "list") "showHeader")
-        if truthy value31
-          value31 = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0))
-        value31
+        value31 = andThen (get (ui.lookup s "list") "showHeader") (fn () -> Value = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0)))
+        andThen (get (ui.lookup s "list") "showHeader") (fn () -> Value = (gt (get (get (ui.lookup s "list") "shown") "length") (num 0.0)))
       @attached Layout
         fillWidth: true
       @attached Layout

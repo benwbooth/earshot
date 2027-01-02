@@ -1,3 +1,4 @@
+from ui_values import Value, andThen
 ## Generated from ui/IconButton.benui
 import ui_component as ui
 import ui_core
@@ -33,10 +34,8 @@ def view1 -> ui.Entry
     focusPolicy: get (ui.lookup s "Qt") "NoFocus"
     @attached ToolTip
       visible:
-        mut value2 = (sne (ui.lookup s "tip") (str ""))
-        if truthy value2
-          value2 = (ui.lookup s "hovered")
-        value2
+        value2 = andThen (sne (ui.lookup s "tip") (str "")) (fn () -> Value = (ui.lookup s "hovered"))
+        andThen (sne (ui.lookup s "tip") (str "")) (fn () -> Value = (ui.lookup s "hovered"))
     @attached ToolTip
       text: ui.lookup s "tip"
     @attached ToolTip
@@ -46,14 +45,12 @@ def view1 -> ui.Entry
     Rectangle
       radius: div (ui.lookup s "width") (num 2.0)
       color:
-        mut value5 = undefined
         if truthy (get (ui.lookup s "root") "filled")
           value6 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
-          value5 = value6
+          value6
         else
           value7 = if truthy (get (ui.lookup s "root") "hovered") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)]) else (str "transparent")
-          value5 = value7
-        value5
+          value7
       scale:
         value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
         if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
@@ -75,9 +72,8 @@ def view1 -> ui.Entry
         name: get (ui.lookup s "root") "iconName"
         size: get (ui.lookup s "root") "iconSize"
         color:
-          mut value9 = undefined
           if truthy (get (ui.lookup s "root") "filled")
-            value9 = (str "#ffffff")
+            (str "#ffffff")
           else
             mut value10 = undefined
             if truthy (get (ui.lookup s "root") "active")
@@ -85,17 +81,14 @@ def view1 -> ui.Entry
             else
               value11 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "root") "hoverColor") else (get (ui.lookup s "root") "color")
               value10 = value11
-            value9 = value10
-          value9
+            value10
         opacity:
           value12 = if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)
           if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)
       Rectangle
         visible:
-          mut value13 = (get (ui.lookup s "root") "active")
-          if truthy value13
-            value13 = (lnot (get (ui.lookup s "root") "filled"))
-          value13
+          value13 = andThen (get (ui.lookup s "root") "active") (fn () -> Value = (lnot (get (ui.lookup s "root") "filled")))
+          andThen (get (ui.lookup s "root") "active") (fn () -> Value = (lnot (get (ui.lookup s "root") "filled")))
         width: 4.0
         height: 4.0
         radius: 2.0

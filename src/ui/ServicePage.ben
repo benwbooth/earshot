@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/ServicePage.benui
 import ui_component as ui
@@ -87,10 +88,8 @@ def view1 -> ui.Entry
       value4 = if truthy (get (ui.lookup s "modelData") "year") then (add (str " · ") (get (ui.lookup s "modelData") "year")) else (str "")
       (add (get (ui.lookup s "modelData") "artist") value4)
     image:
-      mut value5 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value5)
-        value5 = (get (ui.lookup s "modelData") "cover")
-      value5
+      value5 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     round:
       (seq (get (get (ui.lookup s "section") "modelData") "round") (bool true))
@@ -122,16 +121,12 @@ def view2 -> ui.Entry
     SectionHeader
       title: get (get (ui.lookup s "section") "modelData") "title"
       action:
-        mut value8 = undefined
         if truthy (get (ui.lookup s "section") "open")
-          value8 = (str "SHOW LESS")
+          (str "SHOW LESS")
         else
-          mut value9 = (gt (get (get (get (ui.lookup s "section") "modelData") "albums") "length") (get (ui.lookup s "sectionShelf") "limit"))
-          if not (truthy value9)
-            value9 = (gt (get (get (get (ui.lookup s "section") "modelData") "tracks") "length") (get (ui.lookup s "page") "songs"))
+          value9 = orElse (gt (get (get (get (ui.lookup s "section") "modelData") "albums") "length") (get (ui.lookup s "sectionShelf") "limit")) (fn () -> Value = (gt (get (get (get (ui.lookup s "section") "modelData") "tracks") "length") (get (ui.lookup s "page") "songs")))
           value10 = if truthy value9 then (str "SEE ALL") else (str "")
-          value8 = value10
-        value8
+          value10
       ui.on "actionClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         value11 = if truthy (get (lookup context scopeObject locals "section") "open") then (str "") else (get (get (lookup context scopeObject locals "section") "modelData") "id")
@@ -164,10 +159,8 @@ def view2 -> ui.Entry
         @readonly pause: bool = (bool false)
         ui.bind "pause" fn (context:i64, scopeObject:i64) -> ui.Value
           locals = rootScope
-          mut value14 = (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (lookup context scopeObject locals "section") "context"), (get (get (lookup context scopeObject locals "section") "modelData") "tracks")])
-          if truthy value14
-            value14 = (get (lookup context scopeObject locals "Player") "busy")
-          value14
+          value14 = andThen (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (lookup context scopeObject locals "section") "context"), (get (get (lookup context scopeObject locals "section") "modelData") "tracks")]) (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
+          andThen (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (lookup context scopeObject locals "section") "context"), (get (get (lookup context scopeObject locals "section") "modelData") "tracks")]) (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
         filled: true
         iconName:
           value15 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
@@ -228,10 +221,8 @@ def view4 -> ui.Entry
       value19 = if truthy (get (ui.lookup s "modelData") "year") then (add (str " · ") (get (ui.lookup s "modelData") "year")) else (str "")
       (add (get (ui.lookup s "modelData") "artist") value19)
     image:
-      mut value20 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value20)
-        value20 = (get (ui.lookup s "modelData") "cover")
-      value20
+      value20 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     albumId: get (ui.lookup s "modelData") "id"
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
@@ -349,13 +340,9 @@ def view5 -> ui.Entry
       ui.reference "vertical" 1
     ui.on "tagChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value29 = (sne (lookup context scopeObject locals "tag") (str ""))
+      value29 = andThen (sne (lookup context scopeObject locals "tag") (str "")) (fn () -> Value = (sne (lookup context scopeObject locals "tag") (lookup context scopeObject locals "_loadedTag")))
       if truthy value29
-        value29 = (sne (lookup context scopeObject locals "tag") (lookup context scopeObject locals "_loadedTag"))
-      if truthy value29
-        mut value30 = (lookup context scopeObject locals "tagLabel")
-        if not (truthy value30)
-          value30 = (lookup context scopeObject locals "tag")
+        value30 = orElse (lookup context scopeObject locals "tagLabel") (fn () -> Value = (lookup context scopeObject locals "tag"))
         invoke context scopeObject locals "show" [(lookup context scopeObject locals "tag"), value30]
       undefined
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -466,9 +453,7 @@ def view5 -> ui.Entry
         loading: get (ui.lookup s "page") "loading"
         error: get (ui.lookup s "page") "error"
         empty:
-          mut value40 = (get (ui.lookup s "page") "found")
-          if truthy value40
-            value40 = (seq (add (get (get (get (ui.lookup s "page") "found") "albums") "length") (get (get (get (ui.lookup s "page") "found") "tracks") "length")) (num 0.0))
+          value40 = andThen (get (ui.lookup s "page") "found") (fn () -> Value = (seq (add (get (get (get (ui.lookup s "page") "found") "albums") "length") (get (get (get (ui.lookup s "page") "found") "tracks") "length")) (num 0.0)))
           value41 = if truthy value40 then (add (add (add (add (str "Nothing on ") (get (get (ui.lookup s "page") "info") "name")) (str " for \"")) (get (ui.lookup s "page") "tagLabel")) (str "\".")) else (str "")
           value41
         emptyIcon: "tag"
@@ -479,10 +464,8 @@ def view5 -> ui.Entry
       HorizontalShelf
         @id shelf
         visible:
-          mut value42 = (lnot (lnot (get (ui.lookup s "page") "found")))
-          if truthy value42
-            value42 = (gt (get (get (get (ui.lookup s "page") "found") "albums") "length") (num 0.0))
-          value42
+          value42 = andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "albums") "length") (num 0.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "albums") "length") (num 0.0)))
         Repeater
           model:
             value43 = if truthy (get (ui.lookup s "page") "found") then (get (get (ui.lookup s "page") "found") "albums") else (arr [])
@@ -490,18 +473,14 @@ def view5 -> ui.Entry
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate2
       RowLayout
         visible:
-          mut value44 = (lnot (lnot (get (ui.lookup s "page") "found")))
-          if truthy value44
-            value44 = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0))
-          value44
+          value44 = andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0)))
         spacing: 14.0
         IconButton
           @readonly pause: bool = (bool false)
           pause:
-            mut value45 = (call_method (ui.lookup s "Player") "playingFrom" [(add (add (get (get (ui.lookup s "page") "info") "name") (str ": ")) (get (ui.lookup s "page") "tagLabel")), (call_method (ui.lookup s "page") "firstTracks" [])])
-            if truthy value45
-              value45 = (get (ui.lookup s "Player") "busy")
-            value45
+            value45 = andThen (call_method (ui.lookup s "Player") "playingFrom" [(add (add (get (get (ui.lookup s "page") "info") "name") (str ": ")) (get (ui.lookup s "page") "tagLabel")), (call_method (ui.lookup s "page") "firstTracks" [])]) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
+            andThen (call_method (ui.lookup s "Player") "playingFrom" [(add (add (get (get (ui.lookup s "page") "info") "name") (str ": ")) (get (ui.lookup s "page") "tagLabel")), (call_method (ui.lookup s "page") "firstTracks" [])]) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
             value46 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
@@ -523,10 +502,8 @@ def view5 -> ui.Entry
             undefined
       TrackList
         visible:
-          mut value48 = (lnot (lnot (get (ui.lookup s "page") "found")))
-          if truthy value48
-            value48 = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0))
-          value48
+          value48 = andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0)))
+          andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "tracks") "length") (num 0.0)))
         @attached Layout
           fillWidth: true
         tracks:

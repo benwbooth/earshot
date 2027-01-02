@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/BandcampTagPage.benui
 import ui_component as ui
@@ -35,12 +36,8 @@ pub def page_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arg
 
 pub def loadMore context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value1 = (seq (lookup context scopeObject locals "next") (str ""))
-  if not (truthy value1)
-    value1 = (lookup context scopeObject locals "loading")
-  mut value0 = value1
-  if not (truthy value0)
-    value0 = (lookup context scopeObject locals "loadingMore")
+  value1 = orElse (seq (lookup context scopeObject locals "next") (str "")) (fn () -> Value = (lookup context scopeObject locals "loading"))
+  value0 = orElse (value1) (fn () -> Value = (lookup context scopeObject locals "loadingMore"))
   if truthy value0
     return undefined
   assign context scopeObject locals "loadingMore" (bool true)
@@ -84,9 +81,7 @@ def view1 -> ui.Entry
       (seq (get (ui.lookup s "page") "slice") (get_idx (ui.lookup s "modelData") (num 0.0)))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value4 = (seq (get (lookup context scopeObject locals "page") "slice") (get_idx (lookup context scopeObject locals "modelData") (num 0.0)))
-      if truthy value4
-        value4 = (seq (get_idx (lookup context scopeObject locals "modelData") (num 0.0)) (str "rand"))
+      value4 = andThen (seq (get (lookup context scopeObject locals "page") "slice") (get_idx (lookup context scopeObject locals "modelData") (num 0.0))) (fn () -> Value = (seq (get_idx (lookup context scopeObject locals "modelData") (num 0.0)) (str "rand")))
       if truthy value4
         call_method (lookup context scopeObject locals "page") "load" []
       set (lookup context scopeObject locals "page") "slice" (get_idx (lookup context scopeObject locals "modelData") (num 0.0))
@@ -104,10 +99,8 @@ def view2 -> ui.Entry
       value5 = if truthy (get (ui.lookup s "modelData") "location") then (add (str " · ") (get (ui.lookup s "modelData") "location")) else (str "")
       (add (get (ui.lookup s "modelData") "artist") value5)
     image:
-      mut value6 = (get (ui.lookup s "modelData") "coverBig")
-      if not (truthy value6)
-        value6 = (get (ui.lookup s "modelData") "cover")
-      value6
+      value6 = orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
+      orElse (get (ui.lookup s "modelData") "coverBig") (fn () -> Value = (get (ui.lookup s "modelData") "cover"))
     seed: get (ui.lookup s "modelData") "id"
     albumId: get (ui.lookup s "modelData") "id"
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "album" [(get (ui.lookup s "modelData") "id")]))
@@ -170,16 +163,12 @@ def view3 -> ui.Entry
     error: ""
     request: neg (num 1.0)
     tag:
-      mut value9 = (get (ui.lookup s "args") "tag")
-      if not (truthy value9)
-        value9 = (get (ui.lookup s "args") "id")
+      value9 = orElse (get (ui.lookup s "args") "tag") (fn () -> Value = (get (ui.lookup s "args") "id"))
       value8 = orDefault value9 (str "")
       value8
     label:
-      mut value10 = (get (ui.lookup s "args") "label")
-      if not (truthy value10)
-        value10 = (ui.lookup s "tag")
-      value10
+      value10 = orElse (get (ui.lookup s "args") "label") (fn () -> Value = (ui.lookup s "tag"))
+      orElse (get (ui.lookup s "args") "label") (fn () -> Value = (ui.lookup s "tag"))
     ui.bind "related" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       value11 = if truthy (get (lookup context scopeObject locals "Api") "bandcampTags") then (call_method (get (get (lookup context scopeObject locals "Api") "bandcampTags") "subgenres") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "parent") (lookup context scopeObject locals "tag"))))]) else (arr [])
@@ -255,12 +244,8 @@ def view3 -> ui.Entry
         loading: get (ui.lookup s "page") "loading"
         error: get (ui.lookup s "page") "error"
         empty:
-          mut value15 = (lnot (get (ui.lookup s "page") "loading"))
-          if truthy value15
-            value15 = (seq (get (ui.lookup s "page") "error") (str ""))
-          mut value14 = value15
-          if truthy value14
-            value14 = (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0))
+          value15 = andThen (lnot (get (ui.lookup s "page") "loading")) (fn () -> Value = (seq (get (ui.lookup s "page") "error") (str "")))
+          value14 = andThen (value15) (fn () -> Value = (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0)))
           value16 = if truthy value14 then (add (add (str "Bandcamp has no albums tagged \"") (get (ui.lookup s "page") "label")) (str "\".")) else (str "")
           value16
         emptyIcon: "tag"

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/TrackRow.benui
 import ui_component as ui
@@ -24,10 +25,8 @@ pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
 
 pub def Text_font_underline context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value43 = (get (lookup context scopeObject locals "artistMouse") "containsMouse")
-  if truthy value43
-    value43 = (lnot (lnot (get (get (lookup context scopeObject locals "row") "track") "artistId")))
-  value43
+  value43 = andThen (get (lookup context scopeObject locals "artistMouse") "containsMouse") (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "row") "track") "artistId"))))
+  andThen (get (lookup context scopeObject locals "artistMouse") "containsMouse") (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "row") "track") "artistId"))))
 
 pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -76,13 +75,9 @@ def view1 -> ui.Entry
     showNumber: true
     showPlayed: false
     isCurrent:
-      mut value1 = (sne (get (ui.lookup s "Player") "current") nullValue)
-      if truthy value1
-        value1 = (sne (ui.lookup s "track") undefined)
-      mut value0 = value1
-      if truthy value0
-        value0 = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "track") "key"))
-      value0
+      value1 = andThen (sne (get (ui.lookup s "Player") "current") nullValue) (fn () -> Value = (sne (ui.lookup s "track") undefined))
+      value0 = andThen (value1) (fn () -> Value = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "track") "key")))
+      andThen (value1) (fn () -> Value = (seq (get (get (ui.lookup s "Player") "current") "key") (get (ui.lookup s "track") "key")))
     sameCopy:
       mut value2 = (ui.lookup s "isCurrent")
       if truthy value2
@@ -131,10 +126,8 @@ def view1 -> ui.Entry
         Text
           anchors.centerIn: ui.lookup s "parent"
           visible:
-            mut value9 = (lnot (get (ui.lookup s "hover") "hovered"))
-            if truthy value9
-              value9 = (lnot (get (ui.lookup s "row") "isCurrent"))
-            value9
+            value9 = andThen (lnot (get (ui.lookup s "hover") "hovered")) (fn () -> Value = (lnot (get (ui.lookup s "row") "isCurrent")))
+            andThen (lnot (get (ui.lookup s "hover") "hovered")) (fn () -> Value = (lnot (get (ui.lookup s "row") "isCurrent")))
           text: get (ui.lookup s "row") "number"
           color: get (ui.lookup s "Theme") "textMuted"
           font.pixelSize: get (ui.lookup s "Theme") "fontBody"
@@ -142,17 +135,10 @@ def view1 -> ui.Entry
         Icon
           anchors.centerIn: ui.lookup s "parent"
           visible:
-            mut value11 = (get (ui.lookup s "hover") "hovered")
-            if not (truthy value11)
-              mut value12 = (get (ui.lookup s "row") "isCurrent")
-              if truthy value12
-                value12 = (lnot (get (ui.lookup s "Player") "playing"))
-              value11 = value12
-            value11
+            value11 = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (lnot (get (ui.lookup s "Player") "playing"))))
+            orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (lnot (get (ui.lookup s "Player") "playing"))))
           name:
-            mut value13 = (get (ui.lookup s "row") "isCurrent")
-            if truthy value13
-              value13 = (get (ui.lookup s "Player") "playing")
+            value13 = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "playing"))
             value14 = if truthy value13 then (str "pause") else (str "play")
             value14
           size: 16.0
@@ -162,13 +148,9 @@ def view1 -> ui.Entry
         Waveform
           anchors.centerIn: ui.lookup s "parent"
           visible:
-            mut value17 = (get (ui.lookup s "row") "isCurrent")
-            if truthy value17
-              value17 = (get (ui.lookup s "Player") "playing")
-            mut value16 = value17
-            if truthy value16
-              value16 = (lnot (get (ui.lookup s "hover") "hovered"))
-            value16
+            value17 = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "playing"))
+            value16 = andThen (value17) (fn () -> Value = (lnot (get (ui.lookup s "hover") "hovered")))
+            andThen (value17) (fn () -> Value = (lnot (get (ui.lookup s "hover") "hovered")))
           height: 14.0
           barWidth: 2.5
           gap: 1.5
@@ -206,19 +188,12 @@ def view1 -> ui.Entry
           color:
             (call_method (ui.lookup s "Qt") "rgba" [(num 0.0), (num 0.0), (num 0.0), (num 0.45)])
           visible:
-            mut value24 = (lnot (get (ui.lookup s "row") "showNumber"))
-            if truthy value24
-              mut value25 = (get (ui.lookup s "hover") "hovered")
-              if not (truthy value25)
-                value25 = (get (ui.lookup s "row") "isCurrent")
-              value24 = value25
-            value24
+            value24 = andThen (lnot (get (ui.lookup s "row") "showNumber")) (fn () -> Value = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "row") "isCurrent")))
+            andThen (lnot (get (ui.lookup s "row") "showNumber")) (fn () -> Value = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "row") "isCurrent")))
           Icon
             anchors.centerIn: ui.lookup s "parent"
             name:
-              mut value26 = (get (ui.lookup s "row") "isCurrent")
-              if truthy value26
-                value26 = (get (ui.lookup s "Player") "playing")
+              value26 = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "playing"))
               value27 = if truthy value26 then (str "pause") else (str "play")
               value27
             size: 16.0
@@ -292,9 +267,7 @@ def view1 -> ui.Entry
               value40 = if truthy (get (get (ui.lookup s "row") "track") "tags") then (add (str "  ·  ") (get (get (ui.lookup s "row") "track") "tags")) else (str "")
               (add (add (get (get (ui.lookup s "row") "track") "artist") value39) value40)
             color:
-              mut value41 = (get (ui.lookup s "artistMouse") "containsMouse")
-              if truthy value41
-                value41 = (get (get (ui.lookup s "row") "track") "artistId")
+              value41 = andThen (get (ui.lookup s "artistMouse") "containsMouse") (fn () -> Value = (get (get (ui.lookup s "row") "track") "artistId"))
               value42 = if truthy value41 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
               value42
             ui.bind "pixelSize" Text_font_pixelSize2 "font"
@@ -310,10 +283,8 @@ def view1 -> ui.Entry
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "artist" [(get (get (ui.lookup s "row") "track") "artistId")]))
       Text
         visible:
-          mut value44 = (get (ui.lookup s "row") "showAlbum")
-          if truthy value44
-            value44 = (gt (get (ui.lookup s "row") "width") (num 640.0))
-          value44
+          value44 = andThen (get (ui.lookup s "row") "showAlbum") (fn () -> Value = (gt (get (ui.lookup s "row") "width") (num 640.0)))
+          andThen (get (ui.lookup s "row") "showAlbum") (fn () -> Value = (gt (get (ui.lookup s "row") "width") (num 640.0)))
         @attached Layout
           fillWidth: true
         @attached Layout
@@ -357,9 +328,7 @@ def view1 -> ui.Entry
           value54 = if truthy (get (ui.lookup s "row") "liked") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
           value54
         opacity:
-          mut value55 = (get (ui.lookup s "row") "liked")
-          if not (truthy value55)
-            value55 = (get (ui.lookup s "hover") "hovered")
+          value55 = orElse (get (ui.lookup s "row") "liked") (fn () -> Value = (get (ui.lookup s "hover") "hovered"))
           value56 = if truthy value55 then (num 1.0) else (num 0.0)
           value56
         tip:

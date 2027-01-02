@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/PlayerBar.benui
 import ui_component as ui
@@ -19,10 +20,8 @@ pub def Marquee_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Marquee_font_underline context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value21 = (get (lookup context scopeObject locals "titleMouse") "containsMouse")
-  if truthy value21
-    value21 = (sne (get (lookup context scopeObject locals "bar") "track") nullValue)
-  value21
+  value21 = andThen (get (lookup context scopeObject locals "titleMouse") "containsMouse") (fn () -> Value = (sne (get (lookup context scopeObject locals "bar") "track") nullValue))
+  andThen (get (lookup context scopeObject locals "titleMouse") "containsMouse") (fn () -> Value = (sne (get (lookup context scopeObject locals "bar") "track") nullValue))
 
 pub def Marquee_font_pixelSize2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -62,13 +61,11 @@ def view1 -> ui.Entry
     @readonly liked: bool = (bool false)
     track: get (ui.lookup s "Player") "current"
     liked:
-      mut value0 = undefined
       if truthy (ui.lookup s "track")
         get (ui.lookup s "Backend") "libraryRevision"
-        value0 = (call_method (ui.lookup s "Backend") "isLiked" [(get (ui.lookup s "track") "key")])
+        (call_method (ui.lookup s "Backend") "isLiked" [(get (ui.lookup s "track") "key")])
       else
-        value0 = (bool false)
-      value0
+        (bool false)
     implicitHeight:
       (call_method (ui.lookup s "Math") "max" [(num 92.0), (add (get (ui.lookup s "songColumn") "implicitHeight") (num 28.0))])
     color: get (ui.lookup s "Theme") "sidebar"
@@ -89,16 +86,12 @@ def view1 -> ui.Entry
       radius: 0.0
       visible: sne (get (ui.lookup s "bar") "track") nullValue
       source:
-        mut value2 = undefined
         if truthy (get (ui.lookup s "bar") "track")
-          mut value4 = (get (get (ui.lookup s "bar") "track") "coverBig")
-          if not (truthy value4)
-            value4 = (get (get (ui.lookup s "bar") "track") "cover")
+          value4 = orElse (get (get (ui.lookup s "bar") "track") "coverBig") (fn () -> Value = (get (get (ui.lookup s "bar") "track") "cover"))
           value3 = orDefault value4 (str "")
-          value2 = value3
+          value3
         else
-          value2 = (str "")
-        value2
+          (str "")
       seed:
         value5 = if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "key") else (str "")
         value5
@@ -107,15 +100,12 @@ def view1 -> ui.Entry
         cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
-          mut value6 = undefined
-          if truthy (get (lookup context scopeObject locals "bar") "track")
-            mut value8 = (get (get (lookup context scopeObject locals "bar") "track") "coverBig")
-            if not (truthy value8)
-              value8 = (get (get (lookup context scopeObject locals "bar") "track") "cover")
+          value6 = if truthy (get (lookup context scopeObject locals "bar") "track")
+            value8 = orElse (get (get (lookup context scopeObject locals "bar") "track") "coverBig") (fn () -> Value = (get (get (lookup context scopeObject locals "bar") "track") "cover"))
             value7 = orDefault value8 (str "")
-            value6 = value7
+            value7
           else
-            value6 = (str "")
+            (str "")
           call_method (lookup context scopeObject locals "Nav") "showArt" [value6]
           undefined
     RowLayout
@@ -139,10 +129,8 @@ def view1 -> ui.Entry
         spacing: 8.0
         Waveform
           shown:
-            mut value14 = (sne (get (ui.lookup s "bar") "track") nullValue)
-            if truthy value14
-              value14 = (get (ui.lookup s "Player") "playing")
-            value14
+            value14 = andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (get (ui.lookup s "Player") "playing"))
+            andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (get (ui.lookup s "Player") "playing"))
           @attached Layout
             preferredHeight: 56.0
           barWidth: 6.0
@@ -170,20 +158,16 @@ def view1 -> ui.Entry
               ui.bind "underline" Marquee_font_underline "font"
               @attached ToolTip
                 visible:
-                  mut value23 = (get (ui.lookup s "titleMouse") "containsMouse")
-                  if truthy value23
-                    value23 = (sne (get (ui.lookup s "bar") "track") nullValue)
-                  value23
+                  value23 = andThen (get (ui.lookup s "titleMouse") "containsMouse") (fn () -> Value = (sne (get (ui.lookup s "bar") "track") nullValue))
+                  andThen (get (ui.lookup s "titleMouse") "containsMouse") (fn () -> Value = (sne (get (ui.lookup s "bar") "track") nullValue))
               @attached ToolTip
                 ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                   locals = rootScope
-                  mut value25 = undefined
                   if truthy (get (lookup context scopeObject locals "bar") "track")
                     value26 = if truthy (sne (get (lookup context scopeObject locals "Player") "context") (str "")) then (add (str "\nGo to ") (get (lookup context scopeObject locals "Player") "context")) else (str "")
-                    value25 = (add (get (get (lookup context scopeObject locals "bar") "track") "title") value26)
+                    (add (get (get (lookup context scopeObject locals "bar") "track") "title") value26)
                   else
-                    value25 = (str "")
-                  value25
+                    (str "")
               @attached ToolTip
                 delay: 600.0
               MouseArea
@@ -204,10 +188,8 @@ def view1 -> ui.Entry
             MouseArea
               anchors.fill: ui.lookup s "parent"
               enabled:
-                mut value30 = (sne (get (ui.lookup s "bar") "track") nullValue)
-                if truthy value30
-                  value30 = (lnot (lnot (get (get (ui.lookup s "bar") "track") "artistId")))
-                value30
+                value30 = andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "bar") "track") "artistId"))))
+                andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (lnot (lnot (get (get (ui.lookup s "bar") "track") "artistId"))))
               cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Nav") "artist" [(get (get (ui.lookup s "bar") "track") "artistId")]))
           Marquee
@@ -215,10 +197,8 @@ def view1 -> ui.Entry
               fillWidth: true
             ui.bind "visible" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
-              mut value32 = (sne (get (lookup context scopeObject locals "Player") "context") (str ""))
-              if truthy value32
-                value32 = (sne (get (lookup context scopeObject locals "bar") "track") nullValue)
-              value32
+              value32 = andThen (sne (get (lookup context scopeObject locals "Player") "context") (str "")) (fn () -> Value = (sne (get (lookup context scopeObject locals "bar") "track") nullValue))
+              andThen (sne (get (lookup context scopeObject locals "Player") "context") (str "")) (fn () -> Value = (sne (get (lookup context scopeObject locals "bar") "track") nullValue))
             ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
               locals = rootScope
               (add (str "From ") (get (lookup context scopeObject locals "Player") "context"))
@@ -248,10 +228,8 @@ def view1 -> ui.Entry
           page:
             (call_method (ui.lookup s "Api") "songPage" [(get (ui.lookup s "bar") "track")])
           visible:
-            mut value37 = (sne (get (ui.lookup s "bar") "track") nullValue)
-            if truthy value37
-              value37 = (sne (ui.lookup s "page") (str ""))
-            value37
+            value37 = andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (sne (ui.lookup s "page") (str "")))
+            andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (sne (ui.lookup s "page") (str "")))
           iconName: "external"
           iconSize: 17.0
           tip:
@@ -313,13 +291,11 @@ def view1 -> ui.Entry
                   value46 = if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
                   value46
                 scale:
-                  mut value47 = undefined
                   if truthy (get (ui.lookup s "playButton") "pressed")
-                    value47 = (num 0.94)
+                    (num 0.94)
                   else
                     value48 = if truthy (get (ui.lookup s "playButton") "hovered") then (num 1.06) else (num 1.0)
-                    value47 = value48
-                  value47
+                    value48
                 Behavior
                   ui.reference "animation" 24
                   NumberAnimation
@@ -389,10 +365,8 @@ def view1 -> ui.Entry
             to:
               (call_method (ui.lookup s "Math") "max" [(num 1.0), (get (ui.lookup s "Player") "length")])
             enabled:
-              mut value59 = (sne (get (ui.lookup s "bar") "track") nullValue)
-              if truthy value59
-                value59 = (gt (get (ui.lookup s "Player") "length") (num 0.0))
-              value59
+              value59 = andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
+              andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
             value:
               value60 = if truthy (get (ui.lookup s "seek") "pressed") then (get (ui.lookup s "seek") "dragValue") else (get (ui.lookup s "Player") "position")
               value60
@@ -417,10 +391,8 @@ def view1 -> ui.Entry
           @attached Layout
             alignment: get (ui.lookup s "Qt") "AlignHCenter"
           visible:
-            mut value65 = (sne (get (ui.lookup s "Player") "error") (str ""))
-            if truthy value65
-              value65 = (lnot (get (ui.lookup s "Player") "loading"))
-            value65
+            value65 = andThen (sne (get (ui.lookup s "Player") "error") (str "")) (fn () -> Value = (lnot (get (ui.lookup s "Player") "loading")))
+            andThen (sne (get (ui.lookup s "Player") "error") (str "")) (fn () -> Value = (lnot (get (ui.lookup s "Player") "loading")))
           text: get (ui.lookup s "Player") "error"
           color: get (ui.lookup s "Theme") "danger"
           ui.bind "pixelSize" Text_font_pixelSize3 "font"
@@ -454,9 +426,7 @@ def view1 -> ui.Entry
             undefined
         IconButton
           iconName:
-            mut value71 = (get (ui.lookup s "Player") "muted")
-            if not (truthy value71)
-              value71 = (seq (get (ui.lookup s "Player") "volume") (num 0.0))
+            value71 = orElse (get (ui.lookup s "Player") "muted") (fn () -> Value = (seq (get (ui.lookup s "Player") "volume") (num 0.0)))
             value72 = if truthy value71 then (str "volume-mute") else (str "volume")
             value72
           iconSize: 18.0

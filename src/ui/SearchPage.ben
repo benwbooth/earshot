@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/SearchPage.benui
 import ui_component as ui
@@ -16,10 +17,8 @@ pub def AlbumCard_value_subtitle context:i64 scopeObject:i64 -> Value
 
 pub def AlbumCard_value_image context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value0 = (get (lookup context scopeObject locals "modelData") "coverBig")
-  if not (truthy value0)
-    value0 = (get (lookup context scopeObject locals "modelData") "cover")
-  value0
+  value0 = orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
+  orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
 
 pub def AlbumCard_playClicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -43,19 +42,9 @@ def view1 -> ui.Entry
 
 pub def SectionHeader_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value3 = (sne (get (get (lookup context scopeObject locals "section") "host") "query") (str ""))
-  if truthy value3
-    value3 = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab")
-  mut value2 = value3
-  if truthy value2
-    mut value4 = (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading")
-    if not (truthy value4)
-      mut value5 = (get (get (lookup context scopeObject locals "section") "host") "ytAlbums")
-      if truthy value5
-        value5 = (gt (get (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") "length") (num 0.0))
-      value4 = value5
-    value2 = value4
-  value2
+  value3 = andThen (sne (get (get (lookup context scopeObject locals "section") "host") "query") (str "")) (fn () -> Value = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab"))
+  value2 = andThen (value3) (fn () -> Value = orElse (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading") (fn () -> Value = andThen (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") "length") (num 0.0)))))
+  andThen (value3) (fn () -> Value = orElse (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading") (fn () -> Value = andThen (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") "length") (num 0.0)))))
 
 pub def SectionHeader_value_action context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -64,51 +53,37 @@ pub def SectionHeader_value_action context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value7 = (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading")
-  if truthy value7
-    value7 = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab")
-  value7
+  value7 = andThen (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading") (fn () -> Value = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab"))
+  andThen (get (get (lookup context scopeObject locals "section") "host") "ytAlbumsLoading") (fn () -> Value = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab"))
 
 pub def ytShelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value8 = (get (get (lookup context scopeObject locals "section") "host") "youtubeTab")
-  if truthy value8
-    value8 = (lnot (lnot (get (get (lookup context scopeObject locals "section") "host") "ytAlbums")))
-  value8
+  value8 = andThen (get (get (lookup context scopeObject locals "section") "host") "youtubeTab") (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "section") "host") "ytAlbums"))))
+  andThen (get (get (lookup context scopeObject locals "section") "host") "youtubeTab") (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "section") "host") "ytAlbums"))))
 
 pub def ytShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value9 = undefined
   if truthy (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all"))
     value10 = if truthy (get (get (lookup context scopeObject locals "section") "host") "youtubeFirst") then (num 2.0) else (num 1.0)
-    value9 = value10
+    value10
   else
-    value9 = (neg (num 1.0))
-  value9
+    (neg (num 1.0))
 
 pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value11 = (get (get (lookup context scopeObject locals "section") "host") "ytAlbums")
-  if not (truthy value11)
-    value11 = (arr [])
+  value11 = orElse (get (get (lookup context scopeObject locals "section") "host") "ytAlbums") (fn () -> Value = (arr []))
   (call_method (lookup context scopeObject locals "ytShelf") "take" [value11])
 
 pub def TrackList_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value13 = (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all"))
-  if truthy value13
-    value13 = (lnot (lnot (get (get (lookup context scopeObject locals "section") "host") "youtube")))
-  mut value12 = value13
-  if truthy value12
-    value12 = (gt (get (get (get (lookup context scopeObject locals "section") "host") "youtube") "length") (num 0.0))
-  value12
+  value13 = andThen (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all")) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "section") "host") "youtube"))))
+  value12 = andThen (value13) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "section") "host") "youtube") "length") (num 0.0)))
+  andThen (value13) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "section") "host") "youtube") "length") (num 0.0)))
 
 pub def TrackList_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value15 = (get (get (lookup context scopeObject locals "section") "host") "youtube")
-  if not (truthy value15)
-    value15 = (arr [])
-  value15
+  value15 = orElse (get (get (lookup context scopeObject locals "section") "host") "youtube") (fn () -> Value = (arr []))
+  orElse (get (get (lookup context scopeObject locals "section") "host") "youtube") (fn () -> Value = (arr []))
 
 pub def TrackList_value_context context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -159,10 +134,8 @@ pub def AlbumCard_value_subtitle2 context:i64 scopeObject:i64 -> Value
 
 pub def AlbumCard_value_image2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value17 = (get (lookup context scopeObject locals "modelData") "coverBig")
-  if not (truthy value17)
-    value17 = (get (lookup context scopeObject locals "modelData") "cover")
-  value17
+  value17 = orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
+  orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
 
 pub def AlbumCard_playClicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -186,21 +159,14 @@ def view3 -> ui.Entry
 
 pub def service_value_shown context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value18 = (sne (get (lookup context scopeObject locals "host") "query") (str ""))
-  if truthy value18
-    mut value19 = (seq (get (lookup context scopeObject locals "host") "tab") (str "all"))
-    if not (truthy value19)
-      value19 = (seq (get (lookup context scopeObject locals "host") "tab") (lookup context scopeObject locals "key"))
-    value18 = value19
-  value18
+  value18 = andThen (sne (get (lookup context scopeObject locals "host") "query") (str "")) (fn () -> Value = orElse (seq (get (lookup context scopeObject locals "host") "tab") (str "all")) (fn () -> Value = (seq (get (lookup context scopeObject locals "host") "tab") (lookup context scopeObject locals "key"))))
+  andThen (sne (get (lookup context scopeObject locals "host") "query") (str "")) (fn () -> Value = orElse (seq (get (lookup context scopeObject locals "host") "tab") (str "all")) (fn () -> Value = (seq (get (lookup context scopeObject locals "host") "tab") (lookup context scopeObject locals "key"))))
 
 pub def service_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
   mut value21 = (lookup context scopeObject locals "shown")
   if truthy value21
-    mut value23 = (lnot (lookup context scopeObject locals "found"))
-    if not (truthy value23)
-      value23 = (sne (lookup context scopeObject locals "failure") (str ""))
+    value23 = orElse (lnot (lookup context scopeObject locals "found")) (fn () -> Value = (sne (lookup context scopeObject locals "failure") (str "")))
     mut value22 = value23
     if not (truthy value22)
       value24 = if truthy (get (lookup context scopeObject locals "found") "albums") then (get (get (lookup context scopeObject locals "found") "albums") "length") else (num 0.0)
@@ -234,13 +200,9 @@ pub def TagChips_value_tags context:i64 scopeObject:i64 -> Value
 
 pub def serviceShelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value31 = (lnot (lnot (get (lookup context scopeObject locals "service") "found")))
-  if truthy value31
-    value31 = (lnot (lnot (get (get (lookup context scopeObject locals "service") "found") "albums")))
-  mut value30 = value31
-  if truthy value30
-    value30 = (gt (get (get (get (lookup context scopeObject locals "service") "found") "albums") "length") (num 0.0))
-  value30
+  value31 = andThen (lnot (lnot (get (lookup context scopeObject locals "service") "found"))) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "service") "found") "albums"))))
+  value30 = andThen (value31) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "service") "found") "albums") "length") (num 0.0)))
+  andThen (value31) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "service") "found") "albums") "length") (num 0.0)))
 
 pub def serviceShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -254,13 +216,9 @@ pub def Repeater_value_model2 context:i64 scopeObject:i64 -> Value
 
 pub def TrackList_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value35 = (lnot (lnot (get (lookup context scopeObject locals "service") "found")))
-  if truthy value35
-    value35 = (lnot (lnot (get (get (lookup context scopeObject locals "service") "found") "tracks")))
-  mut value34 = value35
-  if truthy value34
-    value34 = (gt (get (get (get (lookup context scopeObject locals "service") "found") "tracks") "length") (num 0.0))
-  value34
+  value35 = andThen (lnot (lnot (get (lookup context scopeObject locals "service") "found"))) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "service") "found") "tracks"))))
+  value34 = andThen (value35) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "service") "found") "tracks") "length") (num 0.0)))
+  andThen (value35) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "service") "found") "tracks") "length") (num 0.0)))
 
 pub def TrackList_value_tracks2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -462,15 +420,9 @@ pub def runYoutubeAlbums context:i64 scopeObject:i64 arguments:Array[Value] -> V
 
 pub def loadMoreYoutube context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value47 = (seq (lookup context scopeObject locals "ytNext") (str ""))
-  if not (truthy value47)
-    value47 = (lookup context scopeObject locals "ytMoreLoading")
-  mut value46 = value47
-  if not (truthy value46)
-    value46 = (lookup context scopeObject locals "ytAlbumsLoading")
-  mut value45 = value46
-  if not (truthy value45)
-    value45 = (ge (lookup context scopeObject locals "ytPages") (lookup context scopeObject locals "ytMaxPages"))
+  value47 = orElse (seq (lookup context scopeObject locals "ytNext") (str "")) (fn () -> Value = (lookup context scopeObject locals "ytMoreLoading"))
+  value46 = orElse (value47) (fn () -> Value = (lookup context scopeObject locals "ytAlbumsLoading"))
+  value45 = orElse (value46) (fn () -> Value = (ge (lookup context scopeObject locals "ytPages") (lookup context scopeObject locals "ytMaxPages")))
   if truthy value45
     return undefined
   assign context scopeObject locals "ytMoreLoading" (bool true)
@@ -519,12 +471,8 @@ pub def loadMoreYoutube context:i64 scopeObject:i64 arguments:Array[Value] -> Va
 
 pub def loadMoreIfNearEnd context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value55 = (seq (lookup context scopeObject locals "tab") (str "youtube"))
-  if not (truthy value55)
-    value55 = (seq (lookup context scopeObject locals "tab") (str "albums"))
-  mut value54 = value55
-  if truthy value54
-    value54 = (gt (add (lookup context scopeObject locals "contentY") (lookup context scopeObject locals "height")) (sub (lookup context scopeObject locals "contentHeight") (num 1200.0)))
+  value55 = orElse (seq (lookup context scopeObject locals "tab") (str "youtube")) (fn () -> Value = (seq (lookup context scopeObject locals "tab") (str "albums")))
+  value54 = andThen (value55) (fn () -> Value = (gt (add (lookup context scopeObject locals "contentY") (lookup context scopeObject locals "height")) (sub (lookup context scopeObject locals "contentHeight") (num 1200.0))))
   if truthy value54
     invoke context scopeObject locals "loadMoreYoutube" []
   undefined
@@ -595,10 +543,8 @@ pub def AlbumCard_value_subtitle3 context:i64 scopeObject:i64 -> Value
 
 pub def AlbumCard_value_image3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value60 = (get (lookup context scopeObject locals "modelData") "coverBig")
-  if not (truthy value60)
-    value60 = (get (lookup context scopeObject locals "modelData") "cover")
-  value60
+  value60 = orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
+  orElse (get (lookup context scopeObject locals "modelData") "coverBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "cover"))
 
 pub def AlbumCard_playClicked3 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -622,10 +568,8 @@ def view6 -> ui.Entry
 
 pub def AlbumCard_value_image4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value61 = (get (lookup context scopeObject locals "modelData") "pictureBig")
-  if not (truthy value61)
-    value61 = (get (lookup context scopeObject locals "modelData") "picture")
-  value61
+  value61 = orElse (get (lookup context scopeObject locals "modelData") "pictureBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "picture"))
+  orElse (get (lookup context scopeObject locals "modelData") "pictureBig") (fn () -> Value = (get (lookup context scopeObject locals "modelData") "picture"))
 
 pub def buildAlbumCard_delegate4 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view7
@@ -650,13 +594,9 @@ pub def page_value_args context:i64 scopeObject:i64 -> Value
 
 pub def page_value_youtubeTab context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value64 = (seq (lookup context scopeObject locals "tab") (str "all"))
-  if not (truthy value64)
-    value64 = (seq (lookup context scopeObject locals "tab") (str "albums"))
-  mut value63 = value64
-  if not (truthy value63)
-    value63 = (seq (lookup context scopeObject locals "tab") (str "youtube"))
-  value63
+  value64 = orElse (seq (lookup context scopeObject locals "tab") (str "all")) (fn () -> Value = (seq (lookup context scopeObject locals "tab") (str "albums")))
+  value63 = orElse (value64) (fn () -> Value = (seq (lookup context scopeObject locals "tab") (str "youtube")))
+  orElse (value64) (fn () -> Value = (seq (lookup context scopeObject locals "tab") (str "youtube")))
 
 pub def page_value_contentHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -674,9 +614,7 @@ pub def page_tabChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Va
 
 pub def page_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value67 = (get (lookup context scopeObject locals "args") "query")
-  if not (truthy value67)
-    value67 = (get (lookup context scopeObject locals "Api") "lastSearch")
+  value67 = orElse (get (lookup context scopeObject locals "args") "query") (fn () -> Value = (get (lookup context scopeObject locals "Api") "lastSearch"))
   value66 = orDefault value67 (str "")
   obj_put locals "initial" value66
   set (lookup context scopeObject locals "field") "text" (lookup context scopeObject locals "initial")
@@ -726,91 +664,59 @@ pub def StatusView_value_catalogTab context:i64 scopeObject:i64 -> Value
 
 pub def StatusView_value_loading context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value76 = (lookup context scopeObject locals "catalogTab")
-  if truthy value76
-    value76 = (get (lookup context scopeObject locals "page") "loading")
-  mut value75 = value76
-  if truthy value75
-    value75 = (lnot (get (lookup context scopeObject locals "page") "results"))
-  mut value74 = value75
-  if truthy value74
-    value74 = (lnot (get (lookup context scopeObject locals "page") "ytAlbums"))
-  value74
+  value76 = andThen (lookup context scopeObject locals "catalogTab") (fn () -> Value = (get (lookup context scopeObject locals "page") "loading"))
+  value75 = andThen (value76) (fn () -> Value = (lnot (get (lookup context scopeObject locals "page") "results")))
+  value74 = andThen (value75) (fn () -> Value = (lnot (get (lookup context scopeObject locals "page") "ytAlbums")))
+  andThen (value75) (fn () -> Value = (lnot (get (lookup context scopeObject locals "page") "ytAlbums")))
 
 pub def StatusView_value_error context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value77 = undefined
   if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
-    value77 = (get (lookup context scopeObject locals "page") "youtubeError")
+    (get (lookup context scopeObject locals "page") "youtubeError")
   else
     value78 = if truthy (lookup context scopeObject locals "catalogTab") then (get (lookup context scopeObject locals "page") "error") else (str "")
-    value77 = value78
-  value77
+    value78
 
 pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value79 = undefined
   if truthy (seq (get (lookup context scopeObject locals "page") "query") (str ""))
-    value79 = (str "Search for any song, album or artist. Earshot finds the music on YouTube, Bandcamp and SoundCloud.")
+    (str "Search for any song, album or artist. Earshot finds the music on YouTube, Bandcamp and SoundCloud.")
   else
-    mut value83 = (lookup context scopeObject locals "catalogTab")
-    if truthy value83
-      value83 = (sne (get (lookup context scopeObject locals "page") "tab") (str "all"))
-    mut value82 = value83
-    if truthy value82
-      value82 = (get (lookup context scopeObject locals "page") "results")
-    mut value81 = value82
-    if truthy value81
-      value81 = (seq (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0))
-    mut value80 = value81
-    if truthy value80
-      value80 = (seq (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0))
+    value83 = andThen (lookup context scopeObject locals "catalogTab") (fn () -> Value = (sne (get (lookup context scopeObject locals "page") "tab") (str "all")))
+    value82 = andThen (value83) (fn () -> Value = (get (lookup context scopeObject locals "page") "results"))
+    value81 = andThen (value82) (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0)))
+    value80 = andThen (value81) (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
     value84 = if truthy value80 then (add (add (str "Nothing found for \"") (get (lookup context scopeObject locals "page") "query")) (str "\"")) else (str "")
-    value79 = value84
-  value79
+    value84
 
 pub def StatusView_value_loading2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value85 = (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
-  if truthy value85
-    value85 = (get (lookup context scopeObject locals "page") "ytAlbumsLoading")
-  value85
+  value85 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (get (lookup context scopeObject locals "page") "ytAlbumsLoading"))
+  andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (get (lookup context scopeObject locals "page") "ytAlbumsLoading"))
 
 pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value88 = (seq (get (lookup context scopeObject locals "page") "tab") (str "all"))
-  if truthy value88
-    value88 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  mut value87 = value88
-  if truthy value87
-    value87 = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "tracks")))
-  mut value86 = value87
-  if truthy value86
-    value86 = (gt (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0))
-  value86
+  value88 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  value87 = andThen (value88) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "tracks"))))
+  value86 = andThen (value87) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0)))
+  andThen (value87) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0)))
 
 pub def topResult_value_album context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value95 = (get (lookup context scopeObject locals "page") "results")
-  if truthy value95
-    value95 = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0))
+  value95 = andThen (get (lookup context scopeObject locals "page") "results") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
   value96 = if truthy value95 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "albums") (num 0.0)) else nullValue
   value96
 
 pub def topResult_value_artist context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value97 = (get (lookup context scopeObject locals "page") "results")
-  if truthy value97
-    value97 = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0))
+  value97 = andThen (get (lookup context scopeObject locals "page") "results") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0)))
   value98 = if truthy value97 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "artists") (num 0.0)) else nullValue
   value98
 
 pub def topResult_value_showArtist context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value99 = (sne (lookup context scopeObject locals "artist") nullValue)
-  if truthy value99
-    value99 = (seq (call_method (get (lookup context scopeObject locals "artist") "name") "toLowerCase" []) (call_method (get (lookup context scopeObject locals "page") "query") "toLowerCase" []))
-  value99
+  value99 = andThen (sne (lookup context scopeObject locals "artist") nullValue) (fn () -> Value = (seq (call_method (get (lookup context scopeObject locals "artist") "name") "toLowerCase" []) (call_method (get (lookup context scopeObject locals "page") "query") "toLowerCase" [])))
+  andThen (sne (lookup context scopeObject locals "artist") nullValue) (fn () -> Value = (seq (call_method (get (lookup context scopeObject locals "artist") "name") "toLowerCase" []) (call_method (get (lookup context scopeObject locals "page") "query") "toLowerCase" [])))
 
 pub def topResult_value_implicitHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -823,96 +729,76 @@ pub def topResult_value_color context:i64 scopeObject:i64 -> Value
 
 pub def TapHandler_tapped context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value102 = undefined
-  if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
-    value102 = (call_method (lookup context scopeObject locals "Nav") "artist" [(get (get (lookup context scopeObject locals "topResult") "artist") "id")])
+  value102 = if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
+    (call_method (lookup context scopeObject locals "Nav") "artist" [(get (get (lookup context scopeObject locals "topResult") "artist") "id")])
   else
     value103 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (call_method (lookup context scopeObject locals "Nav") "album" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]) else nullValue
-    value102 = value103
+    value103
   undefined
 
 pub def Cover_value_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value106 = undefined
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
-    value106 = (get (get (lookup context scopeObject locals "topResult") "artist") "picture")
+    (get (get (lookup context scopeObject locals "topResult") "artist") "picture")
   else
     value107 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "cover") else (str "")
-    value106 = value107
-  value106
+    value107
 
 pub def Text_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value111 = undefined
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
-    value111 = (get (get (lookup context scopeObject locals "topResult") "artist") "name")
+    (get (get (lookup context scopeObject locals "topResult") "artist") "name")
   else
     value112 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "title") else (str "")
-    value111 = value112
-  value111
+    value112
 
 pub def Text_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value115 = undefined
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
-    value115 = (str "Artist")
+    (str "Artist")
   else
     value116 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (add (str "Album · ") (get (get (lookup context scopeObject locals "topResult") "album") "artist")) else (str "")
-    value115 = value116
-  value115
+    value116
 
 pub def IconButton_value_artistTracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value117 = (get (lookup context scopeObject locals "topResult") "showArtist")
-  if truthy value117
-    value117 = (get (lookup context scopeObject locals "page") "results")
+  value117 = andThen (get (lookup context scopeObject locals "topResult") "showArtist") (fn () -> Value = (get (lookup context scopeObject locals "page") "results"))
   value118 = if truthy value117 then (call_method (get (get (lookup context scopeObject locals "page") "results") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "artistId") (get (get (lookup context scopeObject locals "topResult") "artist") "id"))))]) else (arr [])
   value118
 
 pub def IconButton_value_playingThis context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value119 = undefined
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
-    value119 = (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (get (lookup context scopeObject locals "topResult") "artist") "name"), (lookup context scopeObject locals "artistTracks")])
+    (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (get (lookup context scopeObject locals "topResult") "artist") "name"), (lookup context scopeObject locals "artistTracks")])
   else
-    mut value120 = (lnot (lnot (get (lookup context scopeObject locals "topResult") "album")))
-    if truthy value120
-      value120 = (call_method (lookup context scopeObject locals "Player") "playingAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id")])
-    value119 = value120
-  value119
+    value120 = andThen (lnot (lnot (get (lookup context scopeObject locals "topResult") "album"))) (fn () -> Value = (call_method (lookup context scopeObject locals "Player") "playingAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]))
+    value120
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value121 = (lookup context scopeObject locals "playingThis")
-  if truthy value121
-    value121 = (get (lookup context scopeObject locals "Player") "busy")
+  value121 = andThen (lookup context scopeObject locals "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
   value122 = if truthy value121 then (str "pause") else (str "play")
   value122
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value123 = (lookup context scopeObject locals "playingThis")
-  if truthy value123
-    value123 = (get (lookup context scopeObject locals "Player") "busy")
+  value123 = andThen (lookup context scopeObject locals "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
   value124 = if truthy value123 then (str "Pause") else (str "Play")
   value124
 
 pub def IconButton_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value125 = (get (lookup context scopeObject locals "topHover") "hovered")
-  if not (truthy value125)
-    value125 = (lookup context scopeObject locals "playingThis")
+  value125 = orElse (get (lookup context scopeObject locals "topHover") "hovered") (fn () -> Value = (lookup context scopeObject locals "playingThis"))
   value126 = if truthy value125 then (num 1.0) else (num 0.0)
   value126
 
 pub def IconButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
-  mut value127 = undefined
-  if truthy (lookup context scopeObject locals "playingThis")
-    value127 = (call_method (lookup context scopeObject locals "Player") "toggle" [])
+  value127 = if truthy (lookup context scopeObject locals "playingThis")
+    (call_method (lookup context scopeObject locals "Player") "toggle" [])
   else
     value128 = if truthy (get (lookup context scopeObject locals "topResult") "showArtist") then (call_method (lookup context scopeObject locals "Player") "playTracks" [(lookup context scopeObject locals "artistTracks"), (num 0.0), (get (get (lookup context scopeObject locals "topResult") "artist") "name")]) else (call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id"), (get (get (lookup context scopeObject locals "topResult") "album") "title")])
-    value127 = value128
+    value128
   undefined
 
 pub def TrackList_value_tracks3 context:i64 scopeObject:i64 -> Value
@@ -926,10 +812,8 @@ pub def TrackList_value_context3 context:i64 scopeObject:i64 -> Value
 
 pub def TrackList_value_visible3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value135 = (seq (get (lookup context scopeObject locals "page") "tab") (str "songs"))
-  if truthy value135
-    value135 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  value135
+  value135 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "songs")) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "songs")) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
 
 pub def TrackList_value_tracks4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -942,19 +826,11 @@ pub def TrackList_value_context4 context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_visible2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value141 = (seq (get (lookup context scopeObject locals "page") "tab") (str "all"))
-  if not (truthy value141)
-    value141 = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums"))
-  mut value140 = value141
-  if truthy value140
-    value140 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  mut value139 = value140
-  if truthy value139
-    value139 = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "albums")))
-  mut value138 = value139
-  if truthy value138
-    value138 = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0))
-  value138
+  value141 = orElse (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums")))
+  value140 = andThen (value141) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  value139 = andThen (value140) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "albums"))))
+  value138 = andThen (value139) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
+  andThen (value139) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
 
 pub def SectionHeader_value_title2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -968,13 +844,9 @@ pub def SectionHeader_value_action3 context:i64 scopeObject:i64 -> Value
 
 pub def albumShelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value145 = (seq (get (lookup context scopeObject locals "page") "tab") (str "all"))
-  if not (truthy value145)
-    value145 = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums"))
-  mut value144 = value145
-  if truthy value144
-    value144 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  value144
+  value145 = orElse (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums")))
+  value144 = andThen (value145) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  andThen (value145) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
 
 pub def albumShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -988,26 +860,16 @@ pub def Repeater_value_model4 context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_visible3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value150 = (seq (get (lookup context scopeObject locals "page") "tab") (str "all"))
-  if truthy value150
-    value150 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  mut value149 = value150
-  if truthy value149
-    value149 = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "artists")))
-  mut value148 = value149
-  if truthy value148
-    value148 = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0))
-  value148
+  value150 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  value149 = andThen (value150) (fn () -> Value = (lnot (lnot (get (get (lookup context scopeObject locals "page") "results") "artists"))))
+  value148 = andThen (value149) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0)))
+  andThen (value149) (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0)))
 
 pub def artistShelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value152 = (seq (get (lookup context scopeObject locals "page") "tab") (str "all"))
-  if not (truthy value152)
-    value152 = (seq (get (lookup context scopeObject locals "page") "tab") (str "artists"))
-  mut value151 = value152
-  if truthy value151
-    value151 = (lnot (lnot (get (lookup context scopeObject locals "page") "results")))
-  value151
+  value152 = orElse (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "tab") (str "artists")))
+  value151 = andThen (value152) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
+  andThen (value152) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "page") "results"))))
 
 pub def artistShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1021,24 +883,18 @@ pub def Repeater_value_model5 context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_visible3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value155 = (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
-  if truthy value155
-    value155 = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue)
-  value155
+  value155 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue))
+  andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue))
 
 pub def TrackList_value_visible4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value157 = (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
-  if truthy value157
-    value157 = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue)
-  value157
+  value157 = andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue))
+  andThen (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (sne (get (lookup context scopeObject locals "page") "youtube") nullValue))
 
 pub def TrackList_value_tracks5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value159 = (get (lookup context scopeObject locals "page") "youtube")
-  if not (truthy value159)
-    value159 = (arr [])
-  value159
+  value159 = orElse (get (lookup context scopeObject locals "page") "youtube") (fn () -> Value = (arr []))
+  orElse (get (lookup context scopeObject locals "page") "youtube") (fn () -> Value = (arr []))
 
 pub def TrackList_value_context5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1046,19 +902,13 @@ pub def TrackList_value_context5 context:i64 scopeObject:i64 -> Value
 
 pub def Text_value_visible4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value161 = (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
-  if not (truthy value161)
-    value161 = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums"))
-  mut value160 = value161
-  if truthy value160
-    value160 = (get (lookup context scopeObject locals "page") "ytMoreLoading")
-  value160
+  value161 = orElse (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube")) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "tab") (str "albums")))
+  value160 = andThen (value161) (fn () -> Value = (get (lookup context scopeObject locals "page") "ytMoreLoading"))
+  andThen (value161) (fn () -> Value = (get (lookup context scopeObject locals "page") "ytMoreLoading"))
 
 pub def SearchPage_ServiceSection_value_tags context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value162 = (get (lookup context scopeObject locals "page") "bandcamp")
-  if truthy value162
-    value162 = (get (get (lookup context scopeObject locals "page") "bandcamp") "tags")
+  value162 = andThen (get (lookup context scopeObject locals "page") "bandcamp") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "bandcamp") "tags"))
   value163 = if truthy value162 then (get (get (lookup context scopeObject locals "page") "bandcamp") "tags") else (arr [])
   value163
 

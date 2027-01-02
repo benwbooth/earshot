@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/HorizontalShelf.benui
 import ui_component as ui
 import ui_core
@@ -10,9 +11,7 @@ from ui_values import mul, gt
 pub def take context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "list" (arg arguments 0)
-  mut value0 = (lookup context scopeObject locals "list")
-  if not (truthy value0)
-    value0 = (arr [])
+  value0 = orElse (lookup context scopeObject locals "list") (fn () -> Value = (arr []))
   return (call_method value0 "slice" [(num 0.0), (lookup context scopeObject locals "limit")])
   undefined
 
@@ -39,19 +38,15 @@ def view1 -> ui.Entry
     maxRows: neg (num 1.0)
     albums: true
     listMode:
-      mut value1 = (ui.lookup s "albums")
-      if truthy value1
-        value1 = (get (ui.lookup s "Api") "albumList")
-      value1
+      value1 = andThen (ui.lookup s "albums") (fn () -> Value = (get (ui.lookup s "Api") "albumList"))
+      andThen (ui.lookup s "albums") (fn () -> Value = (get (ui.lookup s "Api") "albumList"))
     gridColumns:
       (call_method (ui.lookup s "Math") "max" [(num 1.0), (call_method (ui.lookup s "Math") "floor" [(div (add (ui.lookup s "width") (ui.lookup s "spacing")) (add (ui.lookup s "minCardWidth") (ui.lookup s "spacing")))])])
     fitColumns:
-      mut value2 = undefined
       if truthy (ui.lookup s "listMode")
-        value2 = (call_method (ui.lookup s "Math") "max" [(num 1.0), (call_method (ui.lookup s "Math") "floor" [(div (add (ui.lookup s "width") (ui.lookup s "spacing")) (add (ui.lookup s "minRowWidth") (ui.lookup s "spacing")))])])
+        (call_method (ui.lookup s "Math") "max" [(num 1.0), (call_method (ui.lookup s "Math") "floor" [(div (add (ui.lookup s "width") (ui.lookup s "spacing")) (add (ui.lookup s "minRowWidth") (ui.lookup s "spacing")))])])
       else
-        value2 = (ui.lookup s "gridColumns")
-      value2
+        (ui.lookup s "gridColumns")
     cardWidth:
       (div (sub (ui.lookup s "width") (mul (sub (ui.lookup s "fitColumns") (num 1.0)) (ui.lookup s "spacing"))) (ui.lookup s "fitColumns"))
     limit:

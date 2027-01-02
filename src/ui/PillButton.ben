@@ -1,3 +1,4 @@
+from ui_values import orElse
 ## Generated from ui/PillButton.benui
 import ui_component as ui
 import ui_core
@@ -8,9 +9,7 @@ from ui_values import bool, div, undefined, sne, lnot, set, neg
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value6 = (get (lookup context scopeObject locals "root") "primary")
-  if not (truthy value6)
-    value6 = (get (lookup context scopeObject locals "root") "checkedStyle")
+  value6 = orElse (get (lookup context scopeObject locals "root") "primary") (fn () -> Value = (get (lookup context scopeObject locals "root") "checkedStyle"))
   value7 = if truthy value6 then (str "transparent") else (get (lookup context scopeObject locals "Theme") "border")
   value7
 
@@ -46,10 +45,9 @@ def view1 -> ui.Entry
     Rectangle
       radius: div (ui.lookup s "height") (num 2.0)
       color:
-        mut value2 = undefined
         if truthy (get (ui.lookup s "root") "primary")
           value3 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
-          value2 = value3
+          value3
         else
           mut value4 = undefined
           if truthy (get (ui.lookup s "root") "checkedStyle")
@@ -57,8 +55,7 @@ def view1 -> ui.Entry
           else
             value5 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (get (ui.lookup s "Theme") "surfaceRaised")
             value4 = value5
-          value2 = value4
-        value2
+          value4
       ui.bind "color" Rectangle_border_color "border"
       scale:
         value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.97) else (num 1.0)
@@ -128,13 +125,11 @@ def view1 -> ui.Entry
         Text
           text: get (ui.lookup s "root") "text"
           color:
-            mut value11 = undefined
             if truthy (get (ui.lookup s "root") "checkedStyle")
-              value11 = (get (ui.lookup s "Theme") "background")
+              (get (ui.lookup s "Theme") "background")
             else
               value12 = if truthy (get (ui.lookup s "root") "primary") then (str "#ffffff") else (get (ui.lookup s "Theme") "text")
-              value11 = value12
-            value11
+              value12
           ui.bind "pixelSize" Text_font_pixelSize "font"
           font.weight: get (ui.lookup s "Font") "DemiBold"
 

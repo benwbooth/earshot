@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 ## Generated from ui/Theme.benui
 import ui_component as ui
@@ -37,12 +38,7 @@ pub def longDuration context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def icon context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "name" (arg arguments 0)
-  mut value4 = (lookup context scopeObject locals "name")
-  if truthy value4
-    mut value5 = (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "-symbolic")]) (num 0.0))
-    if not (truthy value5)
-      value5 = (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "|")]) (num 0.0))
-    value4 = value5
+  value4 = andThen (lookup context scopeObject locals "name") (fn () -> Value = orElse (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "-symbolic")]) (num 0.0)) (fn () -> Value = (ge (call_method (lookup context scopeObject locals "name") "indexOf" [(str "|")]) (num 0.0))))
   if truthy value4
     return (add (str "image://icon/") (lookup context scopeObject locals "name"))
   return (add (add (str "qrc:/Earshot/icons/") (lookup context scopeObject locals "name")) (str ".svg"))

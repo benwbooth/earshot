@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 ## Generated from ui/SeekSlider.benui
 import ui_component as ui
 import ui_core
@@ -33,9 +34,7 @@ def view1 -> ui.Entry
         (sub (add (get (ui.lookup s "slider") "topPadding") (div (get (ui.lookup s "slider") "availableHeight") (num 2.0))) (div (ui.lookup s "height") (num 2.0)))
       width: get (ui.lookup s "slider") "availableWidth"
       height:
-        mut value0 = (get (ui.lookup s "slider") "hovered")
-        if not (truthy value0)
-          value0 = (get (ui.lookup s "slider") "pressed")
+        value0 = orElse (get (ui.lookup s "slider") "hovered") (fn () -> Value = (get (ui.lookup s "slider") "pressed"))
         value1 = if truthy value0 then (num 6.0) else (num 4.0)
         if truthy value0 then (num 6.0) else (num 4.0)
       radius: div (ui.lookup s "height") (num 2.0)
@@ -53,9 +52,7 @@ def view1 -> ui.Entry
         height: get (ui.lookup s "parent") "height"
         radius: div (ui.lookup s "height") (num 2.0)
         color:
-          mut value2 = (get (ui.lookup s "slider") "hovered")
-          if not (truthy value2)
-            value2 = (get (ui.lookup s "slider") "pressed")
+          value2 = orElse (get (ui.lookup s "slider") "hovered") (fn () -> Value = (get (ui.lookup s "slider") "pressed"))
           value3 = if truthy value2 then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
           if truthy value2 then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
     Rectangle
@@ -68,19 +65,12 @@ def view1 -> ui.Entry
       radius: 7.0
       color: "#ffffff"
       visible:
-        mut value4 = (get (ui.lookup s "slider") "hovered")
-        if not (truthy value4)
-          value4 = (get (ui.lookup s "slider") "pressed")
-        value4
+        value4 = orElse (get (ui.lookup s "slider") "hovered") (fn () -> Value = (get (ui.lookup s "slider") "pressed"))
+        orElse (get (ui.lookup s "slider") "hovered") (fn () -> Value = (get (ui.lookup s "slider") "pressed"))
     Rectangle
       visible:
-        mut value5 = (sne (get (ui.lookup s "slider") "tip") (str ""))
-        if truthy value5
-          mut value6 = (get (ui.lookup s "slider") "pressed")
-          if not (truthy value6)
-            value6 = (get (ui.lookup s "slider") "hovered")
-          value5 = value6
-        value5
+        value5 = andThen (sne (get (ui.lookup s "slider") "tip") (str "")) (fn () -> Value = orElse (get (ui.lookup s "slider") "pressed") (fn () -> Value = (get (ui.lookup s "slider") "hovered")))
+        andThen (sne (get (ui.lookup s "slider") "tip") (str "")) (fn () -> Value = orElse (get (ui.lookup s "slider") "pressed") (fn () -> Value = (get (ui.lookup s "slider") "hovered")))
       x:
         (sub (add (get (ui.lookup s "slider") "leftPadding") (mul (get (ui.lookup s "slider") "visualPosition") (get (ui.lookup s "slider") "availableWidth"))) (div (ui.lookup s "width") (num 2.0)))
       y: sub (neg (ui.lookup s "height")) (num 6.0)

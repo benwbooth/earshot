@@ -1,3 +1,4 @@
+from ui_values import orElse
 from ui_values import orDefault
 ## Generated from ui/Cover.benui
 import ui_component as ui
@@ -12,9 +13,7 @@ from ui_values import seq
 pub def root_colorsCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
   obj_put locals "h" (num 0.0)
-  mut value1 = (lookup context scopeObject locals "seed")
-  if not (truthy value1)
-    value1 = (lookup context scopeObject locals "source")
+  value1 = orElse (lookup context scopeObject locals "seed") (fn () -> Value = (lookup context scopeObject locals "source"))
   value0 = orDefault value1 (str "")
   obj_put locals "text" value0
   obj_put locals "i" (num 0.0)
