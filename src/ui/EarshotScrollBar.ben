@@ -44,37 +44,30 @@ def view1 -> ui.Entry
     z: 20.0
     x:
       if truthy (ui.lookup s "isVert")
-        value5 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (num 2.0))]) else (num 0.0)
-        value5
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (num 2.0))]) else (num 0.0)
       else
         (num 2.0)
     y:
       if truthy (ui.lookup s "isVert")
         (num 2.0)
       else
-        value7 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0))]) else (num 0.0)
-        value7
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0))]) else (num 0.0)
     width:
       if truthy (ui.lookup s "isVert")
         value9 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-        value10 = if truthy value9 then (num 13.0) else (num 9.0)
-        value10
+        if truthy value9 then (num 13.0) else (num 9.0)
       else
-        value11 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 4.0))]) else (num 100.0)
-        value11
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (num 4.0))]) else (num 100.0)
     height:
       if truthy (ui.lookup s "isVert")
-        value13 = if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (num 4.0))]) else (num 100.0)
-        value13
+        if truthy (ui.lookup s "parent") then (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (num 4.0))]) else (num 100.0)
       else
         value14 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-        value15 = if truthy value14 then (num 13.0) else (num 9.0)
-        value15
+        if truthy value14 then (num 13.0) else (num 9.0)
     implicitWidth:
       if truthy (ui.lookup s "isVert")
         value17 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-        value18 = if truthy value17 then (num 13.0) else (num 9.0)
-        value18
+        if truthy value17 then (num 13.0) else (num 9.0)
       else
         (num 100.0)
     implicitHeight:
@@ -82,11 +75,9 @@ def view1 -> ui.Entry
         (num 100.0)
       else
         value20 = orElse (ui.lookup s "hovered") (fn () -> Value = (ui.lookup s "pressed"))
-        value21 = if truthy value20 then (num 13.0) else (num 9.0)
-        value21
+        if truthy value20 then (num 13.0) else (num 9.0)
     opacity:
-      value22 = if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
-      value22
+      if truthy (ui.lookup s "shown") then (num 1.0) else (num 0.0)
     visible: lt (ui.lookup s "size") (num 0.999)
     ui.reference "background" 1
     ui.reference "contentItem" 4
@@ -114,8 +105,7 @@ def view1 -> ui.Entry
       ui.value "width" (num 1.0) "border"
       opacity:
         value23 = orElse (get (ui.lookup s "sb") "hovered") (fn () -> Value = (get (ui.lookup s "sb") "pressed"))
-        value24 = if truthy value23 then (num 1.0) else (num 0.0)
-        value24
+        if truthy value23 then (num 1.0) else (num 0.0)
       Behavior
         ui.reference "animation" 3
         NumberAnimation
@@ -132,17 +122,13 @@ def view1 -> ui.Entry
         frac:
           (call_method (ui.lookup s "Math") "max" [(num 0.0), (call_method (ui.lookup s "Math") "min" [(num 1.0), (div (get (ui.lookup s "sb") "position") (ui.lookup s "travel"))])])
         x:
-          value25 = if truthy (get (ui.lookup s "sb") "isVert") then (num 1.0) else (call_method (ui.lookup s "Math") "round" [(mul (ui.lookup s "frac") (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width"))]))])
-          value25
+          if truthy (get (ui.lookup s "sb") "isVert") then (num 1.0) else (call_method (ui.lookup s "Math") "round" [(mul (ui.lookup s "frac") (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width"))]))])
         y:
-          value26 = if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "round" [(mul (ui.lookup s "frac") (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height"))]))]) else (num 1.0)
-          value26
+          if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "round" [(mul (ui.lookup s "frac") (call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height"))]))]) else (num 1.0)
         width:
-          value27 = if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "max" [(num 5.0), (sub (get (ui.lookup s "parent") "width") (num 2.0))]) else (call_method (ui.lookup s "Math") "max" [(num 28.0), (call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "sb") "size") (get (ui.lookup s "parent") "width"))])])
-          value27
+          if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "max" [(num 5.0), (sub (get (ui.lookup s "parent") "width") (num 2.0))]) else (call_method (ui.lookup s "Math") "max" [(num 28.0), (call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "sb") "size") (get (ui.lookup s "parent") "width"))])])
         height:
-          value28 = if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "max" [(num 28.0), (call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "sb") "size") (get (ui.lookup s "parent") "height"))])]) else (call_method (ui.lookup s "Math") "max" [(num 5.0), (sub (get (ui.lookup s "parent") "height") (num 2.0))])
-          value28
+          if truthy (get (ui.lookup s "sb") "isVert") then (call_method (ui.lookup s "Math") "max" [(num 28.0), (call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "sb") "size") (get (ui.lookup s "parent") "height"))])]) else (call_method (ui.lookup s "Math") "max" [(num 5.0), (sub (get (ui.lookup s "parent") "height") (num 2.0))])
         radius:
           (div (call_method (ui.lookup s "Math") "min" [(ui.lookup s "width"), (ui.lookup s "height")]) (num 2.0))
         color:
@@ -152,8 +138,7 @@ def view1 -> ui.Entry
       ui.reference "animation" 7
       NumberAnimation
         duration:
-          value30 = if truthy (get (ui.lookup s "sb") "shown") then (num 80.0) else (num 320.0)
-          value30
+          if truthy (get (ui.lookup s "sb") "shown") then (num 80.0) else (num 320.0)
         ui.reference "target" 0
         property: "opacity"
     Timer

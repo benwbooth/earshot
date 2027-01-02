@@ -125,8 +125,7 @@ def view2 -> ui.Entry
           (str "SHOW LESS")
         else
           value9 = orElse (gt (get (get (get (ui.lookup s "section") "modelData") "albums") "length") (get (ui.lookup s "sectionShelf") "limit")) (fn () -> Value = (gt (get (get (get (ui.lookup s "section") "modelData") "tracks") "length") (get (ui.lookup s "page") "songs")))
-          value10 = if truthy value9 then (str "SEE ALL") else (str "")
-          value10
+          if truthy value9 then (str "SEE ALL") else (str "")
       ui.on "actionClicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         value11 = if truthy (get (lookup context scopeObject locals "section") "open") then (str "") else (get (get (lookup context scopeObject locals "section") "modelData") "id")
@@ -145,8 +144,7 @@ def view2 -> ui.Entry
       visible:
         (gt (get (get (get (ui.lookup s "section") "modelData") "albums") "length") (num 0.0))
       maxRows:
-        value13 = if truthy (get (ui.lookup s "section") "open") then (neg (num 1.0)) else (num 1.0)
-        value13
+        if truthy (get (ui.lookup s "section") "open") then (neg (num 1.0)) else (num 1.0)
       Repeater
         model:
           (call_method (ui.lookup s "sectionShelf") "take" [(get (get (ui.lookup s "section") "modelData") "albums")])
@@ -163,12 +161,10 @@ def view2 -> ui.Entry
           andThen (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (lookup context scopeObject locals "section") "context"), (get (get (lookup context scopeObject locals "section") "modelData") "tracks")]) (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
         filled: true
         iconName:
-          value15 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
-          value15
+          if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
         iconSize: 22.0
         tip:
-          value16 = if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play all")
-          value16
+          if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play all")
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
           call_method (lookup context scopeObject locals "Player") "playOrToggle" [(get (get (lookup context scopeObject locals "section") "modelData") "tracks"), (get (lookup context scopeObject locals "section") "context")]
@@ -187,8 +183,7 @@ def view2 -> ui.Entry
         fillWidth: true
       tracks: get (get (ui.lookup s "section") "modelData") "tracks"
       limit:
-        value18 = if truthy (get (ui.lookup s "section") "open") then (neg (num 1.0)) else (get (ui.lookup s "page") "songs")
-        value18
+        if truthy (get (ui.lookup s "section") "open") then (neg (num 1.0)) else (get (ui.lookup s "page") "songs")
       showAlbum: false
       ui.bind "context" fn (context:i64, scopeObject:i64) -> ui.Value
         locals = rootScope
@@ -274,8 +269,7 @@ pub def tagField_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value38 = if truthy (get (lookup context scopeObject locals "tagField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value38
+  if truthy (get (lookup context scopeObject locals "tagField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def build_ServicePage buildRequest:ui_core.BuildReq -> i64
   ui.mount "ServicePage" buildRequest view5
@@ -328,8 +322,7 @@ def view5 -> ui.Entry
     openSection: ""
     songs: 10.0
     service:
-      value22 = orDefault (get (ui.lookup s "args") "id") (str "soundcloud")
-      value22
+      orDefault (get (ui.lookup s "args") "id") (str "soundcloud")
     ui.bind "info" page_value_info
     contentWidth: ui.lookup s "width"
     contentHeight:
@@ -401,8 +394,7 @@ def view5 -> ui.Entry
         ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "page") "loadFeatured" []))
       Repeater
         model:
-          value33 = if truthy (get (ui.lookup s "page") "featured") then (get (get (ui.lookup s "page") "featured") "sections") else (arr [])
-          value33
+          if truthy (get (ui.lookup s "page") "featured") then (get (get (ui.lookup s "page") "featured") "sections") else (arr [])
         ui.delegate "delegate" "ColumnLayout" buildColumnLayout_delegate
       SectionHeader
         @attached Layout
@@ -430,8 +422,7 @@ def view5 -> ui.Entry
         Rectangle
           radius: div (ui.lookup s "height") (num 2.0)
           color:
-            value37 = if truthy (get (ui.lookup s "tagField") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
-            value37
+            if truthy (get (ui.lookup s "tagField") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
           ui.bind "color" Rectangle_border_color "border"
         Icon
           anchors.left: get (ui.lookup s "parent") "left"
@@ -454,8 +445,7 @@ def view5 -> ui.Entry
         error: get (ui.lookup s "page") "error"
         empty:
           value40 = andThen (get (ui.lookup s "page") "found") (fn () -> Value = (seq (add (get (get (get (ui.lookup s "page") "found") "albums") "length") (get (get (get (ui.lookup s "page") "found") "tracks") "length")) (num 0.0)))
-          value41 = if truthy value40 then (add (add (add (add (str "Nothing on ") (get (get (ui.lookup s "page") "info") "name")) (str " for \"")) (get (ui.lookup s "page") "tagLabel")) (str "\".")) else (str "")
-          value41
+          if truthy value40 then (add (add (add (add (str "Nothing on ") (get (get (ui.lookup s "page") "info") "name")) (str " for \"")) (get (ui.lookup s "page") "tagLabel")) (str "\".")) else (str "")
         emptyIcon: "tag"
         ui.on "retry" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
@@ -468,8 +458,7 @@ def view5 -> ui.Entry
           andThen (lnot (lnot (get (ui.lookup s "page") "found"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "found") "albums") "length") (num 0.0)))
         Repeater
           model:
-            value43 = if truthy (get (ui.lookup s "page") "found") then (get (get (ui.lookup s "page") "found") "albums") else (arr [])
-            value43
+            if truthy (get (ui.lookup s "page") "found") then (get (get (ui.lookup s "page") "found") "albums") else (arr [])
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate2
       RowLayout
         visible:
@@ -483,12 +472,10 @@ def view5 -> ui.Entry
             andThen (call_method (ui.lookup s "Player") "playingFrom" [(add (add (get (get (ui.lookup s "page") "info") "name") (str ": ")) (get (ui.lookup s "page") "tagLabel")), (call_method (ui.lookup s "page") "firstTracks" [])]) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
-            value46 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
-            value46
+            if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
           iconSize: 22.0
           tip:
-            value47 = if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play all")
-            value47
+            if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play all")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             call_method (lookup context scopeObject locals "Player") "playOrToggle" [(get (get (lookup context scopeObject locals "page") "found") "tracks"), (add (add (get (get (lookup context scopeObject locals "page") "info") "name") (str ": ")) (get (lookup context scopeObject locals "page") "tagLabel"))]
@@ -507,8 +494,7 @@ def view5 -> ui.Entry
         @attached Layout
           fillWidth: true
         tracks:
-          value50 = if truthy (get (ui.lookup s "page") "found") then (get (get (ui.lookup s "page") "found") "tracks") else (arr [])
-          value50
+          if truthy (get (ui.lookup s "page") "found") then (get (get (ui.lookup s "page") "found") "tracks") else (arr [])
         showAlbum: false
         context:
           (add (add (get (get (ui.lookup s "page") "info") "name") (str ": ")) (get (ui.lookup s "page") "tagLabel"))

@@ -23,8 +23,7 @@ def view1 -> ui.Entry
   Cover
     @required modelData: var = (undefined)
     width:
-      value1 = if truthy (seq (get (ui.lookup s "parent") "columns") (num 2.0)) then (num 116.0) else (num 232.0)
-      value1
+      if truthy (seq (get (ui.lookup s "parent") "columns") (num 2.0)) then (num 116.0) else (num 232.0)
     height: ui.lookup s "width"
     radius: 0.0
     source: ui.lookup s "modelData"
@@ -55,8 +54,7 @@ pub def page_shownCallback context:i64 scopeObject:i64 parentEnv:Arc[Object] arg
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value33 = andThen (get (lookup context scopeObject locals "page") "playlist") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "playlist") "name") "length") (num 24.0)))
-  value34 = if truthy value33 then (num 40.0) else (num 56.0)
-  value34
+  if truthy value33 then (num 40.0) else (num 56.0)
 
 pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -64,8 +62,7 @@ pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value50 = if truthy (get (lookup context scopeObject locals "filterField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value50
+  if truthy (get (lookup context scopeObject locals "filterField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -124,8 +121,7 @@ def view3 -> ui.Entry
         GradientStop
           position: 0.0
           color:
-            value9 = if truthy (get (ui.lookup s "page") "special") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 0.37), (num 0.5), (num 0.40)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.24), (num 0.72), (num 1.0), (num 0.30)])
-            value9
+            if truthy (get (ui.lookup s "page") "special") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 0.37), (num 0.5), (num 0.40)]) else (call_method (ui.lookup s "Qt") "rgba" [(num 0.24), (num 0.72), (num 1.0), (num 0.30)])
         GradientStop
           position: 1.0
           color: "transparent"
@@ -138,8 +134,7 @@ def view3 -> ui.Entry
       spacing: 22.0
       StatusView
         empty:
-          value10 = if truthy (get (ui.lookup s "page") "playlist") then (str "") else (str "This playlist doesn't exist any more.")
-          value10
+          if truthy (get (ui.lookup s "page") "playlist") then (str "") else (str "This playlist doesn't exist any more.")
       RowLayout
         visible: lnot (lnot (get (ui.lookup s "page") "playlist"))
         @attached Layout
@@ -157,13 +152,11 @@ def view3 -> ui.Entry
             GradientStop
               position: 0.0
               color:
-                value14 = if truthy (get (ui.lookup s "page") "special") then (get (ui.lookup s "Theme") "accent") else (str "#2a3150")
-                value14
+                if truthy (get (ui.lookup s "page") "special") then (get (ui.lookup s "Theme") "accent") else (str "#2a3150")
             GradientStop
               position: 1.0
               color:
-                value15 = if truthy (get (ui.lookup s "page") "special") then (get (ui.lookup s "Theme") "accent2") else (str "#151821")
-                value15
+                if truthy (get (ui.lookup s "page") "special") then (get (ui.lookup s "Theme") "accent2") else (str "#151821")
           Icon
             anchors.centerIn: ui.lookup s "parent"
             visible:
@@ -172,8 +165,7 @@ def view3 -> ui.Entry
               value16 = orElse (value17) (fn () -> Value = (seq (get (get (get (ui.lookup s "page") "playlist") "covers") "length") (num 0.0)))
               orElse (value17) (fn () -> Value = (seq (get (get (get (ui.lookup s "page") "playlist") "covers") "length") (num 0.0)))
             name:
-              value19 = if truthy (get (ui.lookup s "page") "special") then (str "heart-filled") else (str "playlist")
-              value19
+              if truthy (get (ui.lookup s "page") "special") then (str "heart-filled") else (str "playlist")
             size: 72.0
             color: "#ffffff"
           Grid
@@ -186,14 +178,12 @@ def view3 -> ui.Entry
             columns:
               value24 = andThen (get (ui.lookup s "page") "playlist") (fn () -> Value = (get (get (ui.lookup s "page") "playlist") "covers"))
               value23 = andThen (value24) (fn () -> Value = (ge (get (get (get (ui.lookup s "page") "playlist") "covers") "length") (num 4.0)))
-              value25 = if truthy value23 then (num 2.0) else (num 1.0)
-              value25
+              if truthy value23 then (num 2.0) else (num 1.0)
             Repeater
               model:
                 value26 = andThen (get (ui.lookup s "page") "playlist") (fn () -> Value = (get (get (ui.lookup s "page") "playlist") "covers"))
                 if truthy value26
-                  value28 = if truthy (ge (get (get (get (ui.lookup s "page") "playlist") "covers") "length") (num 4.0)) then (get (get (ui.lookup s "page") "playlist") "covers") else (call_method (get (get (ui.lookup s "page") "playlist") "covers") "slice" [(num 0.0), (num 1.0)])
-                  value28
+                  if truthy (ge (get (get (get (ui.lookup s "page") "playlist") "covers") "length") (num 4.0)) then (get (get (ui.lookup s "page") "playlist") "covers") else (call_method (get (get (ui.lookup s "page") "playlist") "covers") "slice" [(num 0.0), (num 1.0)])
                 else
                   (arr [])
               ui.delegate "delegate" "Cover" buildCover_delegate
@@ -213,8 +203,7 @@ def view3 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              value32 = if truthy (get (ui.lookup s "page") "playlist") then (get (get (ui.lookup s "page") "playlist") "name") else (str "")
-              value32
+              if truthy (get (ui.lookup s "page") "playlist") then (get (get (ui.lookup s "page") "playlist") "name") else (str "")
             color: get (ui.lookup s "Theme") "text"
             ui.bind "pixelSize" Text_font_pixelSize "font"
             font.weight: get (ui.lookup s "Font") "Black"
@@ -247,16 +236,14 @@ def view3 -> ui.Entry
           filled: true
           iconName:
             value40 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-            value41 = if truthy value40 then (str "pause") else (str "play")
-            value41
+            if truthy value40 then (str "pause") else (str "play")
           iconSize: 24.0
           enabled:
             value42 = andThen (get (ui.lookup s "page") "playlist") (fn () -> Value = (gt (get (get (ui.lookup s "page") "playlist") "count") (num 0.0)))
             andThen (get (ui.lookup s "page") "playlist") (fn () -> Value = (gt (get (get (ui.lookup s "page") "playlist") "count") (num 0.0)))
           tip:
             value43 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-            value44 = if truthy value43 then (str "Pause") else (str "Play")
-            value44
+            if truthy value43 then (str "Pause") else (str "Play")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             value45 = if truthy (get (lookup context scopeObject locals "page") "playingThis") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "Player") "playTracks" [(get (get (lookup context scopeObject locals "page") "playlist") "tracks"), (num 0.0), (get (get (lookup context scopeObject locals "page") "playlist") "name")])
@@ -315,11 +302,9 @@ def view3 -> ui.Entry
           value51 = andThen (lnot (lnot (get (ui.lookup s "page") "playlist"))) (fn () -> Value = (seq (get (get (ui.lookup s "page") "playlist") "count") (num 0.0)))
           andThen (lnot (lnot (get (ui.lookup s "page") "playlist"))) (fn () -> Value = (seq (get (get (ui.lookup s "page") "playlist") "count") (num 0.0)))
         empty:
-          value52 = if truthy (get (ui.lookup s "page") "special") then (str "Songs you like show up here. Press the heart next to any song.") else (str "This playlist is empty. Use the ··· button next to any song or album to add it here.")
-          value52
+          if truthy (get (ui.lookup s "page") "special") then (str "Songs you like show up here. Press the heart next to any song.") else (str "This playlist is empty. Use the ··· button next to any song or album to add it here.")
         emptyIcon:
-          value53 = if truthy (get (ui.lookup s "page") "special") then (str "heart") else (str "playlist")
-          value53
+          if truthy (get (ui.lookup s "page") "special") then (str "heart") else (str "playlist")
       TrackList
         visible:
           value54 = andThen (lnot (lnot (get (ui.lookup s "page") "playlist"))) (fn () -> Value = (gt (get (get (ui.lookup s "page") "playlist") "count") (num 0.0)))
@@ -329,11 +314,9 @@ def view3 -> ui.Entry
         tracks: get (ui.lookup s "page") "shown"
         playlistId:
           value56 = andThen (seq (get (ui.lookup s "page") "filter") (str "")) (fn () -> Value = (get (ui.lookup s "page") "playlist"))
-          value57 = if truthy value56 then (get (get (ui.lookup s "page") "playlist") "id") else (str "")
-          value57
+          if truthy value56 then (get (get (ui.lookup s "page") "playlist") "id") else (str "")
         context:
-          value58 = if truthy (get (ui.lookup s "page") "playlist") then (get (get (ui.lookup s "page") "playlist") "name") else (str "")
-          value58
+          if truthy (get (ui.lookup s "page") "playlist") then (get (get (ui.lookup s "page") "playlist") "name") else (str "")
     TextPrompt
       @id rename
       title: "Rename playlist"
@@ -368,8 +351,7 @@ def view3 -> ui.Entry
             fillWidth: true
           wrapMode: get (ui.lookup s "Text") "WordWrap"
           text:
-            value61 = if truthy (get (ui.lookup s "page") "playlist") then (add (add (add (add (str "\"") (get (get (ui.lookup s "page") "playlist") "name")) (str "\" and its ")) (get (get (ui.lookup s "page") "playlist") "count")) (str " songs will be removed from your library.")) else (str "")
-            value61
+            if truthy (get (ui.lookup s "page") "playlist") then (add (add (add (add (str "\"") (get (get (ui.lookup s "page") "playlist") "name")) (str "\" and its ")) (get (get (ui.lookup s "page") "playlist") "count")) (str " songs will be removed from your library.")) else (str "")
           color: get (ui.lookup s "Theme") "textMuted"
         RowLayout
           @attached Layout

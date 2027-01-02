@@ -52,8 +52,7 @@ def view1 -> ui.Entry
       @id placeholder
       anchors.fill: ui.lookup s "parent"
       radius:
-        value5 = if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
-        value5
+        if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
       visible:
         (sne (get (ui.lookup s "image") "status") (get (ui.lookup s "Image") "Ready"))
       ui.reference "gradient" 2
@@ -88,8 +87,7 @@ def view1 -> ui.Entry
       @id mask
       anchors.fill: ui.lookup s "parent"
       radius:
-        value6 = if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
-        value6
+        if truthy (get (ui.lookup s "root") "round") then (div (ui.lookup s "width") (num 2.0)) else (get (ui.lookup s "root") "radius")
       visible: false
       ui.value "enabled" (bool true) "layer"
     MultiEffect
@@ -102,8 +100,7 @@ def view1 -> ui.Entry
       maskThresholdMin: 0.5
       maskSpreadAtMin: 1.0
       opacity:
-        value7 = if truthy (ui.lookup s "visible") then (num 1.0) else (num 0.0)
-        value7
+        if truthy (ui.lookup s "visible") then (num 1.0) else (num 0.0)
       Behavior
         ui.reference "animation" 10
         NumberAnimation

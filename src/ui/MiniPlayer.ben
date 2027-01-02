@@ -74,8 +74,7 @@ def view1 -> ui.Entry
       (bor (bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint")) (get (ui.lookup s "Qt") "WindowStaysOnTopHint"))
     color: "transparent"
     title:
-      value6 = if truthy (get (ui.lookup s "Player") "current") then (add (get (get (ui.lookup s "Player") "current") "title") (str " — Earshot mini player")) else (str "Earshot mini player")
-      value6
+      if truthy (get (ui.lookup s "Player") "current") then (add (get (get (ui.lookup s "Player") "current") "title") (str " — Earshot mini player")) else (str "Earshot mini player")
     ui.on "completed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
       obj_put locals "healed" (invoke context scopeObject locals "clampSize" [])
@@ -152,13 +151,11 @@ def view1 -> ui.Entry
           radius: 14.0
           source:
             if truthy (get (ui.lookup s "mini") "track")
-              value8 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
-              value8
+              orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
             else
               (str "")
           seed:
-            value9 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
-            value9
+            if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
           opacity: 0.12
         RowLayout
           anchors.fill: ui.lookup s "parent"
@@ -173,13 +170,11 @@ def view1 -> ui.Entry
             radius: 10.0
             source:
               if truthy (get (ui.lookup s "mini") "track")
-                value13 = orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
-                value13
+                orDefault (get (get (ui.lookup s "mini") "track") "cover") (str "")
               else
                 (str "")
             seed:
-              value14 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
-              value14
+              if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "key") else (str "")
           ColumnLayout
             @id miniText
             @attached Layout
@@ -189,8 +184,7 @@ def view1 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                value17 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "title") else (str "Nothing playing")
-                value17
+                if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "title") else (str "Nothing playing")
               color: get (ui.lookup s "Theme") "text"
               fadeColor: get (ui.lookup s "Theme") "surface"
               ui.bind "pixelSize" Marquee_font_pixelSize "font"
@@ -199,8 +193,7 @@ def view1 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                value19 = if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "artist") else (str "Earshot")
-                value19
+                if truthy (get (ui.lookup s "mini") "track") then (get (get (ui.lookup s "mini") "track") "artist") else (str "Earshot")
               color: get (ui.lookup s "Theme") "textMuted"
               fadeColor: get (ui.lookup s "Theme") "surface"
               ui.bind "pixelSize" Marquee_font_pixelSize2 "font"
@@ -224,8 +217,7 @@ def view1 -> ui.Entry
                   anchors.fill: ui.lookup s "parent"
                   visible: lnot (get (ui.lookup s "Player") "loading")
                   iconName:
-                    value22 = if truthy (get (ui.lookup s "Player") "playing") then (str "pause") else (str "play")
-                    value22
+                    if truthy (get (ui.lookup s "Player") "playing") then (str "pause") else (str "play")
                   enabled: sne (get (ui.lookup s "mini") "track") nullValue
                   ui.reference "background" 19
                   ui.reference "contentItem" 20
@@ -234,8 +226,7 @@ def view1 -> ui.Entry
                     radius: div (ui.lookup s "width") (num 2.0)
                     color: "#ffffff"
                     opacity:
-                      value23 = if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
-                      value23
+                      if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
                   Item
                     Icon
                       anchors.centerIn: ui.lookup s "parent"
@@ -266,8 +257,7 @@ def view1 -> ui.Entry
           anchors.right: get (ui.lookup s "parent") "right"
           ui.value "margins" (num 4.0) "anchors"
           opacity:
-            value27 = if truthy (get (ui.lookup s "hover") "hovered") then (num 1.0) else (num 0.0)
-            value27
+            if truthy (get (ui.lookup s "hover") "hovered") then (num 1.0) else (num 0.0)
           Behavior
             ui.reference "animation" 28
             NumberAnimation
@@ -301,8 +291,7 @@ def view1 -> ui.Entry
             value28 = andThen (sne (get (ui.lookup s "mini") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
             andThen (sne (get (ui.lookup s "mini") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
           value:
-            value29 = if truthy (get (ui.lookup s "miniSeek") "pressed") then (get (ui.lookup s "miniSeek") "dragValue") else (get (ui.lookup s "Player") "position")
-            value29
+            if truthy (get (ui.lookup s "miniSeek") "pressed") then (get (ui.lookup s "miniSeek") "dragValue") else (get (ui.lookup s "Player") "position")
           ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "miniSeek") "dragValue" (get (ui.lookup s "miniSeek") "value")))
           ui.on "pressedChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope

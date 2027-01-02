@@ -75,8 +75,7 @@ pub def TileCard_value_image context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (gt (get (get (lookup context scopeObject locals "modelData") "tracks") "length") (num 0.0))
     value9 = orElse (get (get_idx (get (lookup context scopeObject locals "modelData") "tracks") (num 0.0)) "coverBig") (fn () -> Value = (get (get_idx (get (lookup context scopeObject locals "modelData") "tracks") (num 0.0)) "cover"))
-    value8 = orDefault value9 (str "")
-    value8
+    orDefault value9 (str "")
   else
     (str "")
 
@@ -87,8 +86,7 @@ pub def TileCard_value_tint context:i64 scopeObject:i64 -> Value
 pub def TileCard_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value10 = andThen (get (lookup context scopeObject locals "page") "mix") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "mix") "id") (get (lookup context scopeObject locals "modelData") "id")))
-  value11 = if truthy value10 then (num 2.0) else (num 0.0)
-  value11
+  if truthy value10 then (num 2.0) else (num 0.0)
 
 pub def TileCard_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -152,8 +150,7 @@ pub def Text_value_text context:i64 scopeObject:i64 -> Value
   if truthy (gt (get (get (get (lookup context scopeObject locals "albumSection") "modelData") "albums") "length") (num 0.0))
     (get (get (lookup context scopeObject locals "albumSection") "modelData") "subtitle")
   else
-    value19 = if truthy (seq (get (get (lookup context scopeObject locals "albumSection") "modelData") "id") (str "release-radar")) then (str "No new releases from your artists in the last two months.") else (str "Nothing yet: play a few more artists.")
-    value19
+    if truthy (seq (get (get (lookup context scopeObject locals "albumSection") "modelData") "id") (str "release-radar")) then (str "No new releases from your artists in the last two months.") else (str "Nothing yet: play a few more artists.")
 
 pub def shelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -198,13 +195,10 @@ pub def bind_greeting_35Callback context:i64 scopeObject:i64 parentEnv:Arc[Objec
   value21 = if truthy (lt (lookup context scopeObject locals "hour") (num 5.0))
     (str "Up late?")
   else
-    mut value22 = undefined
     if truthy (lt (lookup context scopeObject locals "hour") (num 12.0))
-      value22 = (str "Good morning")
+      (str "Good morning")
     else
-      value23 = if truthy (lt (lookup context scopeObject locals "hour") (num 18.0)) then (str "Good afternoon") else (str "Good evening")
-      value22 = value23
-    value22
+      if truthy (lt (lookup context scopeObject locals "hour") (num 18.0)) then (str "Good afternoon") else (str "Good evening")
   return value21
   undefined
 
@@ -215,8 +209,7 @@ pub def page_value_greeting context:i64 scopeObject:i64 -> Value
 pub def page_value_selected context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value24 = andThen (lookup context scopeObject locals "args") (fn () -> Value = (get (lookup context scopeObject locals "args") "mix"))
-  value25 = if truthy value24 then (get (lookup context scopeObject locals "args") "mix") else (str "discover-weekly")
-  value25
+  if truthy value24 then (get (lookup context scopeObject locals "args") "mix") else (str "discover-weekly")
 
 pub def bind_mixes_38Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -288,8 +281,7 @@ pub def PillButton_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def PillButton_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value45 = if truthy (get (lookup context scopeObject locals "page") "loading") then (str "Making…") else (str "Make new mixes")
-  value45
+  if truthy (get (lookup context scopeObject locals "page") "loading") then (str "Making…") else (str "Make new mixes")
 
 pub def StatusView_value_loading context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -299,8 +291,7 @@ pub def StatusView_value_loading context:i64 scopeObject:i64 -> Value
 pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value48 = andThen (get (lookup context scopeObject locals "page") "made") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "made") "needMore"))
-  value49 = if truthy value48 then (str "Play a song for half a minute, or like one with the heart, and Earshot will make mixes from what you like.") else (str "")
-  value49
+  if truthy value48 then (str "Play a song for half a minute, or like one with the heart, and Earshot will make mixes from what you like.") else (str "")
 
 pub def Text_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -317,13 +308,11 @@ pub def GridLayout_value_columns context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_title context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value53 = if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "title") else (str "")
-  value53
+  if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "title") else (str "")
 
 pub def Text_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value55 = if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "subtitle") else (str "")
-  value55
+  if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "subtitle") else (str "")
 
 pub def IconButton_value_pause context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -333,13 +322,11 @@ pub def IconButton_value_pause context:i64 scopeObject:i64 -> Value
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value58 = if truthy (lookup context scopeObject locals "pause") then (str "pause") else (str "play")
-  value58
+  if truthy (lookup context scopeObject locals "pause") then (str "pause") else (str "play")
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value59 = if truthy (lookup context scopeObject locals "pause") then (str "Pause") else (str "Play")
-  value59
+  if truthy (lookup context scopeObject locals "pause") then (str "Pause") else (str "Play")
 
 pub def IconButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -359,13 +346,11 @@ pub def PillButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -
 
 pub def TrackList_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value61 = if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "tracks") else (arr [])
-  value61
+  if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "tracks") else (arr [])
 
 pub def TrackList_value_context context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value62 = if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "title") else (str "")
-  value62
+  if truthy (get (lookup context scopeObject locals "page") "mix") then (get (get (lookup context scopeObject locals "page") "mix") "title") else (str "")
 
 pub def bind_model_98Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -376,8 +361,7 @@ pub def bind_model_98Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] 
 pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value63 = andThen (get (lookup context scopeObject locals "page") "made") (fn () -> Value = (lnot (get (get (lookup context scopeObject locals "page") "made") "needMore")))
-  value64 = if truthy value63 then (call_method (arr [(get (get (lookup context scopeObject locals "page") "made") "radar"), (get (get (lookup context scopeObject locals "page") "made") "albums")]) "filter" [(fun "" (fn (invocation:Call) -> Value = bind_model_98Callback context scopeObject locals invocation.args))]) else (arr [])
-  value64
+  if truthy value63 then (call_method (arr [(get (get (lookup context scopeObject locals "page") "made") "radar"), (get (get (lookup context scopeObject locals "page") "made") "albums")]) "filter" [(fun "" (fn (invocation:Call) -> Value = bind_model_98Callback context scopeObject locals invocation.args))]) else (arr [])
 
 pub def build_ForYouPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "ForYouPage" buildRequest view4

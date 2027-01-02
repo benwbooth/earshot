@@ -141,13 +141,11 @@ def view1 -> ui.Entry
           radius: 16.0
           source:
             if truthy (get (ui.lookup s "popup") "track")
-              value3 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
-              value3
+              orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
             else
               (str "")
           seed:
-            value4 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
-            value4
+            if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
           opacity: 0.12
         RowLayout
           @id body
@@ -177,13 +175,11 @@ def view1 -> ui.Entry
             radius: 10.0
             source:
               if truthy (get (ui.lookup s "popup") "track")
-                value12 = orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
-                value12
+                orDefault (get (get (ui.lookup s "popup") "track") "cover") (str "")
               else
                 (str "")
             seed:
-              value13 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
-              value13
+              if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "key") else (str "")
           ColumnLayout
             @attached Layout
               fillWidth: true
@@ -202,8 +198,7 @@ def view1 -> ui.Entry
                 gap: 1.5
               Text
                 text:
-                  value18 = if truthy (sne (get (ui.lookup s "popup") "message") (str "")) then (str "EARSHOT") else (str "NOW PLAYING")
-                  value18
+                  if truthy (sne (get (ui.lookup s "popup") "message") (str "")) then (str "EARSHOT") else (str "NOW PLAYING")
                 color: get (ui.lookup s "Theme") "accent"
                 ui.bind "pixelSize" Text_font_pixelSize "font"
                 font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -215,8 +210,7 @@ def view1 -> ui.Entry
                 if truthy (sne (get (ui.lookup s "popup") "message") (str ""))
                   (get (ui.lookup s "popup") "message")
                 else
-                  value21 = if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "title") else (str "")
-                  value21
+                  if truthy (get (ui.lookup s "popup") "track") then (get (get (ui.lookup s "popup") "track") "title") else (str "")
               color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Text_font_pixelSize2 "font"
               font.weight: get (ui.lookup s "Font") "DemiBold"

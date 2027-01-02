@@ -164,15 +164,13 @@ def view3 -> ui.Entry
     request: neg (num 1.0)
     tag:
       value9 = orElse (get (ui.lookup s "args") "tag") (fn () -> Value = (get (ui.lookup s "args") "id"))
-      value8 = orDefault value9 (str "")
-      value8
+      orDefault value9 (str "")
     label:
       value10 = orElse (get (ui.lookup s "args") "label") (fn () -> Value = (ui.lookup s "tag"))
       orElse (get (ui.lookup s "args") "label") (fn () -> Value = (ui.lookup s "tag"))
     ui.bind "related" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      value11 = if truthy (get (lookup context scopeObject locals "Api") "bandcampTags") then (call_method (get (get (lookup context scopeObject locals "Api") "bandcampTags") "subgenres") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "parent") (lookup context scopeObject locals "tag"))))]) else (arr [])
-      value11
+      if truthy (get (lookup context scopeObject locals "Api") "bandcampTags") then (call_method (get (get (lookup context scopeObject locals "Api") "bandcampTags") "subgenres") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "parent") (lookup context scopeObject locals "tag"))))]) else (arr [])
     contentWidth: ui.lookup s "width"
     contentHeight:
       (add (add (get (ui.lookup s "content") "y") (get (ui.lookup s "content") "implicitHeight")) (num 64.0))
@@ -246,8 +244,7 @@ def view3 -> ui.Entry
         empty:
           value15 = andThen (lnot (get (ui.lookup s "page") "loading")) (fn () -> Value = (seq (get (ui.lookup s "page") "error") (str "")))
           value14 = andThen (value15) (fn () -> Value = (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0)))
-          value16 = if truthy value14 then (add (add (str "Bandcamp has no albums tagged \"") (get (ui.lookup s "page") "label")) (str "\".")) else (str "")
-          value16
+          if truthy value14 then (add (add (str "Bandcamp has no albums tagged \"") (get (ui.lookup s "page") "label")) (str "\".")) else (str "")
         emptyIcon: "tag"
         ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "page") "load" []))
       HorizontalShelf

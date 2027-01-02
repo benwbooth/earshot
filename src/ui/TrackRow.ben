@@ -92,8 +92,7 @@ def view1 -> ui.Entry
       (call_method (ui.lookup s "Math") "max" [(num 46.0), (add (get (ui.lookup s "rowLayout") "implicitHeight") (num 8.0))])
     radius: 8.0
     color:
-      value5 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
-      value5
+      if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
     HoverHandler
       @id hover
     Timer
@@ -139,12 +138,10 @@ def view1 -> ui.Entry
             orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (lnot (get (ui.lookup s "Player") "playing"))))
           name:
             value13 = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "playing"))
-            value14 = if truthy value13 then (str "pause") else (str "play")
-            value14
+            if truthy value13 then (str "pause") else (str "play")
           size: 16.0
           color:
-            value15 = if truthy (get (ui.lookup s "row") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
-            value15
+            if truthy (get (ui.lookup s "row") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
         Waveform
           anchors.centerIn: ui.lookup s "parent"
           visible:
@@ -171,8 +168,7 @@ def view1 -> ui.Entry
           alignment: get (ui.lookup s "Qt") "AlignVCenter"
         radius: 6.0
         source:
-          value22 = orDefault (get (get (ui.lookup s "row") "track") "cover") (str "")
-          value22
+          orDefault (get (get (ui.lookup s "row") "track") "cover") (str "")
         seed: get (get (ui.lookup s "row") "track") "key"
         MouseArea
           anchors.fill: ui.lookup s "parent"
@@ -194,8 +190,7 @@ def view1 -> ui.Entry
             anchors.centerIn: ui.lookup s "parent"
             name:
               value26 = andThen (get (ui.lookup s "row") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "playing"))
-              value27 = if truthy value26 then (str "pause") else (str "play")
-              value27
+              if truthy value26 then (str "pause") else (str "play")
             size: 16.0
       ColumnLayout
         @attached Layout
@@ -210,8 +205,7 @@ def view1 -> ui.Entry
             fillWidth: true
           text: get (get (ui.lookup s "row") "track") "title"
           color:
-            value32 = if truthy (get (ui.lookup s "row") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
-            value32
+            if truthy (get (ui.lookup s "row") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
           ui.bind "pixelSize" Text_font_pixelSize "font"
           font.weight: get (ui.lookup s "Font") "Medium"
           wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -240,8 +234,7 @@ def view1 -> ui.Entry
             name: get (ui.lookup s "source_") "logo"
             size: 14.0
             color:
-              value34 = if truthy (get (ui.lookup s "logoMouse") "containsMouse") then (get (ui.lookup s "Theme") "textMuted") else (get (ui.lookup s "Theme") "textFaint")
-              value34
+              if truthy (get (ui.lookup s "logoMouse") "containsMouse") then (get (ui.lookup s "Theme") "textMuted") else (get (ui.lookup s "Theme") "textFaint")
             @attached ToolTip
               visible: get (ui.lookup s "logoMouse") "containsMouse"
             @attached ToolTip
@@ -268,8 +261,7 @@ def view1 -> ui.Entry
               (add (add (get (get (ui.lookup s "row") "track") "artist") value39) value40)
             color:
               value41 = andThen (get (ui.lookup s "artistMouse") "containsMouse") (fn () -> Value = (get (get (ui.lookup s "row") "track") "artistId"))
-              value42 = if truthy value41 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-              value42
+              if truthy value41 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
             ui.bind "pixelSize" Text_font_pixelSize2 "font"
             ui.bind "underline" Text_font_underline "font"
             wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -290,11 +282,9 @@ def view1 -> ui.Entry
         @attached Layout
           preferredWidth: 2.0
         text:
-          value47 = orDefault (get (get (ui.lookup s "row") "track") "album") (str "")
-          value47
+          orDefault (get (get (ui.lookup s "row") "track") "album") (str "")
         color:
-          value48 = if truthy (get (ui.lookup s "albumMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-          value48
+          if truthy (get (ui.lookup s "albumMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
         ui.bind "pixelSize" Text_font_pixelSize3 "font"
         font.underline: get (ui.lookup s "albumMouse") "containsMouse"
         wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -311,29 +301,23 @@ def view1 -> ui.Entry
         @attached Layout
           preferredWidth: 124.0
         text:
-          value50 = if truthy (get (get (ui.lookup s "row") "track") "playedAt") then (call_method (ui.lookup s "Qt") "formatDateTime" [(construct (ui.lookup s "Date") [(get (get (ui.lookup s "row") "track") "playedAt")]), (str "yyyy-MM-dd hh:mm")]) else (str "")
-          value50
+          if truthy (get (get (ui.lookup s "row") "track") "playedAt") then (call_method (ui.lookup s "Qt") "formatDateTime" [(construct (ui.lookup s "Date") [(get (get (ui.lookup s "row") "track") "playedAt")]), (str "yyyy-MM-dd hh:mm")]) else (str "")
         color: get (ui.lookup s "Theme") "textMuted"
         ui.bind "pixelSize" Text_font_pixelSize4 "font"
         ui.bind "features" Text_font_features2 "font"
       IconButton
         iconName:
-          value52 = if truthy (get (ui.lookup s "row") "liked") then (str "heart-filled") else (str "heart")
-          value52
+          if truthy (get (ui.lookup s "row") "liked") then (str "heart-filled") else (str "heart")
         iconSize: 16.0
         color:
-          value53 = if truthy (get (ui.lookup s "row") "liked") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
-          value53
+          if truthy (get (ui.lookup s "row") "liked") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
         hoverColor:
-          value54 = if truthy (get (ui.lookup s "row") "liked") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
-          value54
+          if truthy (get (ui.lookup s "row") "liked") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
         opacity:
           value55 = orElse (get (ui.lookup s "row") "liked") (fn () -> Value = (get (ui.lookup s "hover") "hovered"))
-          value56 = if truthy value55 then (num 1.0) else (num 0.0)
-          value56
+          if truthy value55 then (num 1.0) else (num 0.0)
         tip:
-          value57 = if truthy (get (ui.lookup s "row") "liked") then (str "Remove from Liked songs") else (str "Add to Liked songs")
-          value57
+          if truthy (get (ui.lookup s "row") "liked") then (str "Remove from Liked songs") else (str "Add to Liked songs")
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
           call_method (lookup context scopeObject locals "Backend") "setLiked" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "row") "track")]), (lnot (get (lookup context scopeObject locals "row") "liked"))]
@@ -343,8 +327,7 @@ def view1 -> ui.Entry
           preferredWidth: 44.0
         horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
         text:
-          value59 = if truthy (gt (get (get (ui.lookup s "row") "track") "duration") (num 0.0)) then (call_method (ui.lookup s "Theme") "duration" [(get (get (ui.lookup s "row") "track") "duration")]) else (str "")
-          value59
+          if truthy (gt (get (get (ui.lookup s "row") "track") "duration") (num 0.0)) then (call_method (ui.lookup s "Theme") "duration" [(get (get (ui.lookup s "row") "track") "duration")]) else (str "")
         color: get (ui.lookup s "Theme") "textMuted"
         ui.bind "pixelSize" Text_font_pixelSize5 "font"
         ui.bind "features" Text_font_features3 "font"
@@ -353,8 +336,7 @@ def view1 -> ui.Entry
         iconName: "more"
         iconSize: 16.0
         opacity:
-          value61 = if truthy (get (ui.lookup s "hover") "hovered") then (num 1.0) else (num 0.0)
-          value61
+          if truthy (get (ui.lookup s "hover") "hovered") then (num 1.0) else (num 0.0)
         tip: "More"
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "row") "menuRequested" [(ui.lookup s "moreButton")]))
 

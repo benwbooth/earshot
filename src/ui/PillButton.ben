@@ -10,13 +10,11 @@ from ui_values import bool, div, undefined, sne, lnot, set, neg
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value6 = orElse (get (lookup context scopeObject locals "root") "primary") (fn () -> Value = (get (lookup context scopeObject locals "root") "checkedStyle"))
-  value7 = if truthy value6 then (str "transparent") else (get (lookup context scopeObject locals "Theme") "border")
-  value7
+  if truthy value6 then (str "transparent") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value13 = if truthy (get (lookup context scopeObject locals "root") "primary") then (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0)) else (get (lookup context scopeObject locals "Theme") "fontBody")
-  value13
+  if truthy (get (lookup context scopeObject locals "root") "primary") then (add (get (lookup context scopeObject locals "Theme") "fontBody") (num 1.0)) else (get (lookup context scopeObject locals "Theme") "fontBody")
 
 pub def build_PillButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "PillButton" buildRequest view1
@@ -33,8 +31,7 @@ def view1 -> ui.Entry
     checkedStyle: false
     rolling: false
     implicitHeight:
-      value0 = if truthy (ui.lookup s "primary") then (num 44.0) else (num 36.0)
-      value0
+      if truthy (ui.lookup s "primary") then (num 44.0) else (num 36.0)
     implicitWidth:
       value1 = if truthy (ui.lookup s "primary") then (num 44.0) else (num 32.0)
       (add (get (ui.lookup s "row") "implicitWidth") value1)
@@ -46,20 +43,15 @@ def view1 -> ui.Entry
       radius: div (ui.lookup s "height") (num 2.0)
       color:
         if truthy (get (ui.lookup s "root") "primary")
-          value3 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
-          value3
+          if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
         else
-          mut value4 = undefined
           if truthy (get (ui.lookup s "root") "checkedStyle")
-            value4 = (get (ui.lookup s "Theme") "text")
+            (get (ui.lookup s "Theme") "text")
           else
-            value5 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (get (ui.lookup s "Theme") "surfaceRaised")
-            value4 = value5
-          value4
+            if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (get (ui.lookup s "Theme") "surfaceRaised")
       ui.bind "color" Rectangle_border_color "border"
       scale:
-        value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.97) else (num 1.0)
-        value8
+        if truthy (get (ui.lookup s "root") "pressed") then (num 0.97) else (num 1.0)
       Behavior
         ui.reference "animation" 3
         NumberAnimation
@@ -76,11 +68,9 @@ def view1 -> ui.Entry
           visible: sne (get (ui.lookup s "root") "iconName") (str "")
           name: get (ui.lookup s "root") "iconName"
           size:
-            value9 = if truthy (get (ui.lookup s "root") "primary") then (num 18.0) else (num 16.0)
-            value9
+            if truthy (get (ui.lookup s "root") "primary") then (num 18.0) else (num 16.0)
           color:
-            value10 = if truthy (get (ui.lookup s "root") "checkedStyle") then (get (ui.lookup s "Theme") "background") else (str "#ffffff")
-            value10
+            if truthy (get (ui.lookup s "root") "checkedStyle") then (get (ui.lookup s "Theme") "background") else (str "#ffffff")
           ui.references "transform" [7, 8]
           Rotation
             @id turn
@@ -128,8 +118,7 @@ def view1 -> ui.Entry
             if truthy (get (ui.lookup s "root") "checkedStyle")
               (get (ui.lookup s "Theme") "background")
             else
-              value12 = if truthy (get (ui.lookup s "root") "primary") then (str "#ffffff") else (get (ui.lookup s "Theme") "text")
-              value12
+              if truthy (get (ui.lookup s "root") "primary") then (str "#ffffff") else (get (ui.lookup s "Theme") "text")
           ui.bind "pixelSize" Text_font_pixelSize "font"
           font.weight: get (ui.lookup s "Font") "DemiBold"
 

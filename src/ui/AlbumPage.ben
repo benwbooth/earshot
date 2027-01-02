@@ -59,8 +59,7 @@ pub def page_loadCallback2 context:i64 scopeObject:i64 parentEnv:Arc[Object] arg
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value30 = andThen (get (lookup context scopeObject locals "page") "album") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "album") "title") "length") (num 22.0)))
-  value31 = if truthy value30 then (num 40.0) else (num 56.0)
-  value31
+  if truthy value30 then (num 40.0) else (num 56.0)
 
 pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -169,11 +168,9 @@ def view1 -> ui.Entry
         height: ui.lookup s "width"
         radius: 0.0
         source:
-          value15 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "cover") else (str "")
-          value15
+          if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "cover") else (str "")
         seed:
-          value16 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
-          value16
+          orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
         visible: false
         ui.value "enabled" (bool true) "layer"
       MultiEffect
@@ -215,13 +212,11 @@ def view1 -> ui.Entry
           radius: get (ui.lookup s "Theme") "radius"
           source:
             if truthy (get (ui.lookup s "page") "album")
-              value22 = orElse (get (get (ui.lookup s "page") "album") "coverBig") (fn () -> Value = (get (get (ui.lookup s "page") "album") "cover"))
-              value22
+              orElse (get (get (ui.lookup s "page") "album") "coverBig") (fn () -> Value = (get (get (ui.lookup s "page") "album") "cover"))
             else
               (str "")
           seed:
-            value23 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
-            value23
+            orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
           placeholderIcon: "album"
           MouseArea
             anchors.fill: ui.lookup s "parent"
@@ -229,8 +224,7 @@ def view1 -> ui.Entry
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
               value24 = if truthy (get (lookup context scopeObject locals "page") "album")
-                value25 = orElse (get (get (lookup context scopeObject locals "page") "album") "coverBig") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "album") "cover"))
-                value25
+                orElse (get (get (lookup context scopeObject locals "page") "album") "coverBig") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "album") "cover"))
               else
                 (str "")
               call_method (lookup context scopeObject locals "Nav") "showArt" [value24]
@@ -251,8 +245,7 @@ def view1 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              value29 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "title") else (str " ")
-              value29
+              if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "title") else (str " ")
             color: get (ui.lookup s "Theme") "text"
             ui.bind "pixelSize" Text_font_pixelSize "font"
             font.weight: get (ui.lookup s "Font") "Black"
@@ -264,11 +257,9 @@ def view1 -> ui.Entry
             spacing: 6.0
             Text
               text:
-                value33 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "artist") else (str "")
-                value33
+                if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "artist") else (str "")
               color:
-                value34 = if truthy (get (ui.lookup s "artistMouse") "containsMouse") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
-                value34
+                if truthy (get (ui.lookup s "artistMouse") "containsMouse") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
               ui.bind "pixelSize" Text_font_pixelSize2 "font"
               font.weight: get (ui.lookup s "Font") "Bold"
               wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -295,13 +286,11 @@ def view1 -> ui.Entry
           filled: true
           iconName:
             value42 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-            value43 = if truthy value42 then (str "pause") else (str "play")
-            value43
+            if truthy value42 then (str "pause") else (str "play")
           iconSize: 24.0
           tip:
             value44 = andThen (get (ui.lookup s "page") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-            value45 = if truthy value44 then (str "Pause") else (str "Play album")
-            value45
+            if truthy value44 then (str "Pause") else (str "Play album")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             value46 = if truthy (get (lookup context scopeObject locals "page") "playingThis") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "Player") "playTracks" [(get (get (lookup context scopeObject locals "page") "album") "tracks"), (num 0.0), (get (get (lookup context scopeObject locals "page") "album") "title")])
@@ -315,18 +304,14 @@ def view1 -> ui.Entry
             undefined
         IconButton
           iconName:
-            value47 = if truthy (get (ui.lookup s "page") "saved") then (str "heart-filled") else (str "heart")
-            value47
+            if truthy (get (ui.lookup s "page") "saved") then (str "heart-filled") else (str "heart")
           iconSize: 22.0
           color:
-            value48 = if truthy (get (ui.lookup s "page") "saved") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
-            value48
+            if truthy (get (ui.lookup s "page") "saved") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
           hoverColor:
-            value49 = if truthy (get (ui.lookup s "page") "saved") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
-            value49
+            if truthy (get (ui.lookup s "page") "saved") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
           tip:
-            value50 = if truthy (get (ui.lookup s "page") "saved") then (str "In your albums (click to remove)") else (str "Save to your albums")
-            value50
+            if truthy (get (ui.lookup s "page") "saved") then (str "In your albums (click to remove)") else (str "Save to your albums")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             obj_put locals "now" (lnot (get (lookup context scopeObject locals "page") "saved"))
@@ -360,20 +345,17 @@ def view1 -> ui.Entry
       TagChips
         tags:
           value52 = andThen (get (ui.lookup s "page") "album") (fn () -> Value = (get (get (ui.lookup s "page") "album") "tags"))
-          value53 = if truthy value52 then (get (get (ui.lookup s "page") "album") "tags") else (arr [])
-          value53
+          if truthy value52 then (get (get (ui.lookup s "page") "album") "tags") else (arr [])
       TrackList
         visible: lnot (lnot (get (ui.lookup s "page") "album"))
         @attached Layout
           fillWidth: true
         tracks:
-          value55 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "tracks") else (arr [])
-          value55
+          if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "tracks") else (arr [])
         showCover: false
         showAlbum: false
         context:
-          value56 = if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "title") else (str "")
-          value56
+          if truthy (get (ui.lookup s "page") "album") then (get (get (ui.lookup s "page") "album") "title") else (str "")
       ColumnLayout
         visible: lnot (lnot (get (ui.lookup s "page") "album"))
         @attached Layout
@@ -386,8 +368,7 @@ def view1 -> ui.Entry
             fillWidth: true
           text:
             value60 = andThen (get (ui.lookup s "page") "album") (fn () -> Value = (get (get (ui.lookup s "page") "album") "releaseDate"))
-            value61 = if truthy value60 then (call_method (construct (ui.lookup s "Date") [(add (get (get (ui.lookup s "page") "album") "releaseDate") (str "T00:00:00"))]) "toLocaleDateString" [(call_method (ui.lookup s "Qt") "locale" []), (str "MMMM d, yyyy")]) else (str "")
-            value61
+            if truthy value60 then (call_method (construct (ui.lookup s "Date") [(add (get (get (ui.lookup s "page") "album") "releaseDate") (str "T00:00:00"))]) "toLocaleDateString" [(call_method (ui.lookup s "Qt") "locale" []), (str "MMMM d, yyyy")]) else (str "")
           color: get (ui.lookup s "Theme") "textMuted"
           font.pixelSize: get (ui.lookup s "Theme") "fontBody"
           wrapMode: get (ui.lookup s "Text") "Wrap"

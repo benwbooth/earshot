@@ -205,8 +205,7 @@ pub def saveView context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value44 = if truthy (lookup context scopeObject locals "item")
       (invoke context scopeObject locals "pageState" [(lookup context scopeObject locals "item")])
     else
-      value45 = orDefault (get_idx (lookup context scopeObject locals "pendingViews") (lookup context scopeObject locals "i")) nullValue
-      value45
+      orDefault (get_idx (lookup context scopeObject locals "pendingViews") (lookup context scopeObject locals "i")) nullValue
     call_method (lookup context scopeObject locals "pages") "push" [value44]
     value42 = num (to_num (lookup context scopeObject locals "i"))
     value43 = add value42 (num 1.0)
@@ -750,8 +749,7 @@ pub def window_value_startHidden context:i64 scopeObject:i64 -> Value
 
 pub def window_value_sidebarReveal context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value77 = if truthy (lookup context scopeObject locals "sidebarShown") then (num 1.0) else (num 0.0)
-  value77
+  if truthy (lookup context scopeObject locals "sidebarShown") then (num 1.0) else (num 0.0)
 
 pub def window_value_wayland context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -791,8 +789,7 @@ pub def window_value_liked context:i64 scopeObject:i64 -> Value
 
 pub def window_value_songPage context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value80 = if truthy (get (lookup context scopeObject locals "Player") "current") then (call_method (lookup context scopeObject locals "Api") "songPage" [(get (lookup context scopeObject locals "Player") "current")]) else (str "")
-  value80
+  if truthy (get (lookup context scopeObject locals "Player") "current") then (call_method (lookup context scopeObject locals "Api") "songPage" [(get (lookup context scopeObject locals "Player") "current")]) else (str "")
 
 pub def window_value_settingsItems context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1201,8 +1198,7 @@ pub def window_value_flags context:i64 scopeObject:i64 -> Value
 
 pub def window_value_title context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value167 = if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " · ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) (str " — Earshot")) else (str "Earshot")
-  value167
+  if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " · ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) (str " — Earshot")) else (str "Earshot")
 
 pub def window_xChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -1305,17 +1301,15 @@ pub def window_completed context:i64 scopeObject:i64 arguments:Array[Value] -> V
     if truthy (call_method (lookup context scopeObject locals "arg") "startsWith" [(str "--page=")])
       obj_put locals "spec" (call_method (call_method (lookup context scopeObject locals "arg") "substring" [(num 7.0)]) "split" [(str ":")])
       value181 = if truthy (gt (get (lookup context scopeObject locals "spec") "length") (num 1.0))
-        mut value182 = undefined
         if truthy (seq (get_idx (lookup context scopeObject locals "spec") (num 0.0)) (str "chart"))
           value183 = new_obj
           obj_put value183 "kind" (get_idx (lookup context scopeObject locals "spec") (num 1.0))
           obj_put value183 "id" (get_idx (lookup context scopeObject locals "spec") (num 2.0))
-          value182 = (object value183)
+          (object value183)
         else
           value184 = new_obj
           obj_put value184 "id" (call_method (call_method (lookup context scopeObject locals "spec") "slice" [(num 1.0)]) "join" [(str ":")])
-          value182 = (object value184)
-        value182
+          (object value184)
       else
         value185 = new_obj
         (object value185)
@@ -1410,28 +1404,23 @@ pub def Timer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Va
 
 pub def tray_icon_source context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value194 = if truthy (seq (get (get (lookup context scopeObject locals "Qt") "styleHints") "colorScheme") (get (get (lookup context scopeObject locals "Qt") "ColorScheme") "Light")) then (call_method (lookup context scopeObject locals "Theme") "icon" [(str "tray-dark")]) else (call_method (lookup context scopeObject locals "Theme") "icon" [(str "tray-light")])
-  value194
+  if truthy (seq (get (get (lookup context scopeObject locals "Qt") "styleHints") "colorScheme") (get (get (lookup context scopeObject locals "Qt") "ColorScheme") "Light")) then (call_method (lookup context scopeObject locals "Theme") "icon" [(str "tray-dark")]) else (call_method (lookup context scopeObject locals "Theme") "icon" [(str "tray-light")])
 
 pub def tray_value_tooltip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value195 = if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " — ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) else (str "Earshot")
-  value195
+  if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " — ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) else (str "Earshot")
 
 pub def Platform_MenuItem_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value196 = if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " — ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) else (str "Nothing playing")
-  value196
+  if truthy (get (lookup context scopeObject locals "Player") "current") then (add (add (get (get (lookup context scopeObject locals "Player") "current") "title") (str " — ")) (get (get (lookup context scopeObject locals "Player") "current") "artist")) else (str "Nothing playing")
 
 pub def Platform_MenuItem_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value197 = if truthy (get (lookup context scopeObject locals "Player") "playing") then (str "Pause") else (str "Play")
-  value197
+  if truthy (get (lookup context scopeObject locals "Player") "playing") then (str "Pause") else (str "Play")
 
 pub def Platform_MenuItem_icon_name context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value198 = if truthy (get (lookup context scopeObject locals "Player") "playing") then (str "media-playback-pause") else (str "media-playback-start")
-  value198
+  if truthy (get (lookup context scopeObject locals "Player") "playing") then (str "media-playback-pause") else (str "media-playback-start")
 
 pub def Platform_MenuItem_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1443,18 +1432,15 @@ pub def Platform_MenuItem_value_enabled2 context:i64 scopeObject:i64 -> Value
 
 pub def Platform_MenuItem_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value199 = if truthy (get (lookup context scopeObject locals "Player") "shuffle") then (str "Shuffle is on") else (str "Shuffle")
-  value199
+  if truthy (get (lookup context scopeObject locals "Player") "shuffle") then (str "Shuffle is on") else (str "Shuffle")
 
 pub def Platform_MenuItem_value_text4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value200 = if truthy (get (lookup context scopeObject locals "window") "visible") then (str "Hide Earshot") else (str "Show Earshot")
-  value200
+  if truthy (get (lookup context scopeObject locals "window") "visible") then (str "Hide Earshot") else (str "Show Earshot")
 
 pub def Platform_MenuItem_icon_name2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value201 = if truthy (get (lookup context scopeObject locals "window") "visible") then (str "window-minimize") else (str "window-restore")
-  value201
+  if truthy (get (lookup context scopeObject locals "window") "visible") then (str "window-minimize") else (str "window-restore")
 
 pub def Platform_MenuItem_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -1463,13 +1449,11 @@ pub def Platform_MenuItem_triggered context:i64 scopeObject:i64 arguments:Array[
 
 pub def Platform_MenuItem_value_text5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value203 = if truthy (get (lookup context scopeObject locals "miniPlayer") "visible") then (str "Full window") else (str "Mini player")
-  value203
+  if truthy (get (lookup context scopeObject locals "miniPlayer") "visible") then (str "Full window") else (str "Mini player")
 
 pub def Platform_MenuItem_icon_name3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value204 = if truthy (get (lookup context scopeObject locals "miniPlayer") "visible") then (str "view-fullscreen") else (str "view-restore")
-  value204
+  if truthy (get (lookup context scopeObject locals "miniPlayer") "visible") then (str "view-fullscreen") else (str "view-restore")
 
 pub def Platform_MenuItem_triggered2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -1550,8 +1534,7 @@ pub def Rectangle_value_opacity context:i64 scopeObject:i64 -> Value
   if truthy (get (lookup context scopeObject locals "edgeMouse") "pressed")
     (num 0.85)
   else
-    value227 = if truthy (get (lookup context scopeObject locals "edgeMouse") "containsMouse") then (num 0.45) else (num 0.0)
-    value227
+    if truthy (get (lookup context scopeObject locals "edgeMouse") "containsMouse") then (num 0.45) else (num 0.0)
 
 pub def edgeMouse_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -1615,8 +1598,7 @@ pub def newPlaylist_value_message context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "tracks") "length") (num 1.0))
     (add (add (str "\"") (get (get_idx (lookup context scopeObject locals "tracks") (num 0.0)) "title")) (str "\" will be added to it."))
   else
-    value237 = if truthy (gt (get (lookup context scopeObject locals "tracks") "length") (num 1.0)) then (add (get (lookup context scopeObject locals "tracks") "length") (str " songs will be added to it.")) else (str "")
-    value237
+    if truthy (gt (get (lookup context scopeObject locals "tracks") "length") (num 1.0)) then (add (get (lookup context scopeObject locals "tracks") "length") (str " songs will be added to it.")) else (str "")
 
 pub def newPlaylist_accepted context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope

@@ -132,11 +132,9 @@ def view2 -> ui.Entry
               (get (get (ui.lookup s "page") "data_") "picture")
             else
               value12 = andThen (get (ui.lookup s "page") "data_") (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "tracks") "length") (num 0.0)))
-              value13 = if truthy value12 then (get (get_idx (get (get (ui.lookup s "page") "data_") "tracks") (num 0.0)) "coverBig") else (str "")
-              value13
+              if truthy value12 then (get (get_idx (get (get (ui.lookup s "page") "data_") "tracks") (num 0.0)) "coverBig") else (str "")
           seed:
-            value14 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
-            value14
+            orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
           placeholderIcon: "music"
         ColumnLayout
           @attached Layout
@@ -144,8 +142,7 @@ def view2 -> ui.Entry
           spacing: 8.0
           Text
             text:
-              value16 = if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era")) then (str "ERA") else (str "CHART")
-              value16
+              if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era")) then (str "ERA") else (str "CHART")
             color: get (ui.lookup s "Theme") "textMuted"
             font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
             font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -155,13 +152,10 @@ def view2 -> ui.Entry
               fillWidth: true
             text:
               if truthy (get (ui.lookup s "page") "data_")
-                mut value19 = undefined
                 if truthy (seq (get (get (ui.lookup s "page") "args") "kind") (str "era"))
-                  value19 = (get (get (ui.lookup s "page") "data_") "title")
+                  (get (get (ui.lookup s "page") "data_") "title")
                 else
-                  value20 = if truthy (seq (get (get (ui.lookup s "page") "data_") "title") (str "All")) then (str "Top songs") else (add (str "Top ") (get (get (ui.lookup s "page") "data_") "title"))
-                  value19 = value20
-                value19
+                  if truthy (seq (get (get (ui.lookup s "page") "data_") "title") (str "All")) then (str "Top songs") else (add (str "Top ") (get (get (ui.lookup s "page") "data_") "title"))
               else
                 (str " ")
             color: get (ui.lookup s "Theme") "text"
@@ -173,8 +167,7 @@ def view2 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              value22 = if truthy (get (ui.lookup s "page") "data_") then (add (add (add (get (get (ui.lookup s "page") "data_") "subtitle") (str " · ")) (get (get (get (ui.lookup s "page") "data_") "tracks") "length")) (str " songs")) else (str "")
-              value22
+              if truthy (get (ui.lookup s "page") "data_") then (add (add (add (get (get (ui.lookup s "page") "data_") "subtitle") (str " · ")) (get (get (get (ui.lookup s "page") "data_") "tracks") "length")) (str " songs")) else (str "")
             color: get (ui.lookup s "Theme") "textMuted"
             ui.bind "pixelSize" Text_font_pixelSize "font"
             wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -192,12 +185,10 @@ def view2 -> ui.Entry
             andThen (value24) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
-            value26 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
-            value26
+            if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
           iconSize: 24.0
           tip:
-            value27 = if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play")
-            value27
+            if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             value28 = orDefault (get (get (lookup context scopeObject locals "page") "data_") "title") (str "Chart")
@@ -227,11 +218,9 @@ def view2 -> ui.Entry
         @attached Layout
           fillWidth: true
         tracks:
-          value31 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "tracks") else (arr [])
-          value31
+          if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "tracks") else (arr [])
         context:
-          value32 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "title") else (str "")
-          value32
+          if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "title") else (str "")
       SectionHeader
         visible:
           value33 = andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
@@ -244,8 +233,7 @@ def view2 -> ui.Entry
           andThen (lnot (lnot (get (ui.lookup s "page") "data_"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "data_") "albums") "length") (num 0.0)))
         Repeater
           model:
-            value35 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "albums") else (arr [])
-            value35
+            if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "albums") else (arr [])
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate
     TrackMenu
       @id menu

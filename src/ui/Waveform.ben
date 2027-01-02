@@ -21,8 +21,7 @@ def view1 -> ui.Entry
     @readonly level: real = (num 0.0)
     level:
       if truthy (get (ui.lookup s "wave") "active")
-        value1 = orDefault (get_idx (get (ui.lookup s "Player") "levels") (ui.lookup s "index")) (num 0.0)
-        value1
+        orDefault (get_idx (get (ui.lookup s "Player") "levels") (ui.lookup s "index")) (num 0.0)
       else
         (num 0.0)
     ui.bind "verticalCenter" Rectangle_anchors_verticalCenter "anchors"

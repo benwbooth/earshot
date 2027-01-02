@@ -107,8 +107,7 @@ def view4 -> ui.Entry
       spacing: 14.0
       Repeater
         model:
-          value4 = if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "eras") else (arr [])
-          value4
+          if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "eras") else (arr [])
         ui.delegate "delegate" "TileCard" buildTileCard_delegate
     SectionHeader
       visible: lnot (lnot (get (ui.lookup s "browse") "data_"))
@@ -121,8 +120,7 @@ def view4 -> ui.Entry
       spacing: 14.0
       Repeater
         model:
-          value5 = if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "genres") else (arr [])
-          value5
+          if truthy (get (ui.lookup s "browse") "data_") then (get (get (ui.lookup s "browse") "data_") "genres") else (arr [])
         ui.delegate "delegate" "TileCard" buildTileCard_delegate2
     SectionHeader
       title: "Reddit radio"

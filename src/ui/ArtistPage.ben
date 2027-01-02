@@ -115,13 +115,11 @@ def view2 -> ui.Entry
         source:
           if truthy (get (ui.lookup s "page") "artist")
             value9 = orElse (get (get (ui.lookup s "page") "artist") "pictureBig") (fn () -> Value = (get (get (ui.lookup s "page") "artist") "picture"))
-            value8 = orDefault value9 (str "")
-            value8
+            orDefault value9 (str "")
           else
             (str "")
         seed:
-          value10 = orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
-          value10
+          orDefault (get (get (ui.lookup s "page") "args") "id") (str "")
         placeholderIcon: "user"
         opacity: 0.85
       Rectangle
@@ -151,8 +149,7 @@ def view2 -> ui.Entry
           @attached Layout
             fillWidth: true
           text:
-            value12 = if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "name") else (str " ")
-            value12
+            if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "name") else (str " ")
           color: "#ffffff"
           ui.value "pixelSize" (num 64.0) "font"
           font.weight: get (ui.lookup s "Font") "Black"
@@ -164,8 +161,7 @@ def view2 -> ui.Entry
           visible: lnot (lnot (get (ui.lookup s "page") "artist"))
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value14 = if truthy (get (lookup context scopeObject locals "page") "artist") then (add (add (add (call_method (invoke context scopeObject locals "Number" [(get (get (lookup context scopeObject locals "page") "artist") "fans")]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)]) (str " fans · ")) (get (get (lookup context scopeObject locals "page") "artist") "albumCount")) (str " releases")) else (str "")
-            value14
+            if truthy (get (lookup context scopeObject locals "page") "artist") then (add (add (add (call_method (invoke context scopeObject locals "Number" [(get (get (lookup context scopeObject locals "page") "artist") "fans")]) "toLocaleString" [(call_method (lookup context scopeObject locals "Qt") "locale" []), (str "f"), (num 0.0)]) (str " fans · ")) (get (get (lookup context scopeObject locals "page") "artist") "albumCount")) (str " releases")) else (str "")
           color:
             (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.8)])
           ui.bind "pixelSize" Text_font_pixelSize "font"
@@ -192,12 +188,10 @@ def view2 -> ui.Entry
             andThen (value16) (fn () -> Value = (get (ui.lookup s "Player") "busy"))
           filled: true
           iconName:
-            value17 = if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
-            value17
+            if truthy (ui.lookup s "pause") then (str "pause") else (str "play")
           iconSize: 24.0
           tip:
-            value18 = if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play top songs")
-            value18
+            if truthy (ui.lookup s "pause") then (str "Pause") else (str "Play top songs")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             call_method (lookup context scopeObject locals "Player") "playOrToggle" [(get (get (lookup context scopeObject locals "page") "artist") "topTracks"), (get (get (lookup context scopeObject locals "page") "artist") "name")]
@@ -217,25 +211,20 @@ def view2 -> ui.Entry
         @attached Layout
           fillWidth: true
         tracks:
-          value20 = if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "topTracks") else (arr [])
-          value20
+          if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "topTracks") else (arr [])
         limit:
-          value21 = if truthy (get (ui.lookup s "page") "showAllTop") then (neg (num 1.0)) else (num 5.0)
-          value21
+          if truthy (get (ui.lookup s "page") "showAllTop") then (neg (num 1.0)) else (num 5.0)
         showHeader: false
         context:
-          value22 = if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "name") else (str "")
-          value22
+          if truthy (get (ui.lookup s "page") "artist") then (get (get (ui.lookup s "page") "artist") "name") else (str "")
       Text
         visible:
           value23 = andThen (lnot (lnot (get (ui.lookup s "page") "artist"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "artist") "topTracks") "length") (num 5.0)))
           andThen (lnot (lnot (get (ui.lookup s "page") "artist"))) (fn () -> Value = (gt (get (get (get (ui.lookup s "page") "artist") "topTracks") "length") (num 5.0)))
         text:
-          value24 = if truthy (get (ui.lookup s "page") "showAllTop") then (str "Show less") else (str "See more")
-          value24
+          if truthy (get (ui.lookup s "page") "showAllTop") then (str "Show less") else (str "See more")
         color:
-          value25 = if truthy (get (ui.lookup s "moreMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-          value25
+          if truthy (get (ui.lookup s "moreMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
         font.pixelSize: get (ui.lookup s "Theme") "fontBody"
         font.weight: get (ui.lookup s "Font") "DemiBold"
         @attached Layout
@@ -268,14 +257,10 @@ def view2 -> ui.Entry
         Repeater
           model:
             if truthy (get (ui.lookup s "page") "artist")
-              mut value28 = undefined
               if truthy (seq (get (ui.lookup s "page") "discography") (str "albums"))
-                value29 = orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
-                value28 = value29
+                orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
               else
-                value30 = orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
-                value28 = value30
-              value28
+                orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
             else
               (arr [])
           ui.delegate "delegate" "AlbumCard" buildAlbumCard_delegate
@@ -284,11 +269,9 @@ def view2 -> ui.Entry
           mut value31 = (lnot (lnot (get (ui.lookup s "page") "artist")))
           if truthy value31
             value32 = if truthy (seq (get (ui.lookup s "page") "discography") (str "albums"))
-              value33 = orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
-              value33
+              orElse (get (get (ui.lookup s "page") "artist") "albums") (fn () -> Value = (arr []))
             else
-              value34 = orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
-              value34
+              orElse (get (get (ui.lookup s "page") "artist") "singles") (fn () -> Value = (arr []))
             value31 = (seq (get value32 "length") (num 0.0))
           value31
         text: "Nothing here."

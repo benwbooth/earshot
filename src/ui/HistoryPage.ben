@@ -62,8 +62,7 @@ pub def page_value_args context:i64 scopeObject:i64 -> Value
 
 pub def page_value_ordered context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value5 = if truthy (lookup context scopeObject locals "newestFirst") then (lookup context scopeObject locals "plays") else (call_method (call_method (lookup context scopeObject locals "plays") "slice" []) "reverse" [])
-  value5
+  if truthy (lookup context scopeObject locals "newestFirst") then (lookup context scopeObject locals "plays") else (call_method (call_method (lookup context scopeObject locals "plays") "slice" []) "reverse" [])
 
 pub def bind_shown_10Callback context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
   locals = childScope parentEnv
@@ -105,8 +104,7 @@ pub def filterField_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value11 = if truthy (get (lookup context scopeObject locals "filterField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value11
+  if truthy (get (lookup context scopeObject locals "filterField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -115,14 +113,12 @@ pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value13 = andThen (get (lookup context scopeObject locals "page") "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
-  value14 = if truthy value13 then (str "pause") else (str "play")
-  value14
+  if truthy value13 then (str "pause") else (str "play")
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value15 = andThen (get (lookup context scopeObject locals "page") "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
-  value16 = if truthy value15 then (str "Pause") else (str "Play")
-  value16
+  if truthy value15 then (str "Pause") else (str "Play")
 
 pub def IconButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -141,8 +137,7 @@ pub def PillButton_clicked context:i64 scopeObject:i64 arguments:Array[Value] ->
 
 pub def Text_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value21 = if truthy (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 1.0)) then (str "1 song") else (add (get (get (lookup context scopeObject locals "page") "plays") "length") (str " songs"))
-  value21
+  if truthy (seq (get (get (lookup context scopeObject locals "page") "plays") "length") (num 1.0)) then (str "1 song") else (add (get (get (lookup context scopeObject locals "page") "plays") "length") (str " songs"))
 
 pub def StatusView_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope

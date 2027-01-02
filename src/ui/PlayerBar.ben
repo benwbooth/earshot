@@ -81,20 +81,17 @@ def view1 -> ui.Entry
       ui.value "topMargin" (num 1.0) "anchors"
       anchors.bottom: get (ui.lookup s "parent") "bottom"
       width:
-        value1 = if truthy (ui.lookup s "visible") then (ui.lookup s "height") else (num 0.0)
-        value1
+        if truthy (ui.lookup s "visible") then (ui.lookup s "height") else (num 0.0)
       radius: 0.0
       visible: sne (get (ui.lookup s "bar") "track") nullValue
       source:
         if truthy (get (ui.lookup s "bar") "track")
           value4 = orElse (get (get (ui.lookup s "bar") "track") "coverBig") (fn () -> Value = (get (get (ui.lookup s "bar") "track") "cover"))
-          value3 = orDefault value4 (str "")
-          value3
+          orDefault value4 (str "")
         else
           (str "")
       seed:
-        value5 = if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "key") else (str "")
-        value5
+        if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "key") else (str "")
       MouseArea
         anchors.fill: ui.lookup s "parent"
         cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -102,8 +99,7 @@ def view1 -> ui.Entry
           locals = rootScope
           value6 = if truthy (get (lookup context scopeObject locals "bar") "track")
             value8 = orElse (get (get (lookup context scopeObject locals "bar") "track") "coverBig") (fn () -> Value = (get (get (lookup context scopeObject locals "bar") "track") "cover"))
-            value7 = orDefault value8 (str "")
-            value7
+            orDefault value8 (str "")
           else
             (str "")
           call_method (lookup context scopeObject locals "Nav") "showArt" [value6]
@@ -150,8 +146,7 @@ def view1 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                value20 = if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "title") else (str "Nothing playing")
-                value20
+                if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "title") else (str "Nothing playing")
               color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Marquee_font_pixelSize "font"
               font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -181,8 +176,7 @@ def view1 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              value29 = if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "artist") else (str "Pick a song, album or radio station")
-              value29
+              if truthy (get (ui.lookup s "bar") "track") then (get (get (ui.lookup s "bar") "track") "artist") else (str "Pick a song, album or radio station")
             color: get (ui.lookup s "Theme") "textMuted"
             ui.bind "pixelSize" Marquee_font_pixelSize2 "font"
             MouseArea
@@ -207,18 +201,14 @@ def view1 -> ui.Entry
         IconButton
           visible: sne (get (ui.lookup s "bar") "track") nullValue
           iconName:
-            value33 = if truthy (get (ui.lookup s "bar") "liked") then (str "heart-filled") else (str "heart")
-            value33
+            if truthy (get (ui.lookup s "bar") "liked") then (str "heart-filled") else (str "heart")
           iconSize: 18.0
           color:
-            value34 = if truthy (get (ui.lookup s "bar") "liked") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
-            value34
+            if truthy (get (ui.lookup s "bar") "liked") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "textMuted")
           hoverColor:
-            value35 = if truthy (get (ui.lookup s "bar") "liked") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
-            value35
+            if truthy (get (ui.lookup s "bar") "liked") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "text")
           tip:
-            value36 = if truthy (get (ui.lookup s "bar") "liked") then (str "Remove from Liked songs") else (str "Add to Liked songs")
-            value36
+            if truthy (get (ui.lookup s "bar") "liked") then (str "Remove from Liked songs") else (str "Add to Liked songs")
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = rootScope
             call_method (lookup context scopeObject locals "Backend") "setLiked" [(call_method (lookup context scopeObject locals "JSON") "stringify" [(get (lookup context scopeObject locals "bar") "track")]), (lnot (get (lookup context scopeObject locals "bar") "liked"))]
@@ -255,8 +245,7 @@ def view1 -> ui.Entry
             iconSize: 18.0
             active: get (ui.lookup s "Player") "shuffle"
             tip:
-              value43 = if truthy (get (ui.lookup s "Player") "shuffle") then (str "Shuffle on") else (str "Shuffle off")
-              value43
+              if truthy (get (ui.lookup s "Player") "shuffle") then (str "Shuffle on") else (str "Shuffle off")
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "setShuffle" [(lnot (get (ui.lookup s "Player") "shuffle"))]))
           IconButton
             iconName: "previous"
@@ -273,14 +262,12 @@ def view1 -> ui.Entry
               anchors.fill: ui.lookup s "parent"
               filled: false
               iconName:
-                value44 = if truthy (get (ui.lookup s "Player") "playing") then (str "pause") else (str "play")
-                value44
+                if truthy (get (ui.lookup s "Player") "playing") then (str "pause") else (str "play")
               iconSize: 20.0
               enabled: sne (get (ui.lookup s "bar") "track") nullValue
               visible: lnot (get (ui.lookup s "Player") "loading")
               tip:
-                value45 = if truthy (get (ui.lookup s "Player") "playing") then (str "Pause") else (str "Play")
-                value45
+                if truthy (get (ui.lookup s "Player") "playing") then (str "Pause") else (str "Play")
               ui.reference "background" 22
               ui.reference "contentItem" 25
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "toggle" []))
@@ -288,14 +275,12 @@ def view1 -> ui.Entry
                 radius: div (ui.lookup s "width") (num 2.0)
                 color: "#ffffff"
                 opacity:
-                  value46 = if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
-                  value46
+                  if truthy (get (ui.lookup s "playButton") "enabled") then (num 1.0) else (num 0.4)
                 scale:
                   if truthy (get (ui.lookup s "playButton") "pressed")
                     (num 0.94)
                   else
-                    value48 = if truthy (get (ui.lookup s "playButton") "hovered") then (num 1.06) else (num 1.0)
-                    value48
+                    if truthy (get (ui.lookup s "playButton") "hovered") then (num 1.06) else (num 1.0)
                 Behavior
                   ui.reference "animation" 24
                   NumberAnimation
@@ -320,8 +305,7 @@ def view1 -> ui.Entry
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "next" [(bool false)]))
           IconButton
             iconName:
-              value49 = if truthy (seq (get (ui.lookup s "Player") "repeat") (num 2.0)) then (str "repeat-one") else (str "repeat")
-              value49
+              if truthy (seq (get (ui.lookup s "Player") "repeat") (num 2.0)) then (str "repeat-one") else (str "repeat")
             iconSize: 18.0
             active: gt (get (ui.lookup s "Player") "repeat") (num 0.0)
             tip:
@@ -332,8 +316,7 @@ def view1 -> ui.Entry
             iconSize: 18.0
             active: get (ui.lookup s "Player") "radio"
             tip:
-              value50 = if truthy (get (ui.lookup s "Player") "radio") then (str "Random radio is on: songs like these keep playing when the queue ends") else (str "Random radio: keep playing songs like these when the queue ends")
-              value50
+              if truthy (get (ui.lookup s "Player") "radio") then (str "Random radio is on: songs like these keep playing when the queue ends") else (str "Random radio: keep playing songs like these when the queue ends")
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "Player") "radio" (lnot (get (ui.lookup s "Player") "radio"))))
         RowLayout
           @attached Layout
@@ -368,8 +351,7 @@ def view1 -> ui.Entry
               value59 = andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
               andThen (sne (get (ui.lookup s "bar") "track") nullValue) (fn () -> Value = (gt (get (ui.lookup s "Player") "length") (num 0.0)))
             value:
-              value60 = if truthy (get (ui.lookup s "seek") "pressed") then (get (ui.lookup s "seek") "dragValue") else (get (ui.lookup s "Player") "position")
-              value60
+              if truthy (get (ui.lookup s "seek") "pressed") then (get (ui.lookup s "seek") "dragValue") else (get (ui.lookup s "Player") "position")
             ui.action "moved" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "seek") "dragValue" (get (ui.lookup s "seek") "value")))
             ui.on "pressedChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = rootScope
@@ -382,8 +364,7 @@ def view1 -> ui.Entry
             @attached Layout
               preferredWidth: 40.0
             text:
-              value62 = if truthy (gt (get (ui.lookup s "Player") "length") (num 0.0)) then (call_method (ui.lookup s "Theme") "duration" [(get (ui.lookup s "Player") "length")]) else (str "-:--")
-              value62
+              if truthy (gt (get (ui.lookup s "Player") "length") (num 0.0)) then (call_method (ui.lookup s "Theme") "duration" [(get (ui.lookup s "Player") "length")]) else (str "-:--")
             color: get (ui.lookup s "Theme") "textMuted"
             ui.bind "pixelSize" Text_font_pixelSize2 "font"
             ui.bind "features" Text_font_features2 "font"
@@ -427,12 +408,10 @@ def view1 -> ui.Entry
         IconButton
           iconName:
             value71 = orElse (get (ui.lookup s "Player") "muted") (fn () -> Value = (seq (get (ui.lookup s "Player") "volume") (num 0.0)))
-            value72 = if truthy value71 then (str "volume-mute") else (str "volume")
-            value72
+            if truthy value71 then (str "volume-mute") else (str "volume")
           iconSize: 18.0
           tip:
-            value73 = if truthy (get (ui.lookup s "Player") "muted") then (str "Unmute") else (str "Mute")
-            value73
+            if truthy (get (ui.lookup s "Player") "muted") then (str "Unmute") else (str "Mute")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "Player") "muted" (lnot (get (ui.lookup s "Player") "muted"))))
         SeekSlider
           @attached Layout

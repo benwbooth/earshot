@@ -34,8 +34,7 @@ def view1 -> ui.Entry
     track: ui.lookup s "modelData"
     number:
       value1 = andThen (get (ui.lookup s "modelData") "trackNumber") (fn () -> Value = (lnot (get (ui.lookup s "list") "showCover")))
-      value2 = if truthy value1 then (get (ui.lookup s "modelData") "trackNumber") else (add (ui.lookup s "index") (num 1.0))
-      value2
+      if truthy value1 then (get (ui.lookup s "modelData") "trackNumber") else (add (ui.lookup s "index") (num 1.0))
     showCover: get (ui.lookup s "list") "showCover"
     showAlbum: get (ui.lookup s "list") "showAlbum"
     showNumber: get (ui.lookup s "list") "showNumber"
@@ -181,16 +180,14 @@ def view2 -> ui.Entry
           value22 = if truthy (get (ui.lookup s "list") "newestFirst") then (str "↓") else (str "↑")
           (add (str "PLAYED ") value22)
         color:
-          value23 = if truthy (get (ui.lookup s "playedMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textFaint")
-          value23
+          if truthy (get (ui.lookup s "playedMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textFaint")
         ui.bind "pixelSize" Text_font_pixelSize3 "font"
         ui.value "letterSpacing" (num 1.0) "font"
         @attached ToolTip
           visible: get (ui.lookup s "playedMouse") "containsMouse"
         @attached ToolTip
           text:
-            value26 = if truthy (get (ui.lookup s "list") "newestFirst") then (str "Newest first: click for oldest first") else (str "Oldest first: click for newest first")
-            value26
+            if truthy (get (ui.lookup s "list") "newestFirst") then (str "Newest first: click for oldest first") else (str "Oldest first: click for newest first")
         @attached ToolTip
           delay: 400.0
         MouseArea
@@ -225,8 +222,7 @@ def view2 -> ui.Entry
       color: get (ui.lookup s "Theme") "border"
     Repeater
       model:
-        value34 = if truthy (ge (get (ui.lookup s "list") "limit") (num 0.0)) then (call_method (get (ui.lookup s "list") "shown") "slice" [(num 0.0), (get (ui.lookup s "list") "limit")]) else (get (ui.lookup s "list") "shown")
-        value34
+        if truthy (ge (get (ui.lookup s "list") "limit") (num 0.0)) then (call_method (get (ui.lookup s "list") "shown") "slice" [(num 0.0), (get (ui.lookup s "list") "limit")]) else (get (ui.lookup s "list") "shown")
       ui.delegate "delegate" "TrackRow" buildTrackRow_delegate
     TrackMenu
       @id menu

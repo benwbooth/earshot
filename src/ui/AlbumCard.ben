@@ -9,8 +9,7 @@ from ui_values import str, bool, sne, call_method, undefined, sub, div, lnot
 
 pub def Rectangle_anchors_margins context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value6 = if truthy (get (lookup context scopeObject locals "card") "listMode") then (neg (num 4.0)) else (neg (num 10.0))
-  value6
+  if truthy (get (lookup context scopeObject locals "card") "listMode") then (neg (num 4.0)) else (neg (num 10.0))
 
 pub def titleText_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -53,8 +52,7 @@ def view1 -> ui.Entry
     listMode: get (ui.lookup s "Api") "albumList"
     thumb: 56.0
     textX:
-      value1 = if truthy (ui.lookup s "listMode") then (add (add (get (ui.lookup s "art") "x") (ui.lookup s "thumb")) (num 14.0)) else (num 0.0)
-      value1
+      if truthy (ui.lookup s "listMode") then (add (add (get (ui.lookup s "art") "x") (ui.lookup s "thumb")) (num 14.0)) else (num 0.0)
     textWidth:
       if truthy (ui.lookup s "listMode")
         value3 = if truthy (ui.lookup s "playable") then (add (get (ui.lookup s "playButton") "width") (num 16.0)) else (num 8.0)
@@ -62,11 +60,9 @@ def view1 -> ui.Entry
       else
         (ui.lookup s "width")
     textY:
-      value4 = if truthy (ui.lookup s "listMode") then (div (sub (sub (sub (ui.lookup s "height") (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 2.0)) else (add (get (ui.lookup s "art") "height") (num 12.0))
-      value4
+      if truthy (ui.lookup s "listMode") then (div (sub (sub (sub (ui.lookup s "height") (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 2.0)) else (add (get (ui.lookup s "art") "height") (num 12.0))
     implicitHeight:
-      value5 = if truthy (ui.lookup s "listMode") then (call_method (ui.lookup s "Math") "max" [(add (ui.lookup s "thumb") (num 16.0)), (add (add (add (get (ui.lookup s "titleText") "implicitHeight") (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 16.0))]) else (add (add (add (add (add (get (ui.lookup s "art") "height") (num 12.0)) (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 8.0))
-      value5
+      if truthy (ui.lookup s "listMode") then (call_method (ui.lookup s "Math") "max" [(add (ui.lookup s "thumb") (num 16.0)), (add (add (add (get (ui.lookup s "titleText") "implicitHeight") (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 16.0))]) else (add (add (add (add (add (get (ui.lookup s "art") "height") (num 12.0)) (get (ui.lookup s "titleText") "implicitHeight")) (num 4.0)) (get (ui.lookup s "subtitleText") "implicitHeight")) (num 8.0))
     HoverHandler
       @id hover
       cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -77,8 +73,7 @@ def view1 -> ui.Entry
       ui.bind "margins" Rectangle_anchors_margins "anchors"
       radius: add (get (ui.lookup s "Theme") "radius") (num 2.0)
       color:
-        value7 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
-        value7
+        if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
       Behavior
         ui.reference "animation" 5
         ColorAnimation
@@ -88,20 +83,16 @@ def view1 -> ui.Entry
     Cover
       @id art
       x:
-        value8 = if truthy (get (ui.lookup s "card") "listMode") then (num 8.0) else (num 0.0)
-        value8
+        if truthy (get (ui.lookup s "card") "listMode") then (num 8.0) else (num 0.0)
       y:
-        value9 = if truthy (get (ui.lookup s "card") "listMode") then (div (sub (get (ui.lookup s "card") "height") (ui.lookup s "height")) (num 2.0)) else (num 0.0)
-        value9
+        if truthy (get (ui.lookup s "card") "listMode") then (div (sub (get (ui.lookup s "card") "height") (ui.lookup s "height")) (num 2.0)) else (num 0.0)
       width:
-        value10 = if truthy (get (ui.lookup s "card") "listMode") then (get (ui.lookup s "card") "thumb") else (get (ui.lookup s "parent") "width")
-        value10
+        if truthy (get (ui.lookup s "card") "listMode") then (get (ui.lookup s "card") "thumb") else (get (ui.lookup s "parent") "width")
       height: ui.lookup s "width"
       source: get (ui.lookup s "card") "image"
       seed: get (ui.lookup s "card") "seed"
       radius:
-        value11 = if truthy (get (ui.lookup s "card") "listMode") then (num 6.0) else (get (ui.lookup s "Theme") "radius")
-        value11
+        if truthy (get (ui.lookup s "card") "listMode") then (num 6.0) else (get (ui.lookup s "Theme") "radius")
       round: get (ui.lookup s "card") "round"
       placeholderIcon: get (ui.lookup s "card") "placeholderIcon"
     IconButton
@@ -110,18 +101,14 @@ def view1 -> ui.Entry
       filled: true
       iconName:
         value12 = andThen (get (ui.lookup s "card") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-        value13 = if truthy value12 then (str "pause") else (str "play")
-        value13
+        if truthy value12 then (str "pause") else (str "play")
       iconSize:
-        value14 = if truthy (get (ui.lookup s "card") "listMode") then (num 16.0) else (num 20.0)
-        value14
+        if truthy (get (ui.lookup s "card") "listMode") then (num 16.0) else (num 20.0)
       tip:
         value15 = andThen (get (ui.lookup s "card") "playingThis") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-        value16 = if truthy value15 then (str "Pause") else (str "Play")
-        value16
+        if truthy value15 then (str "Pause") else (str "Play")
       x:
-        value17 = if truthy (get (ui.lookup s "card") "listMode") then (sub (sub (get (ui.lookup s "card") "width") (ui.lookup s "width")) (num 8.0)) else (sub (sub (get (ui.lookup s "art") "width") (ui.lookup s "width")) (num 10.0))
-        value17
+        if truthy (get (ui.lookup s "card") "listMode") then (sub (sub (get (ui.lookup s "card") "width") (ui.lookup s "width")) (num 8.0)) else (sub (sub (get (ui.lookup s "art") "width") (ui.lookup s "width")) (num 10.0))
       y:
         if truthy (get (ui.lookup s "card") "listMode")
           (div (sub (get (ui.lookup s "card") "height") (ui.lookup s "height")) (num 2.0))
@@ -131,8 +118,7 @@ def view1 -> ui.Entry
           (sub (sub (get (ui.lookup s "art") "height") (ui.lookup s "height")) value20)
       opacity:
         value21 = orElse (get (ui.lookup s "hover") "hovered") (fn () -> Value = (get (ui.lookup s "card") "playingThis"))
-        value22 = if truthy value21 then (num 1.0) else (num 0.0)
-        value22
+        if truthy value21 then (num 1.0) else (num 0.0)
       ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = rootScope
         value23 = if truthy (get (lookup context scopeObject locals "card") "playingThis") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "card") "playClicked" [])
@@ -162,8 +148,7 @@ def view1 -> ui.Entry
       wrapMode: get (ui.lookup s "Text") "Wrap"
       horizontalAlignment:
         value24 = andThen (get (ui.lookup s "card") "round") (fn () -> Value = (lnot (get (ui.lookup s "card") "listMode")))
-        value25 = if truthy value24 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
-        value25
+        if truthy value24 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
     Text
       @id subtitleText
       x: get (ui.lookup s "card") "textX"
@@ -176,8 +161,7 @@ def view1 -> ui.Entry
       wrapMode: get (ui.lookup s "Text") "Wrap"
       horizontalAlignment:
         value26 = andThen (get (ui.lookup s "card") "round") (fn () -> Value = (lnot (get (ui.lookup s "card") "listMode")))
-        value27 = if truthy value26 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
-        value27
+        if truthy value26 then (get (ui.lookup s "Text") "AlignHCenter") else (get (ui.lookup s "Text") "AlignLeft")
 
 pub def register -> ()
   ui_items.init

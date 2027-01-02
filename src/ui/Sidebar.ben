@@ -11,8 +11,7 @@ from ui_values import gt, sub, get_idx, arr, fun, Call, lnot, arg
 
 pub def Text_font_weight context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value12 = if truthy (get (lookup context scopeObject locals "item") "selected") then (get (lookup context scopeObject locals "Font") "DemiBold") else (get (lookup context scopeObject locals "Font") "Medium")
-  value12
+  if truthy (get (lookup context scopeObject locals "item") "selected") then (get (lookup context scopeObject locals "Font") "DemiBold") else (get (lookup context scopeObject locals "Font") "Medium")
 
 pub def buildSidebarNavItem_NavItem buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
@@ -48,8 +47,7 @@ def view1 -> ui.Entry
       if truthy (ui.lookup s "selected")
         (get (ui.lookup s "Theme") "surfaceRaised")
       else
-        value6 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surface") else (str "transparent")
-        value6
+        if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "surface") else (str "transparent")
     HoverHandler
       @id hover
       cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -68,16 +66,14 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "item") "selected")
             (get (ui.lookup s "Theme") "accent")
           else
-            value8 = if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-            value8
+            if truthy (get (ui.lookup s "hover") "hovered") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
       Text
         @attached Layout
           fillWidth: true
         text: get (ui.lookup s "item") "label"
         color:
           value10 = orElse (get (ui.lookup s "item") "selected") (fn () -> Value = (get (ui.lookup s "hover") "hovered"))
-          value11 = if truthy value10 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-          value11
+          if truthy value10 then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
         font.pixelSize: get (ui.lookup s "Theme") "fontBody"
         ui.bind "weight" Text_font_weight "font"
         wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -102,8 +98,7 @@ def view2 -> ui.Entry
       obj_put value13 "id" (get (ui.lookup s "modelData") "id")
       (object value13)
     detail:
-      value14 = if truthy (gt (get (ui.lookup s "modelData") "count") (num 0.0)) then (get (ui.lookup s "modelData") "count") else (str "")
-      value14
+      if truthy (gt (get (ui.lookup s "modelData") "count") (num 0.0)) then (get (ui.lookup s "modelData") "count") else (str "")
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -194,8 +189,7 @@ def view3 -> ui.Entry
         page: "queue"
         detail:
           if truthy (gt (get (get (ui.lookup s "Player") "queue") "length") (num 0.0))
-            value20 = if truthy (gt (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) (num 0.0)) then (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) else (str "")
-            value20
+            if truthy (gt (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) (num 0.0)) then (sub (sub (get (get (ui.lookup s "Player") "queue") "length") (get (ui.lookup s "Player") "index")) (num 1.0)) else (str "")
           else
             (str "")
       Text
@@ -216,8 +210,7 @@ def view3 -> ui.Entry
         page: "albums"
         detail:
           get (ui.lookup s "Backend") "libraryRevision"
-          value24 = orDefault (get (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "Backend") "savedAlbums" [])]) "length") (str "")
-          value24
+          orDefault (get (call_method (ui.lookup s "JSON") "parse" [(call_method (ui.lookup s "Backend") "savedAlbums" [])]) "length") (str "")
       Sidebar.NavItem
         iconName: "heart"
         label: "Liked songs"
@@ -228,8 +221,7 @@ def view3 -> ui.Entry
           (object value25)
         detail:
           value26 = andThen (gt (get (get (ui.lookup s "sidebar") "playlists") "length") (num 0.0)) (fn () -> Value = (gt (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") (num 0.0)))
-          value27 = if truthy value26 then (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") else (str "")
-          value27
+          if truthy value26 then (get (get_idx (get (ui.lookup s "sidebar") "playlists") (num 0.0)) "count") else (str "")
       Sidebar.NavItem
         iconName: "history"
         label: "History"

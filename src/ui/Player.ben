@@ -936,8 +936,7 @@ pub def clearUpcoming context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
 pub def player_value_current context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value146 = andThen (ge (lookup context scopeObject locals "index") (num 0.0)) (fn () -> Value = (lt (lookup context scopeObject locals "index") (get (lookup context scopeObject locals "queue") "length")))
-  value147 = if truthy value146 then (get_idx (lookup context scopeObject locals "queue") (lookup context scopeObject locals "index")) else nullValue
-  value147
+  if truthy value146 then (get_idx (lookup context scopeObject locals "queue") (lookup context scopeObject locals "index")) else nullValue
 
 pub def player_value_found context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -947,19 +946,16 @@ pub def player_value_found context:i64 scopeObject:i64 -> Value
 pub def player_value_trackStart context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value149 = andThen (lookup context scopeObject locals "current") (fn () -> Value = (get (lookup context scopeObject locals "current") "start"))
-  value150 = if truthy value149 then (get (lookup context scopeObject locals "current") "start") else (num 0.0)
-  value150
+  if truthy value149 then (get (lookup context scopeObject locals "current") "start") else (num 0.0)
 
 pub def player_value_trackEnd context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value151 = andThen (lookup context scopeObject locals "current") (fn () -> Value = (get (lookup context scopeObject locals "current") "end"))
-  value152 = if truthy value151 then (get (lookup context scopeObject locals "current") "end") else (num 0.0)
-  value152
+  if truthy value151 then (get (lookup context scopeObject locals "current") "end") else (num 0.0)
 
 pub def player_value_loadedVideo context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value153 = if truthy (lookup context scopeObject locals "engine") then (get (lookup context scopeObject locals "engine") "videoId") else (str "")
-  value153
+  if truthy (lookup context scopeObject locals "engine") then (get (lookup context scopeObject locals "engine") "videoId") else (str "")
 
 pub def player_value_playing context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -979,8 +975,7 @@ pub def player_value_position context:i64 scopeObject:i64 -> Value
   if truthy value159
     (lookup context scopeObject locals "resumeAt")
   else
-    value161 = if truthy (lookup context scopeObject locals "engine") then (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "engine") "position") (lookup context scopeObject locals "trackStart"))]) else (num 0.0)
-    value161
+    if truthy (lookup context scopeObject locals "engine") then (call_method (lookup context scopeObject locals "Math") "max" [(num 0.0), (sub (get (lookup context scopeObject locals "engine") "position") (lookup context scopeObject locals "trackStart"))]) else (num 0.0)
 
 pub def player_value_length context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -988,13 +983,10 @@ pub def player_value_length context:i64 scopeObject:i64 -> Value
     (sub (lookup context scopeObject locals "trackEnd") (lookup context scopeObject locals "trackStart"))
   else
     value163 = andThen (lookup context scopeObject locals "engine") (fn () -> Value = (gt (get (lookup context scopeObject locals "engine") "duration") (num 0.0)))
-    mut value164 = undefined
     if truthy value163
-      value164 = (sub (get (lookup context scopeObject locals "engine") "duration") (lookup context scopeObject locals "trackStart"))
+      (sub (get (lookup context scopeObject locals "engine") "duration") (lookup context scopeObject locals "trackStart"))
     else
-      value165 = if truthy (lookup context scopeObject locals "current") then (get (lookup context scopeObject locals "current") "duration") else (num 0.0)
-      value164 = value165
-    value164
+      if truthy (lookup context scopeObject locals "current") then (get (lookup context scopeObject locals "current") "duration") else (num 0.0)
 
 pub def player_value_hasNext context:i64 scopeObject:i64 -> Value
   locals = rootScope

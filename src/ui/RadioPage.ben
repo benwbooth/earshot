@@ -159,13 +159,11 @@ pub def savedPill_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def removeButton_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value17 = if truthy (get (lookup context scopeObject locals "savedPill") "current") then (get (lookup context scopeObject locals "Theme") "background") else (get (lookup context scopeObject locals "Theme") "textMuted")
-  value17
+  if truthy (get (lookup context scopeObject locals "savedPill") "current") then (get (lookup context scopeObject locals "Theme") "background") else (get (lookup context scopeObject locals "Theme") "textMuted")
 
 pub def removeButton_value_hoverColor context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value18 = if truthy (get (lookup context scopeObject locals "savedPill") "current") then (get (lookup context scopeObject locals "Theme") "background") else (get (lookup context scopeObject locals "Theme") "text")
-  value18
+  if truthy (get (lookup context scopeObject locals "savedPill") "current") then (get (lookup context scopeObject locals "Theme") "background") else (get (lookup context scopeObject locals "Theme") "text")
 
 pub def removeButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -271,8 +269,7 @@ pub def page_value_station context:i64 scopeObject:i64 -> Value
 
 pub def page_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value26 = orDefault (get_idx (get (lookup context scopeObject locals "Api") "radioCache") (lookup context scopeObject locals "station")) nullValue
-  value26
+  orDefault (get_idx (get (lookup context scopeObject locals "Api") "radioCache") (lookup context scopeObject locals "station")) nullValue
 
 pub def page_value_contentHeight context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -315,13 +312,11 @@ pub def stationField_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value38 = if truthy (get (lookup context scopeObject locals "stationField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "surfaceRaised") else (get (lookup context scopeObject locals "Theme") "surface")
-  value38
+  if truthy (get (lookup context scopeObject locals "stationField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "surfaceRaised") else (get (lookup context scopeObject locals "Theme") "surface")
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value39 = if truthy (get (lookup context scopeObject locals "stationField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value39
+  if truthy (get (lookup context scopeObject locals "stationField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def PillButton_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -329,8 +324,7 @@ pub def PillButton_value_enabled context:i64 scopeObject:i64 -> Value
 
 pub def PillButton_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value40 = if truthy (lookup context scopeObject locals "enabled") then (num 1.0) else (num 0.5)
-  value40
+  if truthy (lookup context scopeObject locals "enabled") then (num 1.0) else (num 0.5)
 
 pub def Text_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -352,13 +346,11 @@ pub def IconButton_value_pause context:i64 scopeObject:i64 -> Value
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value50 = if truthy (lookup context scopeObject locals "pause") then (str "pause") else (str "play")
-  value50
+  if truthy (lookup context scopeObject locals "pause") then (str "pause") else (str "play")
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value51 = if truthy (lookup context scopeObject locals "pause") then (str "Pause") else (str "Play")
-  value51
+  if truthy (lookup context scopeObject locals "pause") then (str "Pause") else (str "Play")
 
 pub def IconButton_value_enabled context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -382,8 +374,7 @@ pub def Text_value_text3 context:i64 scopeObject:i64 -> Value
     (add (get (get (lookup context scopeObject locals "page") "tracks") "length") (str " songs in the hot list"))
   else
     value57 = orElse (get (lookup context scopeObject locals "page") "loading") (fn () -> Value = (gt (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
-    value58 = if truthy value57 then (str "Tuning in…") else (str "")
-    value58
+    if truthy value57 then (str "Tuning in…") else (str "")
 
 pub def PillButton_value_enabled2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -432,8 +423,7 @@ pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value67 = andThen (get (lookup context scopeObject locals "page") "tracks") (fn () -> Value = (seq (get (get (lookup context scopeObject locals "page") "tracks") "length") (num 0.0)))
   value66 = andThen (value67) (fn () -> Value = (seq (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0)))
-  value68 = if truthy value66 then (str "No songs in this station right now.") else (str "")
-  value68
+  if truthy value66 then (str "No songs in this station right now.") else (str "")
 
 pub def TrackList_value_tracks context:i64 scopeObject:i64 -> Value
   locals = rootScope

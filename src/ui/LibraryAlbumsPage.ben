@@ -141,8 +141,7 @@ def view3 -> ui.Entry
           ui.delegate "delegate" "PillButton" buildPillButton_delegate
       StatusView
         empty:
-          value11 = if truthy (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0)) then (str "Albums you save appear here. Open any album and press the heart to keep it.") else (str "")
-          value11
+          if truthy (seq (get (get (ui.lookup s "page") "albums") "length") (num 0.0)) then (str "Albums you save appear here. Open any album and press the heart to keep it.") else (str "")
         emptyIcon: "album"
       HorizontalShelf
         @id shelf

@@ -46,11 +46,9 @@ def view1 -> ui.Entry
       radius: div (ui.lookup s "width") (num 2.0)
       color:
         if truthy (get (ui.lookup s "root") "filled")
-          value6 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
-          value6
+          if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "Theme") "accentHover") else (get (ui.lookup s "Theme") "accent")
         else
-          value7 = if truthy (get (ui.lookup s "root") "hovered") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)]) else (str "transparent")
-          value7
+          if truthy (get (ui.lookup s "root") "hovered") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.08)]) else (str "transparent")
       scale:
         value8 = if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
         if truthy (get (ui.lookup s "root") "pressed") then (num 0.94) else (num 1.0)
@@ -75,13 +73,10 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "root") "filled")
             (str "#ffffff")
           else
-            mut value10 = undefined
             if truthy (get (ui.lookup s "root") "active")
-              value10 = (get (ui.lookup s "Theme") "accent")
+              (get (ui.lookup s "Theme") "accent")
             else
-              value11 = if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "root") "hoverColor") else (get (ui.lookup s "root") "color")
-              value10 = value11
-            value10
+              if truthy (get (ui.lookup s "root") "hovered") then (get (ui.lookup s "root") "hoverColor") else (get (ui.lookup s "root") "color")
         opacity:
           value12 = if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)
           if truthy (get (ui.lookup s "root") "enabled") then (num 1.0) else (num 0.35)

@@ -239,8 +239,7 @@ def view1 -> ui.Entry
     lastPixelTime: 0.0
     pixelVelocity: 0.0
     bar:
-      value4 = if truthy (ui.lookup s "view") then (get (get (ui.lookup s "view") "ScrollBar") "vertical") else nullValue
-      value4
+      if truthy (ui.lookup s "view") then (get (get (ui.lookup s "view") "ScrollBar") "vertical") else nullValue
     ui.reference "barTimer" 1
     ui.reference "coastTimer" 2
     ui.reference "glide" 3

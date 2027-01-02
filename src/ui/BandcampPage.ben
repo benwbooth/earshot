@@ -123,8 +123,7 @@ def view3 -> ui.Entry
     SectionHeader
       title: get (get (ui.lookup s "section") "modelData") "title"
       action:
-        value5 = if truthy (get (get (ui.lookup s "section") "modelData") "link") then (str "OPEN ON THE WEB") else (str "")
-        value5
+        if truthy (get (get (ui.lookup s "section") "modelData") "link") then (str "OPEN ON THE WEB") else (str "")
       ui.action "actionClicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Api") "openWeb" [(get (get (ui.lookup s "section") "modelData") "link")]))
     Text
       visible:
@@ -134,8 +133,7 @@ def view3 -> ui.Entry
       @attached Layout
         topMargin: neg (num 14.0)
       text:
-        value8 = orDefault (get (get (ui.lookup s "section") "modelData") "about") (str "")
-        value8
+        orDefault (get (get (ui.lookup s "section") "modelData") "about") (str "")
       color: get (ui.lookup s "Theme") "textMuted"
       ui.bind "pixelSize" Text_font_pixelSize "font"
       wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -182,8 +180,7 @@ def view4 -> ui.Entry
       fillWidth: true
     title: get (ui.lookup s "modelData") "label"
     subtitle:
-      value13 = if truthy (gt (get (call_method (ui.lookup s "page") "subgenres" [(get (ui.lookup s "modelData") "slug")]) "length") (num 0.0)) then (add (get (call_method (ui.lookup s "page") "subgenres" [(get (ui.lookup s "modelData") "slug")]) "length") (str " styles")) else (str "")
-      value13
+      if truthy (gt (get (call_method (ui.lookup s "page") "subgenres" [(get (ui.lookup s "modelData") "slug")]) "length") (num 0.0)) then (add (get (call_method (ui.lookup s "page") "subgenres" [(get (ui.lookup s "modelData") "slug")]) "length") (str " styles")) else (str "")
     tint:
       (get_idx (get (ui.lookup s "page") "tints") (mod (ui.lookup s "index") (get (get (ui.lookup s "page") "tints") "length")))
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
@@ -263,13 +260,11 @@ pub def Text_font_pixelSize2 context:i64 scopeObject:i64 -> Value
 
 pub def highlightGrid_anchors_margins context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value33 = if truthy (get (lookup context scopeObject locals "highlight") "narrow") then (num 16.0) else (num 20.0)
-  value33
+  if truthy (get (lookup context scopeObject locals "highlight") "narrow") then (num 16.0) else (num 20.0)
 
 pub def Text_font_pixelSize3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value49 = if truthy (get (lookup context scopeObject locals "highlight") "narrow") then (num 24.0) else (num 30.0)
-  value49
+  if truthy (get (lookup context scopeObject locals "highlight") "narrow") then (num 24.0) else (num 30.0)
 
 pub def Text_font_pixelSize4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -289,8 +284,7 @@ pub def tagField_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value70 = if truthy (get (lookup context scopeObject locals "tagField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value70
+  if truthy (get (lookup context scopeObject locals "tagField") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def build_BandcampPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "BandcampPage" buildRequest view6
@@ -420,8 +414,7 @@ def view6 -> ui.Entry
         @readonly narrow: bool = (bool false)
         album:
           value29 = andThen (get (ui.lookup s "page") "featured") (fn () -> Value = (get (get (ui.lookup s "page") "featured") "highlight"))
-          value30 = if truthy value29 then (get (get (ui.lookup s "page") "featured") "highlight") else nullValue
-          value30
+          if truthy value29 then (get (get (ui.lookup s "page") "featured") "highlight") else nullValue
         narrow: lt (ui.lookup s "width") (num 620.0)
         visible: lnot (lnot (ui.lookup s "album"))
         @attached Layout
@@ -437,30 +430,25 @@ def view6 -> ui.Entry
           anchors.fill: ui.lookup s "parent"
           ui.bind "margins" highlightGrid_anchors_margins "anchors"
           columns:
-            value34 = if truthy (get (ui.lookup s "highlight") "narrow") then (num 1.0) else (num 2.0)
-            value34
+            if truthy (get (ui.lookup s "highlight") "narrow") then (num 1.0) else (num 2.0)
           columnSpacing: 28.0
           rowSpacing: 16.0
           Cover
             @attached Layout
               preferredWidth:
-                value36 = if truthy (get (ui.lookup s "highlight") "narrow") then (call_method (ui.lookup s "Math") "min" [(num 260.0), (get (ui.lookup s "highlightGrid") "width")]) else (num 220.0)
-                value36
+                if truthy (get (ui.lookup s "highlight") "narrow") then (call_method (ui.lookup s "Math") "min" [(num 260.0), (get (ui.lookup s "highlightGrid") "width")]) else (num 220.0)
             @attached Layout
               preferredHeight: get (ui.lookup s "Layout") "preferredWidth"
             @attached Layout
               alignment:
-                value39 = if truthy (get (ui.lookup s "highlight") "narrow") then (get (ui.lookup s "Qt") "AlignHCenter") else (get (ui.lookup s "Qt") "AlignVCenter")
-                value39
+                if truthy (get (ui.lookup s "highlight") "narrow") then (get (ui.lookup s "Qt") "AlignHCenter") else (get (ui.lookup s "Qt") "AlignVCenter")
             source:
               if truthy (get (ui.lookup s "highlight") "album")
-                value41 = orElse (get (get (ui.lookup s "highlight") "album") "coverBig") (fn () -> Value = (get (get (ui.lookup s "highlight") "album") "cover"))
-                value41
+                orElse (get (get (ui.lookup s "highlight") "album") "coverBig") (fn () -> Value = (get (get (ui.lookup s "highlight") "album") "cover"))
               else
                 (str "")
             seed:
-              value42 = if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "id") else (str "")
-              value42
+              if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "id") else (str "")
             radius: 12.0
             HoverHandler
               cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -477,8 +465,7 @@ def view6 -> ui.Entry
                 fillWidth: true
               ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
                 locals = rootScope
-                value46 = if truthy (get (lookup context scopeObject locals "highlight") "album") then (call_method (call_method (call_method (arr [(str "Album of the Day"), (get (get (lookup context scopeObject locals "highlight") "album") "genre"), (get (get (lookup context scopeObject locals "highlight") "album") "date")]) "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (lnot (arg invocation.args 0)))))]) "join" [(str " · ")]) "toUpperCase" []) else (str "")
-                value46
+                if truthy (get (lookup context scopeObject locals "highlight") "album") then (call_method (call_method (call_method (arr [(str "Album of the Day"), (get (get (lookup context scopeObject locals "highlight") "album") "genre"), (get (get (lookup context scopeObject locals "highlight") "album") "date")]) "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (lnot (arg invocation.args 0)))))]) "join" [(str " · ")]) "toUpperCase" []) else (str "")
               color: get (ui.lookup s "Theme") "textMuted"
               font.pixelSize: get (ui.lookup s "Theme") "fontSmall"
               font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -488,8 +475,7 @@ def view6 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                value48 = if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "title") else (str "")
-                value48
+                if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "title") else (str "")
               color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Text_font_pixelSize3 "font"
               font.weight: get (ui.lookup s "Font") "ExtraBold"
@@ -505,8 +491,7 @@ def view6 -> ui.Entry
               @attached Layout
                 fillWidth: true
               text:
-                value51 = if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "artist") else (str "")
-                value51
+                if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "artist") else (str "")
               color: get (ui.lookup s "Theme") "text"
               ui.bind "pixelSize" Text_font_pixelSize4 "font"
               font.weight: get (ui.lookup s "Font") "DemiBold"
@@ -519,8 +504,7 @@ def view6 -> ui.Entry
               @attached Layout
                 bottomMargin: 6.0
               text:
-                value55 = if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "blurb") else (str "")
-                value55
+                if truthy (get (ui.lookup s "highlight") "album") then (get (get (ui.lookup s "highlight") "album") "blurb") else (str "")
               color: get (ui.lookup s "Theme") "textMuted"
               ui.bind "pixelSize" Text_font_pixelSize5 "font"
               lineHeight: 1.15
@@ -537,12 +521,10 @@ def view6 -> ui.Entry
                 primary: true
                 iconName:
                   value58 = andThen (ui.lookup s "ours") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-                  value59 = if truthy value58 then (str "pause") else (str "play")
-                  value59
+                  if truthy value58 then (str "pause") else (str "play")
                 text:
                   value60 = andThen (ui.lookup s "ours") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-                  value61 = if truthy value60 then (str "Pause") else (str "Play")
-                  value61
+                  if truthy value60 then (str "Pause") else (str "Play")
                 ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                   locals = rootScope
                   value62 = if truthy (lookup context scopeObject locals "ours") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (get (lookup context scopeObject locals "highlight") "album") "id"), (get (get (lookup context scopeObject locals "highlight") "album") "title")])
@@ -556,8 +538,7 @@ def view6 -> ui.Entry
                 ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Api") "openWeb" [(get (get (ui.lookup s "highlight") "album") "article")]))
       Repeater
         model:
-          value64 = if truthy (get (ui.lookup s "page") "featured") then (get (get (ui.lookup s "page") "featured") "sections") else (arr [])
-          value64
+          if truthy (get (ui.lookup s "page") "featured") then (get (get (ui.lookup s "page") "featured") "sections") else (arr [])
         ui.delegate "delegate" "ColumnLayout" buildColumnLayout_delegate
       SectionHeader
         title: "Browse by tag"
@@ -589,8 +570,7 @@ def view6 -> ui.Entry
         Rectangle
           radius: div (ui.lookup s "height") (num 2.0)
           color:
-            value69 = if truthy (get (ui.lookup s "tagField") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
-            value69
+            if truthy (get (ui.lookup s "tagField") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
           ui.bind "color" Rectangle_border_color "border"
         Icon
           anchors.left: get (ui.lookup s "parent") "left"
@@ -606,8 +586,7 @@ def view6 -> ui.Entry
       SectionHeader
         visible: sne (get (ui.lookup s "page") "filter") (str "")
         title:
-          value71 = if truthy (gt (get (get (ui.lookup s "page") "matches") "length") (num 1.0)) then (add (add (str "Tags matching \"") (get (ui.lookup s "page") "filter")) (str "\"")) else (str "Tag")
-          value71
+          if truthy (gt (get (get (ui.lookup s "page") "matches") "length") (num 1.0)) then (add (add (str "Tags matching \"") (get (ui.lookup s "page") "filter")) (str "\"")) else (str "Tag")
       TagChips
         visible: sne (get (ui.lookup s "page") "filter") (str "")
         prefix: ""
@@ -629,13 +608,11 @@ def view6 -> ui.Entry
         rowSpacing: 16.0
         Repeater
           model:
-            value75 = if truthy (get (ui.lookup s "page") "tags") then (get (get (ui.lookup s "page") "tags") "genres") else (arr [])
-            value75
+            if truthy (get (ui.lookup s "page") "tags") then (get (get (ui.lookup s "page") "tags") "genres") else (arr [])
           ui.delegate "delegate" "TileCard" buildTileCard_delegate
       Repeater
         model:
-          value76 = if truthy (get (ui.lookup s "page") "tags") then (get (get (ui.lookup s "page") "tags") "genres") else (arr [])
-          value76
+          if truthy (get (ui.lookup s "page") "tags") then (get (get (ui.lookup s "page") "tags") "genres") else (arr [])
         ui.delegate "delegate" "ColumnLayout" buildColumnLayout_delegate2
 
 pub def register -> ()

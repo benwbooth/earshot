@@ -66,8 +66,7 @@ def view1 -> ui.Entry
       (call_method (ui.lookup s "Math") "max" [(num 64.0), (add (get (ui.lookup s "quickText") "implicitHeight") (num 16.0))])
     radius: 8.0
     color:
-      value3 = if truthy (get (ui.lookup s "quickHover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.06)])
-      value3
+      if truthy (get (ui.lookup s "quickHover") "hovered") then (get (ui.lookup s "Theme") "surfaceHover") else (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.06)])
     HoverHandler
       @id quickHover
       cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -97,8 +96,7 @@ def view1 -> ui.Entry
             fillWidth: true
           text: get (get (ui.lookup s "quick") "modelData") "title"
           color:
-            value9 = if truthy (get (ui.lookup s "quick") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
-            value9
+            if truthy (get (ui.lookup s "quick") "isCurrent") then (get (ui.lookup s "Theme") "accent") else (get (ui.lookup s "Theme") "text")
           ui.bind "pixelSize" Text_font_pixelSize "font"
           font.weight: get (ui.lookup s "Font") "DemiBold"
           wrapMode: get (ui.lookup s "Text") "Wrap"
@@ -116,16 +114,13 @@ def view1 -> ui.Entry
         iconSize: 16.0
         iconName:
           value12 = andThen (get (ui.lookup s "quick") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-          value13 = if truthy value12 then (str "pause") else (str "play")
-          value13
+          if truthy value12 then (str "pause") else (str "play")
         tip:
           value14 = andThen (get (ui.lookup s "quick") "isCurrent") (fn () -> Value = (get (ui.lookup s "Player") "busy"))
-          value15 = if truthy value14 then (str "Pause") else (str "Play")
-          value15
+          if truthy value14 then (str "Pause") else (str "Play")
         opacity:
           value16 = orElse (get (ui.lookup s "quickHover") "hovered") (fn () -> Value = (get (ui.lookup s "quick") "isCurrent"))
-          value17 = if truthy value16 then (num 1.0) else (num 0.0)
-          value17
+          if truthy value16 then (num 1.0) else (num 0.0)
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
           value18 = if truthy (get (lookup context scopeObject locals "quick") "isCurrent") then (call_method (lookup context scopeObject locals "Player") "toggle" []) else (call_method (lookup context scopeObject locals "Player") "playTracks" [(call_method (get (get (lookup context scopeObject locals "page") "data_") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = IconButton_clickedCallback context scopeObject locals invocation.args))]), (get (lookup context scopeObject locals "quick") "index"), (str "Trending now")])
@@ -235,8 +230,7 @@ def view3 -> ui.Entry
           value24 = andThen (get (ui.lookup s "page") "loading") (fn () -> Value = (lnot (get (ui.lookup s "page") "data_")))
           andThen (get (ui.lookup s "page") "loading") (fn () -> Value = (lnot (get (ui.lookup s "page") "data_")))
         error:
-          value25 = if truthy (get (ui.lookup s "page") "data_") then (str "") else (get (ui.lookup s "page") "error")
-          value25
+          if truthy (get (ui.lookup s "page") "data_") then (str "") else (get (ui.lookup s "page") "error")
         ui.action "retry" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "page") "load" []))
       GridLayout
         visible: lnot (lnot (get (ui.lookup s "page") "data_"))
@@ -245,15 +239,13 @@ def view3 -> ui.Entry
         @attached Layout
           topMargin: 8.0
         columns:
-          value28 = if truthy (gt (get (ui.lookup s "page") "width") (num 1100.0)) then (num 3.0) else (num 2.0)
-          value28
+          if truthy (gt (get (ui.lookup s "page") "width") (num 1100.0)) then (num 3.0) else (num 2.0)
         columnSpacing: 12.0
         rowSpacing: 12.0
         Repeater
           ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = rootScope
-            value29 = if truthy (get (lookup context scopeObject locals "page") "data_") then (call_method (call_method (get (get (lookup context scopeObject locals "page") "data_") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = Repeater_modelCallback context scopeObject locals invocation.args))]) "slice" [(num 0.0), (num 6.0)]) else (arr [])
-            value29
+            if truthy (get (lookup context scopeObject locals "page") "data_") then (call_method (call_method (get (get (lookup context scopeObject locals "page") "data_") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = Repeater_modelCallback context scopeObject locals invocation.args))]) "slice" [(num 0.0), (num 6.0)]) else (arr [])
           ui.delegate "delegate" "Rectangle" buildRectangle_delegate
       SectionHeader
         visible: lnot (lnot (get (ui.lookup s "page") "data_"))
@@ -271,8 +263,7 @@ def view3 -> ui.Entry
         @attached Layout
           fillWidth: true
         tracks:
-          value32 = if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "tracks") else (arr [])
-          value32
+          if truthy (get (ui.lookup s "page") "data_") then (get (get (ui.lookup s "page") "data_") "tracks") else (arr [])
         limit: 10.0
         context: "Trending songs"
         showHeader: false

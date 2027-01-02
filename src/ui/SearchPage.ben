@@ -48,8 +48,7 @@ pub def SectionHeader_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_action context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value6 = if truthy (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all")) then (str "SEE ALL") else (str "")
-  value6
+  if truthy (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all")) then (str "SEE ALL") else (str "")
 
 pub def Text_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -64,8 +63,7 @@ pub def ytShelf_value_visible context:i64 scopeObject:i64 -> Value
 pub def ytShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (seq (get (get (lookup context scopeObject locals "section") "host") "tab") (str "all"))
-    value10 = if truthy (get (get (lookup context scopeObject locals "section") "host") "youtubeFirst") then (num 2.0) else (num 1.0)
-    value10
+    if truthy (get (get (lookup context scopeObject locals "section") "host") "youtubeFirst") then (num 2.0) else (num 1.0)
   else
     (neg (num 1.0))
 
@@ -182,8 +180,7 @@ pub def SectionHeader_value_title context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_action2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value27 = if truthy (get (lookup context scopeObject locals "service") "full") then (str "") else (str "SEE ALL")
-  value27
+  if truthy (get (lookup context scopeObject locals "service") "full") then (str "") else (str "SEE ALL")
 
 pub def Text_value_text context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -206,8 +203,7 @@ pub def serviceShelf_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def serviceShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value32 = if truthy (get (lookup context scopeObject locals "service") "full") then (neg (num 1.0)) else (num 1.0)
-  value32
+  if truthy (get (lookup context scopeObject locals "service") "full") then (neg (num 1.0)) else (num 1.0)
 
 pub def Repeater_value_model2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -222,13 +218,11 @@ pub def TrackList_value_visible2 context:i64 scopeObject:i64 -> Value
 
 pub def TrackList_value_tracks2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value37 = if truthy (get (lookup context scopeObject locals "service") "found") then (get (get (lookup context scopeObject locals "service") "found") "tracks") else (arr [])
-  value37
+  if truthy (get (lookup context scopeObject locals "service") "found") then (get (get (lookup context scopeObject locals "service") "found") "tracks") else (arr [])
 
 pub def TrackList_value_limit context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value38 = if truthy (get (lookup context scopeObject locals "service") "full") then (neg (num 1.0)) else (num 5.0)
-  value38
+  if truthy (get (lookup context scopeObject locals "service") "full") then (neg (num 1.0)) else (num 5.0)
 
 pub def TrackList_value_context2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -628,18 +622,15 @@ pub def content_value_width context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value70 = if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (get (lookup context scopeObject locals "Theme") "surfaceRaised") else (get (lookup context scopeObject locals "Theme") "surface")
-  value70
+  if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (get (lookup context scopeObject locals "Theme") "surfaceRaised") else (get (lookup context scopeObject locals "Theme") "surface")
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value71 = if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
-  value71
+  if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (get (lookup context scopeObject locals "Theme") "text") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value72 = if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (num 2.0) else (num 1.0)
-  value72
+  if truthy (get (lookup context scopeObject locals "field") "activeFocus") then (num 2.0) else (num 1.0)
 
 pub def field_accepted context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
@@ -674,8 +665,7 @@ pub def StatusView_value_error context:i64 scopeObject:i64 -> Value
   if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "youtube"))
     (get (lookup context scopeObject locals "page") "youtubeError")
   else
-    value78 = if truthy (lookup context scopeObject locals "catalogTab") then (get (lookup context scopeObject locals "page") "error") else (str "")
-    value78
+    if truthy (lookup context scopeObject locals "catalogTab") then (get (lookup context scopeObject locals "page") "error") else (str "")
 
 pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -686,8 +676,7 @@ pub def StatusView_value_empty context:i64 scopeObject:i64 -> Value
     value82 = andThen (value83) (fn () -> Value = (get (lookup context scopeObject locals "page") "results"))
     value81 = andThen (value82) (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "page") "results") "tracks") "length") (num 0.0)))
     value80 = andThen (value81) (fn () -> Value = (seq (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
-    value84 = if truthy value80 then (add (add (str "Nothing found for \"") (get (lookup context scopeObject locals "page") "query")) (str "\"")) else (str "")
-    value84
+    if truthy value80 then (add (add (str "Nothing found for \"") (get (lookup context scopeObject locals "page") "query")) (str "\"")) else (str "")
 
 pub def StatusView_value_loading2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -704,14 +693,12 @@ pub def RowLayout_value_visible context:i64 scopeObject:i64 -> Value
 pub def topResult_value_album context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value95 = andThen (get (lookup context scopeObject locals "page") "results") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "albums") "length") (num 0.0)))
-  value96 = if truthy value95 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "albums") (num 0.0)) else nullValue
-  value96
+  if truthy value95 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "albums") (num 0.0)) else nullValue
 
 pub def topResult_value_artist context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value97 = andThen (get (lookup context scopeObject locals "page") "results") (fn () -> Value = (gt (get (get (get (lookup context scopeObject locals "page") "results") "artists") "length") (num 0.0)))
-  value98 = if truthy value97 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "artists") (num 0.0)) else nullValue
-  value98
+  if truthy value97 then (get_idx (get (get (lookup context scopeObject locals "page") "results") "artists") (num 0.0)) else nullValue
 
 pub def topResult_value_showArtist context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -724,16 +711,14 @@ pub def topResult_value_implicitHeight context:i64 scopeObject:i64 -> Value
 
 pub def topResult_value_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value101 = if truthy (get (lookup context scopeObject locals "topHover") "hovered") then (get (lookup context scopeObject locals "Theme") "surfaceHover") else (get (lookup context scopeObject locals "Theme") "surface")
-  value101
+  if truthy (get (lookup context scopeObject locals "topHover") "hovered") then (get (lookup context scopeObject locals "Theme") "surfaceHover") else (get (lookup context scopeObject locals "Theme") "surface")
 
 pub def TapHandler_tapped context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   value102 = if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
     (call_method (lookup context scopeObject locals "Nav") "artist" [(get (get (lookup context scopeObject locals "topResult") "artist") "id")])
   else
-    value103 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (call_method (lookup context scopeObject locals "Nav") "album" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]) else nullValue
-    value103
+    if truthy (get (lookup context scopeObject locals "topResult") "album") then (call_method (lookup context scopeObject locals "Nav") "album" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]) else nullValue
   undefined
 
 pub def Cover_value_source context:i64 scopeObject:i64 -> Value
@@ -741,70 +726,60 @@ pub def Cover_value_source context:i64 scopeObject:i64 -> Value
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
     (get (get (lookup context scopeObject locals "topResult") "artist") "picture")
   else
-    value107 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "cover") else (str "")
-    value107
+    if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "cover") else (str "")
 
 pub def Text_value_text2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
     (get (get (lookup context scopeObject locals "topResult") "artist") "name")
   else
-    value112 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "title") else (str "")
-    value112
+    if truthy (get (lookup context scopeObject locals "topResult") "album") then (get (get (lookup context scopeObject locals "topResult") "album") "title") else (str "")
 
 pub def Text_value_text3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
     (str "Artist")
   else
-    value116 = if truthy (get (lookup context scopeObject locals "topResult") "album") then (add (str "Album · ") (get (get (lookup context scopeObject locals "topResult") "album") "artist")) else (str "")
-    value116
+    if truthy (get (lookup context scopeObject locals "topResult") "album") then (add (str "Album · ") (get (get (lookup context scopeObject locals "topResult") "album") "artist")) else (str "")
 
 pub def IconButton_value_artistTracks context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value117 = andThen (get (lookup context scopeObject locals "topResult") "showArtist") (fn () -> Value = (get (lookup context scopeObject locals "page") "results"))
-  value118 = if truthy value117 then (call_method (get (get (lookup context scopeObject locals "page") "results") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "artistId") (get (get (lookup context scopeObject locals "topResult") "artist") "id"))))]) else (arr [])
-  value118
+  if truthy value117 then (call_method (get (get (lookup context scopeObject locals "page") "results") "tracks") "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "artistId") (get (get (lookup context scopeObject locals "topResult") "artist") "id"))))]) else (arr [])
 
 pub def IconButton_value_playingThis context:i64 scopeObject:i64 -> Value
   locals = rootScope
   if truthy (get (lookup context scopeObject locals "topResult") "showArtist")
     (call_method (lookup context scopeObject locals "Player") "playingFrom" [(get (get (lookup context scopeObject locals "topResult") "artist") "name"), (lookup context scopeObject locals "artistTracks")])
   else
-    value120 = andThen (lnot (lnot (get (lookup context scopeObject locals "topResult") "album"))) (fn () -> Value = (call_method (lookup context scopeObject locals "Player") "playingAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]))
-    value120
+    andThen (lnot (lnot (get (lookup context scopeObject locals "topResult") "album"))) (fn () -> Value = (call_method (lookup context scopeObject locals "Player") "playingAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id")]))
 
 pub def IconButton_value_iconName context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value121 = andThen (lookup context scopeObject locals "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
-  value122 = if truthy value121 then (str "pause") else (str "play")
-  value122
+  if truthy value121 then (str "pause") else (str "play")
 
 pub def IconButton_value_tip context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value123 = andThen (lookup context scopeObject locals "playingThis") (fn () -> Value = (get (lookup context scopeObject locals "Player") "busy"))
-  value124 = if truthy value123 then (str "Pause") else (str "Play")
-  value124
+  if truthy value123 then (str "Pause") else (str "Play")
 
 pub def IconButton_value_opacity context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value125 = orElse (get (lookup context scopeObject locals "topHover") "hovered") (fn () -> Value = (lookup context scopeObject locals "playingThis"))
-  value126 = if truthy value125 then (num 1.0) else (num 0.0)
-  value126
+  if truthy value125 then (num 1.0) else (num 0.0)
 
 pub def IconButton_clicked2 context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   value127 = if truthy (lookup context scopeObject locals "playingThis")
     (call_method (lookup context scopeObject locals "Player") "toggle" [])
   else
-    value128 = if truthy (get (lookup context scopeObject locals "topResult") "showArtist") then (call_method (lookup context scopeObject locals "Player") "playTracks" [(lookup context scopeObject locals "artistTracks"), (num 0.0), (get (get (lookup context scopeObject locals "topResult") "artist") "name")]) else (call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id"), (get (get (lookup context scopeObject locals "topResult") "album") "title")])
-    value128
+    if truthy (get (lookup context scopeObject locals "topResult") "showArtist") then (call_method (lookup context scopeObject locals "Player") "playTracks" [(lookup context scopeObject locals "artistTracks"), (num 0.0), (get (get (lookup context scopeObject locals "topResult") "artist") "name")]) else (call_method (lookup context scopeObject locals "Api") "playAlbum" [(get (get (lookup context scopeObject locals "topResult") "album") "id"), (get (get (lookup context scopeObject locals "topResult") "album") "title")])
   undefined
 
 pub def TrackList_value_tracks3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value134 = if truthy (get (lookup context scopeObject locals "page") "results") then (get (get (lookup context scopeObject locals "page") "results") "tracks") else (arr [])
-  value134
+  if truthy (get (lookup context scopeObject locals "page") "results") then (get (get (lookup context scopeObject locals "page") "results") "tracks") else (arr [])
 
 pub def TrackList_value_context3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -817,8 +792,7 @@ pub def TrackList_value_visible3 context:i64 scopeObject:i64 -> Value
 
 pub def TrackList_value_tracks4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value137 = if truthy (get (lookup context scopeObject locals "page") "results") then (get (get (lookup context scopeObject locals "page") "results") "tracks") else (arr [])
-  value137
+  if truthy (get (lookup context scopeObject locals "page") "results") then (get (get (lookup context scopeObject locals "page") "results") "tracks") else (arr [])
 
 pub def TrackList_value_context4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -834,13 +808,11 @@ pub def SectionHeader_value_visible2 context:i64 scopeObject:i64 -> Value
 
 pub def SectionHeader_value_title2 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value142 = if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "albums")) then (str "Albums in the catalogue") else (str "Albums")
-  value142
+  if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "albums")) then (str "Albums in the catalogue") else (str "Albums")
 
 pub def SectionHeader_value_action3 context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value143 = if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (str "SEE ALL") else (str "")
-  value143
+  if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (str "SEE ALL") else (str "")
 
 pub def albumShelf_value_visible context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -850,8 +822,7 @@ pub def albumShelf_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def albumShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value146 = if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (num 1.0) else (neg (num 1.0))
-  value146
+  if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (num 1.0) else (neg (num 1.0))
 
 pub def Repeater_value_model4 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -873,8 +844,7 @@ pub def artistShelf_value_visible context:i64 scopeObject:i64 -> Value
 
 pub def artistShelf_value_maxRows context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value153 = if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (num 1.0) else (neg (num 1.0))
-  value153
+  if truthy (seq (get (lookup context scopeObject locals "page") "tab") (str "all")) then (num 1.0) else (neg (num 1.0))
 
 pub def Repeater_value_model5 context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -909,8 +879,7 @@ pub def Text_value_visible4 context:i64 scopeObject:i64 -> Value
 pub def SearchPage_ServiceSection_value_tags context:i64 scopeObject:i64 -> Value
   locals = rootScope
   value162 = andThen (get (lookup context scopeObject locals "page") "bandcamp") (fn () -> Value = (get (get (lookup context scopeObject locals "page") "bandcamp") "tags"))
-  value163 = if truthy value162 then (get (get (lookup context scopeObject locals "page") "bandcamp") "tags") else (arr [])
-  value163
+  if truthy value162 then (get (get (lookup context scopeObject locals "page") "bandcamp") "tags") else (arr [])
 
 pub def build_SearchPage buildRequest:ui_core.BuildReq -> i64
   ui.mount "SearchPage" buildRequest view8

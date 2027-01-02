@@ -88,8 +88,7 @@ def view2 -> ui.Entry
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "Player") "clearUpcoming" []))
       StatusView
         empty:
-          value5 = if truthy (seq (get (get (ui.lookup s "Player") "queue") "length") (num 0.0)) then (str "Nothing queued. Play an album, a chart or a radio station and its songs line up here.") else (str "")
-          value5
+          if truthy (seq (get (get (ui.lookup s "Player") "queue") "length") (num 0.0)) then (str "Nothing queued. Play an album, a chart or a radio station and its songs line up here.") else (str "")
         emptyIcon: "queue"
       ColumnLayout
         visible:

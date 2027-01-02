@@ -58,8 +58,7 @@ def view1 -> ui.Entry
     radius: 8.0
     color:
       value4 = orElse (get (ui.lookup s "entryHover") "hovered") (fn () -> Value = andThen (get (ui.lookup s "historyList") "activeFocus") (fn () -> Value = (seq (get (ui.lookup s "historyList") "currentIndex") (ui.lookup s "index"))))
-      value6 = if truthy value4 then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
-      value6
+      if truthy value4 then (get (ui.lookup s "Theme") "surfaceHover") else (str "transparent")
     HoverHandler
       @id entryHover
       cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
@@ -138,13 +137,11 @@ pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   if truthy (get (lookup context scopeObject locals "search") "activeFocus")
     (get (lookup context scopeObject locals "Theme") "text")
   else
-    value32 = if truthy (get (lookup context scopeObject locals "searchHover") "hovered") then (get (lookup context scopeObject locals "Theme") "textFaint") else (get (lookup context scopeObject locals "Theme") "border")
-    value32
+    if truthy (get (lookup context scopeObject locals "searchHover") "hovered") then (get (lookup context scopeObject locals "Theme") "textFaint") else (get (lookup context scopeObject locals "Theme") "border")
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  value33 = if truthy (get (lookup context scopeObject locals "search") "activeFocus") then (num 2.0) else (num 1.0)
-  value33
+  if truthy (get (lookup context scopeObject locals "search") "activeFocus") then (num 2.0) else (num 1.0)
 
 pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
   locals = rootScope
@@ -260,8 +257,7 @@ def view2 -> ui.Entry
         iconName: "sidebar-show-symbolic"
         iconSize: 18.0
         color:
-          value18 = if truthy (get (ui.lookup s "bar") "sidebarShown") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-          value18
+          if truthy (get (ui.lookup s "bar") "sidebarShown") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
         tip: "Toggle Sidebar (Ctrl+Alt+S)"
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "bar") "toggleSidebarClicked" []))
       RowLayout
@@ -368,8 +364,7 @@ def view2 -> ui.Entry
         Rectangle
           radius: div (ui.lookup s "height") (num 2.0)
           color:
-            value30 = if truthy (get (ui.lookup s "search") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
-            value30
+            if truthy (get (ui.lookup s "search") "activeFocus") then (get (ui.lookup s "Theme") "surfaceRaised") else (get (ui.lookup s "Theme") "surface")
           ui.bind "color" Rectangle_border_color "border"
           ui.bind "width" Rectangle_border_width "border"
           HoverHandler
@@ -429,8 +424,7 @@ def view2 -> ui.Entry
                 anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
                 text: "Clear all"
                 color:
-                  value39 = if truthy (get (ui.lookup s "clearMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
-                  value39
+                  if truthy (get (ui.lookup s "clearMouse") "containsMouse") then (get (ui.lookup s "Theme") "text") else (get (ui.lookup s "Theme") "textMuted")
                 ui.bind "pixelSize" Text_font_pixelSize2 "font"
                 font.weight: get (ui.lookup s "Font") "DemiBold"
                 MouseArea
@@ -491,12 +485,10 @@ def view2 -> ui.Entry
           fillWidth: true
       IconButton
         iconName:
-          value47 = if truthy (get (ui.lookup s "Api") "albumList") then (str "grid") else (str "list")
-          value47
+          if truthy (get (ui.lookup s "Api") "albumList") then (str "grid") else (str "list")
         iconSize: 18.0
         tip:
-          value48 = if truthy (get (ui.lookup s "Api") "albumList") then (str "Show albums as a grid") else (str "Show albums as a list")
-          value48
+          if truthy (get (ui.lookup s "Api") "albumList") then (str "Show albums as a grid") else (str "Show albums as a list")
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "Api") "albumList" (lnot (get (ui.lookup s "Api") "albumList"))))
       MacMenuButton
         @id menuButton
@@ -527,8 +519,7 @@ def view2 -> ui.Entry
         barHeight: get (ui.lookup s "bar") "height"
         @attached Layout
           rightMargin:
-            value53 = if truthy (seq (get (ui.lookup s "bar") "buttonStyle") (str "windows")) then (neg (num 8.0)) else (num 0.0)
-            value53
+            if truthy (seq (get (ui.lookup s "bar") "buttonStyle") (str "windows")) then (neg (num 8.0)) else (num 0.0)
 
 pub def register -> ()
   ui_items.init
