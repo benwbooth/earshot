@@ -913,9 +913,7 @@ pub def removeAt context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "q" (call_method (lookup context scopeObject locals "queue") "slice" [])
   obj_put locals "removed" (get_idx (call_method (lookup context scopeObject locals "q") "splice" [(lookup context scopeObject locals "i"), (num 1.0)]) (num 0.0))
   if truthy (lt (lookup context scopeObject locals "i") (lookup context scopeObject locals "index"))
-    mut value145 = lookup context scopeObject locals "index"
-    value145 = assign context scopeObject locals "index" (sub value145 (num 1.0))
-    value145
+    assign context scopeObject locals "index" (sub (lookup context scopeObject locals "index") (num 1.0))
   assign context scopeObject locals "queue" (lookup context scopeObject locals "q")
   onResult25 = fn (inputs25:Call) -> Value
     callbackScope25 = childScope locals
