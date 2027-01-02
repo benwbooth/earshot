@@ -138,8 +138,7 @@ pub def FrameAnimation_triggered context:i64 scopeObject:i64 arguments:Array[Val
     return undefined
   obj_put locals "effFriction" (div (get (lookup context scopeObject locals "kinetic") "friction") (call_method (lookup context scopeObject locals "kinetic") "contentScale" []))
   value9 = (lookup context scopeObject locals "kinetic")
-  mut value8 = get value9 "velocity"
-  value8 = set value9 "velocity" (mul value8 (call_method (lookup context scopeObject locals "Math") "exp" [(mul (neg (lookup context scopeObject locals "effFriction")) (lookup context scopeObject locals "dt"))]))
+  set value9 "velocity" (mul (get value9 "velocity") (call_method (lookup context scopeObject locals "Math") "exp" [(mul (neg (lookup context scopeObject locals "effFriction")) (lookup context scopeObject locals "dt"))]))
   if truthy (lt (call_method (lookup context scopeObject locals "Math") "abs" [(get (lookup context scopeObject locals "kinetic") "velocity")]) (num 12.0))
     call_method (lookup context scopeObject locals "kinetic") "stop" []
   undefined

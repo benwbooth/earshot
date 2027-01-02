@@ -291,8 +291,7 @@ pub def page_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Val
 pub def countdown_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   value30 = (lookup context scopeObject locals "page")
-  mut value29 = get value30 "waitSeconds"
-  value29 = set value30 "waitSeconds" (sub value29 (num 1.0))
+  set value30 "waitSeconds" (sub (get value30 "waitSeconds") (num 1.0))
   if truthy (le (get (lookup context scopeObject locals "page") "waitSeconds") (num 0.0))
     invoke context scopeObject locals "stop" []
     call_method (lookup context scopeObject locals "page") "load" [(get (lookup context scopeObject locals "page") "station"), (bool true)]

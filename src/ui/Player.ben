@@ -723,8 +723,7 @@ pub def reportFailure context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
     call_method (lookup context scopeObject locals "Api") "call" [(call_method (lookup context scopeObject locals "Backend") "call" [(str "setUnplayable"), (call_method (lookup context scopeObject locals "JSON") "stringify" [(object value129)])]), (fun "" onResult21)]
     call_method (lookup context scopeObject locals "Api") "dropFromMixes" [(get (lookup context scopeObject locals "current") "key")]
   call_method (lookup context scopeObject locals "Nav") "notify" [(lookup context scopeObject locals "message")]
-  mut value130 = lookup context scopeObject locals "failures"
-  value130 = assign context scopeObject locals "failures" (add value130 (num 1.0))
+  assign context scopeObject locals "failures" (add (lookup context scopeObject locals "failures") (num 1.0))
   value131 = andThen (lt (lookup context scopeObject locals "failures") (num 3.0)) (fn () -> Value = (lt (add (lookup context scopeObject locals "index") (num 1.0)) (get (lookup context scopeObject locals "queue") "length")))
   if truthy value131
     call_method (lookup context scopeObject locals "skipTimer") "restart" []
@@ -1401,8 +1400,7 @@ def view1 -> ui.Entry
         value183 = andThen (lnot (get (get (lookup context scopeObject locals "player") "current") "service")) (fn () -> Value = (lt (add (get (lookup context scopeObject locals "player") "candidate") (num 1.0)) (get (get (lookup context scopeObject locals "player") "candidates") "length")))
         if truthy value183
           value185 = (lookup context scopeObject locals "player")
-          mut value184 = get value185 "candidate"
-          value184 = set value185 "candidate" (add value184 (num 1.0))
+          set value185 "candidate" (add (get value185 "candidate") (num 1.0))
           call_method (get (lookup context scopeObject locals "player") "engine") "load" [(get_idx (get (lookup context scopeObject locals "player") "candidates") (get (lookup context scopeObject locals "player") "candidate")), (add (get (lookup context scopeObject locals "player") "trackStart") (get (lookup context scopeObject locals "player") "resumeAt"))]
           return undefined
         call_method (lookup context scopeObject locals "console") "warn" [(add (add (add (str "Couldn't play ") (get (get (lookup context scopeObject locals "player") "current") "title")) (str ": ")) (lookup context scopeObject locals "message"))]

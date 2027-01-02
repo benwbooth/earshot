@@ -74,8 +74,7 @@ def view1 -> ui.Entry
         value1 = andThen (seq (lookup context scopeObject locals "status") (get (lookup context scopeObject locals "Image") "Error")) (fn () -> Value = (lt (add (get (lookup context scopeObject locals "viewer") "tried") (num 1.0)) (get (get (lookup context scopeObject locals "viewer") "candidates") "length")))
         if truthy value1
           value3 = (lookup context scopeObject locals "viewer")
-          mut value2 = get value3 "tried"
-          value2 = set value3 "tried" (add value2 (num 1.0))
+          set value3 "tried" (add (get value3 "tried") (num 1.0))
           assign context scopeObject locals "source" (get_idx (get (lookup context scopeObject locals "viewer") "candidates") (get (lookup context scopeObject locals "viewer") "tried"))
         undefined
     Spinner

@@ -455,8 +455,7 @@ pub def loadMoreYoutube context:i64 scopeObject:i64 arguments:Array[Value] -> Va
     value51 = orDefault (get (lookup context scopeObject replyScopeStage11 "found") "next") (str "")
     set (lookup context scopeObject replyScopeStage11 "page") "ytNext" value51
     value53 = (lookup context scopeObject replyScopeStage11 "page")
-    mut value52 = get value53 "ytPages"
-    value52 = set value53 "ytPages" (add value52 (num 1.0))
+    set value53 "ytPages" (add (get value53 "ytPages") (num 1.0))
     set (lookup context scopeObject replyScopeStage11 "page") "ytMoreLoading" (bool false)
     call_method (lookup context scopeObject replyScopeStage11 "page") "loadMoreIfNearEnd" []
     undefined
